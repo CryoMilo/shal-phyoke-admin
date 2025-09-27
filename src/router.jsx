@@ -9,6 +9,7 @@ import AllMenu from "./pages/AllMenu";
 import { SubscribersPage } from "./pages/Subscribers";
 import SubscriptionPlansPage from "./pages/SubscriptionPlans";
 import WeeklyMenu from "./pages/WeeklyMenu";
+import { WeeklyMenuBuilder } from "./components/WeeklyMenuBuilder";
 
 // 1. Root route
 const rootRoute = createRootRoute({ component: App });
@@ -44,6 +45,12 @@ const weeklyMenuRoute = createRoute({
 	component: WeeklyMenu,
 });
 
+const weeklyMenuBuilderRoute = createRoute({
+	path: "/weekly-menu/builder", // ✅ exact path
+	getParentRoute: () => rootRoute, // stays flat like yours
+	component: WeeklyMenuBuilder,
+});
+
 // 3. Combine all routes
 const routeTree = rootRoute.addChildren([
 	homeRoute,
@@ -51,6 +58,7 @@ const routeTree = rootRoute.addChildren([
 	subscriberListRoute,
 	subscriptionPlansRoute,
 	weeklyMenuRoute,
+	weeklyMenuBuilderRoute,
 ]);
 
 // 4. Create and export router

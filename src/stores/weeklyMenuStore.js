@@ -4,25 +4,28 @@ import { persist } from "zustand/middleware";
 
 export const useWeeklyMenuStore = create(
 	persist(
+		// eslint-disable-next-line no-unused-vars
 		(set, get) => ({
 			weeklyMenus: [],
-			weeklyMenusLoading: false,
 			currentWeeklyMenu: null,
-			currentWeeklyMenuLoading: false,
+			loading: false,
+			setWeeklyMenus: (menus) => set({ weeklyMenus: menus }),
+			setCurrentWeeklyMenu: (menu) => set({ currentWeeklyMenu: menu }),
+			setLoading: (loading) => set({ loading }),
 
 			fetchWeeklyMenus: async () => {
-				set({ weeklyMenusLoading: true });
+				set({ loading: true });
 				try {
 					const { data, error } = await supabase
 						.from("weekly_menu")
 						.select("*")
 						.order("week_from", { ascending: false });
+
 					if (error) throw error;
-					set({ weeklyMenus: data || [] });
-				} catch (e) {
-					console.error("Error fetching weekly menus:", e);
-				} finally {
-					set({ weeklyMenusLoading: false });
+					set({ weeklyMenus: data || [], loading: false });
+				} catch (err) {
+					console.error("Error fetching weekly menus:", err);
+					set({ loading: false });
 				}
 			},
 
@@ -66,7 +69,10 @@ export const useWeeklyMenuStore = create(
 		}),
 		{
 			name: "weekly-menu-store",
-			partialize: (s) => ({ weeklyMenus: s.weeklyMenus }),
+			partialize: (state) => ({
+				weeklyMenus: state.weeklyMenus,
+				currentWeeklyMenu: state.currentWeeklyMenu,
+			}),
 		}
 	)
 );

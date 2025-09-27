@@ -5,10 +5,18 @@ import {
 } from "../stores/weeklyMenuStore";
 import { supabase } from "../services/supabase";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { useSearch } from "@tanstack/react-router";
 
-export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
-	const { menuItems, fetchMenuItems } = useMenuItemsStore();
-	const { fetchWeeklyMenuWithItems } = useWeeklyMenuStore();
+export const WeeklyMenuBuilder = ({ onBack }) => {
+	const { id } = useSearch({ from: "/weekly-menu/builder" }); // ✅
+	const { currentWeeklyMenu, fetchWeeklyMenuWithItems } = useWeeklyMenuStore();
+
+	useEffect(() => {
+		if (id) fetchWeeklyMenuWithItems(id);
+	}, [id]);
+
+	const weeklyMenu = currentWeeklyMenu;
+	if (!weeklyMenu) return <p>Loading menu…</p>;
 
 	const days = [
 		"Monday",
@@ -132,6 +140,7 @@ export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
 
 			const itemsToInsert = [];
 			Object.entries(weeklyMenuData.items).forEach(([day, cats]) => {
+				// eslint-disable-next-line no-unused-vars
 				Object.entries(cats).forEach(([cat, items]) => {
 					items.forEach((item) => {
 						itemsToInsert.push({
