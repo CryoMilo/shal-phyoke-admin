@@ -1,4 +1,5 @@
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Upload, X } from "lucide-react";
+import { useState } from "react";
 
 // Extracted Modal Component
 export const SubscriberModal = ({
@@ -14,103 +15,195 @@ export const SubscriberModal = ({
 	onRemovePlan,
 	onUpdatePlan,
 }) => {
+	const [imagePreview, setImagePreview] = useState(
+		editingSubscriber?.image_url || ""
+	);
+	const [imageFile, setImageFile] = useState(null);
+
 	if (!showModal) return null;
+
+	const handleImageChange = (e) => {
+		const file = e.target.files[0];
+		if (file) {
+			setImageFile(file);
+			const previewUrl = URL.createObjectURL(file);
+			setImagePreview(previewUrl);
+		}
+	};
+
+	const removeImage = () => {
+		setImagePreview("");
+		setImageFile(null);
+	};
+
+	const handleFormSubmit = async (data) => {
+		// You'll need to handle the image upload in your onSubmit function
+		// Pass imageFile along with the form data
+		onSubmit(data, imageFile);
+	};
 
 	return (
 		<div className="modal modal-open">
-			<div className="modal-box w-11/12 max-w-3xl max-h-[90vh] overflow-y-auto">
-				<h3 className="font-bold text-lg mb-4">
+			<div className="modal-box w-11/12 max-w-4xl max-h-[90vh] overflow-y-auto">
+				<h3 className="font-bold text-lg mb-6">
 					{editingSubscriber ? "Edit Subscriber" : "Add New Subscriber"}
 				</h3>
 
-				<form onSubmit={onSubmit} className="space-y-4">
-					{/* Basic Information */}
-					<div className="card bg-base-200">
-						<div className="card-body p-4">
-							<h4 className="font-semibold mb-2">Basic Information</h4>
-							<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-								<div className="form-control">
-									<label className="label">
-										<span className="label-text">Name *</span>
-									</label>
-									<input
-										{...register("name")}
-										className="input input-bordered"
-										placeholder="Enter customer name"
-									/>
-									{errors.name && (
-										<span className="text-red-500 text-sm">
-											{errors.name.message}
-										</span>
-									)}
-								</div>
+				<form onSubmit={handleFormSubmit} className="space-y-6">
+					{/* Profile Image & Basic Info */}
+					<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+						{/* Profile Image Upload */}
+						<div className="lg:col-span-1">
+							<div className="card bg-base-200 h-full">
+								<div className="card-body">
+									<h4 className="font-semibold mb-4">Profile Image</h4>
+									<div className="space-y-4">
+										{/* Image Preview */}
+										<div className="flex justify-center">
+											<div className="avatar">
+												<div className="w-32 h-32 rounded-lg relative">
+													{imagePreview ? (
+														<>
+															<img
+																src={imagePreview}
+																alt="Profile preview"
+																className="rounded-lg object-cover w-full h-full"
+															/>
+															<button
+																type="button"
+																onClick={removeImage}
+																className="absolute -top-2 -right-2 btn btn-circle btn-xs btn-error">
+																<X className="w-3 h-3" />
+															</button>
+														</>
+													) : (
+														<div className="w-full h-full rounded-lg bg-base-300 flex items-center justify-center">
+															<span className="text-base-content/50 text-sm">
+																No image
+															</span>
+														</div>
+													)}
+												</div>
+											</div>
+										</div>
 
-								<div className="form-control">
-									<label className="label">
-										<span className="label-text">LINE ID</span>
-									</label>
-									<input
-										{...register("line_id")}
-										className="input input-bordered"
-										placeholder="LINE user ID (optional)"
-									/>
+										{/* Upload Button */}
+										<div className="form-control">
+											<label className="label cursor-pointer justify-center">
+												<span className="btn btn-outline btn-sm">
+													<Upload className="w-4 h-4 mr-2" />
+													Upload Image
+													<input
+														type="file"
+														className="hidden"
+														accept="image/*"
+														onChange={handleImageChange}
+													/>
+												</span>
+											</label>
+											<label className="label">
+												<span className="label-text-alt text-center">
+													JPG, PNG, WEBP (Max 5MB)
+												</span>
+											</label>
+										</div>
+									</div>
 								</div>
+							</div>
+						</div>
 
-								<div className="form-control">
-									<label className="label">
-										<span className="label-text">Phone Number *</span>
-									</label>
-									<input
-										{...register("phone_number")}
-										className="input input-bordered"
-										placeholder="+66-xxx-xxx-xxx"
-									/>
-									{errors.phone_number && (
-										<span className="text-red-500 text-sm">
-											{errors.phone_number.message}
-										</span>
-									)}
-								</div>
+						{/* Basic Information */}
+						<div className="lg:col-span-2">
+							<div className="card bg-base-200 h-full">
+								<div className="card-body">
+									<h4 className="font-semibold mb-4">Basic Information</h4>
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div className="form-control">
+											<label className="label">
+												<span className="label-text">Name *</span>
+											</label>
+											<input
+												{...register("name")}
+												className="input input-bordered"
+												placeholder="Enter customer name"
+											/>
+											{errors.name && (
+												<span className="text-red-500 text-sm mt-1">
+													{errors.name.message}
+												</span>
+											)}
+										</div>
 
-								<div className="form-control">
-									<label className="label cursor-pointer justify-start gap-2">
-										<input
-											{...register("is_active")}
-											type="checkbox"
-											className="toggle toggle-primary"
+										<div className="form-control">
+											<label className="label">
+												<span className="label-text">LINE ID</span>
+											</label>
+											<input
+												{...register("line_id")}
+												className="input input-bordered"
+												placeholder="LINE user ID (optional)"
+											/>
+										</div>
+
+										<div className="form-control">
+											<label className="label">
+												<span className="label-text">Phone Number *</span>
+											</label>
+											<input
+												{...register("phone_number")}
+												className="input input-bordered"
+												placeholder="+66-xxx-xxx-xxx"
+											/>
+											{errors.phone_number && (
+												<span className="text-red-500 text-sm mt-1">
+													{errors.phone_number.message}
+												</span>
+											)}
+										</div>
+
+										<div className="form-control">
+											<label className="label cursor-pointer justify-start gap-3 pt-4">
+												<input
+													{...register("is_active")}
+													type="checkbox"
+													className="toggle toggle-primary"
+												/>
+												<span className="label-text font-medium">
+													Active Subscription
+												</span>
+											</label>
+										</div>
+									</div>
+
+									<div className="form-control mt-4">
+										<label className="label">
+											<span className="label-text">Delivery Address *</span>
+										</label>
+										<textarea
+											{...register("delivery_address")}
+											className="textarea textarea-bordered"
+											placeholder="Enter delivery address"
+											rows="3"
 										/>
-										<span className="label-text">Active Subscription</span>
-									</label>
+										{errors.delivery_address && (
+											<span className="text-red-500 text-sm mt-1">
+												{errors.delivery_address.message}
+											</span>
+										)}
+									</div>
+
+									<div className="form-control mt-4">
+										<label className="label">
+											<span className="label-text">Special Instructions</span>
+										</label>
+										<textarea
+											{...register("special_instructions")}
+											className="textarea textarea-bordered"
+											placeholder="Any special dietary requirements or instructions"
+											rows="2"
+										/>
+									</div>
 								</div>
-							</div>
-
-							<div className="form-control">
-								<label className="label">
-									<span className="label-text">Delivery Address *</span>
-								</label>
-								<textarea
-									{...register("delivery_address")}
-									className="textarea textarea-bordered"
-									placeholder="Enter delivery address"
-									rows="2"
-								/>
-								{errors.delivery_address && (
-									<span className="text-red-500 text-sm">
-										{errors.delivery_address.message}
-									</span>
-								)}
-							</div>
-
-							<div className="form-control">
-								<label className="label">
-									<span className="label-text">Special Instructions</span>
-								</label>
-								<textarea
-									{...register("special_instructions")}
-									className="textarea textarea-bordered"
-									placeholder="Any special dietary requirements or instructions"
-									rows="2"
-								/>
 							</div>
 						</div>
 					</div>
@@ -137,7 +230,6 @@ export const SubscriberModal = ({
 		</div>
 	);
 };
-
 // Extracted Plan Management Component
 const PlanManagementSection = ({
 	plans,

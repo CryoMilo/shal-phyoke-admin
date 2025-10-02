@@ -10,6 +10,12 @@ const useSubscribersStore = create(
 			activeSubscribers: [],
 			loading: false,
 			error: null,
+			// Image upload state
+			imageUploading: false,
+			uploadError: null,
+			// Image upload methods
+			setImageUploading: (uploading) => set({ imageUploading: uploading }),
+			setUploadError: (error) => set({ uploadError: error }),
 
 			// Basic setters
 			setSubscribers: (subscribers) => set({ subscribers }),
@@ -474,6 +480,82 @@ const useSubscribersStore = create(
 					console.error("Error deducting points:", error);
 					set({ loading: false, error: error.message });
 					return { data: null, error };
+				}
+			},
+
+			// Upload image to Supabase storage
+			uploadSubscriberImage: async (file, subscriberId = null) => {
+				set({ imageUploading: true, uploadError: null });
+				try {
+					const fileExt = file.name.split(".").pop();
+					const fileName = `${Math.random()
+						.toString(36)
+						.substring(2)}_${Date.now()}.${fileExt}`;
+					const filePath = `subscriber-profiles/${fileName}`;
+
+					const { data: uploadData, error: uploadError } =
+						await supabase.storage.from("user_profiles").upload(filePath, file);
+
+					if (uploadError) throw uploadError;
+
+					// Get public URL
+					const {
+						data: { publicUrl },
+					} = supabase.storage.from("user_profiles").getPublicUrl(filePath);
+
+					// If subscriberId is provided, update the subscriber record
+					if (subscriberId) {
+						const { error: updateError } = await supabase
+							.from("subscribers")
+							.update({ image_url: publicUrl })
+							.eq("id", subscriberId);
+
+						if (updateError) throw updateError;
+
+						// Update local state
+						get().updateSubscriber(subscriberId, { image_url: publicUrl });
+					}
+
+					set({ imageUploading: false });
+					return { data: publicUrl, error: null };
+				} catch (error) {
+					console.error("Error uploading image:", error);
+					set({ imageUploading: false, uploadError: error.message });
+					return { data: null, error };
+				}
+			},
+
+			// Delete image from storage
+			deleteSubscriberImage: async (imageUrl, subscriberId = null) => {
+				try {
+					// Extract file path from URL
+					const filePath = imageUrl.split("/").pop();
+					const fullPath = `subscriber-profiles/${filePath}`;
+
+					// Delete from storage
+					const { error: deleteError } = await supabase.storage
+						.from("user_profiles")
+						.remove([fullPath]);
+
+					if (deleteError) throw deleteError;
+
+					// If subscriberId is provided, update the subscriber record
+					if (subscriberId) {
+						const { error: updateError } = await supabase
+							.from("subscribers")
+							.update({ image_url: null })
+							.eq("id", subscriberId);
+
+						if (updateError) throw updateError;
+
+						// Update local state
+						get().updateSubscriber(subscriberId, { image_url: null });
+					}
+
+					return { error: null };
+				} catch (error) {
+					console.error("Error deleting image:", error);
+					return { error };
 				}
 			},
 		}),

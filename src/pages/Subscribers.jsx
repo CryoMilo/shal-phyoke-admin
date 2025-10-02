@@ -21,6 +21,7 @@ export const SubscribersPage = () => {
 		createSubscriberPlan,
 		updateSubscriberPlan,
 		deactivateSubscriberPlan,
+		uploadSubscriberImage, // Add this
 	} = useSubscribersStore();
 
 	const { plans, fetchPlans } = useSubscriptionPlansStore();
@@ -191,12 +192,24 @@ export const SubscribersPage = () => {
 		]
 	);
 
-	const onSubmit = async (data) => {
+	const onSubmit = async (data, imageFile = null) => {
 		try {
 			// Validate at least one plan is selected
 			if (selectedPlanInstances.length === 0) {
 				alert("Please add at least one subscription plan");
 				return;
+			}
+
+			let imageUrl = editingSubscriber?.image_url;
+
+			// Upload new image if provided
+			if (imageFile) {
+				const uploadResult = await uploadSubscriberImage(
+					imageFile,
+					editingSubscriber?.id
+				);
+				if (uploadResult.error) throw uploadResult.error;
+				imageUrl = uploadResult.data;
 			}
 
 			const subscriberData = {
@@ -206,6 +219,7 @@ export const SubscribersPage = () => {
 				phone_number: data.phone_number,
 				special_instructions: data.special_instructions,
 				is_active: data.is_active,
+				image_url: imageUrl, // Include image URL
 			};
 
 			if (editingSubscriber) {
@@ -239,6 +253,7 @@ export const SubscribersPage = () => {
 			}
 
 			setShowModal(false);
+			await fetchSubscribers(); // Refresh the subscribers list
 		} catch (error) {
 			console.error("Error saving subscriber:", error);
 			alert("Error saving subscriber: " + (error.message || "Unknown error"));
@@ -307,7 +322,7 @@ export const SubscribersPage = () => {
 					editingSubscriber={editingSubscriber}
 					showModal={showModal}
 					onClose={closeModals}
-					onSubmit={handleSubmit(onSubmit)}
+					onSubmit={handleSubmit((data) => onSubmit(data))} // This will now accept imageFile from the modal
 					register={register}
 					errors={errors}
 					plans={plans}
