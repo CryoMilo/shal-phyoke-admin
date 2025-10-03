@@ -10,7 +10,7 @@ export const DaySelection = ({
 	return (
 		<div className="form-control">
 			<label className="label">
-				<span className="label-text">Select Day</span>
+				<span className="label-text">Select Order Day</span>
 			</label>
 			<div className="join w-full">
 				<button
@@ -36,17 +36,6 @@ export const DaySelection = ({
 					Tomorrow
 				</button>
 			</div>
-
-			{/* Show menu items immediately after subscriber selection */}
-			{!selectedDay && (
-				<div className="mt-4 alert alert-warning">
-					<div>
-						<span className="text-sm">
-							📋 Please select a day to view menu items
-						</span>
-					</div>
-				</div>
-			)}
 		</div>
 	);
 };

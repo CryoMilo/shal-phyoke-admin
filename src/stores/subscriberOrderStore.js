@@ -27,26 +27,98 @@ const useOrderCreationStore = create(
 			setTodayMenuItems: (items) => set({ todayMenuItems: items }),
 			setTomorrowMenuItems: (items) => set({ tomorrowMenuItems: items }),
 			setLoading: (loading) => set({ loading }),
-			setSelectedDay: (day) =>
-				set({
-					selectedDay: day,
-					selectedMenuItems: [],
-					usedSelections: { main_dish: 0, side_dish: 0, total: 0 },
-				}),
+			setSelectedDay: async (day) => {
+				const state = get();
 
-			// In orderCreationStore.js - simplify setSelectedSubscriber
-			setSelectedSubscriber: (subscriber) => {
-				// Always use the first active plan
-				const plan = subscriber.active_plans?.[0];
-				const planDetails = plan?.subscription_plans;
+				if (state.selectedSubscriber) {
+					const existingOrders = await state.checkExistingOrders(
+						state.selectedSubscriber.id,
+						day
+					);
 
+					// Update plans with order status for the selected day
+					const updatedPlans = state.selectedSubscriber.active_plans.map(
+						(plan) => ({
+							...plan,
+							hasOrderForSelectedDay: existingOrders.includes(plan.id),
+						})
+					);
+
+					// Auto-select first available plan for the selected day
+					const availablePlan =
+						updatedPlans.find((plan) => !plan.hasOrderForSelectedDay) ||
+						state.selectedSubscriberPlan; // Keep current if no available
+
+					const planDetails = availablePlan?.subscription_plans;
+					const main = planDetails?.main_dish_choice || 0;
+					const side = planDetails?.side_dish_choice || 0;
+
+					set({
+						selectedSubscriber: {
+							...state.selectedSubscriber,
+							active_plans: updatedPlans,
+						},
+						selectedSubscriberPlan: availablePlan,
+						selectedDay: day,
+						selectedMenuItems: [],
+						availableSelections: {
+							main_dish: main,
+							side_dish: side,
+							total: main + side,
+						},
+						usedSelections: { main_dish: 0, side_dish: 0, total: 0 },
+					});
+				} else {
+					set({
+						selectedDay: day,
+						selectedMenuItems: [],
+						usedSelections: { main_dish: 0, side_dish: 0, total: 0 },
+					});
+				}
+			},
+
+			setSelectedSubscriber: async (subscriber) => {
+				const state = get();
+
+				// Check existing orders for today and tomorrow for ALL plans
+				const [todayOrders, tomorrowOrders] = await Promise.all([
+					state.checkExistingOrders(subscriber.id, "today"),
+					state.checkExistingOrders(subscriber.id, "tomorrow"),
+				]);
+
+				const activePlans = subscriber.active_plans || [];
+
+				// Mark plans that already have orders for each day
+				const plansWithOrderStatus = activePlans.map((plan) => ({
+					...plan,
+					hasOrderToday: todayOrders.includes(plan.id),
+					hasOrderTomorrow: tomorrowOrders.includes(plan.id),
+				}));
+
+				// Auto-select first available plan (without order for selected day)
+				let selectedPlan = null;
+				if (state.selectedDay) {
+					selectedPlan = plansWithOrderStatus.find(
+						(plan) =>
+							!(state.selectedDay === "today"
+								? plan.hasOrderToday
+								: plan.hasOrderTomorrow)
+					);
+				} else {
+					// If no day selected yet, just pick the first plan
+					selectedPlan = plansWithOrderStatus[0];
+				}
+
+				const planDetails = selectedPlan?.subscription_plans;
 				const main = planDetails?.main_dish_choice || 0;
 				const side = planDetails?.side_dish_choice || 0;
 
 				set({
-					selectedSubscriber: subscriber,
-					selectedSubscriberPlan: plan,
-					selectedDay: null,
+					selectedSubscriber: {
+						...subscriber,
+						active_plans: plansWithOrderStatus,
+					},
+					selectedSubscriberPlan: selectedPlan,
 					selectedMenuItems: [],
 					availableSelections: {
 						main_dish: main,
@@ -57,16 +129,28 @@ const useOrderCreationStore = create(
 				});
 			},
 
-			// Remove setSelectedSubscriberPlan method entirely
-
 			setSelectedSubscriberPlan: (planId) => {
 				const state = get();
-				if (!state.selectedSubscriber?.active_plans) return;
+				if (!state.selectedSubscriber?.active_plans || !state.selectedDay)
+					return;
 
 				const plan = state.selectedSubscriber.active_plans.find(
 					(p) => p.id === planId
 				);
 				if (!plan) return;
+
+				// Check if this specific plan already has an order for the selected day
+				const hasOrder =
+					state.selectedDay === "today"
+						? plan.hasOrderToday
+						: plan.hasOrderTomorrow;
+
+				if (hasOrder) {
+					alert(
+						"This plan already has an order for the selected day. Please choose another plan or another day."
+					);
+					return;
+				}
 
 				const planDetails = plan.subscription_plans;
 				const main = planDetails?.main_dish_choice || 0;
