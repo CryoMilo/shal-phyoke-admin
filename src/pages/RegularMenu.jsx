@@ -6,24 +6,32 @@ import { useRegularMenuStore } from "../stores/regularMenuStore";
 import { regularMenuSchema } from "../validations/regularMenuSchema";
 import { PageHeader } from "../components/common/PageHeader";
 import RegularMenuCard from "../components/menu/RegularMenuCard";
+import MenuFilters from "../components/menu/MenuFilters";
 
 const RegularMenuPage = () => {
 	const {
 		menus,
 		loading,
+		filteredMenus,
+		searchQuery,
+		activeCategory,
+		showActiveOnly,
 		fetchMenus,
 		createMenu,
 		updateMenuById,
 		deleteMenuById,
-		getMenusByCategory,
 		toggleMenuStatus,
+		setSearchQuery,
+		setActiveCategory,
+		setShowActiveOnly,
+		getAvailableCategories,
+		resetFilters,
 	} = useRegularMenuStore();
 
 	const [showModal, setShowModal] = useState(false);
 	const [showDetailsModal, setShowDetailsModal] = useState(false);
 	const [editingMenu, setEditingMenu] = useState(null);
 	const [selectedMenu, setSelectedMenu] = useState(null);
-	const [activeCategory, setActiveCategory] = useState("all"); // "all", "Regular", "Regular_Extras", "Regular_Drinks"
 
 	const {
 		register,
@@ -40,11 +48,10 @@ const RegularMenuPage = () => {
 
 	useEffect(() => {
 		fetchMenus();
-	}, []);
+	}, [fetchMenus]);
 
-	// Filter menus based on active category
-	const filteredMenus =
-		activeCategory === "all" ? menus : getMenusByCategory(activeCategory);
+	// Get available categories for filter dropdown
+	const categories = ["all", ...getAvailableCategories()];
 
 	const openCreateModal = () => {
 		setEditingMenu(null);
@@ -53,7 +60,7 @@ const RegularMenuPage = () => {
 			name_english: "",
 			name_thai: "",
 			price: 0,
-			category: "Regular", // Default to Regular
+			category: "Main", // Default to Main (formerly Regular)
 			taste_profile: "",
 			description: "",
 			image_url: "",
@@ -123,8 +130,7 @@ const RegularMenuPage = () => {
 		}
 	};
 
-
-	if (loading) {
+	if (loading && menus.length === 0) {
 		return (
 			<div className="flex justify-center items-center min-h-screen">
 				<span className="loading loading-spinner loading-lg"></span>
@@ -149,33 +155,19 @@ const RegularMenuPage = () => {
 				]}
 			/>
 
-			{/* Category Filter Tabs */}
-			<div className="tabs tabs-boxed mb-6 justify-center">
-				<button
-					className={`tab ${activeCategory === "all" ? "tab-active" : ""}`}
-					onClick={() => setActiveCategory("all")}>
-					All ({menus.length})
-				</button>
-				<button
-					className={`tab ${activeCategory === "Regular" ? "tab-active" : ""}`}
-					onClick={() => setActiveCategory("Regular")}>
-					Regular ({getMenusByCategory("Regular").length})
-				</button>
-				<button
-					className={`tab ${
-						activeCategory === "Regular_Extras" ? "tab-active" : ""
-					}`}
-					onClick={() => setActiveCategory("Regular_Extras")}>
-					AddOns ({getMenusByCategory("Regular_Extras").length})
-				</button>
-				<button
-					className={`tab ${
-						activeCategory === "Regular_Drinks" ? "tab-active" : ""
-					}`}
-					onClick={() => setActiveCategory("Regular_Drinks")}>
-					Drinks ({getMenusByCategory("Regular_Drinks").length})
-				</button>
-			</div>
+			{/* Filters */}
+			<MenuFilters
+				searchQuery={searchQuery}
+				setSearchQuery={setSearchQuery}
+				activeCategory={activeCategory}
+				setActiveCategory={setActiveCategory}
+				showActiveOnly={showActiveOnly}
+				setShowActiveOnly={setShowActiveOnly}
+				categories={categories}
+				filteredCount={filteredMenus.length}
+				totalCount={menus.length}
+				showRegularFilter={false} // Don't show "Regular Menu Items" button here
+			/>
 
 			{/* Card Grid */}
 			{filteredMenus.length > 0 ? (
@@ -191,21 +183,23 @@ const RegularMenuPage = () => {
 						/>
 					))}
 				</div>
-			) : null}
-
-			{filteredMenus.length === 0 && (
+			) : (
 				<div className="text-center py-12 bg-base-100 rounded-lg shadow">
 					<p className="text-gray-500 text-lg mb-4">
-						{activeCategory === "all"
-							? "No menu items found"
-							: `No ${activeCategory
-									.replace("Regular_", "")
-									.toLowerCase()} items found`}
+						{menus.length === 0
+							? "No regular menu items found"
+							: "No items match your filters"}
 					</p>
-					<button className="btn btn-primary" onClick={openCreateModal}>
-						<Plus className="w-4 h-4 mr-2" />
-						Create New Menu Item
-					</button>
+					{menus.length === 0 ? (
+						<button className="btn btn-primary" onClick={openCreateModal}>
+							<Plus className="w-4 h-4 mr-2" />
+							Create Your First Regular Menu Item
+						</button>
+					) : (
+						<button className="btn btn-outline" onClick={resetFilters}>
+							Clear Filters
+						</button>
+					)}
 				</div>
 			)}
 
@@ -254,22 +248,27 @@ const RegularMenuPage = () => {
 										className="input input-bordered"
 										placeholder="Enter Burmese name"
 									/>
-									{errors.name && (
+									{errors.name_burmese && (
 										<span className="text-red-500 text-sm">
-											{errors.name.message}
+											{errors.name_burmese.message}
 										</span>
 									)}
 								</div>
 
 								<div className="form-control">
 									<label className="label">
-										<span className="label-text">Name (English)</span>
+										<span className="label-text">Name (English) *</span>
 									</label>
 									<input
 										{...register("name_english")}
 										className="input input-bordered"
 										placeholder="Enter English name"
 									/>
+									{errors.name_english && (
+										<span className="text-red-500 text-sm">
+											{errors.name_english.message}
+										</span>
+									)}
 								</div>
 
 								<div className="form-control">
@@ -287,13 +286,16 @@ const RegularMenuPage = () => {
 									<label className="label">
 										<span className="label-text">Category *</span>
 									</label>
-								<select
-									{...register("category")}
-									className="select select-bordered w-full">
-									<option value="Regular">Regular</option>
-									<option value="Regular_Extras">AddOns</option>
-									<option value="Regular_Drinks">Drinks</option>
-								</select>
+									<select
+										{...register("category")}
+										className="select select-bordered w-full">
+										<option value="Main">Main (Regular Dishes)</option>
+										<option value="Drink">Drinks</option>
+										<option value="Noodles">Noodles</option>
+										<option value="Comfort">Comfort Food</option>
+										<option value="Combo">Combo Meals</option>
+										<option value="AddOn">Add-ons</option>
+									</select>
 									{errors.category && (
 										<span className="text-red-500 text-sm">
 											{errors.category.message}
@@ -353,18 +355,27 @@ const RegularMenuPage = () => {
 									rows="3"></textarea>
 							</div>
 
-							<div className="flex gap-6">
-								<div className="form-control">
-									<label className="label cursor-pointer gap-4">
-										<span className="label-text">Active</span>
-										<input
-											{...register("is_active")}
-											type="checkbox"
-											defaultChecked
-											className="toggle toggle-primary"
-										/>
-									</label>
-								</div>
+							<div className="form-control">
+								<label className="label">
+									<span className="label-text">Sensitive Ingredients</span>
+								</label>
+								<input
+									{...register("sensitive_ingredients")}
+									className="input input-bordered"
+									placeholder="Comma separated, e.g., Peanuts, Dairy, Gluten"
+								/>
+							</div>
+
+							<div className="form-control">
+								<label className="label cursor-pointer gap-4">
+									<span className="label-text">Active</span>
+									<input
+										{...register("is_active")}
+										type="checkbox"
+										defaultChecked
+										className="toggle toggle-primary"
+									/>
+								</label>
 							</div>
 
 							<div className="modal-action">
@@ -408,11 +419,11 @@ const RegularMenuPage = () => {
 
 						<div className="space-y-3">
 							<div>
-								<strong>Burmese</strong> {selectedMenu.name_burmese}
+								<strong>Burmese:</strong> {selectedMenu.name_burmese}
 							</div>
 							{selectedMenu.name_english && (
 								<div>
-									<strong>In English:</strong> {selectedMenu.name_english}
+									<strong>English:</strong> {selectedMenu.name_english}
 								</div>
 							)}
 							{selectedMenu.name_thai && (
@@ -439,6 +450,23 @@ const RegularMenuPage = () => {
 									<strong>Description:</strong> {selectedMenu.description}
 								</div>
 							)}
+							{selectedMenu.sensitive_ingredients &&
+								selectedMenu.sensitive_ingredients.length > 0 && (
+									<div>
+										<strong>Sensitive Ingredients:</strong>
+										<div className="flex flex-wrap gap-1 mt-1">
+											{selectedMenu.sensitive_ingredients.map(
+												(ingredient, index) => (
+													<span
+														key={index}
+														className="badge badge-warning badge-sm">
+														{ingredient}
+													</span>
+												)
+											)}
+										</div>
+									</div>
+								)}
 							<div>
 								<strong>Status:</strong>
 								<span

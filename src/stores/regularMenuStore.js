@@ -7,19 +7,98 @@ export const useRegularMenuStore = create(
 		(set, get) => ({
 			menus: [],
 			loading: false,
+			searchQuery: "",
+			activeCategory: "all",
+			showActiveOnly: true,
+			filteredMenus: [],
+
+			// Actions
 			setMenus: (menus) => set({ menus }),
 			setLoading: (loading) => set({ loading }),
-			addMenu: (menu) => set((state) => ({ menus: [...state.menus, menu] })),
-			updateMenu: (id, updatedMenu) =>
+
+			setSearchQuery: (query) => {
+				set({ searchQuery: query });
+				get().applyFilters();
+			},
+
+			setActiveCategory: (category) => {
+				set({ activeCategory: category });
+				get().applyFilters();
+			},
+
+			setShowActiveOnly: (showActiveOnly) => {
+				set({ showActiveOnly });
+				get().applyFilters();
+			},
+
+			applyFilters: () => {
+				const { menus, searchQuery, activeCategory, showActiveOnly } = get();
+
+				let filtered = menus;
+
+				// Apply search filter
+				if (searchQuery.trim()) {
+					const query = searchQuery.toLowerCase();
+					filtered = filtered.filter(
+						(menu) =>
+							menu.name_english?.toLowerCase().includes(query) ||
+							menu.name_burmese?.toLowerCase().includes(query) ||
+							menu.name_thai?.toLowerCase().includes(query) ||
+							menu.description?.toLowerCase().includes(query)
+					);
+				}
+
+				// Apply category filter
+				if (activeCategory !== "all") {
+					filtered = filtered.filter(
+						(menu) => menu.category === activeCategory
+					);
+				}
+
+				// Apply active status filter
+				if (showActiveOnly) {
+					filtered = filtered.filter((menu) => menu.is_active);
+				}
+
+				set({ filteredMenus: filtered });
+			},
+
+			resetFilters: () => {
+				set({
+					searchQuery: "",
+					activeCategory: "all",
+					showActiveOnly: true,
+					filteredMenus: get().menus,
+				});
+			},
+
+			addMenu: (menu) => {
 				set((state) => ({
-					menus: state.menus.map((menu) =>
+					menus: [...state.menus, menu],
+					filteredMenus: [...state.filteredMenus, menu],
+				}));
+			},
+
+			updateMenu: (id, updatedMenu) => {
+				set((state) => {
+					const updatedMenus = state.menus.map((menu) =>
 						menu.id === id ? { ...menu, ...updatedMenu } : menu
-					),
-				})),
-			deleteMenu: (id) =>
+					);
+
+					return {
+						menus: updatedMenus,
+						filteredMenus: updatedMenus, // Will be re-filtered in applyFilters
+					};
+				});
+				get().applyFilters();
+			},
+
+			deleteMenu: (id) => {
 				set((state) => ({
 					menus: state.menus.filter((menu) => menu.id !== id),
-				})),
+					filteredMenus: state.filteredMenus.filter((menu) => menu.id !== id),
+				}));
+			},
 
 			// Get menus by specific category
 			getMenusByCategory: (category) => {
@@ -27,31 +106,30 @@ export const useRegularMenuStore = create(
 				return state.menus.filter((menu) => menu.category === category);
 			},
 
-			// Get all regular items (all three categories)
+			// Get all regular items
 			getAllRegularItems: () => {
-				const state = get();
-				return state.menus.filter(
-					(menu) =>
-						menu.category === "Regular" ||
-						menu.category === "Regular_Extras" ||
-						menu.category === "Regular_Drinks"
-				);
+				return get().menus;
 			},
 
 			fetchMenus: async () => {
 				set({ loading: true });
 				try {
+					// Changed from menu_items to regular_menu table
 					const { data, error } = await supabase
-						.from("menu_items")
+						.from("regular_menu")
 						.select("*")
-						.in("category", ["Regular", "Regular_Extras", "Regular_Drinks"])
 						.order("category", { ascending: true })
 						.order("name_english", { ascending: true });
 
 					if (error) throw error;
-					set({ menus: data || [], loading: false });
+
+					set({
+						menus: data || [],
+						filteredMenus: data || [],
+						loading: false,
+					});
 				} catch (error) {
-					console.error("Error fetching menus:", error);
+					console.error("Error fetching regular menus:", error);
 					set({ loading: false });
 				}
 			},
@@ -60,8 +138,9 @@ export const useRegularMenuStore = create(
 			fetchMenusByCategory: async (category) => {
 				set({ loading: true });
 				try {
+					// Changed from menu_items to regular_menu table
 					const { data, error } = await supabase
-						.from("menu_items")
+						.from("regular_menu")
 						.select("*")
 						.eq("category", category)
 						.order("name_english", { ascending: true });
@@ -75,6 +154,7 @@ export const useRegularMenuStore = create(
 					);
 					set({
 						menus: [...otherMenus, ...(data || [])],
+						filteredMenus: [...otherMenus, ...(data || [])],
 						loading: false,
 					});
 
@@ -88,8 +168,9 @@ export const useRegularMenuStore = create(
 
 			createMenu: async (menuData) => {
 				try {
+					// Changed from menu_items to regular_menu table
 					const { data, error } = await supabase
-						.from("menu_items")
+						.from("regular_menu")
 						.insert([menuData])
 						.select()
 						.single();
@@ -97,17 +178,19 @@ export const useRegularMenuStore = create(
 					if (error) throw error;
 
 					get().addMenu(data);
+					get().applyFilters();
 					return { data, error: null };
 				} catch (error) {
-					console.error("Error creating menu:", error);
+					console.error("Error creating regular menu:", error);
 					return { data: null, error };
 				}
 			},
 
 			updateMenuById: async (id, menuData) => {
 				try {
+					// Changed from menu_items to regular_menu table
 					const { data, error } = await supabase
-						.from("menu_items")
+						.from("regular_menu")
 						.update(menuData)
 						.eq("id", id)
 						.select()
@@ -118,15 +201,16 @@ export const useRegularMenuStore = create(
 					get().updateMenu(id, data);
 					return { data, error: null };
 				} catch (error) {
-					console.error("Error updating menu:", error);
+					console.error("Error updating regular menu:", error);
 					return { data: null, error };
 				}
 			},
 
 			deleteMenuById: async (id) => {
 				try {
+					// Changed from menu_items to regular_menu table
 					const { error } = await supabase
-						.from("menu_items")
+						.from("regular_menu")
 						.delete()
 						.eq("id", id);
 
@@ -135,7 +219,7 @@ export const useRegularMenuStore = create(
 					get().deleteMenu(id);
 					return { error: null };
 				} catch (error) {
-					console.error("Error deleting menu:", error);
+					console.error("Error deleting regular menu:", error);
 					return { error };
 				}
 			},
@@ -147,8 +231,9 @@ export const useRegularMenuStore = create(
 					if (!menu) throw new Error("Menu not found");
 
 					const newStatus = !menu.is_active;
+					// Changed from menu_items to regular_menu table
 					const { error } = await supabase
-						.from("menu_items")
+						.from("regular_menu")
 						.update({ is_active: newStatus })
 						.eq("id", id);
 
@@ -157,7 +242,7 @@ export const useRegularMenuStore = create(
 					get().updateMenu(id, { is_active: newStatus });
 					return { success: true };
 				} catch (error) {
-					console.error("Error toggling menu status:", error);
+					console.error("Error toggling regular menu status:", error);
 					return { success: false, error };
 				}
 			},
@@ -165,8 +250,9 @@ export const useRegularMenuStore = create(
 			// Bulk operations
 			bulkUpdateMenus: async (updates) => {
 				try {
+					// Changed from menu_items to regular_menu table
 					const { data, error } = await supabase
-						.from("menu_items")
+						.from("regular_menu")
 						.upsert(updates)
 						.select();
 
@@ -184,12 +270,28 @@ export const useRegularMenuStore = create(
 						(update) => !state.menus.some((menu) => menu.id === update.id)
 					);
 
-					set({ menus: [...updatedMenus, ...newMenus] });
+					set({
+						menus: [...updatedMenus, ...newMenus],
+						filteredMenus: [...updatedMenus, ...newMenus],
+					});
+					get().applyFilters();
 					return { data, error: null };
 				} catch (error) {
-					console.error("Error bulk updating menus:", error);
+					console.error("Error bulk updating regular menus:", error);
 					return { data: null, error };
 				}
+			},
+
+			// Get available categories for regular menu
+			getAvailableCategories: () => {
+				return [
+					"Main", // Formerly Regular
+					"Drink", // Formerly Regular_Drinks
+					"Noodles",
+					"Comfort",
+					"Combo",
+					"AddOn", // Formerly Regular_Extras
+				];
 			},
 		}),
 		{
