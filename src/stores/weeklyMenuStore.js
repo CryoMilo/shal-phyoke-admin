@@ -128,34 +128,4 @@ export const useWeeklyMenuStore = create(
 	)
 );
 
-export const useMenuItemsStore = create(
-	persist(
-		(set) => ({
-			menuItems: [],
-			loading: false,
-			setMenuItems: (items) => set({ menuItems: items }),
-			setLoading: (loading) => set({ loading }),
 
-			fetchMenuItems: async () => {
-				set({ loading: true });
-				try {
-					const { data, error } = await supabase
-						.from("menu_items")
-						.select("*")
-						.eq("is_active", true)
-						.order("name_english");
-
-					if (error) throw error;
-					set({ menuItems: data || [], loading: false });
-				} catch (error) {
-					console.error("Error fetching menu items:", error);
-					set({ loading: false });
-				}
-			},
-		}),
-		{
-			name: "menu-items-store",
-			partialize: (state) => ({ menuItems: state.menuItems }),
-		}
-	)
-);

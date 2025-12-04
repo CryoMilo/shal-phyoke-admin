@@ -1,15 +1,13 @@
 // components/WeeklyMenu/WeeklyMenuBuilder.jsx
 import { useEffect, useState } from "react";
-import {
-	useMenuItemsStore,
-	useWeeklyMenuStore,
-} from "../../stores/weeklyMenuStore";
+import { useWeeklyMenuStore } from "../../stores/weeklyMenuStore";
+import { useRotatingMenuStore } from "../../stores/menuStore"; // Import from new store
 import { supabase } from "../../services/supabase";
 import { ChevronLeft, ChevronRight, Plus, Save, X } from "lucide-react";
 import { PageHeader } from "../common/PageHeader";
 
 export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
-	const { menuItems, fetchMenuItems } = useMenuItemsStore();
+	const { rotatingMenus, fetchMenus } = useRotatingMenuStore(); // Use new store and variable name
 	const { fetchWeeklyMenuWithItems } = useWeeklyMenuStore();
 
 	const days = [
@@ -22,35 +20,24 @@ export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
 		"Sunday",
 	];
 
-	// Define regular categories to exclude
-	const REGULAR_CATEGORIES = ["Regular", "Regular_Drinks", "Regular_Extras"];
-
 	// Get unique rotating categories from available menu items
 	const [availableCategories, setAvailableCategories] = useState([]);
-	const [rotatingMenuItems, setRotatingMenuItems] = useState([]);
+	// rotatingMenuItems is now directly rotatingMenus from the store
 
 	useEffect(() => {
 		// Fetch menu items when component mounts
-		fetchMenuItems();
-	}, [fetchMenuItems]);
+		fetchMenus(); // Use fetchMenus from rotating menu store
+	}, [fetchMenus]);
 
-	// Filter out regular categories and extract unique rotating categories
+	// Extract unique rotating categories from available menu items
 	useEffect(() => {
-		if (menuItems.length > 0) {
-			// Filter out regular menu items
-			const filteredItems = menuItems.filter(
-				(item) => !REGULAR_CATEGORIES.includes(item.category)
-			);
-
-			setRotatingMenuItems(filteredItems);
-
-			// Get unique rotating categories
+		if (rotatingMenus.length > 0) {
 			const categories = [
-				...new Set(filteredItems.map((item) => item.category)),
+				...new Set(rotatingMenus.map((item) => item.category)),
 			];
 			setAvailableCategories(categories.sort());
 		}
-	}, [menuItems]);
+	}, [rotatingMenus]);
 
 	// Build empty structure for each day -> each category
 	const buildEmptyDayStructure = () => {
@@ -98,12 +85,8 @@ export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
 							const cat = w.menu_items.category;
 							const day = w.weekday;
 
-							// Only add if it's a rotating category (not regular)
-							if (
-								!REGULAR_CATEGORIES.includes(cat) &&
-								newItems[day] &&
-								newItems[day][cat]
-							) {
+							// Only add if it's a rotating category
+							if (newItems[day] && newItems[day][cat]) {
 								newItems[day][cat].push(w.menu_items);
 							}
 						}
@@ -116,7 +99,7 @@ export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
 	}, [weeklyMenu, availableCategories]);
 
 	// --- Filter left list (only rotating items) based on selected category
-	const filteredMenuItems = rotatingMenuItems.filter(
+	const filteredRotatingMenus = rotatingMenus.filter(
 		(item) => selectedCategory === "" || item.category === selectedCategory
 	);
 
@@ -189,17 +172,13 @@ export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
 			// Insert new items (only rotating items)
 			const itemsToInsert = [];
 			Object.entries(weeklyMenuData.items).forEach(([day, cats]) => {
-				// eslint-disable-next-line no-unused-vars
 				Object.entries(cats).forEach(([cat, items]) => {
 					items.forEach((item) => {
-						// Double-check we're not saving regular items
-						if (!REGULAR_CATEGORIES.includes(item.category)) {
-							itemsToInsert.push({
-								weekly_menu_id: weekMenu.id,
-								weekday: day,
-								menu_item_id: item.id,
-							});
-						}
+						itemsToInsert.push({
+							weekly_menu_id: weekMenu.id,
+							weekday: day,
+							menu_item_id: item.id,
+						});
 					});
 				});
 			});
@@ -315,7 +294,7 @@ export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
 									: "All Rotating Items"}
 							</h2>
 							<span className="badge badge-outline">
-								{filteredMenuItems.length} items
+								{filteredRotatingMenus.length} items
 							</span>
 						</div>
 						{selectedCategory && (
@@ -329,8 +308,8 @@ export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
 
 					{/* Filtered List */}
 					<div className="space-y-2 max-h-96 overflow-y-auto">
-						{filteredMenuItems.length > 0 ? (
-							filteredMenuItems.map((item) => (
+						{filteredRotatingMenus.length > 0 ? (
+							filteredRotatingMenus.map((item) => (
 								<div
 									key={item.id}
 									className="flex items-center justify-between p-3 bg-base-100 rounded-lg hover:bg-base-300 transition-colors border border-base-300">
@@ -376,7 +355,7 @@ export const WeeklyMenuBuilder = ({ weeklyMenu, onBack }) => {
 											Make sure you have rotating menu items created and active.
 										</p>
 									</>
-								)}
+																)}
 							</div>
 						)}
 					</div>

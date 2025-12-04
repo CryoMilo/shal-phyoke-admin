@@ -2,10 +2,10 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { supabase } from "../services/supabase";
 
-const useMenuStore = create(
+export const useRotatingMenuStore = create(
 	persist(
 		(set, get) => ({
-			menus: [],
+			rotatingMenus: [],
 			loading: false,
 			searchQuery: "",
 			activeCategory: "all",
@@ -13,7 +13,7 @@ const useMenuStore = create(
 			filteredMenus: [],
 
 			// Actions
-			setMenus: (menus) => set({ menus }),
+			setRotatingMenus: (menus) => set({ rotatingMenus: menus }),
 			setLoading: (loading) => set({ loading }),
 
 			setSearchQuery: (query) => {
@@ -32,9 +32,9 @@ const useMenuStore = create(
 			},
 
 			applyFilters: () => {
-				const { menus, searchQuery, activeCategory, showActiveOnly } = get();
+				const { rotatingMenus, searchQuery, activeCategory, showActiveOnly } = get();
 
-				let filtered = menus;
+				let filtered = rotatingMenus;
 
 				// Apply search filter
 				if (searchQuery.trim()) {
@@ -63,35 +63,30 @@ const useMenuStore = create(
 				set({ filteredMenus: filtered });
 			},
 
-			quickFilterRegularItems: () => {
-				set({ activeCategory: "Regular" });
-				get().applyFilters();
-			},
-
 			resetFilters: () => {
 				set({
 					searchQuery: "",
 					activeCategory: "all",
 					showActiveOnly: true,
-					filteredMenus: get().menus,
+					filteredMenus: get().rotatingMenus,
 				});
 			},
 
 			addMenu: (menu) => {
 				set((state) => ({
-					menus: [...state.menus, menu],
+					rotatingMenus: [...state.rotatingMenus, menu],
 					filteredMenus: [...state.filteredMenus, menu],
 				}));
 			},
 
 			updateMenu: (id, updatedMenu) => {
 				set((state) => {
-					const updatedMenus = state.menus.map((menu) =>
+					const updatedMenus = state.rotatingMenus.map((menu) =>
 						menu.id === id ? { ...menu, ...updatedMenu } : menu
 					);
 
 					return {
-						menus: updatedMenus,
+						rotatingMenus: updatedMenus,
 						filteredMenus: updatedMenus, // Will be re-filtered in applyFilters
 					};
 				});
@@ -100,7 +95,7 @@ const useMenuStore = create(
 
 			deleteMenu: (id) => {
 				set((state) => ({
-					menus: state.menus.filter((menu) => menu.id !== id),
+					rotatingMenus: state.rotatingMenus.filter((menu) => menu.id !== id),
 					filteredMenus: state.filteredMenus.filter((menu) => menu.id !== id),
 				}));
 			},
@@ -111,12 +106,23 @@ const useMenuStore = create(
 					const { data, error } = await supabase
 						.from("menu_items")
 						.select("*")
+						.in("category", [
+							"Chicken",
+							"Pork",
+							"Beef",
+							"Vege",
+							"Salad",
+							"Seafood",
+							"Special",
+							"Soup",
+							"Side",
+						])
 						.order("created_at", { ascending: false });
 
 					if (error) throw error;
 
 					set({
-						menus: data || [],
+						rotatingMenus: data || [],
 						filteredMenus: data || [],
 						loading: false,
 					});
@@ -141,33 +147,13 @@ const useMenuStore = create(
 					return { data: null, error };
 				}
 			},
-
-			toggleMenuStatus: async (id) => {
-				try {
-					const menu = get().menus.find((m) => m.id === id);
-					if (!menu) throw new Error("Menu not found");
-
-					const newStatus = !menu.is_active;
-					const { error } = await supabase
-						.from("menu_items")
-						.update({ is_active: newStatus })
-						.eq("id", id);
-
-					if (error) throw error;
-
-					get().updateMenu(id, { is_active: newStatus });
-					return { success: true };
-				} catch (error) {
-					console.error("Error toggling menu status:", error);
-					return { success: false, error };
-				}
-			},
 		}),
 		{
-			name: "menu-store",
-			partialize: (state) => ({ menus: state.menus }),
+			name: "rotating-menu-store",
+			partialize: (state) => ({ rotatingMenus: state.rotatingMenus }),
 		}
 	)
 );
 
-export default useMenuStore;
+export default useRotatingMenuStore;
+

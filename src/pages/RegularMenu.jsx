@@ -9,21 +9,28 @@ import RegularMenuCard from "../components/menu/RegularMenuCard";
 
 const RegularMenuPage = () => {
 	const {
-		menus,
+		regularMenus,
 		loading,
 		fetchMenus,
 		createMenu,
 		updateMenuById,
 		deleteMenuById,
 		getMenusByCategory,
-		toggleMenuStatus,
 	} = useRegularMenuStore();
 
 	const [showModal, setShowModal] = useState(false);
 	const [showDetailsModal, setShowDetailsModal] = useState(false);
 	const [editingMenu, setEditingMenu] = useState(null);
 	const [selectedMenu, setSelectedMenu] = useState(null);
-	const [activeCategory, setActiveCategory] = useState("all"); // "all", "Regular", "Regular_Extras", "Regular_Drinks"
+	const [activeCategory, setActiveCategory] = useState("all");
+	const regularMenuCategories = [
+		"Main",
+		"Drink",
+		"Noodles",
+		"Comfort",
+		"Combo",
+		"AddOn",
+	];
 
 	const {
 		register,
@@ -42,9 +49,10 @@ const RegularMenuPage = () => {
 		fetchMenus();
 	}, []);
 
-	// Filter menus based on active category
 	const filteredMenus =
-		activeCategory === "all" ? menus : getMenusByCategory(activeCategory);
+		activeCategory === "all"
+			? regularMenus
+			: getMenusByCategory(activeCategory);
 
 	const openCreateModal = () => {
 		setEditingMenu(null);
@@ -53,7 +61,7 @@ const RegularMenuPage = () => {
 			name_english: "",
 			name_thai: "",
 			price: 0,
-			category: "Regular", // Default to Regular
+			category: "Main", // Default to Main
 			taste_profile: "",
 			description: "",
 			image_url: "",
@@ -116,14 +124,6 @@ const RegularMenuPage = () => {
 		}
 	};
 
-	const handleToggleStatus = async (id) => {
-		const result = await toggleMenuStatus(id);
-		if (!result.success) {
-			alert("Error updating menu status");
-		}
-	};
-
-
 	if (loading) {
 		return (
 			<div className="flex justify-center items-center min-h-screen">
@@ -134,7 +134,6 @@ const RegularMenuPage = () => {
 
 	return (
 		<div className="container mx-auto p-6">
-			{/* Header */}
 			<PageHeader
 				title="Regular Menu Items"
 				description="Manage always-available menu items"
@@ -149,35 +148,22 @@ const RegularMenuPage = () => {
 				]}
 			/>
 
-			{/* Category Filter Tabs */}
 			<div className="tabs tabs-boxed mb-6 justify-center">
 				<button
 					className={`tab ${activeCategory === "all" ? "tab-active" : ""}`}
 					onClick={() => setActiveCategory("all")}>
-					All ({menus.length})
+					All ({regularMenus.length})
 				</button>
-				<button
-					className={`tab ${activeCategory === "Regular" ? "tab-active" : ""}`}
-					onClick={() => setActiveCategory("Regular")}>
-					Regular ({getMenusByCategory("Regular").length})
-				</button>
-				<button
-					className={`tab ${
-						activeCategory === "Regular_Extras" ? "tab-active" : ""
-					}`}
-					onClick={() => setActiveCategory("Regular_Extras")}>
-					AddOns ({getMenusByCategory("Regular_Extras").length})
-				</button>
-				<button
-					className={`tab ${
-						activeCategory === "Regular_Drinks" ? "tab-active" : ""
-					}`}
-					onClick={() => setActiveCategory("Regular_Drinks")}>
-					Drinks ({getMenusByCategory("Regular_Drinks").length})
-				</button>
+				{regularMenuCategories.map((category) => (
+					<button
+						key={category}
+						className={`tab ${activeCategory === category ? "tab-active" : ""}`}
+						onClick={() => setActiveCategory(category)}>
+						{category} ({getMenusByCategory(category).length})
+					</button>
+				))}
 			</div>
 
-			{/* Card Grid */}
 			{filteredMenus.length > 0 ? (
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
 					{filteredMenus.map((menu) => (
@@ -187,7 +173,6 @@ const RegularMenuPage = () => {
 							onEdit={openEditModal}
 							onDelete={handleDelete}
 							onViewDetails={openDetailsModal}
-							onToggleStatus={handleToggleStatus}
 						/>
 					))}
 				</div>
@@ -198,9 +183,7 @@ const RegularMenuPage = () => {
 					<p className="text-gray-500 text-lg mb-4">
 						{activeCategory === "all"
 							? "No menu items found"
-							: `No ${activeCategory
-									.replace("Regular_", "")
-									.toLowerCase()} items found`}
+							: `No ${activeCategory.toLowerCase()} items found`}
 					</p>
 					<button className="btn btn-primary" onClick={openCreateModal}>
 						<Plus className="w-4 h-4 mr-2" />
@@ -209,7 +192,6 @@ const RegularMenuPage = () => {
 				</div>
 			)}
 
-			{/* Create/Edit Modal */}
 			{showModal && (
 				<div className="modal modal-open">
 					<div className="modal-box w-11/12 max-w-2xl">
@@ -225,7 +207,6 @@ const RegularMenuPage = () => {
 						</div>
 
 						<form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-							{/* Image Preview */}
 							{watchImageUrl && (
 								<div className="form-control">
 									<label className="label">
@@ -287,13 +268,15 @@ const RegularMenuPage = () => {
 									<label className="label">
 										<span className="label-text">Category *</span>
 									</label>
-								<select
-									{...register("category")}
-									className="select select-bordered w-full">
-									<option value="Regular">Regular</option>
-									<option value="Regular_Extras">AddOns</option>
-									<option value="Regular_Drinks">Drinks</option>
-								</select>
+									<select
+										{...register("category")}
+										className="select select-bordered w-full">
+										{regularMenuCategories.map((cat) => (
+											<option key={cat} value={cat}>
+												{cat}
+											</option>
+										))}
+									</select>
 									{errors.category && (
 										<span className="text-red-500 text-sm">
 											{errors.category.message}
@@ -383,7 +366,6 @@ const RegularMenuPage = () => {
 				</div>
 			)}
 
-			{/* Details Modal */}
 			{showDetailsModal && selectedMenu && (
 				<div className="modal modal-open">
 					<div className="modal-box w-11/12 max-w-lg">

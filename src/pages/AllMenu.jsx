@@ -27,7 +27,6 @@ const AllMenuPage = () => {
 		setSearchQuery,
 		setActiveCategory,
 		setShowActiveOnly,
-		quickFilterRegularItems,
 		toggleMenuStatus,
 	} = useMenuStore();
 
@@ -176,7 +175,6 @@ const AllMenuPage = () => {
 				setActiveCategory={setActiveCategory}
 				showActiveOnly={showActiveOnly}
 				setShowActiveOnly={setShowActiveOnly}
-				quickFilterRegularItems={quickFilterRegularItems}
 				categories={categories}
 				filteredCount={filteredMenus.length}
 				totalCount={menus.length}

@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { supabase } from "../services/supabase";
+import { useRotatingMenuStore } from "./menuStore"; // Import useRotatingMenuStore
 import { useRegularMenuStore } from "./regularMenuStore";
 
 const useOrderCreationStore = create(
@@ -153,10 +154,11 @@ const useOrderCreationStore = create(
 					.map((item) => item.menu_items)
 					.filter(Boolean);
 
-				// Get regular menu items
+				// Get regular menu items (AddOn category)
 				const regularMenuItems = useRegularMenuStore
 					.getState()
-					.getAllRegularItems();
+					.getMenusByCategory("AddOn")
+					.map(item => ({...item, source: "regular"})); // Add source
 
 				// Combine and remove duplicates
 				const allItems = [...rotatingMenuItems, ...regularMenuItems];
@@ -336,6 +338,7 @@ const useOrderCreationStore = create(
 			async fetchAvailableMenuItems() {
 				set({ loading: true });
 				try {
+					// Fetch rotating menu items for today and tomorrow from weeklyMenuStore
 					const today = new Date();
 					const tomorrow = new Date(today);
 					tomorrow.setDate(tomorrow.getDate() + 1);
@@ -359,32 +362,59 @@ const useOrderCreationStore = create(
 						.eq("status", "Published")
 						.single();
 
-					if (menuError || !published)
-						throw new Error("No published weekly menu found");
+					if (menuError || !published) {
+						console.warn("No published weekly menu found. Only regular items will be available.");
+						set({ todayMenuItems: [], tomorrowMenuItems: [] }); // Set to empty if no weekly menu
+					} else {
+						// Fetch menu items for both days
+						const [todayRes, tomorrowRes] = await Promise.all([
+							supabase
+								.from("weekly_menu_items")
+								.select(`id, status, weekday, menu_items (*)`)
+								.eq("weekly_menu_id", published.id)
+								.eq("weekday", todayName)
+								.in("status", ["Cooking", "Confirmed", "Available"]),
+							supabase
+								.from("weekly_menu_items")
+								.select(`id, status, weekday, menu_items (*)`)
+								.eq("weekly_menu_id", published.id)
+								.eq("weekday", tomorrowName)
+								.in("status", ["Cooking", "Confirmed", "Available"]),
+						]);
 
-					// Fetch menu items for both days
-					const [todayRes, tomorrowRes] = await Promise.all([
-						supabase
-							.from("weekly_menu_items")
-							.select(`id, status, weekday, menu_items (*)`)
-							.eq("weekly_menu_id", published.id)
-							.eq("weekday", todayName)
-							.in("status", ["Cooking", "Confirmed", "Available"]),
-						supabase
-							.from("weekly_menu_items")
-							.select(`id, status, weekday, menu_items (*)`)
-							.eq("weekly_menu_id", published.id)
-							.eq("weekday", tomorrowName)
-							.in("status", ["Cooking", "Confirmed", "Available"]),
-					]);
+						set({
+							todayMenuItems: (todayRes.data || [])
+								.filter(item => item.menu_items.category !== 'Side') // Exclude 'Side' category
+								.map((item) => ({
+									...item,
+									menu_items: { ...item.menu_items, source: "rotating" },
+								})),
+							tomorrowMenuItems: (tomorrowRes.data || [])
+								.filter(item => item.menu_items.category !== 'Side') // Exclude 'Side' category
+								.map((item) => ({
+									...item,
+									menu_items: { ...item.menu_items, source: "rotating" },
+								})),
+						});
+					}
 
-					set({
-						todayMenuItems: todayRes.data || [],
-						tomorrowMenuItems: tomorrowRes.data || [],
-						loading: false,
-					});
+					// Fetch all regular menu items
+					const regularItems = useRegularMenuStore.getState().regularMenus;
+					if (regularItems.length === 0) {
+						await useRegularMenuStore.getState().fetchMenus();
+					}
+
+					// Get the updated regular items after fetching
+					const updatedRegularItems = useRegularMenuStore.getState().regularMenus.map(
+						(item) => ({ ...item, source: "regular" })
+					);
+
+					// We don't store regularItems in the main state directly, they are fetched as needed by MenuSelection etc.
+					// This part just ensures they are loaded and available.
+
+					set({ loading: false });
 				} catch (err) {
-					console.error("Error fetching menu items:", err);
+					console.error("Error fetching available menu items:", err);
 					set({ todayMenuItems: [], tomorrowMenuItems: [], loading: false });
 				}
 			},
@@ -399,19 +429,20 @@ const useOrderCreationStore = create(
 				)
 					return null;
 
-				const mainDishes = s.selectedMenuItems
-					.filter((item) => item.type === "main_dish")
-					.map((item) => item.id);
-				const sideDishes = s.selectedMenuItems
-					.filter((item) => item.type === "side_dish")
+				const rotatingItemIds = s.selectedMenuItems
+					.filter((item) => item.menu_items && item.menu_items.source === "rotating")
+					.map((item) => item.menu_items.id);
+
+				const regularItemIds = s.selectedMenuItems
+					.filter((item) => item.source === "regular")
 					.map((item) => item.id);
 
 				return {
 					subscriber_id: s.selectedSubscriber.id,
 					subscriber_plan_id: s.selectedSubscriberPlan?.id,
 					menu_items_structured: {
-						main_dish: mainDishes,
-						side_dish: sideDishes,
+						rotating_items: rotatingItemIds,
+						regular_items: regularItemIds,
 					},
 					order_date:
 						s.selectedDay === "today"
@@ -424,24 +455,59 @@ const useOrderCreationStore = create(
 
 			async createOrder() {
 				const s = get();
-				const orderData = s.getOrderData();
+				const orderData = s.getOrderData(); // This now returns { rotating_items: [...], regular_items: [...] } for menu_items_structured
 				if (!orderData) throw new Error("Invalid order data");
+
+				// Prepare main order data without the structured menu items for now, as they'll go into a separate table
+				const { menu_items_structured, ...mainOrderData } = orderData;
 
 				try {
 					// Create main order
 					const { data: order, error } = await supabase
 						.from("subscription_orders")
-						.insert([orderData])
+						.insert([mainOrderData]) // Insert main order data
 						.select()
 						.single();
 
 					if (error) throw error;
 
-					// Create add-ons if any
+					const itemsToInsertMap = new Map(); // Use a map to handle quantities
+
+					s.selectedMenuItems.forEach(item => {
+						const itemId = item.menu_items ? item.menu_items.id : item.id;
+						const itemSource = item.menu_items ? item.menu_items.source : item.source;
+						const itemType = item.type; // main_dish or side_dish
+
+						const key = `${itemId}-${itemSource}-${itemType}`; // Unique key for item + source + type combination
+
+						if (itemsToInsertMap.has(key)) {
+							itemsToInsertMap.get(key).quantity++;
+						} else {
+							itemsToInsertMap.set(key, {
+								subscription_order_id: order.id,
+								menu_item_id: itemId,
+								menu_item_type: itemSource,
+								item_type: itemType,
+								quantity: 1,
+							});
+						}
+					});
+
+					const itemsToInsert = Array.from(itemsToInsertMap.values());
+
+					if (itemsToInsert.length > 0) {
+						const { error: orderItemsError } = await supabase
+							.from("subscription_order_menu_items") // New join table
+							.insert(itemsToInsert);
+
+						if (orderItemsError) throw orderItemsError;
+					}
+
+					// Create add-ons if any (this logic remains largely the same but needs to ensure `menu_item_id` is correct for add-ons)
 					if (s.selectedAddOns.length > 0) {
 						const addOnsData = s.selectedAddOns.map((addOn) => ({
 							subscription_order_id: order.id,
-							menu_item_id: addOn.id,
+							menu_item_id: addOn.id, // addOn.id should be the actual menu item ID
 							quantity: addOn.quantity,
 						}));
 
