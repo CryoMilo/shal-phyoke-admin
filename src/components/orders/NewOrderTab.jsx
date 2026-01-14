@@ -48,7 +48,6 @@ const NewOrderTab = ({
 			const { data, error } = await supabase
 				.from("menu_items")
 				.select("*")
-				.eq("is_active", true)
 				.eq("is_regular", true) // Only fetch regular menu items
 				.order("category")
 				.order("name_burmese");
@@ -91,7 +90,8 @@ const NewOrderTab = ({
             name_thai,
             price,
             category,
-            image_url
+            image_url,
+			is_active
           )
         `
 				)
@@ -101,7 +101,7 @@ const NewOrderTab = ({
 			if (itemsError) throw itemsError;
 
 			// Flatten the data to get an array of menu_items
-			const specialItems = items.map((item) => item.menu_items);
+			const specialItems = items.map((item) => ({ ...item.menu_items, price: Number(item.menu_items.price) }));
 			setTodaysSpecialItems(specialItems);
 		} catch (error) {
 			console.error("Error fetching today's special items:", error);
@@ -275,8 +275,8 @@ const NewOrderTab = ({
 						filteredItems.map((item) => (
 							<div
 								key={item.id}
-								className="bg-base-100 border border-base-300 rounded-lg p-3 cursor-pointer hover:shadow-md transition-shadow"
-								onClick={() => addToCart(item)}>
+								className={`bg-base-100 border border-base-300 rounded-lg p-3 relative ${item.is_active ? "cursor-pointer hover:shadow-md transition-shadow" : "opacity-50 cursor-not-allowed"}`}
+								onClick={() => item.is_active && addToCart(item)}>
 								{item.image_url && (
 									<img
 										src={item.image_url}
@@ -291,12 +291,11 @@ const NewOrderTab = ({
 									</p>
 								)}
 								<p className="text-primary font-bold mt-1">฿{item.price}</p>
-								{/* Debug info - remove in production */}
-								{/* {process.env.NODE_ENV === "development" && (
-									<p className="text-xs text-gray-400 mt-1">
-										Cat: {item.category}
-									</p>
-								)} */}
+								{!item.is_active && (
+									<div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded-lg">
+										<span className="text-white font-bold text-lg">Inactive</span>
+									</div>
+								)}
 							</div>
 						))
 					) : (
@@ -319,8 +318,8 @@ const NewOrderTab = ({
 								<div className="flex-1">
 									<div className="font-medium text-sm">{item.name_burmese}</div>
 									<div className="text-xs text-base-content/70">
-										฿{item.price} × {item.quantity} = ฿
-										{item.price * item.quantity}
+										฿{Number(item.price).toFixed(2)} × {item.quantity} = ฿
+										{(Number(item.price) * item.quantity).toFixed(2)}
 									</div>
 								</div>
 								<div className="flex items-center gap-1">

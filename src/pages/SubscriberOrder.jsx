@@ -1,7 +1,7 @@
 // pages/SubscriberOrder.jsx
 import React, { useState, useEffect } from "react";
 import { Plus, Archive } from "lucide-react";
-import { useOrderCreationStore } from "../stores/subscriberOrderStore";
+import { useSubscriberOrderStore } from "../stores/subscriberOrderStore";
 import useSubscribersStore from "../stores/useSubscriberStore";
 import { CreateOrderModal } from "../components/SubscriberOrders/CreateOrderModal/CreateOrderModal";
 import { OrdersGrid } from "../components/SubscriberOrders/OrdersGrid";

@@ -1,7 +1,7 @@
 // components/SubscriberOrders/SubscriberOrderCard.js
 import { MapPin, Clock, Truck, CheckCircle, DollarSign } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
-import { useOrderCreationStore } from "../../stores/subscriberOrderStore";
+import { useSubscriberOrderStore } from "../../stores/subscriberOrderStore";
 import { calculateAddOnTotal } from "../../utils/calculateAddOnTotal";
 
 export const SubscriberOrderCard = ({ order, onStatusUpdate }) => {

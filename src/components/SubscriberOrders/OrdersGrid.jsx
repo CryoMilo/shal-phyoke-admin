@@ -1,7 +1,7 @@
 // components/SubscriberOrders/OrdersGrid.js - Simplified Version
 import { useState } from "react";
 import { SubscriberOrderCard } from "./SubscriberOrderCard";
-import { useOrderCreationStore } from "../../stores/subscriberOrderStore";
+import { useSubscriberOrderStore } from "../../stores/subscriberOrderStore";
 import { Archive } from "lucide-react";
 
 export const OrdersGrid = ({ loading, orders }) => {

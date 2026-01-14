@@ -6,10 +6,6 @@ import OrderCard from "./OrderCard";
 const ActiveOrdersTab = () => {
 	const [activeOrders, setActiveOrders] = useState([]);
 
-	useEffect(() => {
-		fetchActiveOrders();
-	}, []);
-
 	const fetchActiveOrders = async () => {
 		try {
 			const { data, error } = await supabase
@@ -24,6 +20,31 @@ const ActiveOrdersTab = () => {
 			console.error("Error fetching active orders:", error);
 		}
 	};
+
+	useEffect(() => {
+		fetchActiveOrders();
+
+		const orderChannel = supabase
+			.channel("active-orders-channel")
+			.on(
+				"postgres_changes",
+				{
+					event: "*",
+					schema: "public",
+					table: "orders",
+					filter: `pos_order_status=in.(pending,preparing,ready)`,
+				},
+				(payload) => {
+					console.log("Change received!", payload);
+					fetchActiveOrders();
+				}
+			)
+			.subscribe();
+
+		return () => {
+			supabase.removeChannel(orderChannel);
+		};
+	}, []);
 
 	return (
 		<div>

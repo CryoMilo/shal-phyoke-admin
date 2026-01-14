@@ -8,7 +8,7 @@ import { MenuSelection } from "./MenuSelection";
 import { OrderOptions } from "./OrderOptions";
 import { AddOnsStep } from "./AddOnsStep";
 import { subscriberOrderSchema } from "../../../validations/subscriberOrderSchema";
-import { useOrderCreationStore } from "../../../stores/subscriberOrderStore";
+import { useSubscriberOrderStore } from "../../../stores/subscriberOrderStore";
 import useSubscribersStore from "../../../stores/useSubscriberStore";
 import useMenuStore from "../../../stores/menuStore";
 

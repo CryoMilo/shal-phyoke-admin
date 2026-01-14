@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 import { supabase } from "../services/supabase";
 import useMenuStore from "./menuStore";
 
-const useOrderCreationStore = create(
+const useSubscriberOrderStore = create(
 	persist(
 		(set, get) => ({
 			// State
@@ -420,6 +420,22 @@ const useOrderCreationStore = create(
 				};
 			},
 
+			subscribeToOrders: () => {
+				const channel = supabase
+					.channel("subscriber-orders-channel")
+					.on(
+						"postgres_changes",
+						{ event: "*", schema: "public", table: "subscription_orders" },
+						(payload) => {
+							console.log("Subscriber Order Change received!", payload);
+							get().fetchSubscriberOrders();
+						}
+					)
+					.subscribe();
+
+				return () => supabase.removeChannel(channel);
+			},
+
 			async createOrder() {
 				const s = get();
 				const orderData = s.getOrderData();
@@ -534,7 +550,7 @@ const useOrderCreationStore = create(
 				}),
 		}),
 		{
-			name: "order-creation-store",
+			name: "subscriber-order-creation-store",
 			partialize: (state) => ({
 				todayMenuItems: state.todayMenuItems,
 				tomorrowMenuItems: state.tomorrowMenuItems,
@@ -543,4 +559,4 @@ const useOrderCreationStore = create(
 	)
 );
 
-export { useOrderCreationStore };
+export { useSubscriberOrderStore };
