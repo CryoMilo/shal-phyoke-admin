@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../../services/supabase";
 import { Split } from "lucide-react";
-import ItemNoteModal from "./ItemNoteModal";
+import ItemNoteModal from "../common/ItemNoteModal";
 
 const getTodayWeekday = () => {
 	const d = new Date();
