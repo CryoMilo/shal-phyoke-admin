@@ -1,5 +1,6 @@
 import React from "react";
 import { Edit, Trash2, Eye } from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
 
 const RegularMenuCard = ({
 	menu,
@@ -8,6 +9,8 @@ const RegularMenuCard = ({
 	onViewDetails,
 	onToggleStatus,
 }) => {
+	const { isAdmin } = useAuth();
+
 	const getCategoryBadgeColor = (category) => {
 		switch (category) {
 			case "Regular":
@@ -39,8 +42,13 @@ const RegularMenuCard = ({
 						className="w-full h-full object-cover"
 						onError={(e) => {
 							e.target.style.display = "none";
-							e.target.parentElement.classList.add("flex", "items-center", "justify-center");
-							e.target.parentElement.innerHTML = '<span class="text-gray-400 text-sm">No Image</span>';
+							e.target.parentElement.classList.add(
+								"flex",
+								"items-center",
+								"justify-center"
+							);
+							e.target.parentElement.innerHTML =
+								'<span class="text-gray-400 text-sm">No Image</span>';
 						}}
 					/>
 				) : (
@@ -77,15 +85,11 @@ const RegularMenuCard = ({
 				)}
 
 				{/* Price */}
-				<div className="text-xl font-bold text-primary mt-2">
-					฿{menu.price}
-				</div>
+				<div className="text-xl font-bold text-primary mt-2">฿{menu.price}</div>
 
 				{/* Taste Profile */}
 				{menu.taste_profile && (
-					<p className="text-xs text-gray-500 mt-1">
-						{menu.taste_profile}
-					</p>
+					<p className="text-xs text-gray-500 mt-1">{menu.taste_profile}</p>
 				)}
 
 				{/* Actions */}
@@ -104,22 +108,26 @@ const RegularMenuCard = ({
 					<div className="flex gap-1">
 						<button
 							className="btn btn-sm btn-ghost btn-square"
-							onClick={() => onViewDetails(menu)}
+							onClick={() => onViewDetails && onViewDetails(menu)}
 							title="View Details">
 							<Eye className="w-4 h-4" />
 						</button>
-						<button
-							className="btn btn-sm btn-ghost btn-square"
-							onClick={() => onEdit(menu)}
-							title="Edit">
-							<Edit className="w-4 h-4" />
-						</button>
-						<button
-							className="btn btn-sm btn-ghost btn-square text-red-600"
-							onClick={() => onDelete(menu.id)}
-							title="Delete">
-							<Trash2 className="w-4 h-4" />
-						</button>
+						{isAdmin && (
+							<>
+								<button
+									className="btn btn-sm btn-ghost btn-square"
+									onClick={() => onEdit && onEdit(menu)}
+									title="Edit">
+									<Edit className="w-4 h-4" />
+								</button>
+								<button
+									className="btn btn-sm btn-ghost btn-square text-red-600"
+									onClick={() => onDelete && onDelete(menu.id)}
+									title="Delete">
+									<Trash2 className="w-4 h-4" />
+								</button>
+							</>
+						)}
 					</div>
 				</div>
 			</div>

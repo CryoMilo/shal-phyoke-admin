@@ -6,8 +6,10 @@ import { Loading } from "../common/Loading";
 import { WeeklyMenuPublishControl } from "./WeeklyMenuPublishControl";
 import { PageHeader } from "../common/PageHeader";
 import DailyMenuImageModal from "./DailyMenuImageModal";
+import { useAuth } from "../../contexts/AuthContext";
 
 export const WeeklyMenuOverview = ({ currentWeeklyMenu, onEditWeek }) => {
+	const { isAdmin } = useAuth();
 	const { weeklyMenus, weeklyMenusLoading, fetchWeeklyMenus } =
 		useWeeklyMenuStore();
 
@@ -34,16 +36,20 @@ export const WeeklyMenuOverview = ({ currentWeeklyMenu, onEditWeek }) => {
 			<PageHeader
 				title="Menu of the Week"
 				description="Weekly menu overview"
-				buttons={[
-					{
-						type: "button",
-						label: "Create Weekly Menu",
-						shortlabel: "Create Menu",
-						icon: Plus,
-						onClick: () => onEditWeek(null),
-						variant: "primary",
-					},
-				]}
+				buttons={
+					isAdmin
+						? [
+								{
+									type: "button",
+									label: "Create Weekly Menu",
+									shortlabel: "Create Menu",
+									icon: Plus,
+									onClick: () => onEditWeek(null),
+									variant: "primary",
+								},
+						  ]
+						: []
+				}
 			/>
 			{/* Week Selection Dropdown */}
 			{weeklyMenus.length > 0 && (
@@ -78,11 +84,13 @@ export const WeeklyMenuOverview = ({ currentWeeklyMenu, onEditWeek }) => {
 							? "No weekly menus found"
 							: "Select a week to view menu"}
 					</p>
-					<button
-						className="btn btn-primary mt-4"
-						onClick={() => onEditWeek(null)}>
-						Create Your First Weekly Menu
-					</button>
+					{isAdmin && (
+						<button
+							className="btn btn-primary mt-4"
+							onClick={() => onEditWeek(null)}>
+							Create Your First Weekly Menu
+						</button>
+					)}
 				</div>
 			)}
 		</div>
@@ -93,6 +101,7 @@ export const WeeklyMenuOverview = ({ currentWeeklyMenu, onEditWeek }) => {
 // Weekly Menu Grid Display
 // ==============================
 const WeeklyMenuGrid = ({ currentWeeklyMenu, weeklyMenu, onEdit }) => {
+	const { isAdmin } = useAuth();
 	const { fetchWeeklyMenuWithItems } = useWeeklyMenuStore();
 	const [menuData, setMenuData] = useState(null);
 	const [selectedDay, setSelectedDay] = useState(null);
@@ -130,7 +139,7 @@ const WeeklyMenuGrid = ({ currentWeeklyMenu, weeklyMenu, onEdit }) => {
 		<div className="bg-base-200 rounded-lg p-6">
 			<PageHeader
 				buttons={[
-					{
+					isAdmin && {
 						type: "custom",
 						component: (
 							<WeeklyMenuPublishControl
@@ -138,7 +147,7 @@ const WeeklyMenuGrid = ({ currentWeeklyMenu, weeklyMenu, onEdit }) => {
 							/>
 						),
 					},
-					{
+					isAdmin && {
 						type: "button",
 						label: "Edit Menu",
 						shortlabel: "Edit",
@@ -146,7 +155,7 @@ const WeeklyMenuGrid = ({ currentWeeklyMenu, weeklyMenu, onEdit }) => {
 						onClick: onEdit,
 						variant: "primary",
 					},
-				]}
+				].filter(Boolean)}
 				titleSize="clamp(1.5rem, 4vw, 2rem)"
 			/>
 

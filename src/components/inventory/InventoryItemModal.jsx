@@ -1,8 +1,11 @@
 // src/components/inventory/InventoryItemModal.jsx
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
-import { X } from "lucide-react";
+import { X, Trash2 } from "lucide-react";
 import ImageUpload from "../common/ImageUpload";
+import { useAuth } from "../../contexts/AuthContext";
+import useInventoryStore from "../../stores/inventoryStore";
+import { showToast } from "../../utils/toastUtils";
 
 // Validation schema
 const validationRules = {
@@ -41,6 +44,10 @@ const InventoryItemModal = ({
 	loading,
 	vendors,
 }) => {
+	const { isAdmin } = useAuth();
+	const { deleteInventoryItem } = useInventoryStore();
+	const [isDeleting, setIsDeleting] = useState(false);
+
 	const {
 		register,
 		handleSubmit: formSubmit,
@@ -131,6 +138,25 @@ const InventoryItemModal = ({
 		};
 
 		await handleSubmit(dataToSave);
+	};
+
+	const handleDelete = async () => {
+		if (!editingItem) return;
+		if (
+			window.confirm(
+				`Are you sure you want to delete "${editingItem.name}"? This action cannot be undone.`
+			)
+		) {
+			setIsDeleting(true);
+			const result = await deleteInventoryItem(editingItem.id);
+			setIsDeleting(false);
+			if (result.success) {
+				showToast.success("Item deleted successfully");
+				handleClose();
+			} else {
+				showToast.error("Failed to delete item");
+			}
+		}
 	};
 
 	if (!showModal) return null;
@@ -375,26 +401,44 @@ const InventoryItemModal = ({
 					)}
 
 					{/* Form Actions */}
-					<div className="modal-action">
-						<button
-							type="button"
-							onClick={handleClose}
-							className="btn btn-ghost"
-							disabled={loading}>
-							Cancel
-						</button>
-						<button
-							type="submit"
-							className="btn btn-primary min-w-[100px]"
-							disabled={loading || !!uploadError}>
-							{loading ? (
-								<span className="loading loading-spinner loading-sm"></span>
-							) : editingItem ? (
-								"Update Item"
-							) : (
-								"Add Item"
+					<div className="modal-action flex justify-between items-center">
+						<div>
+							{editingItem && isAdmin && (
+								<button
+									type="button"
+									onClick={handleDelete}
+									className="btn btn-error btn-outline btn-sm gap-2"
+									disabled={loading || isDeleting}>
+									{isDeleting ? (
+										<span className="loading loading-spinner loading-xs"></span>
+									) : (
+										<Trash2 className="w-4 h-4" />
+									)}
+									Delete Item
+								</button>
 							)}
-						</button>
+						</div>
+						<div className="flex gap-2">
+							<button
+								type="button"
+								onClick={handleClose}
+								className="btn btn-ghost"
+								disabled={loading || isDeleting}>
+								Cancel
+							</button>
+							<button
+								type="submit"
+								className="btn btn-primary min-w-[100px]"
+								disabled={loading || !!uploadError || isDeleting}>
+								{loading ? (
+									<span className="loading loading-spinner loading-sm"></span>
+								) : editingItem ? (
+									"Update Item"
+								) : (
+									"Add Item"
+								)}
+							</button>
+						</div>
 					</div>
 				</form>
 			</div>

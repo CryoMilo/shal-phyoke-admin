@@ -41,11 +41,6 @@ const Sidebar = ({ children }) => {
 	// Base menu items accessible to all authenticated users
 	const baseMenuItems = [
 		{
-			name: "Dashboard",
-			path: "/",
-			icon: Home,
-		},
-		{
 			type: "divider",
 			label: "Operations",
 		},
@@ -58,6 +53,20 @@ const Sidebar = ({ children }) => {
 			name: "Orders",
 			path: "/orders",
 			icon: ShoppingBasket,
+		},
+		{
+			type: "divider",
+			label: "Finance",
+		},
+		{
+			name: "Daily Cash",
+			path: "/daily-cash",
+			icon: DollarSign,
+		},
+		{
+			name: "Daily Expenses",
+			path: "/daily-expenses",
+			icon: TrendingDown,
 		},
 		{
 			type: "divider",
@@ -98,17 +107,12 @@ const Sidebar = ({ children }) => {
 	const financeMenuItems = [
 		{
 			type: "divider",
-			label: "Finance",
+			label: "Admin Analysis",
 		},
 		{
-			name: "Daily Cash",
-			path: "/daily-cash",
-			icon: DollarSign,
-		},
-		{
-			name: "Daily Expenses",
-			path: "/daily-expenses",
-			icon: TrendingDown,
+			name: "Dashboard",
+			path: "/",
+			icon: Home,
 		},
 		{
 			name: "Monthly Overheads",
@@ -117,8 +121,8 @@ const Sidebar = ({ children }) => {
 		},
 	];
 
-	// Settings menu items
-	const settingsMenuItems = [
+	// Settings menu items - only admins can manage settings
+	const settingsMenuItems = isAdmin ? [
 		{
 			type: "divider",
 			label: "Settings",
@@ -128,7 +132,7 @@ const Sidebar = ({ children }) => {
 			path: "/orders/settings",
 			icon: Settings2,
 		},
-	];
+	] : [];
 
 	// Combine menu items based on role
 	const menuStructure = [

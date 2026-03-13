@@ -32,12 +32,12 @@ const loginRoute = createRoute({
 	component: Login,
 });
 
-// 3. Dashboard - accessible to all authenticated users
+// 3. Dashboard - Admin only
 const dashboardRoute = createRoute({
 	path: "/",
 	getParentRoute: () => rootRoute,
 	component: () => (
-		<ProtectedRoute>
+		<ProtectedRoute requiredRole="admin">
 			<Dashboard />
 		</ProtectedRoute>
 	),

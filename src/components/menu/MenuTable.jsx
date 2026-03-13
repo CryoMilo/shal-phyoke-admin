@@ -1,5 +1,6 @@
 import React from "react";
 import { Edit, Trash2, Eye, ToggleLeft, ToggleRight } from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
 
 const MenuTable = ({
 	menus,
@@ -8,6 +9,8 @@ const MenuTable = ({
 	handleDelete,
 	toggleMenuStatus,
 }) => {
+	const { isAdmin } = useAuth();
+
 	return (
 		<div className="overflow-x-auto">
 			<table className="table table-zebra w-full">
@@ -58,18 +61,22 @@ const MenuTable = ({
 										title="View Details">
 										<Eye className="w-4 h-4" />
 									</button>
-									<button
-										className="btn btn-sm btn-ghost"
-										onClick={() => openEditModal(menu)}
-										title="Edit">
-										<Edit className="w-4 h-4" />
-									</button>
-									<button
-										className="btn btn-sm btn-ghost text-red-600"
-										onClick={() => handleDelete(menu.id)}
-										title="Delete">
-										<Trash2 className="w-4 h-4" />
-									</button>
+									{isAdmin && (
+										<>
+											<button
+												className="btn btn-sm btn-ghost"
+												onClick={() => openEditModal(menu)}
+												title="Edit">
+												<Edit className="w-4 h-4" />
+											</button>
+											<button
+												className="btn btn-sm btn-ghost text-red-600"
+												onClick={() => handleDelete(menu.id)}
+												title="Delete">
+												<Trash2 className="w-4 h-4" />
+											</button>
+										</>
+									)}
 								</div>
 							</td>
 						</tr>

@@ -230,6 +230,23 @@ const useInventoryStore = create((set, get) => ({
 			return { error: error.message };
 		}
 	},
+
+	deleteInventoryItem: async (id) => {
+		try {
+			const { error } = await supabase
+				.from("inventory_items")
+				.delete()
+				.eq("id", id);
+
+			if (error) throw error;
+
+			await get().fetchInventoryItems();
+			return { success: true };
+		} catch (error) {
+			console.error("Error deleting inventory item:", error);
+			return { error: error.message };
+		}
+	},
 }));
 
 export default useInventoryStore;
