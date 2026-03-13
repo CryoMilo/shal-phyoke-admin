@@ -17,13 +17,18 @@ const Login = () => {
 		setLoading(true);
 		setError("");
 
-		const { error } = await signIn(email, password);
+		const { data, error } = await signIn(email, password);
 
 		if (error) {
 			setError(error.message);
 			setLoading(false);
 		} else {
-			navigate({ to: "/" });
+			const role = data.user?.user_metadata?.role;
+			if (role === "admin") {
+				navigate({ to: "/dashboard" });
+			} else {
+				navigate({ to: "/orders" });
+			}
 		}
 	};
 

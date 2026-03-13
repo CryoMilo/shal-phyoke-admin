@@ -1,4 +1,3 @@
-// Updated src/router.jsx
 import {
 	createRouter,
 	createRootRoute,
@@ -25,41 +24,52 @@ const rootRoute = createRootRoute({
 	component: () => <App />,
 });
 
-// 2. Login route (public)
+// 2. Login route
 const loginRoute = createRoute({
 	path: "/login",
 	getParentRoute: () => rootRoute,
 	component: Login,
 });
 
-// 3. Dashboard - accessible to all authenticated users
-const dashboardRoute = createRoute({
+// 3. Index route (Role-based redirect)
+const indexRoute = createRoute({
 	path: "/",
 	getParentRoute: () => rootRoute,
+	beforeLoad: async () => {
+		// Redirection is handled in App.jsx or Login.jsx for simplicity in this setup
+		// but we define the route to avoid 404
+	},
+	component: () => <ProtectedRoute />, // Redirect logic inside ProtectedRoute
+});
+
+// 4. Admin-Only Routes
+const dashboardRoute = createRoute({
+	path: "/dashboard",
+	getParentRoute: () => rootRoute,
 	component: () => (
-		<ProtectedRoute>
+		<ProtectedRoute requiredRole="admin">
 			<Dashboard />
 		</ProtectedRoute>
 	),
 });
 
-// 4. Staff + Admin accessible routes
+const monthlyOverheadsRoute = createRoute({
+	path: "/monthly-overheads",
+	getParentRoute: () => rootRoute,
+	component: () => (
+		<ProtectedRoute requiredRole="admin">
+			<MonthlyOverheads />
+		</ProtectedRoute>
+	),
+});
+
+// 5. Shared Routes (Admin + Staff)
 const allMenuRoute = createRoute({
 	path: "/all-menu",
 	getParentRoute: () => rootRoute,
 	component: () => (
 		<ProtectedRoute>
 			<AllMenu />
-		</ProtectedRoute>
-	),
-});
-
-const regularMenuRoute = createRoute({
-	path: "/regular-menu",
-	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute>
-			<RegularMenu />
 		</ProtectedRoute>
 	),
 });
@@ -80,6 +90,16 @@ const menuStatusRoute = createRoute({
 	component: () => (
 		<ProtectedRoute>
 			<MenuStatusManagement />
+		</ProtectedRoute>
+	),
+});
+
+const regularMenuRoute = createRoute({
+	path: "/regular-menu",
+	getParentRoute: () => rootRoute,
+	component: () => (
+		<ProtectedRoute>
+			<RegularMenu />
 		</ProtectedRoute>
 	),
 });
@@ -144,19 +164,9 @@ const inventoryItemsRoute = createRoute({
 	),
 });
 
-// 5. Admin-only routes
-const monthlyOverheadsRoute = createRoute({
-	path: "/monthly-overheads",
-	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute requiredRole="admin">
-			<MonthlyOverheads />
-		</ProtectedRoute>
-	),
-});
-
-// 6. Combine all routes
+// 6. Combine
 const routeTree = rootRoute.addChildren([
+	indexRoute,
 	loginRoute,
 	dashboardRoute,
 	allMenuRoute,
@@ -171,5 +181,4 @@ const routeTree = rootRoute.addChildren([
 	inventoryItemsRoute,
 ]);
 
-// 7. Create and export router
 export const router = createRouter({ routeTree });
