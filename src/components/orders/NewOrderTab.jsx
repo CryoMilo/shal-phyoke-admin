@@ -105,7 +105,8 @@ const NewOrderTab = ({
             price,
             category,
             image_url,
-            is_active
+            is_active,
+            quick_note_ids
           )
         `
 				)
@@ -114,15 +115,19 @@ const NewOrderTab = ({
 
 			if (itemsError) throw itemsError;
 
-			// Flatten the data to get an array of menu_items
+			// Flatten the data to get an array of menu_items and attach extras from master list
 			const specialItems = items
 				.map((item) => item.menu_items)
 				.filter(Boolean)
 				.filter(item => item.is_active)
-				.map(item => ({
-					...item,
-					available_extras: item.available_extras || [] // Ensure it exists for the modal
-				}));
+				.map(item => {
+					// Match with master list to get available_extras
+					const masterItem = allMenuItems.find(m => m.id === item.id);
+					return {
+						...item,
+						available_extras: masterItem?.available_extras || []
+					};
+				});
 			setTodaysSpecialItems(specialItems);
 		} catch (error) {
 			console.error("Error fetching today's special items:", error);
@@ -191,9 +196,12 @@ const NewOrderTab = ({
 
 	// Item Note Modal Logic
 	const openNoteModal = (item) => {
-		// IMPORTANT: Using cart_id now for unique notes
+		// IMPORTANT: Match with master list to get full data including extras
+		const masterItem = allMenuItems.find(m => m.id === item.id);
+		
 		setActiveItemForNote({
 			...item,
+			available_extras: masterItem?.available_extras || [],
 			is_regular: item.is_regular ?? false,
 			note: itemNotes[item.cart_id] || "",
 		});
