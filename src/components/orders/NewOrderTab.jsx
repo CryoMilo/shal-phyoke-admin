@@ -1,17 +1,19 @@
 // components/NewOrderTab.jsx
 import React, { useState, useEffect, useMemo } from "react";
 import { supabase } from "../../services/supabase";
-import { Split, Copy, Check, FolderOpen } from "lucide-react";
-import ItemNoteModal from "./ItemNoteModal";
-import AddonSelectionModal from "./AddonSelectionModal";
+import { FolderOpen } from "lucide-react";
+import ItemOptionsModal from "./ItemOptionsModal";
 import TableSelectionModal from "./TableSelectionModal";
+import OrderCartSidebar from "./OrderCartSidebar";
 import useMenuStore from "../../stores/menuStore";
 import { useAuth } from "../../contexts/AuthContext";
 import useOrderStore from "../../stores/orderStore";
 import PaymentModal from "../common/PaymentModal";
-import { showToast } from "../../utils/toastUtils";
-import { generateOrderDetailsText } from "../../utils/orderUtils";
-import { isBaseItemAvailable } from "../../utils/stockUtils";
+import {
+	isVariantAvailable,
+	isGroupAvailable,
+	extractBasePrefix,
+} from "../../utils/stockUtils";
 
 const getTodayWeekday = () => {
 	const d = new Date();
@@ -26,47 +28,26 @@ const getTodayWeekday = () => {
 	return weekday[d.getDay()];
 };
 
-const NewOrderTab = ({
-	processOrder,
-	isProcessing,
-}) => {
+const NewOrderTab = ({ processOrder, isProcessing }) => {
 	const { allMenuItems, fetchAllMenuItems, getActiveFixedCombos } =
 		useMenuStore();
 	const { isAdmin, isStaff } = useAuth();
-	
+
 	const {
-		cart,
 		orderType,
 		customerInfo,
 		tableNumber,
-		deliveryFee,
-		paymentMethod,
-		discountAmount,
-		notes,
 		itemNotes,
-		itemExtraPrices,
 		drafts,
 		setOrderType,
 		setCustomerInfo,
 		setTableNumber,
-		setDeliveryFee,
 		setPaymentMethod,
-		setDiscountAmount,
-		setNotes,
 		addToCart,
-		updateQuantity,
-		splitItem,
 		updateItemNote,
-		clearCart,
-		saveCurrentToDraft,
 		loadDraft,
 		deleteDraft,
-		getSubtotal,
-		getTotalAmount,
 	} = useOrderStore();
-
-	const subtotal = getSubtotal();
-	const totalAmount = getTotalAmount();
 
 	useEffect(() => {
 		setOrderType("dine_in");
@@ -80,39 +61,50 @@ const NewOrderTab = ({
 	const [showTableModal, setShowTableModal] = useState(false);
 	const [showDraftsModal, setShowDraftsModal] = useState(false);
 	const [activeItemForNote, setActiveItemForNote] = useState(null);
-	const [showAddonModal, setShowAddonModal] = useState(false);
-	const [itemForAddon, setItemForAddon] = useState(null);
+	const [showOptionsModal, setShowOptionsModal] = useState(false);
+	const [selectedGroup, setSelectedGroup] = useState({
+		groupName: "",
+		variants: [],
+	});
 
-	const handleItemClick = (item) => {
-		const isAvailable = isBaseItemAvailable(item);
-		if (!isAvailable) return;
+	const handleGroupClick = (group) => {
+		if (!group.isAvailable) return;
 
-		if (item.isCombo) {
-			addToCart(item, item.combo_note_summary || null, 0);
+		// Single combo item
+		if (group.variants.length === 1 && group.variants[0].isCombo) {
+			const combo = group.variants[0];
+			addToCart(combo, combo.combo_note_summary || null, 0);
 			return;
 		}
 
-		// Find master item to get available_extras
-		const masterItem = allMenuItems.find((m) => String(m.id) === String(item.id)) || item;
-		const availableExtras = masterItem.available_extras || [];
-
-		// If item has linked extras / add-ons attached
-		if (availableExtras.length > 0) {
-			setItemForAddon({ ...item, available_extras: availableExtras });
-			setShowAddonModal(true);
+		// Single non-combo item with no available extras & no variants -> direct add
+		if (
+			group.variants.length === 1 &&
+			!group.variants[0].requires_addon &&
+			(!group.variants[0].available_extras ||
+				group.variants[0].available_extras.length === 0)
+		) {
+			addToCart(group.variants[0]);
 			return;
 		}
 
-		// Direct add to cart
-		addToCart({ ...item, available_extras: availableExtras });
+		// Open two-tier ItemOptionsModal for variants & extras selection
+		setSelectedGroup({
+			groupName: group.groupName,
+			variants: group.variants,
+		});
+		setShowOptionsModal(true);
 	};
 
-	const handleConfirmAddon = (note, extraPrice) => {
-		if (itemForAddon) {
-			addToCart(itemForAddon, note || null, extraPrice || 0);
+	const handleConfirmOptionsModal = ({
+		variant,
+		note,
+		extraPrice,
+		quantity,
+	}) => {
+		for (let i = 0; i < quantity; i++) {
+			addToCart(variant, note || null, extraPrice || 0);
 		}
-		setShowAddonModal(false);
-		setItemForAddon(null);
 	};
 
 	// Payment Confirmation Modal State
@@ -222,18 +214,81 @@ const NewOrderTab = ({
 		return [...allCategories, ...regularCategories];
 	}, [menuItems, todaysSpecialItems, combos]);
 
-	const filteredItems = React.useMemo(() => {
+	// Group menu item rows sharing a common base prefix into visual parent cards
+	const filteredGroupedItems = React.useMemo(() => {
+		let rawList = [];
+
 		if (activeCategory === "Combos") {
-			return combos.map((c) => ({
+			rawList = combos.map((c) => ({
 				...c,
 				isCombo: true,
 			}));
+		} else if (activeCategory === "Today's Special") {
+			rawList = todaysSpecialItems;
+		} else {
+			rawList = menuItems.filter((item) => item.category === activeCategory);
 		}
-		if (activeCategory === "Today's Special") {
-			return todaysSpecialItems;
-		}
-		return menuItems.filter((item) => item.category === activeCategory);
-	}, [menuItems, todaysSpecialItems, activeCategory, combos]);
+
+		// Attach master list extras
+		const fullItemsList = rawList.map((item) => {
+			const masterItem =
+				allMenuItems.find((m) => String(m.id) === String(item.id)) || item;
+			return {
+				...item,
+				available_extras: masterItem.available_extras || [],
+			};
+		});
+
+		// Group items by base dish prefix (e.g., "ဇလုံ", "ဖက်တီး")
+		const groupsMap = new Map();
+
+		fullItemsList.forEach((item) => {
+			if (item.isCombo) {
+				groupsMap.set(`combo_${item.id}`, {
+					groupKey: `combo_${item.id}`,
+					groupName: item.name_burmese,
+					image_url: item.image_url,
+					isCombo: true,
+					variants: [item],
+					minPrice: item.price,
+					maxPrice: item.price,
+					isAvailable: isVariantAvailable(item),
+				});
+				return;
+			}
+
+			const prefix = extractBasePrefix(item.name_burmese);
+
+			if (!groupsMap.has(prefix)) {
+				groupsMap.set(prefix, {
+					groupKey: prefix,
+					groupName: prefix,
+					image_url: item.image_url,
+					isCombo: false,
+					variants: [],
+					minPrice: item.price,
+					maxPrice: item.price,
+					isAvailable: false,
+				});
+			}
+
+			const group = groupsMap.get(prefix);
+			group.variants.push(item);
+			group.minPrice = Math.min(group.minPrice, item.price);
+			group.maxPrice = Math.max(group.maxPrice, item.price);
+			if (!group.image_url && item.image_url) {
+				group.image_url = item.image_url;
+			}
+		});
+
+		// Evaluate Group Parent Card Rule: Available if at least one variant is available
+		const resultGroups = Array.from(groupsMap.values()).map((group) => ({
+			...group,
+			isAvailable: isGroupAvailable(group.variants),
+		}));
+
+		return resultGroups;
+	}, [menuItems, todaysSpecialItems, activeCategory, combos, allMenuItems]);
 
 	// Set default category to the first available one
 	React.useEffect(() => {
@@ -424,22 +479,32 @@ const NewOrderTab = ({
 
 				{/* Menu Items Grid */}
 				<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-					{filteredItems.length > 0 ? (
-						filteredItems.map((item) => {
-							const masterItem = allMenuItems.find((m) => String(m.id) === String(item.id)) || item;
-							const fullItem = { ...item, available_extras: masterItem.available_extras || [] };
-							const isAvailable = isBaseItemAvailable(fullItem);
+					{filteredGroupedItems.length > 0 ? (
+						filteredGroupedItems.map((group) => {
+							const {
+								groupKey,
+								groupName,
+								image_url,
+								isCombo,
+								variants,
+								minPrice,
+								maxPrice,
+								isAvailable,
+							} = group;
+							const variantCount = variants.length;
 
 							return (
 								<div
-									key={item.id}
+									key={groupKey}
 									className={`bg-base-100 border rounded-lg p-3 relative overflow-hidden transition-all ${
 										!isAvailable
 											? "grayscale opacity-50 cursor-not-allowed border-base-300"
 											: "cursor-pointer hover:shadow-md border-base-300 " +
-											  (item.isCombo ? "border-primary/30 ring-1 ring-primary/10" : "")
+											  (isCombo
+													? "border-primary/30 ring-1 ring-primary/10"
+													: "")
 									}`}
-									onClick={() => handleItemClick(fullItem)}>
+									onClick={() => handleGroupClick(group)}>
 									{!isAvailable && (
 										<div className="absolute inset-0 bg-base-200/20 z-10 flex items-center justify-center">
 											<span className="bg-error text-error-content text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest shadow-lg rotate-[-12deg]">
@@ -447,47 +512,48 @@ const NewOrderTab = ({
 											</span>
 										</div>
 									)}
-								{item.isCombo && (
-									<div className="absolute top-0 right-0 bg-primary text-primary-content text-[8px] font-bold px-1.5 py-0.5 rounded-bl-lg uppercase tracking-tighter z-20">
-										Combo
+
+									{isCombo && (
+										<div className="absolute top-0 right-0 bg-primary text-primary-content text-[8px] font-bold px-1.5 py-0.5 rounded-bl-lg uppercase tracking-tighter z-20">
+											Combo
+										</div>
+									)}
+
+									{image_url ? (
+										<img
+											src={image_url}
+											alt={groupName}
+											className="w-full h-20 object-cover rounded mb-2"
+										/>
+									) : (
+										<div className="w-full h-20 bg-base-200 rounded mb-2 flex items-center justify-center text-base-content/30 text-xs">
+											No Image
+										</div>
+									)}
+
+									<h3 className="font-semibold text-sm line-clamp-2">
+										{groupName}
+									</h3>
+
+									<div className="mt-1 flex items-center justify-between">
+										<p className="text-primary font-bold text-sm">
+											{minPrice === maxPrice
+												? `฿${minPrice}`
+												: `฿${minPrice} - ฿${maxPrice}`}
+										</p>
+										{isCombo ? (
+											<span className="badge badge-primary badge-xs">
+												Combo Set
+											</span>
+										) : variantCount > 1 ? (
+											<span className="badge badge-secondary badge-xs font-medium">
+												{variantCount} Options
+											</span>
+										) : null}
 									</div>
-								)}
-								{item.image_url && (
-									<img
-										src={item.image_url}
-										alt={item.name_english}
-										className="w-full h-20 object-cover rounded mb-2"
-									/>
-								)}
-								<h3 className="font-semibold text-sm line-clamp-2">
-									{item.name_burmese}
-								</h3>
-								{item.name_english && (
-									<p className="text-xs text-base-content/70 truncate">
-										{item.name_english}
-									</p>
-								)}
-								<div className="mt-1 flex items-center justify-between">
-									<p className="text-primary font-bold">฿{item.price}</p>
-									{item.isCombo ? (
-										<span className="badge badge-primary badge-xs">
-											Combo Set
-										</span>
-									) : item.stock_quantity !== undefined && item.stock_quantity !== -1 ? (
-										<span className={`badge badge-xs font-semibold ${
-											item.stock_quantity === 0
-												? "badge-error"
-												: item.stock_quantity <= 5
-												? "badge-warning"
-												: "badge-info"
-										}`}>
-											{item.stock_quantity} left
-										</span>
-									) : null}
 								</div>
-							</div>
-						);
-					})
+							);
+						})
 					) : (
 						<div className="col-span-full text-center py-8 text-base-content/50">
 							No items found in {activeCategory}
@@ -496,271 +562,14 @@ const NewOrderTab = ({
 				</div>
 			</div>
 
-			{/* Right: Order Summary */}
-			<div className="rounded-lg h-fit col-span-2 sticky top-4 bg-base-200 p-4">
-				<div className="flex justify-between items-center mb-4">
-					<h2 className="text-lg font-bold">Current Order</h2>
-					<button
-						className={`btn btn-sm btn-ghost gap-2 ${
-							isCopied ? "text-success" : "opacity-60 hover:opacity-100"
-						}`}
-						onClick={handleCopyOrder}
-						disabled={cart.length === 0}
-						title="Copy order details">
-						{isCopied ? (
-							<>
-								<Check className="w-4 h-4" />
-								<span className="text-xs font-bold">Copied</span>
-							</>
-						) : (
-							<>
-								<Copy className="w-4 h-4" />
-								<span className="text-xs font-bold">Copy</span>
-							</>
-						)}
-					</button>
-				</div>
-
-				{/* Cart Items */}
-				<div className="space-y-2 mb-4 max-h-[50vh] overflow-y-auto">
-					{cart.map((item) => (
-						<div
-							key={item.cart_id}
-							className={`bg-base-100 p-2 rounded-lg border shadow-sm ${
-								item.isCombo ? "border-primary/20 bg-primary/5" : "border-base-300"
-							}`}>
-							<div className="flex justify-between items-start mb-1">
-								<div className="flex-1">
-									<div className="font-medium text-sm leading-tight">
-										{item.name_burmese}
-									</div>
-									<div className="text-[10px] text-base-content/70 mt-1">
-										฿{item.price} × {item.quantity} = ฿{item.price * item.quantity}
-									</div>
-								</div>
-								<div className="flex items-center gap-1 bg-base-200 rounded-full px-1">
-									<button
-										className="btn btn-xs btn-circle btn-ghost"
-										onClick={() => updateQuantity(item.cart_id, -1)}>
-										-
-									</button>
-									<span className="font-mono text-xs w-4 text-center">
-										{item.quantity}
-									</span>
-									<button
-										className="btn btn-xs btn-circle btn-ghost"
-										onClick={() => updateQuantity(item.cart_id, 1)}>
-										+
-									</button>
-								</div>
-							</div>
-
-							{/* Note & Split Actions */}
-							<div className="mt-2 flex gap-1 items-center">
-								{/* Split Button - Only show if quantity > 1 */}
-								{item.quantity > 1 && (
-									<button
-										className="btn btn-sm text-accent hover:bg-primary hover:text-white border-none"
-										title="Split into separate lines"
-										onClick={() => splitItem(item.cart_id)}>
-										<Split className="w-3.5 h-3.5" />
-									</button>
-								)}
-
-								<div className="flex-1">
-									{itemNotes[item.cart_id] && (
-										<div className="text-[10px] text-accent font-bold mb-1 line-clamp-1 italic px-1">
-											"{itemNotes[item.cart_id]}"
-										</div>
-									)}
-									<button
-										className={`btn btn-sm w-full justify-start gap-2 ${
-											itemNotes[item.cart_id]
-												? "btn-accent btn-outline"
-												: "btn-ghost border-base-300"
-										}`}
-										onClick={() => openNoteModal(item)}>
-										<span className="text-[10px]">
-											{itemNotes[item.cart_id] ? "Edit Note" : "+ Add Note"}
-										</span>
-									</button>
-								</div>
-							</div>
-						</div>
-					))}
-					{cart.length === 0 && (
-						<div className="text-center text-base-content/50 py-8 text-sm">No items added</div>
-					)}
-				</div>
-
-				{/* Totals */}
-				<div className="border-t border-base-300 pt-4 space-y-2">
-					<div className="flex justify-between text-sm">
-						<span>Subtotal:</span>
-						<span>฿{subtotal.toFixed(2)}</span>
-					</div>
-					<div className="flex justify-between text-sm">
-						<span>Discount:</span>
-						<div className="flex items-center gap-2">
-							<input
-								type="number"
-								className="input input-bordered input-xs w-20"
-								value={discountAmount === 0 ? "" : discountAmount}
-								placeholder="0"
-								onChange={(e) => {
-									const val = e.target.value;
-									setDiscountAmount(val === "" ? 0 : Number(val));
-								}}
-								min="0"
-								max={subtotal}
-							/>
-							<span>฿</span>
-						</div>
-					</div>
-					{orderType === "delivery" && (
-						<div className="flex justify-between text-sm text-accent">
-							<span className="font-bold">Delivery Fee:</span>
-							<div className="flex items-center gap-2">
-								<input
-									type="number"
-									className="input input-bordered input-accent input-xs w-20 font-bold"
-									value={deliveryFee === 0 ? "" : deliveryFee}
-									placeholder="0"
-									onChange={(e) => {
-										const val = e.target.value;
-										setDeliveryFee(val === "" ? 0 : Number(val));
-									}}
-									min="0"
-								/>
-								<span>฿</span>
-							</div>
-						</div>
-					)}
-					<div className="flex justify-between font-bold text-lg border-t border-base-300 pt-2">
-						<span>Total:</span>
-						<span>฿{totalAmount.toFixed(2)}</span>
-					</div>
-				</div>
-
-				{/* Table Selection for Dine In & Takeaway */}
-				{(orderType === "dine_in" || orderType === "takeaway") && (
-					<div className="mt-3">
-						<button
-							className="btn btn-secondary btn-sm w-full text-white"
-							onClick={() => setShowTableModal(true)}>
-							{tableNumber ? `Table ${tableNumber}` : "Select Table"}
-						</button>
-					</div>
-				)}
-
-				{/* Payment Method */}
-				<div className="mt-4">
-					<label className="label py-1">
-						<span className="label-text font-semibold text-xs">Payment Method</span>
-					</label>
-					<div className="flex gap-1">
-						{["unpaid", "cash", "qr"].map((method) => (
-							<button
-								key={method}
-								className={`btn btn-sm flex-1 ${
-									paymentMethod === method ? "btn-primary" : "btn-outline"
-								}`}
-								onClick={() => handlePaymentMethodClick(method)}>
-								{method === "unpaid" ? "Unpaid" : method === "cash" ? "Cash" : "QR"}
-							</button>
-						))}
-					</div>
-				</div>
-
-				{/* Secondary Order Type Selection */}
-				<div className="mt-4">
-					<label className="label py-1">
-						<span className="label-text font-semibold text-xs">Order Type</span>
-					</label>
-					<div className="flex gap-1">
-						{visibleOrderTypes.map((type) => (
-							<button
-								key={type}
-								className={`btn btn-sm flex-1 ${
-									orderType === type ? "btn-primary" : "btn-outline"
-								}`}
-								onClick={() => handleOrderTypeToggle(type)}>
-								{type === "takeaway" ? "Takeaway" : "Delivery"}
-							</button>
-						))}
-					</div>
-				</div>
-
-				{/* Order Notes */}
-				<div className="mt-4">
-					<label className="label py-1">
-						<span className="label-text text-xs">Order Notes</span>
-					</label>
-					<textarea
-						className="textarea textarea-bordered textarea-xs w-full"
-						placeholder="General instructions..."
-						rows="2"
-						value={notes}
-						onChange={(e) => setNotes(e.target.value)}
-					/>
-				</div>
-
-				{/* Action Buttons */}
-				<div className="mt-6 space-y-2">
-					<button
-						className="btn btn-primary w-full"
-						disabled={cart.length === 0 || isProcessing}
-						onClick={processOrder}>
-						{isProcessing ? (
-							<>
-								<span className="loading loading-spinner loading-xs"></span>
-								Processing...
-							</>
-						) : (
-							`Process Order - ฿${totalAmount.toFixed(2)}`
-						)}
-					</button>
-					<button
-						className="btn btn-outline btn-xs w-full"
-						onClick={clearCart}
-						disabled={isProcessing}>
-						Clear Order
-					</button>
-					<button
-						className="btn btn-secondary btn-outline btn-xs w-full mt-2"
-						onClick={saveCurrentToDraft}
-						disabled={cart.length === 0 || isProcessing}>
-						Save to Draft
-					</button>
-				</div>
-			</div>
-
-			{/* Item Note Modal */}
-			<ItemNoteModal
-				show={showNoteModal}
-				item={activeItemForNote}
-				onClose={() => setShowNoteModal(false)}
-				onSave={handleSaveNote}
-			/>
-
-			{/* Table Selection Modal */}
-			<TableSelectionModal
-				show={showTableModal}
-				onClose={() => setShowTableModal(false)}
-				onSelect={(num) => {
-					setTableNumber(num);
-					setShowTableModal(false);
-				}}
-				selectedTable={tableNumber}
-			/>
-
-			{/* Payment Confirmation Modal */}
-			<PaymentModal
-				isOpen={showPaymentModal}
-				onClose={() => setShowPaymentModal(false)}
-				onConfirm={handlePaymentConfirm}
-				amount={totalAmount}
-				paymentMethod={pendingPaymentMethod}
+			{/* Right: Order Summary Cart Sidebar */}
+			<OrderCartSidebar
+				processOrder={processOrder}
+				isProcessing={isProcessing}
+				openNoteModal={openNoteModal}
+				setShowTableModal={setShowTableModal}
+				setShowPaymentModal={setShowPaymentModal}
+				setPendingPaymentMethod={setPendingPaymentMethod}
 			/>
 
 			{/* Drafts Modal */}
@@ -769,7 +578,8 @@ const NewOrderTab = ({
 					<div className="modal-box max-w-4xl p-0 overflow-hidden bg-base-100">
 						<div className="p-4 bg-base-200 border-b border-base-300 flex justify-between items-center">
 							<h3 className="font-bold text-lg flex items-center gap-2">
-								<FolderOpen className="w-5 h-5 text-secondary" /> Local Drafts / Parked Orders
+								<FolderOpen className="w-5 h-5 text-secondary" /> Local Drafts /
+								Parked Orders
 							</h3>
 							<button
 								className="btn btn-sm btn-circle btn-ghost"
@@ -782,12 +592,13 @@ const NewOrderTab = ({
 							{drafts.length > 0 ? (
 								<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
 									{drafts.map((draft) => {
-										const timeElapsed = Math.floor((new Date() - new Date(draft.created_at)) / 60000);
+										const timeElapsed = Math.floor(
+											(new Date() - new Date(draft.created_at)) / 60000
+										);
 										return (
 											<div
 												key={draft.id}
 												className="card border-2 border-secondary/20 bg-base-100 hover:border-secondary transition-all cursor-pointer shadow-sm hover:scale-[1.02] active:scale-95 group relative">
-												
 												{/* Delete Button */}
 												<button
 													className="absolute top-2 right-2 btn btn-circle btn-xs btn-error z-10 text-white"
@@ -807,7 +618,6 @@ const NewOrderTab = ({
 														setShowDraftsModal(false);
 														showToast.success("Loaded draft into POS");
 													}}>
-													
 													<div className="text-[10px] opacity-40 font-mono mb-1">
 														{timeElapsed}m ago
 													</div>
@@ -823,7 +633,9 @@ const NewOrderTab = ({
 																	: "bg-secondary text-secondary-content"
 															}`}>
 															{draft.tableNumber ||
-																draft.customerInfo?.name?.substring(0, 2).toUpperCase() ||
+																draft.customerInfo?.name
+																	?.substring(0, 2)
+																	.toUpperCase() ||
 																"?"}
 														</div>
 														<div className="flex-1 min-w-0">
@@ -841,7 +653,12 @@ const NewOrderTab = ({
 
 													<div className="text-xs space-y-1 mb-3 flex-1">
 														<div className="opacity-70 font-semibold line-clamp-2">
-															{draft.cart.map(item => `${item.quantity}x ${item.name_burmese}`).join(", ")}
+															{draft.cart
+																.map(
+																	(item) =>
+																		`${item.quantity}x ${item.name_burmese}`
+																)
+																.join(", ")}
 														</div>
 														{draft.notes && (
 															<div className="text-[10px] text-accent truncate italic">
@@ -852,7 +669,11 @@ const NewOrderTab = ({
 
 													<div className="flex justify-between items-center mt-auto pt-2 border-t border-base-200">
 														<span className="font-bold text-primary text-sm">
-															฿{draft.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)}
+															฿
+															{draft.cart.reduce(
+																(sum, item) => sum + item.price * item.quantity,
+																0
+															)}
 														</span>
 														<span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold bg-secondary/20 text-secondary">
 															DRAFT
@@ -871,18 +692,21 @@ const NewOrderTab = ({
 							)}
 						</div>
 					</div>
-					<div className="modal-backdrop bg-black/50" onClick={() => setShowDraftsModal(false)}></div>
+					<div
+						className="modal-backdrop bg-black/50"
+						onClick={() => setShowDraftsModal(false)}></div>
 				</div>
 			)}
-			{/* Add-on Selection Modal */}
-			<AddonSelectionModal
-				isOpen={showAddonModal}
+			{/* Two-Tier Item Options & Variant Selection Modal */}
+			<ItemOptionsModal
+				isOpen={showOptionsModal}
 				onClose={() => {
-					setShowAddonModal(false);
-					setItemForAddon(null);
+					setShowOptionsModal(false);
+					setSelectedGroup({ groupName: "", variants: [] });
 				}}
-				onConfirm={handleConfirmAddon}
-				item={itemForAddon}
+				onConfirm={handleConfirmOptionsModal}
+				groupName={selectedGroup.groupName}
+				variants={selectedGroup.variants}
 			/>
 		</div>
 	);

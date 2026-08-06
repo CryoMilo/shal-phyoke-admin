@@ -184,30 +184,69 @@ export const isAddonAvailable = (extra) => {
 };
 
 /**
- * Computes availability of a base menu item.
- * Rule:
- * 1. If base item is_active is false, return false (out of stock / inactive).
- * 2. If base item stock_quantity === 0, return false.
- * 3. If base item requires add-on selection (`requires_addon === true`)
- *    AND all linked extras are out of stock (`stock_quantity === 0`), return false (SOLD OUT).
+ * Extracts the base dish prefix from a Burmese menu item name (e.g. "ဇလုံ(ခရမ်းချဉ်သီး)" -> "ဇလုံ").
+ * Strips parentheses, brackets, or trailing flavor descriptors.
+ *
+ * @param {string} name - Burmese item name
+ * @returns {string} - Base dish prefix
+ */
+export const extractBasePrefix = (name) => {
+	if (!name) return "";
+	// Remove content inside parentheses or brackets, e.g. "ဇလုံ(ခရမ်းချဉ်သီး)" -> "ဇလုံ"
+	const cleaned = name.replace(/[\(\[\{\（].*?[\)\]\}\）]/g, "").trim();
+	return cleaned || name.trim();
+};
+
+/**
+ * Checks whether an individual variant row is available.
+ * Rule A (requires_addon === false):
+ * - Evaluated strictly using the item row's own stock_quantity (-1 or > 0 is available; 0 is sold out).
+ * Rule B (requires_addon === true):
+ * - Evaluated by inspecting linked component items in available_extras.
+ * - Sold out if ALL component options linked to this variant have stock_quantity === 0.
  *
  * @param {Object} item - Menu item object with available_extras
- * @returns {boolean} - True if item can be ordered
+ * @returns {boolean} - True if variant can be ordered
  */
-export const isBaseItemAvailable = (item) => {
+export const isVariantAvailable = (item) => {
 	if (!item) return false;
-	if (!item.is_active) return false;
+	if (item.is_active === false) return false;
+
+	// Rule A: Independent items (requires_addon === false)
+	if (!item.requires_addon) {
+		return item.stock_quantity === -1 || item.stock_quantity > 0;
+	}
+
+	// Rule B: Dependent items (requires_addon === true)
+	// Check row's own stock first if tracked
 	if (item.stock_quantity === 0) return false;
 
 	const hasExtras = Array.isArray(item.available_extras) && item.available_extras.length > 0;
-
-	// If add-on selection is mandatory (requires_addon === true) and item has linked extras
-	if (item.requires_addon && hasExtras) {
-		const hasAvailableAddon = item.available_extras.some((extra) => isAddonAvailable(extra));
-		if (!hasAvailableAddon) {
-			return false; // All mandatory add-on choices are sold out
+	if (hasExtras) {
+		const hasAvailableComponent = item.available_extras.some((extra) => isAddonAvailable(extra));
+		if (!hasAvailableComponent) {
+			return false; // ALL component options are sold out (stock_quantity === 0)
 		}
 	}
 
 	return true;
+};
+
+/**
+ * Computes whether a group/parent card is available.
+ * Rule C: Main Parent Card is marked SOLD OUT only if EVERY single variant in the group is out of stock.
+ *
+ * @param {Array<Object>} variantGroup - Array of menu items in the group
+ * @returns {boolean} - True if at least one variant is available
+ */
+export const isGroupAvailable = (variantGroup) => {
+	if (!Array.isArray(variantGroup) || variantGroup.length === 0) return false;
+	return variantGroup.some((variant) => isVariantAvailable(variant));
+};
+
+/**
+ * Computes availability of a base menu item.
+ */
+export const isBaseItemAvailable = (item) => {
+	return isVariantAvailable(item);
 };
