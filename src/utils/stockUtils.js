@@ -211,3 +211,5 @@ export const isBaseItemAvailable = (item) => {
 
 	return true;
 };
+
+export const isVariantAvailable = isBaseItemAvailable;

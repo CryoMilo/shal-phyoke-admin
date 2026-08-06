@@ -4,6 +4,7 @@ import { supabase } from "../../services/supabase";
 import { Split, Copy, Check, FolderOpen } from "lucide-react";
 import ItemNoteModal from "./ItemNoteModal";
 import AddonSelectionModal from "./AddonSelectionModal";
+import ItemOptionsModal from "./ItemOptionsModal";
 import TableSelectionModal from "./TableSelectionModal";
 import useMenuStore from "../../stores/menuStore";
 import { useAuth } from "../../contexts/AuthContext";
@@ -82,6 +83,8 @@ const NewOrderTab = ({
 	const [activeItemForNote, setActiveItemForNote] = useState(null);
 	const [showAddonModal, setShowAddonModal] = useState(false);
 	const [itemForAddon, setItemForAddon] = useState(null);
+	const [showOptionsModal, setShowOptionsModal] = useState(false);
+	const [activeGroup, setActiveGroup] = useState(null);
 
 	const handleItemClick = (item) => {
 		const isAvailable = isBaseItemAvailable(item);
@@ -91,20 +94,17 @@ const NewOrderTab = ({
 			addToCart(item, item.combo_note_summary || null, 0);
 			return;
 		}
+	};
 
-		// Find master item to get available_extras
-		const masterItem = allMenuItems.find((m) => String(m.id) === String(item.id)) || item;
-		const availableExtras = masterItem.available_extras || [];
+	const handleGroupClick = (group) => {
+		setActiveGroup(group);
+		setShowOptionsModal(true);
+	};
 
-		// If item has linked extras / add-ons attached
-		if (availableExtras.length > 0) {
-			setItemForAddon({ ...item, available_extras: availableExtras });
-			setShowAddonModal(true);
-			return;
-		}
-
-		// Direct add to cart
-		addToCart({ ...item, available_extras: availableExtras });
+	const handleConfirmOptions = ({ variant, note, extraPrice, quantity }) => {
+		addToCart(variant, note || null, extraPrice || 0, quantity);
+		setShowOptionsModal(false);
+		setActiveGroup(null);
 	};
 
 	const handleConfirmAddon = (note, extraPrice) => {
@@ -234,6 +234,24 @@ const NewOrderTab = ({
 		}
 		return menuItems.filter((item) => item.category === activeCategory);
 	}, [menuItems, todaysSpecialItems, activeCategory, combos]);
+
+	const groupedItems = React.useMemo(() => {
+		const groups = {};
+		filteredItems.forEach((item) => {
+			if (item.isCombo) {
+				groups[item.id] = { isCombo: true, groupName: item.name_burmese, variants: [item] };
+				return;
+			}
+			const baseName = item.name_burmese ? item.name_burmese.split('(')[0].trim() : "Unknown";
+			if (!groups[baseName]) {
+				groups[baseName] = { isCombo: false, groupName: baseName, variants: [] };
+			}
+			const masterItem = allMenuItems.find((m) => String(m.id) === String(item.id)) || item;
+			const fullItem = { ...item, available_extras: masterItem.available_extras || [] };
+			groups[baseName].variants.push(fullItem);
+		});
+		return Object.values(groups);
+	}, [filteredItems, allMenuItems]);
 
 	// Set default category to the first available one
 	React.useEffect(() => {
@@ -424,22 +442,33 @@ const NewOrderTab = ({
 
 				{/* Menu Items Grid */}
 				<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-					{filteredItems.length > 0 ? (
-						filteredItems.map((item) => {
-							const masterItem = allMenuItems.find((m) => String(m.id) === String(item.id)) || item;
-							const fullItem = { ...item, available_extras: masterItem.available_extras || [] };
-							const isAvailable = isBaseItemAvailable(fullItem);
+					{groupedItems.length > 0 ? (
+						groupedItems.map((group) => {
+							const isCombo = group.isCombo;
+							const isAvailable = group.variants.some((v) => isBaseItemAvailable(v));
+							const displayItem = group.variants[0];
+							
+							const minPrice = Math.min(...group.variants.map((v) => Number(v.price) || 0));
+							const maxPrice = Math.max(...group.variants.map((v) => Number(v.price) || 0));
+							const priceDisplay = minPrice === maxPrice ? `฿${minPrice}` : `฿${minPrice} - ฿${maxPrice}`;
 
 							return (
 								<div
-									key={item.id}
+									key={isCombo ? displayItem.id : group.groupName}
 									className={`bg-base-100 border rounded-lg p-3 relative overflow-hidden transition-all ${
 										!isAvailable
 											? "grayscale opacity-50 cursor-not-allowed border-base-300"
 											: "cursor-pointer hover:shadow-md border-base-300 " +
-											  (item.isCombo ? "border-primary/30 ring-1 ring-primary/10" : "")
+											  (isCombo ? "border-primary/30 ring-1 ring-primary/10" : "")
 									}`}
-									onClick={() => handleItemClick(fullItem)}>
+									onClick={() => {
+										if (!isAvailable) return;
+										if (isCombo) {
+											handleItemClick(displayItem);
+										} else {
+											handleGroupClick(group);
+										}
+									}}>
 									{!isAvailable && (
 										<div className="absolute inset-0 bg-base-200/20 z-10 flex items-center justify-center">
 											<span className="bg-error text-error-content text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest shadow-lg rotate-[-12deg]">
@@ -447,41 +476,46 @@ const NewOrderTab = ({
 											</span>
 										</div>
 									)}
-								{item.isCombo && (
+								{isCombo && (
 									<div className="absolute top-0 right-0 bg-primary text-primary-content text-[8px] font-bold px-1.5 py-0.5 rounded-bl-lg uppercase tracking-tighter z-20">
 										Combo
 									</div>
 								)}
-								{item.image_url && (
+								{!isCombo && group.variants.length > 1 && isAvailable && (
+									<div className="absolute top-0 right-0 bg-accent text-accent-content text-[8px] font-bold px-1.5 py-0.5 rounded-bl-lg uppercase tracking-tighter z-20">
+										{group.variants.length} Options
+									</div>
+								)}
+								{displayItem.image_url && (
 									<img
-										src={item.image_url}
-										alt={item.name_english}
+										src={displayItem.image_url}
+										alt={displayItem.name_english}
 										className="w-full h-20 object-cover rounded mb-2"
 									/>
 								)}
 								<h3 className="font-semibold text-sm line-clamp-2">
-									{item.name_burmese}
+									{group.groupName}
 								</h3>
-								{item.name_english && (
+								{displayItem.name_english && (
 									<p className="text-xs text-base-content/70 truncate">
-										{item.name_english}
+										{displayItem.name_english.split('(')[0].trim()}
 									</p>
 								)}
 								<div className="mt-1 flex items-center justify-between">
-									<p className="text-primary font-bold">฿{item.price}</p>
-									{item.isCombo ? (
+									<p className="text-primary font-bold">{priceDisplay}</p>
+									{isCombo ? (
 										<span className="badge badge-primary badge-xs">
 											Combo Set
 										</span>
-									) : item.stock_quantity !== undefined && item.stock_quantity !== -1 ? (
+									) : group.variants.length === 1 && displayItem.stock_quantity !== undefined && displayItem.stock_quantity !== -1 ? (
 										<span className={`badge badge-xs font-semibold ${
-											item.stock_quantity === 0
+											displayItem.stock_quantity === 0
 												? "badge-error"
-												: item.stock_quantity <= 5
+												: displayItem.stock_quantity <= 5
 												? "badge-warning"
 												: "badge-info"
 										}`}>
-											{item.stock_quantity} left
+											{displayItem.stock_quantity} left
 										</span>
 									) : null}
 								</div>
@@ -883,6 +917,18 @@ const NewOrderTab = ({
 				}}
 				onConfirm={handleConfirmAddon}
 				item={itemForAddon}
+			/>
+
+			{/* Item Options Modal */}
+			<ItemOptionsModal
+				isOpen={showOptionsModal}
+				onClose={() => {
+					setShowOptionsModal(false);
+					setActiveGroup(null);
+				}}
+				onConfirm={handleConfirmOptions}
+				groupName={activeGroup?.groupName}
+				variants={activeGroup?.variants || []}
 			/>
 		</div>
 	);

@@ -119,7 +119,7 @@ const useOrderStore = create(
 				});
 			},
 
-			addToCart: (menuItem, initialNote = null, initialExtraPrice = 0) => {
+			addToCart: (menuItem, initialNote = null, initialExtraPrice = 0, initialQuantity = 1) => {
 				const { cart, itemNotes } = get();
 				
 				// Find if there's an entry with the same menu ID AND NO NOTES yet
@@ -131,7 +131,7 @@ const useOrderStore = create(
 					const newCart = [...cart];
 					newCart[existingIndex] = {
 						...newCart[existingIndex],
-						quantity: newCart[existingIndex].quantity + 1,
+						quantity: newCart[existingIndex].quantity + initialQuantity,
 					};
 					set({ cart: newCart });
 				} else {
@@ -146,7 +146,7 @@ const useOrderStore = create(
 						: get().itemExtraPrices
 
 					set({
-						cart: [...cart, { ...menuItem, quantity: 1, cart_id }],
+						cart: [...cart, { ...menuItem, quantity: initialQuantity, cart_id }],
 						itemNotes: newItemNotes,
 						itemExtraPrices: newItemExtraPrices
 					})
