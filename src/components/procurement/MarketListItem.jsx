@@ -68,17 +68,9 @@ const MarketListItem = ({ item }) => {
 					</button>
 				</div>
 
-				{/* Image */}
-				<div className="w-10 h-10 rounded-lg bg-base-300 flex items-center justify-center overflow-hidden flex-shrink-0">
-					{item.inventory_item?.image_url ? (
-						<img
-							src={item.inventory_item.image_url}
-							alt={item.inventory_item.name}
-							className="w-full h-full object-cover"
-						/>
-					) : (
-						<Package className="w-5 h-5 text-gray-500" />
-					)}
+				{/* Item Icon */}
+				<div className="w-10 h-10 rounded-lg bg-base-300 flex items-center justify-center flex-shrink-0">
+					<Package className="w-5 h-5 text-gray-500" />
 				</div>
 
 				{/* Item Details */}

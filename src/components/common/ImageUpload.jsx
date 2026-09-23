@@ -4,7 +4,7 @@ import { Camera, X, Loader2 } from "lucide-react";
 import { supabase } from "../../services/supabase";
 
 const ImageUpload = ({
-	bucket = "inventory-images",
+	bucket = "menu_items",
 	folder = "",
 	value = "",
 	onChange,

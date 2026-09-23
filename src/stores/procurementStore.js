@@ -73,7 +73,6 @@ const useProcurementStore = create((set, get) => ({
           inventory_item:inventory_item_id (
             id,
             name,
-            image_url,
             category
           ),
           vendor:vendor_id (
@@ -456,7 +455,6 @@ const useProcurementStore = create((set, get) => ({
             inventory_item:inventory_item_id (
               id,
               name,
-              image_url,
               unit
             )
           )

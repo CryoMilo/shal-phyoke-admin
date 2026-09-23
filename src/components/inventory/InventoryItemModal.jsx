@@ -1,8 +1,7 @@
 // src/components/inventory/InventoryItemModal.jsx
 import React, { useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { X } from "lucide-react";
-import ImageUpload from "../common/ImageUpload";
 
 // Validation schema
 const validationRules = {
@@ -44,7 +43,6 @@ const InventoryItemModal = ({
 	const {
 		register,
 		handleSubmit: formSubmit,
-		control,
 		formState: { errors },
 		reset,
 		setValue,
@@ -54,7 +52,6 @@ const InventoryItemModal = ({
 			category: "Other",
 			default_vendor_id: "",
 			unit: "piece",
-			image_url: "",
 			is_regular: true,
 			quantity: 0,
 			threshold: 0,
@@ -63,7 +60,6 @@ const InventoryItemModal = ({
 
 	const [showCustomCategory, setShowCustomCategory] = React.useState(false);
 	const [customCategory, setCustomCategory] = React.useState("");
-	const [uploadError, setUploadError] = React.useState("");
 
 	// Common categories for quick selection
 	const commonCategories = [
@@ -87,7 +83,6 @@ const InventoryItemModal = ({
 				category: editingItem.category || "Other",
 				default_vendor_id: editingItem.default_vendor_id || "",
 				unit: editingItem.unit || "piece",
-				image_url: editingItem.image_url || "",
 				is_regular: editingItem.is_regular ?? true,
 				quantity: editingItem.quantity || 0,
 				threshold: editingItem.threshold || 0,
@@ -116,7 +111,6 @@ const InventoryItemModal = ({
 		reset();
 		setShowCustomCategory(false);
 		setCustomCategory("");
-		setUploadError("");
 		setShowModal(false);
 	};
 
@@ -125,7 +119,6 @@ const InventoryItemModal = ({
 		const dataToSave = {
 			...data,
 			default_vendor_id: data.default_vendor_id || null,
-			image_url: data.image_url || null,
 			quantity: parseFloat(data.quantity) || 0,
 			threshold: parseFloat(data.threshold) || 0,
 		};
@@ -152,26 +145,6 @@ const InventoryItemModal = ({
 				</h3>
 
 				<form onSubmit={formSubmit(onSubmit)} className="space-y-5" noValidate>
-					{/* Image Upload - Controlled by Controller */}
-					<Controller
-						name="image_url"
-						control={control}
-						render={({ field }) => (
-							<ImageUpload
-								bucket="inventory-images"
-								folder="inventory-items"
-								value={field.value}
-								onChange={field.onChange}
-								label="Item Image"
-								required={false}
-								maxSizeMB={5}
-								allowedTypes={["image/jpeg", "image/png", "image/webp"]}
-								onError={setUploadError}
-								placeholder="Upload an image of the item"
-							/>
-						)}
-					/>
-
 					{/* Name */}
 					<div className="form-control">
 						<label className="label" htmlFor="name">
@@ -365,13 +338,6 @@ const InventoryItemModal = ({
 						</label>
 					</div>
 
-					{/* Display upload error if any */}
-					{uploadError && (
-						<div className="alert alert-error text-sm py-2">
-							<span>{uploadError}</span>
-						</div>
-					)}
-
 					{/* Form Actions */}
 					<div className="modal-action">
 						<button
@@ -384,7 +350,7 @@ const InventoryItemModal = ({
 						<button
 							type="submit"
 							className="btn btn-primary min-w-[100px]"
-							disabled={loading || !!uploadError}>
+							disabled={loading}>
 							{loading ? (
 								<span className="loading loading-spinner loading-sm"></span>
 							) : editingItem ? (

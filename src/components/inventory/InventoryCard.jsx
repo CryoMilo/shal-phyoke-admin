@@ -1,6 +1,5 @@
 import React from "react";
 import { ShoppingCart, Minus, Plus, Package } from "lucide-react";
-import { getSafeImageUrl } from "../../utils/imageUtils";
 
 const InventoryCard = ({ item, onAddToMarketList, onUpdateStock, onClick }) => {
 	const stockStatus = () => {
@@ -35,19 +34,11 @@ const InventoryCard = ({ item, onAddToMarketList, onUpdateStock, onClick }) => {
 			id={`item-${item.id}`}
 			className="group flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 bg-base-100 rounded-xl border border-base-200 hover:shadow-lg transition-all shadow-sm">
 			<div className="flex items-center gap-3 w-full sm:w-auto flex-1 min-w-0">
-				{/* Image */}
+				{/* Item Icon */}
 				<div
 					onClick={onClick}
-					className="cursor-pointer w-12 h-12 rounded-xl bg-base-200 flex items-center justify-center overflow-hidden flex-shrink-0 border border-base-300">
-					{getSafeImageUrl(item.image_url) ? (
-						<img
-							src={getSafeImageUrl(item.image_url)}
-							alt={item.name}
-							className="w-full h-full object-cover"
-						/>
-					) : (
-						<Package className="w-6 h-6 text-base-content/30" />
-					)}
+					className="cursor-pointer w-12 h-12 rounded-xl bg-base-200 flex items-center justify-center flex-shrink-0 border border-base-300">
+					<Package className="w-6 h-6 text-base-content/40" />
 				</div>
 
 				{/* Item Details */}
