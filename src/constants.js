@@ -23,8 +23,6 @@ export const ALL_CATEGORIES = [
 ];
 
 export const MENU_TAGS = [
-	"night",
-	"day",
 	"recommend",
 	"best-seller",
 	"signature",
@@ -34,8 +32,6 @@ export const MENU_TAGS = [
 ];
 
 export const MENU_TAG_DISPLAY_NAMES = {
-	night: "Night 🌙",
-	day: "Day ☀️",
 	recommend: "Recommend ⭐",
 	"best-seller": "Best-Seller 🔥",
 	signature: "Signature 👑",

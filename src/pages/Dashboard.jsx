@@ -300,98 +300,104 @@ export const Dashboard = () => {
 	if (loading) return <Loading message="Syncing with Bangkok data..." />;
 
 	return (
-		<div className="min-h-screen bg-base-100">
-			<div className="container mx-auto p-4 max-w-6xl">
-				<PageHeader
-					title="Dashboard Analytics"
-					description={
-						<div className="flex items-center gap-2">
-							<span>{formatDisplayDate(selectedDate)}</span>
-							{!isTodaySelected && (
-								<span className="hidden md:badge badge-sm badge-warning">
-									Historical View
-								</span>
-							)}
-						</div>
-					}
-					buttons={[
-						{
-							label: "Refresh",
-							icon: RefreshCw,
-							onClick: () => fetchDashboardData(true),
-							variant: "outline",
-							loading: refreshing,
-						},
-						{
-							label: "Export Report",
-							icon: Download,
-							onClick: () => setShowItemDetails(true),
-							variant: "primary",
-						},
-					]}
-				/>
-
-				{/* Date Navigation */}
-				<div className="mb-6 flex items-center justify-center md:justify-between bg-base-200 rounded-lg p-3">
-					<div className="flex items-center gap-2">
-						<button
-							className="btn btn-circle btn-sm"
-							onClick={() => handleDateChange(-1)}>
-							<ChevronLeft size={16} />
-						</button>
-						<ShalPhyokeDatePicker
-							value={selectedDate}
-							maxDate={today}
-							onChange={setSelectedDate}
-							className="w-44"
-						/>
-						<button
-							className="btn btn-circle btn-sm"
-							onClick={() => handleDateChange(1)}
-							disabled={isTodaySelected}>
-							<ChevronRight size={16} />
-						</button>
+		<div className="space-y-4 sm:space-y-6 pb-20 max-w-6xl mx-auto">
+			<PageHeader
+				title="Dashboard Analytics"
+				description={
+					<div className="flex flex-wrap items-center gap-2">
+						<span>{formatDisplayDate(selectedDate)}</span>
+						{!isTodaySelected && (
+							<span className="badge badge-sm badge-warning font-semibold">
+								Historical View
+							</span>
+						)}
 					</div>
-					<div className="hidden md:flex gap-2">
-						<button
-							className={`btn btn-sm ${
-								toBangkokDateString(selectedDate) === toBangkokDateString(yesterday)
-									? "btn-primary"
-									: "btn-ghost"
-							}`}
-							onClick={() => setSelectedDate(yesterday)}>
-							Yesterday
-						</button>
-						<button
-							className={`btn btn-sm ${
-								isTodaySelected ? "btn-primary" : "btn-ghost"
-							}`}
-							onClick={() => setSelectedDate(today)}>
-							Today
-						</button>
-					</div>
-				</div>
+				}
+				className="mb-2 sm:mb-4"
+				buttons={[
+					{
+						label: "Refresh",
+						icon: RefreshCw,
+						onClick: () => fetchDashboardData(true),
+						variant: "outline",
+						loading: refreshing,
+					},
+					{
+						label: "Export Report",
+						icon: Download,
+						onClick: () => setShowItemDetails(true),
+						variant: "primary",
+					},
+				]}
+			/>
 
-				<SummaryCards salesData={salesData} />
-
-				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-					<PieChartCard
-						dailySales={salesData.dailySales}
-						totalItems={salesData.totalItems}
-						onChartClick={() => setShowItemDetails(true)}
-						date={selectedDate}
+			{/* Mobile-first Date Navigation */}
+			<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-base-200 border border-base-300 rounded-2xl p-3 sm:p-4">
+				<div className="flex items-center justify-between sm:justify-start gap-2">
+					<button
+						type="button"
+						className="btn btn-ghost btn-sm btn-square bg-base-100 border border-base-300 rounded-lg min-h-9 min-w-9"
+						onClick={() => handleDateChange(-1)}
+						aria-label="Previous day"
+						title="Previous day">
+						<ChevronLeft size={16} />
+					</button>
+					<ShalPhyokeDatePicker
+						value={selectedDate}
+						maxDate={today}
+						onChange={setSelectedDate}
+						className="flex-1 sm:w-48"
 					/>
-					<TrafficAnalyticsCard hourlyTraffic={salesData.hourlyTraffic} />
+					<button
+						type="button"
+						className="btn btn-ghost btn-sm btn-square bg-base-100 border border-base-300 rounded-lg min-h-9 min-w-9"
+						onClick={() => handleDateChange(1)}
+						disabled={isTodaySelected}
+						aria-label="Next day"
+						title="Next day">
+						<ChevronRight size={16} />
+					</button>
 				</div>
 
-				<div className="mb-6">
-					<PerformanceCard salesData={salesData} />
+				<div className="grid grid-cols-2 sm:inline-flex gap-1.5 bg-base-100 p-1 rounded-lg border border-base-300">
+					<button
+						type="button"
+						className={`btn btn-sm rounded-lg font-semibold border-0 ${
+							toBangkokDateString(selectedDate) === toBangkokDateString(yesterday)
+								? "bg-primary text-primary-content hover:bg-primary"
+								: "btn-ghost text-base-content/70"
+						}`}
+						onClick={() => setSelectedDate(yesterday)}>
+						Yesterday
+					</button>
+					<button
+						type="button"
+						className={`btn btn-sm rounded-lg font-semibold border-0 ${
+							isTodaySelected
+								? "bg-primary text-primary-content hover:bg-primary"
+								: "btn-ghost text-base-content/70"
+						}`}
+						onClick={() => setSelectedDate(today)}>
+						Today
+					</button>
 				</div>
-
-				<ExpenseBreakdownCard salesData={salesData} />
 			</div>
 
-			{/* Date picker modal removed as inline datepicker is used */}
+			<SummaryCards salesData={salesData} />
+
+			<div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+				<PieChartCard
+					dailySales={salesData.dailySales}
+					totalItems={salesData.totalItems}
+					onChartClick={() => setShowItemDetails(true)}
+					date={selectedDate}
+				/>
+				<TrafficAnalyticsCard hourlyTraffic={salesData.hourlyTraffic} />
+			</div>
+
+			<PerformanceCard salesData={salesData} />
+
+			<ExpenseBreakdownCard salesData={salesData} />
 
 			<ItemDetailsModal
 				isOpen={showItemDetails}
