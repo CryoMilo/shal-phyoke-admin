@@ -4,7 +4,7 @@ import useOrderStore from "../orderStore";
 describe("orderStore.js - POS Cart and Order Lifecycle", () => {
 	beforeEach(() => {
 		useOrderStore.getState().clearCart();
-		useOrderStore.setState({ drafts: [], isNightMode: false });
+		useOrderStore.setState({ drafts: [] });
 	});
 
 	it("adds items to cart and increments quantity for duplicate items without extras", () => {

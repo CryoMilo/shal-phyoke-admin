@@ -42,7 +42,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 		itemNotes,
 		itemExtraPrices,
 		drafts,
-		isNightMode,
 		setOrderType,
 		setCustomerInfo,
 		setTableNumber,
@@ -160,17 +159,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 		showToast.info("Customer details auto-filled");
 	};
 
-	const toggleNightMode = () => {
-		const store = useOrderStore.getState();
-		if (typeof store.toggleNightMode === "function") {
-			store.toggleNightMode();
-		} else if (typeof store.setIsNightMode === "function") {
-			store.setIsNightMode(!store.isNightMode);
-		} else {
-			useOrderStore.setState({ isNightMode: !store.isNightMode });
-		}
-	};
-
 	const handleItemClick = (item) => {
 		const isAvailable = isBaseItemAvailable(item);
 		if (!isAvailable) return;
@@ -232,49 +220,28 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 
 	// Dynamically get categories from the actual data
 	const categories = React.useMemo(() => {
-		const nightFilteredMenuItems = isNightMode
-			? menuItems.filter(
-					(item) => Array.isArray(item.tags) && item.tags.includes("night")
-			  )
-			: menuItems;
-
-		const nightFilteredCombos = isNightMode
-			? combos.filter(
-					(item) => Array.isArray(item.tags) && item.tags.includes("night")
-			  )
-			: combos;
-
 		const regularCategories = [
-			...new Set(nightFilteredMenuItems.map((item) => item.category)),
+			...new Set(menuItems.map((item) => item.category)),
 		];
 
 		const allCategories = [];
 
-		if (nightFilteredCombos.length > 0) {
+		if (combos.length > 0) {
 			allCategories.push("Combos");
 		}
 
 		return [...allCategories, ...regularCategories];
-	}, [menuItems, combos, isNightMode]);
+	}, [menuItems, combos]);
 
 	const filteredItems = React.useMemo(() => {
-		let items = [];
 		if (activeCategory === "Combos") {
-			items = combos.map((c) => ({
+			return combos.map((c) => ({
 				...c,
 				isCombo: true,
 			}));
-		} else {
-			items = menuItems.filter((item) => item.category === activeCategory);
 		}
-
-		if (isNightMode) {
-			return items.filter(
-				(item) => Array.isArray(item.tags) && item.tags.includes("night")
-			);
-		}
-		return items;
-	}, [menuItems, activeCategory, combos, isNightMode]);
+		return menuItems.filter((item) => item.category === activeCategory);
+	}, [menuItems, activeCategory, combos]);
 
 	// Set default category to the first available one
 	React.useEffect(() => {
@@ -550,37 +517,18 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 					</div>
 				)}
 
-				{/* Menu Categories & Night Mode Toggle */}
-				<div className="flex justify-between items-center gap-2 mb-4">
-					<div className="flex gap-2 overflow-x-auto pb-2 flex-grow">
-						{categories.map((category) => (
-							<button
-								key={category}
-								className={`btn btn-sm whitespace-nowrap active:scale-95 transition-transform duration-100 ease-out ${
-									activeCategory === category ? "btn-primary" : "btn-outline"
-								}`}
-								onClick={() => setActiveCategory(category)}>
-								{category}
-							</button>
-						))}
-					</div>
-
-					{/* Night Menu Mode Toggle */}
-					<button
-						type="button"
-						onClick={toggleNightMode}
-						className={`btn btn-sm flex-shrink-0 gap-1.5 transition-all duration-300 rounded-full px-3 sm:px-4 border inline-flex ${
-							isNightMode
-								? "bg-slate-900 hover:bg-slate-800 text-yellow-300 border-indigo-500 shadow-md shadow-indigo-500/30"
-								: "btn-outline border-base-300 text-base-content/75 hover:bg-base-200"
-						}`}
-						title="Toggle Night Menu Mode">
-						{isNightMode ? (
-							<span className="animate-pulse">🌙</span>
-						) : (
-							<span>☀️</span>
-						)}
-					</button>
+				{/* Menu Categories */}
+				<div className="flex gap-2 overflow-x-auto pb-2 mb-4">
+					{categories.map((category) => (
+						<button
+							key={category}
+							className={`btn btn-sm whitespace-nowrap active:scale-95 transition-transform duration-100 ease-out ${
+								activeCategory === category ? "btn-primary" : "btn-outline"
+							}`}
+							onClick={() => setActiveCategory(category)}>
+							{category}
+						</button>
+					))}
 				</div>
 
 				{/* Menu Items Grid */}

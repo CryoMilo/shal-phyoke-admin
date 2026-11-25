@@ -385,7 +385,7 @@ const MenuForm = ({
 						</span>
 					</label>
 					<p className="text-[10px] text-base-content/60 mb-3 -mt-1 italic">
-						Select tags to categorize this item for special behaviors (e.g., Night menu).
+						Select tags to categorize this item for special highlights (e.g., Recommend, Best-Seller).
 					</p>
 
 					<Controller
