@@ -125,3 +125,5 @@ No change to `src/` or to the database.
 - Discontinued: I recommended archiving (an `archived_at` column, hidden everywhere, restorable, real category kept, the midnight cron skips archived items). The delete fails today because of the foreign key `monthly_sales.menu_item_id` → `menu_items`. Waiting for Damian's choice.
 - `requires_stock_check`: keep it for future automation.
 - All open questions are now answered. Next: Damian's OK for Phase 0.
+- Wrote `removed-features/additional-income.md` (0 rows; read only by DailyCash; drop it together with enum `income_category`).
+- Use the soft-delete (archive) pattern for every record that history refers to: menu items, employees, combos, extras. Device accounts can reach POS and Menu management only.

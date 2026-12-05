@@ -282,7 +282,7 @@ Many screens use pop-up cards and dialogs, and some are nested 2–3 deep (for e
 
 ### Round-2 answers (2026-12-06)
 
-1. **Additional income** (`additional_income` and enum `income_category`): **remove it.** It becomes the 6th removed feature (`removed-features/additional-income.md`, still to write).
+1. **Additional income** (`additional_income` and enum `income_category`): **remove it.** It becomes the 6th removed feature (`removed-features/additional-income.md`).
 2. **Device accounts:**
    - **Admins** can create, read, update and delete them.
    - Each one needs only a **username and PIN**: no employee record and no other personal details.
@@ -302,6 +302,8 @@ Many screens use pop-up cards and dialogs, and some are nested 2–3 deep (for e
 - Nothing is lost, and an archive can be undone.
 - **Watch the midnight cron.** The job `activate-menu-items-daily` turns every item back on at midnight. It must skip archived items: `where archived_at is null`.
 - **Hard delete stays possible** for items that were never sold, for example ones created by mistake.
+- **Use the same soft-delete pattern for other records that history refers to:** employees (orders, trips and absences point to them; this also disables the linked auth account), combos and extras. Archive them; never hard-delete them once they are referenced.
+- **Access for device accounts:** the POS and Menu management pages only. This is enforced by the route table (untangle fix 1) and by RLS (`app_metadata.account_type = 'device'`).
 
 **Migration:**
 1. Set `archived_at = now()` for the 15 `Discontinued` items.

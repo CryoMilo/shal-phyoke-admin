@@ -269,6 +269,8 @@ The redesign is 10 fixes. Each one is written above the problems it solves, in `
 
 **4. `requires_stock_check`:** keep it for future automated order acceptance and in-house delivery apps.
 
+Archiving should also become the general pattern for anything that order history refers to, such as employees, combos and extras. I wrote `removed-features/additional-income.md`; additional income is read only by the daily cash page, so the two go in one cut.
+
 PLAN.md, status-audit.md and removed-features/README.md are updated. **All open questions are answered.** Next is Damian's OK for Phase 0.
 
 ## Where we are now
