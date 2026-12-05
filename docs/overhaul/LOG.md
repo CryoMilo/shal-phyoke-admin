@@ -55,3 +55,11 @@
    `claude plugin install security-guidance@claude-plugins-official --scope project`
 3. Delete merged remote branches: `git branch -r --merged origin/main | grep -v 'origin/main$\|HEAD' | sed 's#origin/##' | xargs git push origin --delete`
 4. Push archive tags, verify, then delete originals: `git push origin 'refs/tags/archive/*'`, `git ls-remote --tags origin 'archive/*'`, then `git branch -D backup/documentation backup/subscription feat/procurement-engine fix/pos`, `git push origin --delete feat/procurement-engine`, `git stash clear`.
+
+## 2026-12-06: verification after Damian ran the commands
+- Archive tags: all 20 `archive/*` tags are on origin (matches local).
+- Branches: the 4 archived branches are gone locally and on origin. Local branches are now only `main` and `chore/overhaul-setup`.
+- Stashes: cleared (0).
+- The 52 merged remote branches are still on origin (step 5 not run yet).
+- Plugins: supabase, playwright and security-guidance are enabled at project scope. Their `.claude/settings.json` is now committed.
+- Supabase MCP (`supabase` in `.mcp.json`) still shows "Needs authentication". The supabase plugin's own MCP shows the same. Run `claude /mcp` in a terminal and authenticate.
