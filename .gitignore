@@ -1,2 +1,16 @@
 node_modules
 .env
+.agents
+.cursor
+.gemini
+.codex
+.impeccable
+.github/agents
+.github/hooks
+.github/skills
+skills-lock.json
+.husky
+dist
+.DS_Store
+.claude/settings.local.json
+print-bridge-code-for-ref.js
