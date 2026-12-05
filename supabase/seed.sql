@@ -5,8 +5,8 @@
 -- Test logins (local stack only):
 --   admin@local.test / local-admin-123   role admin
 --   staff@local.test / local-staff-123   role staff
--- Roles are set in user_metadata because the app and RLS read them there today (Phase 1 moves them
--- to app_metadata); app_metadata is set too so the Phase 1 code works without reseeding.
+-- Roles live in app_metadata only (Step 2). PIN accounts (staff/device) are created through the
+-- staff-accounts Edge Function, not here.
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -14,11 +14,11 @@ insert into auth.users (instance_id, id, aud, role, email, encrypted_password, e
 values
   ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated',
    'admin@local.test', extensions.crypt('local-admin-123', extensions.gen_salt('bf')), now(),
-   '{"provider":"email","providers":["email"],"role":"admin"}', '{"role":"admin","full_name":"Local Admin"}', now(), now(),
+   '{"provider":"email","providers":["email"],"role":"admin"}', '{"full_name":"Local Admin"}', now(), now(),
    '', '', '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222', 'authenticated', 'authenticated',
    'staff@local.test', extensions.crypt('local-staff-123', extensions.gen_salt('bf')), now(),
-   '{"provider":"email","providers":["email"],"role":"staff"}', '{"role":"staff","full_name":"Local Staff"}', now(), now(),
+   '{"provider":"email","providers":["email"],"role":"staff"}', '{"full_name":"Local Staff"}', now(), now(),
    '', '', '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)

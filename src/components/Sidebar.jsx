@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, Outlet } from "@tanstack/react-router";
 import { useAuth } from "../contexts/AuthContext";
+import { allowedPathsFor } from "../utils/roles";
 import useStaffAccessStore from "../stores/staffAccessStore";
 import useOrderStore from "../stores/orderStore";
 import {
@@ -28,7 +29,7 @@ import {
 const Sidebar = ({ children }) => {
 	const location = useLocation();
 	const [isCollapsed, setIsCollapsed] = useState(false);
-	const { profile, signOut, isAdmin, isStaff } = useAuth();
+	const { profile, signOut, isAdmin, role, modules } = useAuth();
 	const { permissions, fetchPermissions } = useStaffAccessStore();
 	const isNightMode = useOrderStore((state) => state.isNightMode);
 
@@ -40,8 +41,7 @@ const Sidebar = ({ children }) => {
 	const toggleSidebar = () => setIsCollapsed(!isCollapsed);
 	const handleSignOut = async () => await signOut();
 
-	const role = isAdmin ? "admin" : isStaff ? "staff" : null;
-	const allowedPaths = role ? permissions[role] || [] : [];
+	const allowedPaths = allowedPathsFor(role, modules, permissions);
 
 	const filterItems = (items) => {
 		return items

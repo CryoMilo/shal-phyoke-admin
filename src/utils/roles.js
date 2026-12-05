@@ -1,0 +1,24 @@
+// Roles come only from app_metadata (server-written). user_metadata is user-editable and never trusted.
+export const MODULE_PATHS = {
+	pos: ["/orders"],
+	menu: ["/regular-menu", "/combo-manager"],
+};
+
+export const roleOf = (user) => {
+	const meta = user?.app_metadata ?? {};
+	const role = ["admin", "staff", "device"].includes(meta.role) ? meta.role : null;
+	const modules = role === "device" && Array.isArray(meta.allowed_modules) ? meta.allowed_modules : [];
+	return { role, modules };
+};
+
+export const allowedPathsFor = (role, modules, permissions) => {
+	if (role === "device") return modules.flatMap((m) => MODULE_PATHS[m] ?? []);
+	if (role === "admin" || role === "staff") return permissions?.[role] ?? [];
+	return [];
+};
+
+export const homePathFor = (role, modules = []) => {
+	if (role === "admin") return "/dashboard";
+	if (role === "device") return allowedPathsFor(role, modules)[0] ?? "/login";
+	return "/orders";
+};

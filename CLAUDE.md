@@ -11,5 +11,6 @@ Rules:
 - Use the installed skills: superpowers (brainstorming and plans), untangle, ponytail, impeccable and supabase.
 - Never trust `user_metadata` for roles.
 - Do not change the production Supabase database without Damian's explicit OK.
+- Production changes (migrations, Auth settings, Netlify deploys of DB-dependent code) only after 22:00 Mon–Sat or anytime Sunday, Asia/Bangkok (shop closed), and only with Damian's explicit go.
 - No paid Supabase branches. Test migrations on the local stack (`supabase start`, `supabase db reset`) before any production change.
 - Use `grep -E` for alternation; macOS BSD grep reads `\|` literally.

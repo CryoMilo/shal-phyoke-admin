@@ -1,14 +1,15 @@
 import { Navigate } from "@tanstack/react-router";
 import { useAuth } from "../contexts/AuthContext";
+import { homePathFor } from "../utils/roles";
 
 const RootIndex = () => {
-	const { isAdmin, user } = useAuth();
+	const { user, role, modules } = useAuth();
 
 	if (!user) {
 		return <Navigate to="/login" />;
 	}
 
-	return <Navigate to={isAdmin ? "/dashboard" : "/orders"} />;
+	return <Navigate to={homePathFor(role, modules)} />;
 };
 
 export default RootIndex;

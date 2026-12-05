@@ -28,7 +28,7 @@ import MenuItemCard from "./MenuItemCard";
 const NewOrderTab = ({ processOrder, isProcessing }) => {
 	const { allMenuItems, fetchAllMenuItems } =
 		useMenuStore();
-	const { isAdmin, isStaff } = useAuth();
+	const { role } = useAuth();
 
 	const {
 		cart,
@@ -354,7 +354,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 	};
 
 	const visibleOrderTypes = [];
-	if (isAdmin || isStaff) {
+	if (role) {
 		visibleOrderTypes.push("takeaway", "delivery");
 	}
 
