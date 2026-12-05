@@ -215,3 +215,35 @@ Damian: "Note that and we're OK". Read as the OK for Phase 0 and as acceptance o
   - Monday to Saturday after 22:00 (Asia/Bangkok); any time on Sunday, when the shop is closed.
   - Added to the rules in CLAUDE.md.
 - Implementation is starting on branch `feat/step2-security-accounts` (from `chore/safety-net`), on the local stack only.
+
+## 2026-12-06: Step 2 progress (paused: usage limit)
+Branch `feat/step2-security-accounts`, local stack only. Nothing was applied to production.
+
+**Done**
+- **Baseline:** the baseline (renamed to `20261205000000_remote_baseline.sql` so it sorts before UTC-stamped migrations) now mirrors production's storage buckets, storage policies and cron jobs.
+- **pgTAP access tests** (`supabase/tests/database/access.test.sql`): 37/37 pass. They cover anon, user_metadata-only, device-pos, device-menu, staff and admin.
+- **M1 `close_anon_access`:**
+  - customers, print_jobs, QR and menu anon policies are dropped.
+  - EXECUTE is revoked from anon.
+  - Three RPCs are now SECURITY INVOKER.
+  - search_path is pinned on the remaining definer functions.
+- **M2 `role_based_policies`:**
+  - one policy matrix built on `jwt_role()`, `is_admin()`, `is_staff()`, `is_shop()` and `can_use(module)`
+  - RLS on delivery_trips and delivery_pager_jobs
+  - payment-slips is private
+  - menu image writes require the menu module
+  - the two failing cron jobs are dropped; `purge-old-print-jobs` added (7-day retention is my call)
+- **M3 `roles_to_app_metadata`:**
+  - backfill, and `jwt_role()` reads app_metadata.
+  - UI: `src/utils/roles.js` (with 8 unit tests); AuthContext, ProtectedRoute, RootIndex, Sidebar, Login and NewOrderTab use it.
+  - The Login page has a PIN mode plus an admin email mode.
+- **E2E test for PIN accounts:** `supabase/tests/accounts.e2e.mjs`. It is written and fails, as expected, because the functions don't exist yet.
+
+**Left (plan Tasks 6–8 in `step2-plan.md`)**
+- M4 `shop_accounts`, plus `employees.birth_date` and the `shop_account_failed()` RPC.
+- The `staff-login` and `staff-accounts` Edge Functions, with `PIN_PEPPER` in `supabase/functions/.env`.
+- `[auth] enable_signup = false` in config.toml.
+- The admin UI: employee sign-in, device accounts, Change PIN.
+- A local browser check, the runbook and the report.
+
+**Follow-up from the security review:** devices with POS can read whole employee rows, including pay and address. Staff could already read them. Plan: split private columns into an admin-only table during the employee-page work (item 7).
