@@ -127,3 +127,38 @@ No change to `src/` or to the database.
 - All open questions are now answered. Next: Damian's OK for Phase 0.
 - Wrote `removed-features/additional-income.md` (0 rows; read only by DailyCash; drop it together with enum `income_category`).
 - Use the soft-delete (archive) pattern for every record that history refers to: menu items, employees, combos, extras. Device accounts can reach POS and Menu management only.
+
+## 2026-12-06: Step 1 (Phase 0, safety net) started
+Damian: "Note that and we're OK". Read as the OK for Phase 0 and as acceptance of archiving (soft delete).
+
+**New requirement:** orders must record which staff or device account created them. Logged in PLAN.md ("Order attribution"). `orders.served_by` exists but is never set (0/13,828). It will be set from `auth.uid()` inside `create_order()` in Phase 3.
+
+**a) Schema captured** (branch `chore/safety-net`)
+- `supabase init` + `supabase link`.
+- `supabase/migrations/20261206000000_remote_baseline.sql`: `supabase db dump --linked` (31 tables, 19 functions, policies, 10 enums, realtime publication). No secrets.
+- `supabase/snapshots/2026-12-06-platform.sql`: buckets, storage policies, cron jobs (reference only, not a migration).
+- `types:gen` now uses `--project-id`; `src/types/database.types.ts` regenerated from production.
+- Note: `supabase db dump` creates the CLI's temporary login role on the project. No schema or data change.
+
+**b) Test branch: not created.** Cost from Supabase docs: no fixed fee; a Micro branch is $0.01344/hour (about $10/month if left running) plus its own egress/disk. Not covered by compute credits or the spend cap. Free alternative: the local stack (`supabase start`, Docker is installed). Waiting on Damian.
+
+**c) Data exports** to `exports/2026-12-06/` (gitignored, contains personal data, never commit). Method: `supabase db dump --data-only --use-copy` into the scratchpad (excluding orders, monthly_sales, customers, print_jobs), converted to CSV, then the dump was deleted.
+
+| Table | Rows |
+|---|---|
+| bonus_config | 1 |
+| employee_bonus_log | 65 |
+| employee_absences (penalty points) | 44 |
+| employees (lookup for the bonus/absence ids) | 7 |
+| market_list | 19 |
+| vendors | 5 |
+| inventory_items | 88 |
+| measurement_units | 18 |
+| delivery_pager_jobs | 1 |
+| procurement_orders, procurement_order_items, inventory_stock_audits, item_unit_conversions, recipes, recipe_components, kitchen_prep_logs, daily_cash, additional_income, order_requests, table_sessions | 0 each (header-only CSVs) |
+| payment-slips bucket file list | 4 files (449 KB; one is a 18-byte test file) |
+
+- `table_sessions` had 2 rows earlier today and 0 now (expired sessions are cleaned up).
+- The payment-slip images themselves were not downloaded; only the file list.
+
+**d) Checks:** lint was failing on 45 errors, all in the vendored `.claude/skills/impeccable/scripts`; added `.claude` to eslint `globalIgnores`. Lint clean, 59/59 tests pass, build passes.

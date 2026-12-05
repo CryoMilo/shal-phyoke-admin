@@ -9,7 +9,7 @@
 		"lint": "eslint .",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"types:gen": "npx supabase gen types typescript --local > src/types/database.types.ts",
+		"types:gen": "npx supabase gen types typescript --project-id wazdjgkqktpujssfnsht --schema public > src/types/database.types.ts",
 		"preview": "vite preview",
 		"prepare": "husky"
 	},

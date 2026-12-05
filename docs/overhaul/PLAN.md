@@ -313,3 +313,15 @@ Many screens use pop-up cards and dialogs, and some are nested 2–3 deep (for e
 **Alternative (not recommended as the default):** change the `monthly_sales.menu_item_id` foreign key to `ON DELETE SET NULL`. `monthly_sales` already stores the name, price and category as a snapshot, so real deletes would work. The cost is losing the link between an item and its sales history, and deletes can't be undone.
 
 The open questions are all answered. Next: Damian's OK to start Phase 0.
+
+## Order attribution: who created each order (Damian, 2026-12-06)
+
+Damian: until now nobody can tell which staff member placed an order. Staff accounts (item 2) must add an attribute on orders that records the account the order came from.
+
+- **Today:** `orders.served_by uuid` (FK to `auth.users`) already exists, but 0 of 13,828 rows set it and no code reads or writes it.
+- **Plan:**
+  - Phase 1 (accounts): every staff and device account is a real auth user, so `auth.uid()` identifies it.
+  - Phase 3 (order core): `create_order()` sets `created_by` (reuse `served_by`, renamed) from `auth.uid()` on the server. The client never sends it. Add a `created_by_name` snapshot so history still reads well after an account is archived.
+  - Optional: `settled_by` / `cancelled_by` set the same way in `complete_order()` / `cancel_order()`.
+- **Open question for later:** on a shared tablet the order is attributed to the device account. Should staff identify themselves on the tablet (for example a quick PIN tap) so the order carries their own name?
+- **print-bridge:** not affected; nothing is added to `print_jobs`.
