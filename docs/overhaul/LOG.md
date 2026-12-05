@@ -63,3 +63,5 @@
 - The 52 merged remote branches are still on origin (step 5 not run yet).
 - Plugins: supabase, playwright and security-guidance are enabled at project scope. Their `.claude/settings.json` is now committed.
 - Supabase MCP (`supabase` in `.mcp.json`) still shows "Needs authentication". The supabase plugin's own MCP shows the same. Run `claude /mcp` in a terminal and authenticate.
+- Update: Damian deleted the 52 merged remote branches himself. He listed them with `git for-each-ref` and excluded main and HEAD by exact name, because the `grep -v` filter I suggested looked like it could select main. Only `main` and `chore/overhaul-setup` remain on origin.
+- Branch check: local and origin `chore/overhaul-setup` were both at cc6bcf2. The "unknown push" Damian saw was my own commit cc6bcf2 (on top of a52b411); his view of the local branch was older.
