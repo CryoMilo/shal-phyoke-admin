@@ -67,3 +67,6 @@
 - Branch check: local and origin `chore/overhaul-setup` were both at cc6bcf2. The "unknown push" Damian saw was my own commit cc6bcf2 (on top of a52b411); his view of the local branch was older.
 - Correction: the branch-delete one-liner I suggested was wrong for Damian's terminal. On macOS, `/usr/bin/grep` (BSD) treats `\|` in a basic regex literally, so `grep -v 'origin/main$\|HEAD'` excluded nothing and the list included main. My shell happened to route grep through a GNU-compatible ugrep wrapper, so the same command worked when I tested it. Use `grep -Ev 'origin/main$|HEAD'` or `git for-each-ref` with exact-name filtering, which is what Damian did.
 - Commits cc6bcf2 and 027e684 were made by me (Claude) in this same checkout (the only worktree), using Damian's git identity.
+
+## 2026-12-06: handoff file
+- Added `docs/overhaul/HANDOFF.md` (conversation summary for new chats) and a root `CLAUDE.md` pointing to it, so new Claude Code chats load it automatically.
