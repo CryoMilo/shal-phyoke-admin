@@ -325,3 +325,6 @@ Damian: until now nobody can tell which staff member placed an order. Staff acco
   - Optional: `settled_by` / `cancelled_by` set the same way in `complete_order()` / `cancel_order()`.
 - **Open question for later:** on a shared tablet the order is attributed to the device account. Should staff identify themselves on the tablet (for example a quick PIN tap) so the order carries their own name?
 - **print-bridge:** not affected; nothing is added to `print_jobs`.
+
+## Testing rule: local stack only (Damian, 2026-12-06)
+No paid Supabase branches, ever. Every migration is replayed on the local stack (`supabase start`, `supabase db reset`) before it goes to production, and production still needs Damian's OK per change. Step 2 (Phase 1) outline: `step2-security-accounts-outline.md`.

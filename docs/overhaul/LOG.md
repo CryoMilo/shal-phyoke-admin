@@ -162,3 +162,46 @@ Damian: "Note that and we're OK". Read as the OK for Phase 0 and as acceptance o
 - The payment-slip images themselves were not downloaded; only the file list.
 
 **d) Checks:** lint was failing on 45 errors, all in the vendored `.claude/skills/impeccable/scripts`; added `.claude` to eslint `globalIgnores`. Lint clean, 59/59 tests pass, build passes.
+
+## 2026-12-06: local stack only
+- **Damian's decision:** no paid Supabase branches. Migrations are checked on the local stack only. Added as a rule in CLAUDE.md and PLAN.md.
+
+**Local replay of the baseline (`supabase start`, `supabase db reset`)**
+- It applied cleanly. No fixes to the migration or config were needed.
+- The only output was harmless pg_trgm "no privileges were granted" warnings.
+- **Parity with production:**
+
+  | Object | Count |
+  |---|---|
+  | tables | 31 |
+  | public functions | 50 |
+  | policies | 87 |
+  | enums | 10 |
+  | realtime tables | 4 |
+  | triggers | 8 |
+  | indexes | 94 |
+
+  All counts are equal.
+- **Not replayed:**
+  - **Cron jobs (3).** Two of them fail in production, and the third is not needed locally.
+  - **Production storage policies.** They are allow-all; Phase 1 replaces them.
+
+**`supabase/seed.sql` (local only)**
+- Two test logins: admin and staff. The credentials are in the file's header.
+- The 3 buckets.
+- A local-only storage policy that lets signed-in users manage menu images.
+- The real menu, copied from production: 86 items, 70 extras, 35 quick notes and the sidebar-permissions setting.
+- No personal data: no customers, orders, employees or sales.
+
+**`.env.development.local` (gitignored through `*.local`)**
+- `npm run dev` now uses the local stack.
+- `npm run build` and Netlify still use production.
+- Delete the file to point dev back at production.
+- Admin login was verified against the local Auth API.
+
+**Security review**
+- The plugin's review flagged the baseline's existing policies: `user_metadata` roles, anon on `customers`, public `print_jobs` select/update, blanket `authenticated` policies, and anon EXECUTE on SECURITY DEFINER functions.
+- These are production as it is today. They were captured as-is, and the fixes are Step 2.
+- **New detail from that review:** `print_jobs` SELECT/UPDATE and `customers` read/write are open to **anon**. Both are in the Step 2 outline. The bridges use the service role, so tightening these won't affect printing.
+
+**Step 2 outline:** `step2-security-accounts-outline.md`, waiting for Damian's approval. No Step 2 changes have been made.

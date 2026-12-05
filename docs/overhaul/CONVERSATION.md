@@ -300,3 +300,33 @@ What Step 1 did, on branch `chore/safety-net`:
 - **Exports:** every table we plan to remove is saved as CSV in `exports/2026-12-06/` (gitignored). Counts are in LOG.md. Only bonus (65 log rows), penalty points (44 absences), market list (19), vendors (5), inventory (88 items, 18 units) and one pager job had data; the rest were empty.
 
 Nothing changed in `src/` logic or in the database's schema or data.
+
+## 2026-12-06: local stack, and the Step 2 outline
+
+**Testing decision**
+- Damian picked "local stack only": no paid Supabase branches.
+- Migrations are tested with `supabase db reset` locally before any production change. This is now a CLAUDE.md rule.
+
+**The local stack replays production cleanly**
+- Every schema object count matches production exactly, with no fixes needed.
+- `supabase/seed.sql` gives local dev:
+  - test admin and staff logins
+  - the buckets
+  - the real menu, copied from production; no personal data
+- `.env.development.local` makes `npm run dev` use the local stack. Builds and Netlify still use production.
+
+**Security review findings**
+- The automated review found that two tables are open to anyone holding the public key: `customers` (names, phones, addresses) and `print_jobs` (read and update).
+- These are already in production. They are the first thing the Step 2 outline closes.
+
+**Step 2 outline (`step2-security-accounts-outline.md`)**
+- It covers:
+  - roles in `app_metadata`
+  - closing the public and blanket policies
+  - staff and device accounts
+- It recommends a `staff-login` Edge Function with per-account lockout, over plain PIN passwords.
+- 4 questions for Damian:
+  1. the sign-in approach
+  2. the lockout rules
+  3. turning off public sign-up
+  4. rollout timing

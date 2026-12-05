@@ -17,3 +17,6 @@ print-bridge-code-for-ref.js
 
 # local data exports (personal data, never commit)
 exports/
+
+# Vite local env overrides (e.g. .env.development.local pointing at the local stack)
+*.local

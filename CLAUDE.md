@@ -11,4 +11,5 @@ Rules:
 - Use the installed skills: superpowers (brainstorming and plans), untangle, ponytail, impeccable and supabase.
 - Never trust `user_metadata` for roles.
 - Do not change the production Supabase database without Damian's explicit OK.
+- No paid Supabase branches. Test migrations on the local stack (`supabase start`, `supabase db reset`) before any production change.
 - Use `grep -E` for alternation; macOS BSD grep reads `\|` literally.
