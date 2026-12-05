@@ -120,11 +120,56 @@ Damian asked for these, in this order:
 - Claude added this file and a root `CLAUDE.md`. Claude Code loads `CLAUDE.md` automatically, and it points here.
 - A first draft named `HANDOFF.md` (commit 6fa3485) was replaced by this file.
 
+## 2026-12-06 01:42 - Supabase MCP authenticated
+- Damian signed in to the project Supabase MCP, and it now shows as connected.
+- The supabase plugin's own MCP still says "Needs authentication". It's optional, because the project MCP covers everything we need.
+
+## 2026-12-06 01:43 - "Proceed": untangle pass, tool check and plan (analysis only)
+Damian said "proceed". I did analysis only. No app code and no database data changed; the database was only read.
+
+### Untangle (`docs/overhaul/untangle/`)
+- I followed the untangle skill through step 3 (listing the problems and redesigning).
+- I did not start step 4, the actual refactor. It should wait until the four features are removed.
+- Three subagents scanned the orders, admin and menu areas.
+- I also scripted an import graph and checked git co-change history. For example, the Sidebar and the router changed together in 19 commits.
+
+Headline findings:
+- **Navigation is copied in 4 files**, and staff can open hidden pages by typing the URL.
+- **Completing an order is copied twice and isn't atomic**, and the two copies have already drifted.
+- **The line-price formula exists about 10 times**, and 2 of those copies are wrong in NewOrderTab.
+- **The category list has 5 copies that disagree.** The trip fee of 20 is hard-coded about 17 times.
+- **The menu store gets overwritten** depending on which page was opened first.
+- **The `requires_addon` guard can never fire.**
+
+The redesign is 10 fixes. Each one is written above the problems it solves, in `untangle/README.md`.
+
+### untangle vs ponytail
+**Keep both, with one rule** (`untangle/untangle-vs-ponytail.md`):
+- untangle runs only when you type the command, one area at a time, after feature removal.
+- ponytail stays always on.
+- Switch ponytail to `lite` during untangle runs, because its "smallest diff" rule pulls against untangle's restructuring.
+- They don't share any files or hooks.
+
+### Read-only database findings
+- **Two cron jobs fail every run.** `daily_order_maintenance()` doesn't exist. The payment-slip purge fails hourly because it deletes from storage tables directly, so slips are never purged.
+- **Bonus is still in active use**: there's a log entry from today.
+- **Combos are used**: 4 are active, with 223 sold in 90 days. So I'm recommending fixing combos, not removing them.
+- **Menu images:** the files are gone from storage, but 44 menu items still point at them.
+- **Revenue:** `monthly_sales` revenue ignores discounts, and 416 orders had one.
+- **Thai names:** only 21 of 86 items have one.
+- **Bridges:** both bridges use the service-role key, so tightening RLS won't break printing.
+- **`generate_order_number()` is dead.** It refers to a table that doesn't exist. Orders are numbered by the separate trigger `set_order_number`.
+
+### Plan and removal docs
+- I wrote `docs/overhaul/PLAN.md`. It covers all 14 items (what each touches, print risk, dependencies, size, risk), the `print_jobs` contract, the egress options and 12 open questions.
+- **Recommended start:** Phase 0, a safety net (schema into migrations, a Supabase test branch, data exports). Then Phase 1, security together with the staff-account design.
+- I drafted `docs/overhaul/removed-features/` with one file per feature, listing its tables, foreign keys, functions, policies and the code links.
+
 ## Where we are now
-- Supabase MCP (project, `.mcp.json`) authenticated and connected on 2026-12-06 01:42.
-- **Open question:** where does the customer QR ordering site live?
-- **Next step, waiting for Damian's "proceed":**
-  1. The untangle pass.
-  2. The untangle vs ponytail overlap check.
-  3. A prioritised plan for fixes 1–14 that folds in the security findings.
+- The project Supabase MCP is authenticated and connected (since 2026-12-06 01:42).
+- **Analysis is done:** the untangle problem list and redesign, the tool comparison, `PLAN.md`, and draft `removed-features/` docs. No changes have been made to `src/` or the database.
+- **Waiting on Damian:**
+  - the 12 open questions in `PLAN.md`. The most important are the QR site's location, whether to remove bonus (it is still used), how staff will sign in, and what the broken cron job was for.
+  - the untangle step-1 choice: Comments and/or Tests.
+  - an OK to start Phase 0, the safety net: schema into migrations, a Supabase test branch, and data exports.
 - `chore/overhaul-setup` is pushed and not merged. No PR has been opened.

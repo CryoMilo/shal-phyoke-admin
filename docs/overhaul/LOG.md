@@ -71,3 +71,19 @@
 ## 2026-12-06: handoff file
 - Added `docs/overhaul/CONVERSATION.md` (conversation summary for new chats; it replaced a first draft, HANDOFF.md) and a root `CLAUDE.md` pointing to it. Claude Code loads CLAUDE.md automatically in new chats.
 - 2026-12-06 01:42: Damian authenticated the project Supabase MCP (`supabase` in .mcp.json): connected. The supabase plugin's own MCP (`plugin:supabase:supabase`, no project_ref) still says "Needs authentication"; it is optional because the project one covers it.
+
+## 2026-12-06: untangle pass, tool comparison and plan (analysis only)
+- Untangle steps 2–3 are in `untangle/`: README (the 10 fixes, each above the problems it solves), three area scans, the import graph, and the untangle-vs-ponytail comparison. Step 4 (the refactor) has not started.
+- Verdict: keep both untangle and ponytail. untangle runs on manual request only, after feature removal; set ponytail to `lite` during untangle runs.
+- Read-only database checks via the Supabase MCP: tables and row counts, foreign keys, triggers, functions, policies, cron jobs, buckets, edge-log request counts and the security advisor.
+- New findings:
+  - Two cron jobs fail every run (`daily_order_maintenance()` is missing; the payment-slip purge is broken).
+  - Bonus is in active use.
+  - Combos are in use (223 sold in 90 days).
+  - 44 menu image URLs point at deleted files.
+  - `monthly_sales` revenue ignores discounts.
+  - Only 21 of 86 items have Thai names.
+  - The bridges use the service-role key.
+- Added `PLAN.md`: the 14 items, phases (start with Phase 0 then Phase 1), the print_jobs contract, and 12 open questions.
+- Added draft `removed-features/` files: bonus, procurement, inventory, daily cash.
+- No change to `src/` or to the database.

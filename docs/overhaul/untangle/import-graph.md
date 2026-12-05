@@ -1,0 +1,121 @@
+# Import graph (src, excluding tests)
+
+Format: file (inbound count) -> local imports
+
+- src/App.jsx (1) -> components/Sidebar.jsx, contexts/AuthContext.jsx, components/common/Loading.jsx, stores/orderStore.js, components/common/POSCrashBoundary.jsx
+- src/components/ProtectedRoute.jsx (1) -> contexts/AuthContext.jsx, components/common/Loading.jsx
+- src/components/Sidebar.jsx (1) -> contexts/AuthContext.jsx, stores/staffAccessStore.js, stores/orderStore.js
+- src/components/common/BangkokDatePicker.jsx (2) -> utils/dateUtils.js, components/common/ShalPhyokeDatePicker.jsx
+- src/components/common/CopyableText.jsx (3) -> utils/toastUtils.jsx
+- src/components/common/DeleteConfirmationModal.jsx (9) -> -
+- src/components/common/DeliveryNotificationListener.jsx (1) -> services/supabase.js
+- src/components/common/ImageUpload.jsx (2) -> services/supabase.js
+- src/components/common/ImageUploadField.jsx (1) -> components/common/ImageUpload.jsx
+- src/components/common/Loading.jsx (8) -> -
+- src/components/common/MenuForm.jsx (1) -> validations/menuSchema.js, constants.js, components/common/ImageUploadField.jsx, stores/quickNoteStore.js
+- src/components/common/Numpad.jsx (1) -> -
+- src/components/common/POSCrashBoundary.jsx (2) -> stores/orderStore.js
+- src/components/common/PageHeader.jsx (15) -> -
+- src/components/common/PaymentModal.jsx (2) -> components/common/WaitingTimeClock.jsx
+- src/components/common/ShalPhyokeDatePicker.jsx (5) -> -
+- src/components/common/ToastContainer.jsx (1) -> -
+- src/components/common/WaitingTimeClock.jsx (2) -> stores/waitingTimeStore.js
+- src/components/dashboard/ExpenseBreakdownCard.jsx (1) -> -
+- src/components/dashboard/ItemDetailsModal.jsx (1) -> -
+- src/components/dashboard/PerformanceCard.jsx (1) -> -
+- src/components/dashboard/PieChartCard.jsx (1) -> -
+- src/components/dashboard/SummaryCards.jsx (1) -> -
+- src/components/dashboard/TrafficAnalyticsCard.jsx (1) -> -
+- src/components/dashboard/index.js (1) -> components/dashboard/SummaryCards.jsx, components/dashboard/PieChartCard.jsx, components/dashboard/TrafficAnalyticsCard.jsx, components/dashboard/PerformanceCard.jsx, components/dashboard/ExpenseBreakdownCard.jsx, components/dashboard/ItemDetailsModal.jsx
+- src/components/delivery/DeleteTripModal.jsx (1) -> stores/deliveryTripStore.js
+- src/components/delivery/DeliveryTripSelectModal.jsx (1) -> stores/employeeStore.js
+- src/components/delivery/ResetTripsModal.jsx (1) -> stores/deliveryTripStore.js
+- src/components/delivery/TodayTripsModal.jsx (1) -> stores/deliveryTripStore.js
+- src/components/delivery/TransferTripModal.jsx (1) -> stores/deliveryTripStore.js
+- src/components/employees/AbsenceTab.jsx (1) -> stores/employeeStore.js, stores/employeeAbsenceStore.js, stores/staffAccessStore.js, components/common/DeleteConfirmationModal.jsx, utils/toastUtils.jsx, components/common/ShalPhyokeDatePicker.jsx
+- src/components/employees/BonusConfigTab.jsx (1) -> stores/bonusStore.js, contexts/AuthContext.jsx, components/common/DeleteConfirmationModal.jsx, utils/toastUtils.jsx, components/common/ShalPhyokeDatePicker.jsx
+- src/components/employees/BonusTracker.jsx (1) -> components/common/PageHeader.jsx, components/common/Loading.jsx, stores/bonusStore.js, components/employees/PiggyBank.jsx, components/employees/EmployeeBonusCard.jsx, components/employees/ResetConfirmationModal.jsx
+- src/components/employees/EmployeeBonusCard.jsx (1) -> -
+- src/components/employees/EmployeeTab.jsx (1) -> stores/employeeStore.js, components/common/DeleteConfirmationModal.jsx, utils/toastUtils.jsx, components/common/ShalPhyokeDatePicker.jsx
+- src/components/employees/PiggyBank.jsx (1) -> -
+- src/components/employees/ResetConfirmationModal.jsx (1) -> -
+- src/components/inventory/InventoryCard.jsx (1) -> utils/imageUtils.js
+- src/components/inventory/InventoryItemModal.jsx (1) -> components/common/ImageUpload.jsx
+- src/components/inventory/VendorChip.jsx (1) -> -
+- src/components/menu/MenuFormModal.jsx (1) -> components/common/MenuForm.jsx, components/orders/MenuItemExtrasManager.jsx
+- src/components/menu/RegularMenuCard.jsx (1) -> utils/menuAvailabilityUtils.js, utils/imageUtils.js, constants.js
+- src/components/orders/ActiveOrdersTab.jsx (1) -> services/supabase.js, components/orders/PrintKitchenTicketButton.jsx, components/orders/DeliveryPagerModal.jsx, components/delivery/DeliveryTripSelectModal.jsx, components/delivery/TodayTripsModal.jsx, utils/toastUtils.jsx, utils/dateUtils.js, components/common/PaymentModal.jsx, components/orders/OrderRequestsSection.jsx, contexts/AuthContext.jsx, stores/deliveryTripStore.js, components/common/CopyableText.jsx
+- src/components/orders/AddonSelectionModal.jsx (1) -> utils/menuAvailabilityUtils.js
+- src/components/orders/DeliveryPagerModal.jsx (1) -> services/supabase.js, utils/toastUtils.jsx
+- src/components/orders/ItemNoteModal.jsx (1) -> stores/quickNoteStore.js
+- src/components/orders/MenuItemCard.jsx (1) -> utils/menuAvailabilityUtils.js
+- src/components/orders/MenuItemExtrasManager.jsx (1) -> stores/menuStore.js, utils/toastUtils.jsx, components/common/DeleteConfirmationModal.jsx
+- src/components/orders/NewOrderTab.jsx (1) -> components/orders/ItemNoteModal.jsx, components/orders/AddonSelectionModal.jsx, components/orders/TableSelectionModal.jsx, stores/menuStore.js, stores/customerStore.js, contexts/AuthContext.jsx, stores/orderStore.js, components/common/PaymentModal.jsx, components/common/WaitingTimeClock.jsx, utils/toastUtils.jsx, utils/orderUtils.js, utils/menuAvailabilityUtils.js, components/orders/MenuItemCard.jsx
+- src/components/orders/OrderHistoryTab.jsx (1) -> services/supabase.js, components/orders/PrintKitchenTicketButton.jsx, utils/toastUtils.jsx, utils/dateUtils.js, components/common/BangkokDatePicker.jsx, components/common/CopyableText.jsx
+- src/components/orders/OrderRequestCard.jsx (1) -> -
+- src/components/orders/OrderRequestDetailModal.jsx (1) -> stores/orderRequestStore.js, components/common/CopyableText.jsx
+- src/components/orders/OrderRequestsSection.jsx (1) -> stores/orderRequestStore.js, components/orders/OrderRequestCard.jsx, components/orders/OrderRequestDetailModal.jsx
+- src/components/orders/PrintKitchenTicketButton.jsx (2) -> utils/toastUtils.jsx, services/printerService.js
+- src/components/orders/SoundAlertsModal.jsx (1) -> services/soundAlertService.js, utils/toastUtils.jsx
+- src/components/orders/TableSelectionModal.jsx (1) -> -
+- src/components/procurement/AddCustomItemModal.jsx (1) -> stores/procurementStore.js, utils/toastUtils.jsx
+- src/components/procurement/ConfirmOrderModal.jsx (1) -> stores/procurementStore.js, utils/toastUtils.jsx
+- src/components/procurement/EditItemModal.jsx (1) -> stores/procurementStore.js, utils/toastUtils.jsx
+- src/components/procurement/EditVendorsModal.jsx (1) -> services/supabase.js, utils/toastUtils.jsx, components/common/DeleteConfirmationModal.jsx
+- src/components/procurement/MarketListItem.jsx (1) -> stores/procurementStore.js, components/procurement/EditItemModal.jsx, utils/toastUtils.jsx
+- src/components/procurement/MarketListTab.jsx (1) -> stores/procurementStore.js, components/procurement/VendorAccordion.jsx, components/procurement/AddCustomItemModal.jsx
+- src/components/procurement/OrderDetailsModal.jsx (2) -> stores/procurementStore.js, utils/toastUtils.jsx
+- src/components/procurement/OrderHistoryTab.jsx (1) -> stores/procurementStore.js, components/procurement/OrderDetailsModal.jsx
+- src/components/procurement/OrderStatusTab.jsx (1) -> stores/procurementStore.js, components/procurement/OrderDetailsModal.jsx
+- src/components/procurement/VendorAccordion.jsx (1) -> stores/procurementStore.js, components/procurement/MarketListItem.jsx, utils/pdfGenerator.js, utils/toastUtils.jsx, components/procurement/ConfirmOrderModal.jsx, constants.js
+- src/constants.js (4) -> -
+- src/contexts/AuthContext.jsx (9) -> services/supabase.js
+- src/main.jsx (0) -> router.jsx, contexts/AuthContext.jsx, components/common/ToastContainer.jsx, components/common/DeliveryNotificationListener.jsx
+- src/pages/ComboManager.jsx (1) -> stores/menuStore.js, stores/quickNoteStore.js, components/common/PageHeader.jsx, utils/toastUtils.jsx
+- src/pages/Customers.jsx (1) -> components/common/PageHeader.jsx, components/common/Loading.jsx, stores/customerStore.js
+- src/pages/DailyCash.jsx (1) -> services/supabase.js, components/common/PageHeader.jsx, components/common/Loading.jsx, utils/toastUtils.jsx
+- src/pages/DailyExpenses.jsx (1) -> services/supabase.js, components/common/PageHeader.jsx, utils/toastUtils.jsx, components/common/DeleteConfirmationModal.jsx, components/common/BangkokDatePicker.jsx, utils/dateUtils.js, components/common/Numpad.jsx
+- src/pages/Dashboard.jsx (1) -> services/supabase.js, components/common/PageHeader.jsx, components/common/Loading.jsx, components/dashboard/index.js, utils/dateUtils.js, utils/processData.js, utils/toastUtils.jsx, stores/staffAccessStore.js, components/common/ShalPhyokeDatePicker.jsx
+- src/pages/DeliveryTripTracker.jsx (1) -> components/common/PageHeader.jsx, stores/deliveryTripStore.js, stores/employeeStore.js, components/delivery/ResetTripsModal.jsx, components/delivery/TransferTripModal.jsx, components/delivery/DeleteTripModal.jsx
+- src/pages/EmployeeManagement.jsx (1) -> components/common/PageHeader.jsx, stores/employeeStore.js, components/employees/EmployeeTab.jsx, components/employees/AbsenceTab.jsx, components/employees/BonusConfigTab.jsx
+- src/pages/InventoryItems.jsx (1) -> stores/inventoryStore.js, stores/procurementStore.js, components/common/Loading.jsx, components/common/PageHeader.jsx, components/inventory/VendorChip.jsx, components/inventory/InventoryCard.jsx, components/inventory/InventoryItemModal.jsx, utils/toastUtils.jsx
+- src/pages/Login.jsx (1) -> contexts/AuthContext.jsx, assets/logo.png
+- src/pages/MonthlyOverheads.jsx (1) -> services/supabase.js, components/common/PageHeader.jsx, utils/toastUtils.jsx, components/common/DeleteConfirmationModal.jsx
+- src/pages/Orders.jsx (1) -> components/orders/NewOrderTab.jsx, components/orders/ActiveOrdersTab.jsx, services/supabase.js, components/orders/OrderHistoryTab.jsx, utils/toastUtils.jsx, stores/quickNoteStore.js, stores/orderStore.js, stores/staffAccessStore.js, services/printerService.js, components/orders/SoundAlertsModal.jsx, components/common/POSCrashBoundary.jsx
+- src/pages/Procurement.jsx (1) -> stores/procurementStore.js, components/common/Loading.jsx, components/common/PageHeader.jsx, components/procurement/MarketListTab.jsx, components/procurement/EditVendorsModal.jsx, components/procurement/OrderStatusTab.jsx, components/procurement/OrderHistoryTab.jsx
+- src/pages/QuickNoteSettings.jsx (1) -> utils/toastUtils.jsx, components/common/PageHeader.jsx, stores/quickNoteStore.js, components/common/DeleteConfirmationModal.jsx
+- src/pages/RegularMenu.jsx (1) -> stores/menuStore.js, components/common/PageHeader.jsx, components/menu/RegularMenuCard.jsx, components/menu/MenuFormModal.jsx, constants.js, utils/toastUtils.jsx, components/common/DeleteConfirmationModal.jsx, utils/imageUtils.js
+- src/pages/RootIndex.jsx (1) -> contexts/AuthContext.jsx
+- src/pages/StaffAccessSettings.jsx (1) -> components/common/PageHeader.jsx, stores/staffAccessStore.js
+- src/pages/StaffTripSummary.jsx (1) -> components/common/PageHeader.jsx, stores/employeeStore.js, stores/deliveryTripStore.js
+- src/router.jsx (1) -> App.jsx, pages/Login.jsx, pages/RootIndex.jsx, pages/Dashboard.jsx, pages/RegularMenu.jsx, pages/Orders.jsx, pages/QuickNoteSettings.jsx, pages/DailyCash.jsx, pages/DailyExpenses.jsx, pages/MonthlyOverheads.jsx, pages/Procurement.jsx, pages/InventoryItems.jsx, pages/ComboManager.jsx, pages/StaffAccessSettings.jsx, pages/EmployeeManagement.jsx, pages/Customers.jsx, components/ProtectedRoute.jsx, components/employees/BonusTracker.jsx, pages/DeliveryTripTracker.jsx, pages/StaffTripSummary.jsx
+- src/services/printerService.js (3) -> services/supabase.js
+- src/services/soundAlertService.js (1) -> services/supabase.js
+- src/services/supabase.js (26) -> -
+- src/stores/bonusStore.js (2) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/customerStore.js (2) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/deliveryTripStore.js (7) -> services/supabase.js, utils/toastUtils.jsx, utils/dateUtils.js
+- src/stores/employeeAbsenceStore.js (1) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/employeeStore.js (6) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/inventoryStore.js (1) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/menuStore.js (4) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/orderRequestStore.js (2) -> services/supabase.js, utils/toastUtils.jsx, services/printerService.js, stores/staffAccessStore.js
+- src/stores/orderStore.js (5) -> -
+- src/stores/procurementStore.js (11) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/quickNoteStore.js (5) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/staffAccessStore.js (6) -> services/supabase.js, utils/toastUtils.jsx
+- src/stores/waitingTimeStore.js (1) -> services/supabase.js, utils/waitingTimeUtils.js
+- src/utils/dateUtils.js (6) -> -
+- src/utils/imageUtils.js (3) -> -
+- src/utils/menuAvailabilityUtils.js (4) -> -
+- src/utils/orderUtils.js (1) -> -
+- src/utils/pdfGenerator.js (1) -> -
+- src/utils/processData.js (1) -> -
+- src/utils/soundUtils.js (0) -> -
+- src/utils/toastUtils.jsx (38) -> -
+- src/utils/waitingTimeUtils.js (1) -> -
+- src/validations/menuSchema.js (1) -> -
+
+## Files nothing imports
+
+- src/utils/soundUtils.js

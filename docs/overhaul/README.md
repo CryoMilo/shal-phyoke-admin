@@ -5,6 +5,8 @@ Everything discussed and decided during the overhaul is logged here.
 - `CONVERSATION.md`: start here in a new chat (conversational summary of everything discussed, decided and done).
 - `LOG.md`: dated running log of decisions, actions and findings (newest last).
 - `2026-12-05-codebase-map.md`: initial read-only survey of the app, Supabase and print-bridge.
-- `removed-features/`: (planned) one `.md` per removed feature describing its purpose, tables, logic and dependencies.
+- `PLAN.md`: prioritised plan for fixes 1–14 plus security, with open questions.
+- `untangle/`: the untangle problem list and redesign, plus the untangle-vs-ponytail verdict.
+- `removed-features/`: one `.md` per removed feature (drafts, nothing removed yet).
 
 Shared doc version of the codebase map: https://claude.ai/artifact/SP7v4sUjZAR788Cxumr9Zh
