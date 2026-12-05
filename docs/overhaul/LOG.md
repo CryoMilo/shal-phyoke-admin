@@ -135,7 +135,7 @@ Damian: "Note that and we're OK". Read as the OK for Phase 0 and as acceptance o
 
 **a) Schema captured** (branch `chore/safety-net`)
 - `supabase init` + `supabase link`.
-- `supabase/migrations/20261206000000_remote_baseline.sql`: `supabase db dump --linked` (31 tables, 19 functions, policies, 10 enums, realtime publication). No secrets.
+- `supabase/migrations/20261205000000_remote_baseline.sql`: `supabase db dump --linked` (31 tables, 19 functions, policies, 10 enums, realtime publication). No secrets.
 - `supabase/snapshots/2026-12-06-platform.sql`: buckets, storage policies, cron jobs (reference only, not a migration).
 - `types:gen` now uses `--project-id`; `src/types/database.types.ts` regenerated from production.
 - Note: `supabase db dump` creates the CLI's temporary login role on the project. No schema or data change.
@@ -205,3 +205,13 @@ Damian: "Note that and we're OK". Read as the OK for Phase 0 and as acceptance o
 - **New detail from that review:** `print_jobs` SELECT/UPDATE and `customers` read/write are open to **anon**. Both are in the Step 2 outline. The bridges use the service role, so tightening these won't affect printing.
 
 **Step 2 outline:** `step2-security-accounts-outline.md`, waiting for Damian's approval. No Step 2 changes have been made.
+
+## 2026-12-06: Step 2 approved
+- Damian approved the Step 2 outline. His answers:
+  1. Sign-in is B: a `staff-login` Edge Function that locks an account for 15 minutes after 5 wrong PINs.
+  2. Only an admin can unlock an account early.
+  3. Public sign-up is turned off; admins create all accounts.
+- **Production change window:**
+  - Monday to Saturday after 22:00 (Asia/Bangkok); any time on Sunday, when the shop is closed.
+  - Added to the rules in CLAUDE.md.
+- Implementation is starting on branch `feat/step2-security-accounts` (from `chore/safety-net`), on the local stack only.

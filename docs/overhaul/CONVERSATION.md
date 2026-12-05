@@ -295,7 +295,7 @@ Damian pointed out that nobody can tell which staff member placed an order, so s
 On attribution: `orders.served_by` already exists but has never been set (0 of 13,828 orders). The plan (PLAN.md, "Order attribution") is to set `created_by` from `auth.uid()` inside the Phase 3 `create_order()` function, never from the client, plus a name snapshot. Open point for later: orders from a shared tablet are attributed to the device account unless staff identify themselves.
 
 What Step 1 did, on branch `chore/safety-net`:
-- **Schema in git:** the full production schema is now `supabase/migrations/20261206000000_remote_baseline.sql`, with a platform snapshot (buckets, storage policies, cron) beside it. Types are regenerated from production and `types:gen` now points at the real project.
+- **Schema in git:** the full production schema is now `supabase/migrations/20261205000000_remote_baseline.sql`, with a platform snapshot (buckets, storage policies, cron) beside it. Types are regenerated from production and `types:gen` now points at the real project.
 - **Test branch:** not created. A Micro branch costs about $0.0134/hour (around $10/month if left up) and is outside the spend cap. The free alternative is the local stack with Docker. Damian decides.
 - **Exports:** every table we plan to remove is saved as CSV in `exports/2026-12-06/` (gitignored). Counts are in LOG.md. Only bonus (65 log rows), penalty points (44 absences), market list (19), vendors (5), inventory (88 items, 18 units) and one pager job had data; the rest were empty.
 
@@ -330,3 +330,14 @@ Nothing changed in `src/` logic or in the database's schema or data.
   2. the lockout rules
   3. turning off public sign-up
   4. rollout timing
+
+## 2026-12-06: Step 2 go-ahead
+
+Damian said yes to questions 1–3:
+- PIN sign-in goes through a small login function, with a 15-minute lockout after 5 wrong PINs.
+- Only an admin can unlock an account early.
+- Public sign-up is turned off.
+
+On timing: production changes go live only after 22:00 Monday–Saturday, or any time on Sunday, when the shop is closed. That is now a CLAUDE.md rule.
+
+I'm building Step 2 on `feat/step2-security-accounts`, tested only against the local stack. Production waits for Damian's go and a time inside the window.

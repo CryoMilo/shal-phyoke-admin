@@ -328,3 +328,9 @@ Damian: until now nobody can tell which staff member placed an order. Staff acco
 
 ## Testing rule: local stack only (Damian, 2026-12-06)
 No paid Supabase branches, ever. Every migration is replayed on the local stack (`supabase start`, `supabase db reset`) before it goes to production, and production still needs Damian's OK per change. Step 2 (Phase 1) outline: `step2-security-accounts-outline.md`.
+
+## Step 2 decisions (2026-12-06)
+- **Sign-in:** approach B, the `staff-login` Edge Function, with a lockout of 5 wrong PINs → 15 minutes.
+- **Unlocking:** an admin only.
+- **Public sign-up:** off.
+- **Deploy window:** after 22:00 Mon–Sat, or any time Sunday (Asia/Bangkok).
