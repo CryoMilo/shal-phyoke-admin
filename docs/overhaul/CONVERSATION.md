@@ -121,7 +121,7 @@ Damian asked for these, in this order:
 - A first draft named `HANDOFF.md` (commit 6fa3485) was replaced by this file.
 
 ## Where we are now
-- **Open item for Damian:** authenticate the Supabase MCP (`claude /mcp`, choose supabase, then Authenticate).
+- Supabase MCP (project, `.mcp.json`) authenticated and connected on 2026-12-06 01:42.
 - **Open question:** where does the customer QR ordering site live?
 - **Next step, waiting for Damian's "proceed":**
   1. The untangle pass.

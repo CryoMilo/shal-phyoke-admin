@@ -70,3 +70,4 @@
 
 ## 2026-12-06: handoff file
 - Added `docs/overhaul/CONVERSATION.md` (conversation summary for new chats; it replaced a first draft, HANDOFF.md) and a root `CLAUDE.md` pointing to it. Claude Code loads CLAUDE.md automatically in new chats.
+- 2026-12-06 01:42: Damian authenticated the project Supabase MCP (`supabase` in .mcp.json): connected. The supabase plugin's own MCP (`plugin:supabase:supabase`, no project_ref) still says "Needs authentication"; it is optional because the project one covers it.
