@@ -26,3 +26,32 @@
 13. Shop logo instead of "SHAL PHYOKE" text on print tickets
 14. Thai, Myanmar, English on all print tickets
 - Rule: take extra care with anything feeding print-bridge (`print_jobs` columns, `services/printerService.js`).
+
+## 2026-12-06: setup results (branch `chore/overhaul-setup`)
+- **Branches**: 87 local branches merged into main deleted. The 52 merged remote branches were NOT deleted: `git push origin --delete` was blocked by the agent permission classifier. Damian to run (see below).
+- **Files removed** (commit e46b439): `.cursor/`, `.gemini/`, `dist/` (22 files) and 5 `.DS_Store` files untracked (local copies kept, now gitignored); `supabase/migrations/` (3 files) deleted. `.gitignore` adds `dist`, `.DS_Store`, `.claude/settings.local.json`, `print-bridge-code-for-ref.js` (plus Damian's earlier uncommitted lines). `print-bridge-code-for-ref.js` also added to eslint ignores (its 11 lint errors were the only ones). lint, test (59/59) and build pass.
+- **Archive tags created locally only** (pushing them was blocked by the permission classifier, so no branch or stash was deleted):
+  - branches: `archive/backup-documentation`, `archive/backup-subscription`, `archive/feat-procurement-engine`, `archive/fix-pos`
+  - stashes (16, not 10): `archive/stash-0-ui-cleanup`, `archive/stash-1-main`, `archive/stash-2-inventory-item-image-remove`, `archive/stash-3-decoupled-menu-system`, `archive/stash-4-decoupled-menu-system`, `archive/stash-5-main`, `archive/stash-6-minor-fixes`, `archive/stash-7-authentication`, `archive/stash-8-authentication`, `archive/stash-9-pos`, `archive/stash-10-pos`, `archive/stash-11-separate-out-regular-menu`, `archive/stash-12-separate-out-regular-menu`, `archive/stash-13-menu-choice`, `archive/stash-14-subscriber-orders`, `archive/stash-15-main`
+- **Tools**:
+  | Tool | State |
+  |---|---|
+  | Impeccable | installed, project skill `.claude/skills/impeccable` (`~/.impeccable` is only its state dir) |
+  | Superpowers | already present (user plugin, superpowers@claude-plugins-official 7.0.2, enabled) |
+  | untangle | installed, project skill `.claude/skills/untangle-codebase` |
+  | ponytail | already present (user plugin ponytail@ponytail 5.3.3, fork DietrichGebert/ponytail) |
+  | Supabase skill | installed, `.claude/skills/supabase` + `supabase-postgres-best-practices` (skills.sh audit: MEDIUM, 1 issue) |
+  | Supabase plugin | NOT installed: `claude plugin install` blocked by permission classifier |
+  | Playwright plugin | NOT installed: same |
+  | security-guidance plugin | NOT installed: same |
+  | Supabase MCP | added at project scope (`.mcp.json`), not authenticated |
+- Note: `.gitignore` ignores `.agents` and `skills-lock.json`, so skills were installed with `--copy` into `.claude/skills` (committed) instead of symlinks.
+
+### Damian still has to do
+1. `claude /mcp` → authenticate `supabase`.
+2. Install plugins at project scope:
+   `claude plugin install supabase@claude-plugins-official --scope project`
+   `claude plugin install playwright@claude-plugins-official --scope project`
+   `claude plugin install security-guidance@claude-plugins-official --scope project`
+3. Delete merged remote branches: `git branch -r --merged origin/main | grep -v 'origin/main$\|HEAD' | sed 's#origin/##' | xargs git push origin --delete`
+4. Push archive tags, verify, then delete originals: `git push origin 'refs/tags/archive/*'`, `git ls-remote --tags origin 'archive/*'`, then `git branch -D backup/documentation backup/subscription feat/procurement-engine fix/pos`, `git push origin --delete feat/procurement-engine`, `git stash clear`.
