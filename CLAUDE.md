@@ -1,3 +1,14 @@
 # Shal Phyoke POS
 
-This repo is being overhauled. Before starting work, read `docs/overhaul/HANDOFF.md` (current state, rules, pending work) and the tail of `docs/overhaul/LOG.md`. Log every decision and action in `docs/overhaul/LOG.md`, and refresh HANDOFF.md at the end of each session.
+Before doing anything, read these in order:
+1. `docs/overhaul/CONVERSATION.md`: the session handoff (what was discussed, decided and done).
+2. `docs/overhaul/LOG.md`: the dated log and the fix list.
+3. `docs/overhaul/2026-12-05-codebase-map.md`: the map of the code, the database and print-bridge.
+
+Rules:
+- Log every discussion, decision and action in `docs/overhaul/`. Append to CONVERSATION.md in the same conversational summary style, and to LOG.md.
+- Anything touching the `print_jobs` columns or `src/services/printerService.js` can break the shop's thermal tickets via print-bridge. Before changing it, check the bridge: `print-bridge-code-for-ref.js` here, or the real repo at /Users/damianaung/Code/print-bridge.
+- Use the installed skills: superpowers (brainstorming and plans), untangle, ponytail, impeccable and supabase.
+- Never trust `user_metadata` for roles.
+- Do not change the production Supabase database without Damian's explicit OK.
+- Use `grep -E` for alternation; macOS BSD grep reads `\|` literally.

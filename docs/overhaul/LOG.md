@@ -69,4 +69,4 @@
 - Commits cc6bcf2 and 027e684 were made by me (Claude) in this same checkout (the only worktree), using Damian's git identity.
 
 ## 2026-12-06: handoff file
-- Added `docs/overhaul/HANDOFF.md` (conversation summary for new chats) and a root `CLAUDE.md` pointing to it, so new Claude Code chats load it automatically.
+- Added `docs/overhaul/CONVERSATION.md` (conversation summary for new chats; it replaced a first draft, HANDOFF.md) and a root `CLAUDE.md` pointing to it. Claude Code loads CLAUDE.md automatically in new chats.
