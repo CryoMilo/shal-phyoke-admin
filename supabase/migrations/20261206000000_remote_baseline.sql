@@ -3734,3 +3734,25 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 
 
 
+
+-- ---------------------------------------------------------------------------
+-- Added by hand: production state that `db dump` leaves out (storage + cron),
+-- copied from supabase/snapshots/2026-12-06-platform.sql so local replays match prod.
+-- This baseline is never run on production (mark it applied there with `supabase migration repair`).
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
+  ('menu_items', 'menu_items', true, 20971520, null),
+  ('user_profiles', 'user_profiles', true, 20971520, null),
+  ('payment-slips', 'payment-slips', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+create policy "allow-all 1xgod7k_0" on storage.objects for select to public using (bucket_id = 'menu_items');
+create policy "allow-all 1xgod7k_1" on storage.objects for insert to public with check (bucket_id = 'menu_items');
+create policy "allow-all 1xgod7k_2" on storage.objects for delete to public using (bucket_id = 'menu_items');
+create policy "allow-all 1xgod7k_3" on storage.objects for update to public using (bucket_id = 'menu_items');
+create policy "Allow anonymous uploads to payment-slips" on storage.objects for insert to anon, authenticated with check (bucket_id = 'payment-slips');
+create policy "Allow anonymous update to payment-slips" on storage.objects for update to anon, authenticated using (bucket_id = 'payment-slips') with check (bucket_id = 'payment-slips');
+
+select cron.schedule('daily-order-maintenance', '0 17 * * *', $$SELECT daily_order_maintenance();$$);
+select cron.schedule('activate-menu-items-daily', '0 0 * * *', $$update public.menu_items set is_active = true where is_active = false;$$);
+select cron.schedule('purge-expired-payment-slips', '0 * * * *', $$SELECT delete_expired_payment_slips();$$);

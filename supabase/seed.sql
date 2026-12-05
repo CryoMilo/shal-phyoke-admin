@@ -1,5 +1,5 @@
 -- Local-only seed for `supabase db reset` (never runs against production).
--- Contents: two test logins, the storage buckets, and the real menu/extras/quick notes/sidebar settings
+-- Contents: two test logins and the real menu/extras/quick notes/sidebar settings
 -- copied from production on 2026-12-06 (business data only: no customers, orders, employees or sales).
 --
 -- Test logins (local stack only):
@@ -25,17 +25,6 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), id, id::text, 'email',
        jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), now(), now(), now()
 from auth.users where email in ('admin@local.test', 'staff@local.test');
-
--- Buckets as in production (supabase/snapshots/2026-12-06-platform.sql).
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
-  ('menu_items', 'menu_items', true, 20971520, null),
-  ('user_profiles', 'user_profiles', true, 20971520, null),
-  ('payment-slips', 'payment-slips', true, 5242880, array['image/jpeg','image/png','image/webp']);
-
--- Local only: lets signed-in users manage menu images. Production has allow-all policies here
--- (anyone, even anon); Phase 1 replaces them, so they are deliberately not copied.
-create policy "local: authenticated manage menu_items images" on storage.objects
-  for all to authenticated using (bucket_id = 'menu_items') with check (bucket_id = 'menu_items');
 
 -- Menu data copied from production (pg_dump --data-only).
 SET session_replication_role = replica;
