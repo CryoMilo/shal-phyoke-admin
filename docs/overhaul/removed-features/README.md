@@ -8,6 +8,7 @@ One file per feature. **Write each file before anything is deleted.** These are 
 | Procurement | `procurement.md` | market_list: 19; vendors: 5; procurement_orders: 0 | Lightly (market list only) |
 | Inventory management | `inventory.md` | inventory_items: 88 (last added 265 days ago); recipes, audits, prep logs: 0 | No |
 | Daily cash | `daily-cash.md` | daily_cash: 0 rows | No (the dashboard still fetches it) |
+| Additional income | `additional-income.md` (to write) | additional_income: 0 rows | No |
 | QR table ordering + delivery portal (admin side, plus database access) | `qr-ordering.md` | order_requests: 0; table_sessions: 2; 9 QR orders | No (planned for the future) |
 
 ## Suggested removal order

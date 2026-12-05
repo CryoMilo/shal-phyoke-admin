@@ -52,7 +52,7 @@ Proposed values: `pending` → `out_for_delivery` (delivery orders only; new, fo
 
 | Field | Values (rows) | Problem | Proposal |
 |---|---|---|---|
-| `menu_items.category` (enum `menu_category`) | Extra 22, Rice 16, **Discontinued 15**, Noodles 13, Salad 6, Snack 5, Drink 5, Combo 4, **Other 0** | `Discontinued` is a status hidden inside the category. It also loses the item's real category. `Combo` repeats `is_combo`. `Other` is unused. | Categories: Rice, Noodles, Salad, Snack, Drink, Extra, Combo. Add an `is_archived` flag to replace `Discontinued`. |
+| `menu_items.category` (enum `menu_category`) | Extra 22, Rice 16, **Discontinued 15**, Noodles 13, Salad 6, Snack 5, Drink 5, Combo 4, **Other 0** | `Discontinued` is a status hidden inside the category. It also loses the item's real category. `Combo` repeats `is_combo`. `Other` is unused. | Categories: Rice, Noodles, Salad, Snack, Drink, Extra, Combo. Add `archived_at timestamptz` (soft delete) to replace `Discontinued`. Agreed in principle; see PLAN.md, round-2 answers. |
 | `menu_items.is_active` | — | The cron job `activate-menu-items-daily` sets every item back to active at midnight, so `is_active` really means "available today" (a sold-out switch). | Rename the meaning in the UI to "Sold out today". Keep the cron job. |
 | enum `menu_tags` | not used by any column (`tags` is `text[]`) | the enum and the column disagree | either type `tags` as `menu_tags[]` or drop the enum. Values in use: day 60, night 58, recommend 14, signature 7, best-seller 6, must-try 6, popular 3, new 1. `recommend`, `popular` and `must-try` overlap in meaning, so consider merging them. |
 

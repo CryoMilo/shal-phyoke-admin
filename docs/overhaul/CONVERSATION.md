@@ -250,6 +250,27 @@ The redesign is 10 fixes. Each one is written above the problems it solves, in `
 - **`status-audit.md`:** new.
 - **`removed-features/qr-ordering.md`:** new.
 
+## 2026-12-06 02:59 - Round-2 answers
+
+**1. Additional income:** remove it. It becomes the 6th removed feature.
+
+**2. Device accounts:** admins create, edit and delete them, and each one has only a username and a PIN. There's no employee record and no personal details. They're groundwork for kiosks and other future devices.
+
+**3. The "Discontinued" category**
+- *Damian's reason for it:* he added it because deleting a menu item that has already been sold fails.
+- *What actually blocks the delete:* the foreign key from `monthly_sales.menu_item_id` to `menu_items`. Order item lists are JSON snapshots with no foreign key, so they don't block anything.
+- **Recommendation: archive instead of deleting.**
+  - Add an `archived_at` column. "Delete" in the admin sets it, and archived items are hidden everywhere.
+  - A "Show archived" filter with Restore brings items back.
+  - Each item keeps its real category, so sales history still groups correctly.
+  - The midnight re-activate cron job must skip archived items.
+  - Items that were never sold can still be deleted for real.
+- *Alternative:* let the foreign key set the link to NULL on delete, so real deletes work. The cost is losing the link to sales history, and deletes can't be undone.
+
+**4. `requires_stock_check`:** keep it for future automated order acceptance and in-house delivery apps.
+
+PLAN.md, status-audit.md and removed-features/README.md are updated. **All open questions are answered.** Next is Damian's OK for Phase 0.
+
 ## Where we are now
 - **Analysis is done:**
   - the untangle work
@@ -259,7 +280,6 @@ The redesign is 10 fixes. Each one is written above the problems it solves, in `
   - drafts for the 5 removed features
 - **Nothing has changed** in `src/` or the database.
 - **Waiting on Damian:**
-  - the 4 round-2 questions at the end of PLAN.md
   - an OK to start Phase 0, the safety net: schema into migrations, a Supabase test branch, and data exports
 - **Next phases after that:**
   1. Phase 1: security and accounts, including username + PIN and device accounts.

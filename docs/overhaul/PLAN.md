@@ -279,3 +279,35 @@ Many screens use pop-up cards and dialogs, and some are nested 2–3 deep (for e
 2. Device accounts: one shared account per tablet, or one for all tablets? Should sign-in for these also be username + PIN?
 3. The 15 menu items in category `Discontinued`: archive them as they are, or reassign their real categories first?
 4. `menu_items.requires_stock_check` (QR stock check): drop the column now, or keep it for the future portal?
+
+### Round-2 answers (2026-12-06)
+
+1. **Additional income** (`additional_income` and enum `income_category`): **remove it.** It becomes the 6th removed feature (`removed-features/additional-income.md`, still to write).
+2. **Device accounts:**
+   - **Admins** can create, read, update and delete them.
+   - Each one needs only a **username and PIN**: no employee record and no other personal details.
+   - They are groundwork for kiosks and other future devices.
+   - Model: an auth user with `app_metadata = { account_type: "device", allowed_modules: ["pos", "menu"] }` and no `employee_id`, managed through the same staff-account Edge Function.
+3. **"Discontinued":** I recommend **archiving instead of deleting** (soft delete). See below.
+4. **`menu_items.requires_stock_check`:** **keep it** for future automated order acceptance and in-house delivery apps. Hide it from the admin form until those exist, or keep it as an advanced option.
+
+#### Archiving menu items (replaces the `Discontinued` category)
+
+**Why deleting fails today.** `monthly_sales.menu_item_id` has a foreign key to `menu_items` with no ON DELETE rule, so Postgres refuses to delete any item that has ever been sold. `orders.order_items` is a JSON snapshot with no foreign key, so it doesn't block deletion. `menu_item_extras` cascades, and `recipes` will be removed.
+
+**Recommended:** add an `archived_at timestamptz` column, NULL while the item is live.
+- "Delete" in the admin UI sets `archived_at = now()`. It also sets `is_active = false`.
+- Archived items are hidden from the POS, the menu manager, combos and the extras pickers. The menu manager gets a "Show archived" filter with a Restore button.
+- The item keeps its real category, so past sales reports still group correctly.
+- Nothing is lost, and an archive can be undone.
+- **Watch the midnight cron.** The job `activate-menu-items-daily` turns every item back on at midnight. It must skip archived items: `where archived_at is null`.
+- **Hard delete stays possible** for items that were never sold, for example ones created by mistake.
+
+**Migration:**
+1. Set `archived_at = now()` for the 15 `Discontinued` items.
+2. Give each of them its real category. I can suggest one from its name and its `monthly_sales.menu_item_category` history, for Damian to confirm.
+3. Remove `Discontinued` from the enum.
+
+**Alternative (not recommended as the default):** change the `monthly_sales.menu_item_id` foreign key to `ON DELETE SET NULL`. `monthly_sales` already stores the name, price and category as a snapshot, so real deletes would work. The cost is losing the link between an item and its sales history, and deletes can't be undone.
+
+The open questions are all answered. Next: Damian's OK to start Phase 0.

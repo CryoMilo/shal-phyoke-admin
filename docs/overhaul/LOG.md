@@ -118,3 +118,10 @@
 - **Sales data:** 925 deleted orders still have `monthly_sales` rows (106,683 THB). There are 519 possible duplicate sales groups.
 
 No change to `src/` or to the database.
+
+## 2026-12-06: round-2 answers
+- Additional income: remove it (the 6th removed feature).
+- Device accounts: admins can create, edit and delete them. Username + PIN only, no employee record.
+- Discontinued: I recommended archiving (an `archived_at` column, hidden everywhere, restorable, real category kept, the midnight cron skips archived items). The delete fails today because of the foreign key `monthly_sales.menu_item_id` → `menu_items`. Waiting for Damian's choice.
+- `requires_stock_check`: keep it for future automation.
+- All open questions are now answered. Next: Damian's OK for Phase 0.
