@@ -87,3 +87,34 @@
 - Added `PLAN.md`: the 14 items, phases (start with Phase 0 then Phase 1), the print_jobs contract, and 12 open questions.
 - Added draft `removed-features/` files: bonus, procurement, inventory, daily cash.
 - No change to `src/` or to the database.
+
+## 2026-12-06: Damian's answers, status audit, realtime egress, QR removal doc
+
+**Damian's decisions**
+- Remove bonus, including penalty points. Absences stay as plain records.
+- Remove the admin side of QR ordering and the delivery portal for now, and document it.
+- Staff sign in with a username and a 6-digit PIN (birthday DDMMYY at first, changeable by the staff member). Shared tablets get device accounts limited to POS and Menu management.
+- Item 3 is the admin Sidebar's open/close animation.
+- The egress spike is realtime.
+- Replace `daily-order-maintenance` with a `print_jobs` cleanup job.
+- Items 13 and 14 are deferred until the end.
+- Untangle step 1: remove both restating comments and weak tests.
+- The dashboard will be discussed later.
+- Fix the revenue discount gap from now on only.
+- Future feature: a shareable delivery-status link with a proof-of-delivery photo, expiring after 4 hours.
+- UX principle: no nested dialogs, responsive on every device.
+
+**Added docs**
+- `status-audit.md`.
+- `removed-features/qr-ordering.md` (from reading the portal repo).
+- A large update to `PLAN.md`: decisions, the realtime egress analysis and fixes, new security findings, the future feature, the UX principle and round-2 questions.
+
+**New findings (read-only)**
+- **Realtime:** a no-op listener on every new order on every device; an unfiltered `orders` subscription that refetches all active orders on every event; a broadcast trigger that nobody listens to.
+- **Security:**
+  - Public read and update policies on `orders`.
+  - Allow-all storage policies on the `menu_items` bucket.
+  - The portal's Telegram bot token is bundled into its public JavaScript.
+- **Sales data:** 925 deleted orders still have `monthly_sales` rows (106,683 THB). There are 519 possible duplicate sales groups.
+
+No change to `src/` or to the database.

@@ -51,19 +51,19 @@ This plan comes from three sources: the codebase map (`2026-12-05-codebase-map.m
 | # | Item | What it touches | Print risk | Needs first | Size | Risk |
 |---|---|---|---|---|---|---|
 | 1 | Login screen redesign | `Login.jsx`, `RootIndex.jsx`, the redirect rule | no | 10 (design system); best done with 2 if staff sign in differently | S | low |
-| 2 | Staff accounts tied to employees | **Server-side:** an Edge Function using the service role to create, disable and delete auth users, a new `employees.auth_user_id` column, and roles stored in `app_metadata`. Also `EmployeeTab`, `employeeStore`, the RLS helpers and `AuthContext`. | no | 11a (roles to app_metadata). **Design these two together.** | L | high (auth) |
-| 3 | Drawer animation | Which drawer? (question 5) | no | 10 | S | low |
+| 2 | Staff accounts tied to employees (**updated**) | Sign in with **username + 6-digit PIN**. The starting PIN is the birthday as DDMMYY; staff can change it themselves. **Device accounts** for shared tablets can only use POS and Menu management; the same account-type idea later covers kiosk, QR ordering and delivery apps. Supabase Auth needs an email or phone, so use a made-up email (`<username>@staff.shalphyoke.local`) with the PIN as the password, or a custom sign-in Edge Function. A 6-digit PIN needs rate limiting and lockout. Role and account type go in `app_metadata` (`role`: admin, staff or device; `employee_id`). The Edge Function (service role) creates the auth user when an employee is created and deletes it when the employee is deleted. New column `employees.username`; `employees.auth_user_id` is unique. | no | 11a | L | high (auth) |
+| 3 | Sidebar animation | **The admin Sidebar:** make the open/close animation smooth on every screen size (transform-based slide, no layout jump, respect `prefers-reduced-motion`) | no | 10 | S | low |
 | 4 | Combo manager | `ComboManager.jsx`, `menuStore`, `NewOrderTab`, `menu_items.combo_*`. **Keep and fix; don't remove** (combos are in active use). Store only member IDs, check member availability, stop wiping fields on save, allow price 0. | small: the combo summary prints as an item note | untangle fixes 6 and 7 | M | medium |
-| 5 | Image egress | `ImageUpload`, `getSafeImageUrl`, `sw.js`, buckets. See "Item 5 options" below. | no | Usage-page numbers (question 6) | M | low |
-| 6 | Dashboard remaster | `Dashboard.jsx`, `processData.js`, `components/dashboard/*`, `monthly_sales` | no | 8 (removes daily cash); 11c (sales numbers correct); 10 | L | medium |
+| 5 | Egress (**it is realtime, not images**) | See "Item 5: realtime egress" below. Menu photos are not needed for now. Keep `image_url` as an optional field so a Cloudflare R2 bucket can be plugged in later. | no | Phase 3 (order core) | M | medium |
+| 6 | Dashboard remaster (**discuss later**: needs F&B business knowledge first) | `Dashboard.jsx`, `processData.js`, `components/dashboard/*`, `monthly_sales` | no | 8, 11c, 10, plus a brainstorm session | L | medium |
 | 7 | One employee page with delivery trips | `EmployeeManagement`, `EmployeeTab`, `AbsenceTab`, `DeliveryTripTracker`, `StaffTripSummary`, `deliveryTripStore` | no | 2, 8 (bonus gone), 11a (RLS on `delivery_trips`) | L | medium |
-| 8 | Remove bonus, procurement, inventory and daily cash | See `removed-features/`. About 20 files, 13 tables, 5 functions, 1 trigger, the route entries, and 2–3 npm packages. | no | Export the data; 11b (schema in migrations); Damian answers questions 1 and 2 | M | medium (bonus is in use) |
+| 8 | Remove bonus (including penalty points), procurement, inventory, daily cash **and QR ordering** | See `removed-features/` (5 docs) | no | Data export, 11b | M | medium |
 | 9 | Professional POS order tab | `NewOrderTab` (1,027 lines), `Orders.jsx`, `orderStore`, `PaymentModal`, `AddonSelectionModal` | **YES**: order creation feeds `sendToKitchenPrinter` | 11c (atomic order functions), untangle fixes 3 and 6, 10 | L | high |
 | 10 | Design system on DaisyUI | Tailwind/DaisyUI theme, shared components (buttons, modals, drawers, inputs, money and date display) | no | nothing; the base for 1, 3, 6, 9 and 12 | M | low |
 | 11 | Critical checks | See "Item 11" below | partly | — | L | high |
 | 12 | UI pass on every page with Impeccable | Every page, one at a time | only on the order pages | 10, and 8 (don't polish pages that will be deleted) | L (many S) | low |
-| 13 | Shop logo instead of "SHAL PHYOKE" on tickets | **print-bridge only**: print a logo bitmap where `printer.println("SHAL PHYOKE")` is (`index.js:321`). The POS sends nothing new. | **YES** (bridge) | The logo file (question 8) | S | medium: test with `fake-printer.js` / `test-render.js` |
-| 14 | Thai, Myanmar and English on tickets | **POS:** add `name_english` and `name_thai` inside each `print_jobs.items[]` entry. These are new keys inside the JSON, with no column change, and existing keys are never renamed. **Bridge:** register a Thai font (Noto Sans Thai; Pyidaungsu has no Thai glyphs) and print the extra lines. **Data:** 65 items still need Thai names. | **YES** | Deploy the bridge first; it ignores unknown keys, so either order is safe as long as no key is renamed | M | medium |
+| 13 | Shop logo on tickets (**deferred until all fixes are done**) | **print-bridge only**: print a logo bitmap where `printer.println("SHAL PHYOKE")` is (`index.js:321`) | **YES** (bridge) | everything else | S | medium |
+| 14 | Thai text on tickets (**deferred until all fixes are done**) | **Clarified:** tickets already print English and Burmese through the canvas render, but Thai text shows as rectangles. Fix: register a Thai-capable font (for example Noto Sans Thai) in print-bridge as a fallback alongside Pyidaungsu. No POS change is needed unless Thai names are added to the payload. | **YES** (bridge) | everything else | S–M | medium |
 
 ### print_jobs contract (must not change during the overhaul)
 
@@ -149,7 +149,7 @@ The images were already deleted from storage, and today's traffic is mostly `ord
 - **Phase 1** closes the holes that exist today: anyone can edit their own role, anon can call the bonus function, and payment slips are public and never purged. Its design choices also settle how staff accounts (item 2) will work.
 - **Quick wins inside Phase 1:** revoke anon EXECUTE and enable RLS on the two delivery tables with service-role-safe policies. Both are small, safe for the bridges, and need Damian's OK because they change the production database.
 
-## Open questions for Damian
+## Open questions for Damian (round 1: answered 2026-12-06, see below)
 
 1. Bonus is still being used (the newest log entry is from today). Confirm you want it removed, and say whether to keep a CSV export of the 65 log rows.
 2. Absence records: keep them as plain absence records without the bonus "points", or remove the points concept entirely?
@@ -163,3 +163,119 @@ The images were already deleted from storage, and today's traffic is mostly `ord
 10. Untangle step 1: should it also remove comments that just restate the code, and/or weak tests?
 11. Item 6: which numbers matter most to you on the dashboard?
 12. `monthly_sales.total_revenue` ignores discounts (416 discounted orders). Fix it from now on only, or also correct past rows?
+
+## Update 2026-12-06: Damian's answers and new findings
+
+### Decisions
+
+**Removals and feature scope**
+- **Bonus:** remove it, together with the absence penalty points. Absences stay as plain records.
+- **QR ordering and delivery portal:** not used now, but planned for the future. Remove the admin side and its database access, and document it the same way (`removed-features/qr-ordering.md`). The portal repo stays as it is.
+
+**Staff sign-in and the Sidebar**
+- **Staff sign-in:** username plus a 6-digit PIN; device accounts for shared tablets (see item 2).
+- **Item 3:** smooth, responsive open/close for the admin Sidebar.
+
+**Images, cleanup and orders**
+- **Egress:** the spike is in **realtime**. Menu photos are not needed now. Keep an optional image URL for a future Cloudflare R2 bucket.
+- **Cron:** remove `daily-order-maintenance`. Replace it with a cleanup job for old `print_jobs` (for example, delete `done` jobs older than 7 days and keep `failed` ones for 30 days).
+- **Order data:** Damian feels the way order data is stored "feels a little off". We'll brainstorm the data model when we reach Phase 3 (order core).
+
+**Tickets, untangle and the dashboard**
+- **Items 13 and 14:** deferred until all other fixes are done.
+- **Untangle step 1:** remove **both** comments that only restate the code and weak tests.
+- **Item 6 (dashboard):** discuss later, starting from F&B business knowledge.
+
+**Revenue (item 12)**
+- Fix it from now on only.
+- What was wrong: each `monthly_sales` row records the item's full price × quantity. An order-level discount is only stored on `orders`, so it never reduces the sales rows.
+- Completed orders since the start: discounts total 14,899 THB. The sales rows sum to 1,779,143 THB for completed orders, against 1,763,883 THB actually charged for food. The gap of about 15k is the discounts.
+
+### New findings (read-only, 2026-12-06)
+
+**Data**
+- **Sales rows for orders that no longer exist:** 925 orders that were deleted from `orders` still have `monthly_sales` rows, worth 106,683 THB. Nothing links the two tables (`monthly_sales.order_id` has no foreign key), so dashboard revenue counts these deleted orders.
+- **Possible duplicate sales rows:** 519 groups of `monthly_sales` rows repeat the same order, item, quantity, price and note. Some may be genuine separate cart lines, and some may be double completions. This needs checking in Phase 3.
+
+**Security (adds to 11a)**
+- **Anyone can read and change every order:** `orders` has public-role policies "All users can create/update/view orders". Anyone holding the publishable key can read and modify every order, including customer names, phones and addresses.
+- **Anyone can change menu images:** `storage.objects` has "allow-all" policies that let the public role select, insert, update and **delete** files in the `menu_items` bucket.
+- **The portal's Telegram bot token is public:** it is bundled into the portal's JavaScript (`VITE_TELEGRAM_BOT_TOKEN`). Rotate it.
+- **Unused view:** `menu_items_with_extras` (SECURITY DEFINER) isn't used by the admin, the portal or the bridge. Drop it.
+
+**Statuses:** see `status-audit.md`. Order status goes from 6 values to 4, and payment status gains `refunded`. 3 enums are unused, and `Discontinued` is a status hiding inside the menu category.
+
+### Item 5: realtime egress
+
+Every event is sent to every device that is subscribed, so the number of devices multiplies everything below.
+
+**What is subscribed today, on each admin device:**
+
+1. **`DeliveryNotificationListener` does nothing, but receives every new order on every device.** It is mounted globally in `main.jsx:55` and subscribes to `postgres_changes` INSERT on `orders`. Its handler is a no-op.
+2. **`ActiveOrdersTab` receives every order change and then reloads all active orders.** It subscribes to `postgres_changes` `event:*` on `orders` with no filter, so every insert and update arrives with the whole row (about 900 bytes, including the `order_items` JSON). On each event, every device then re-fetches all active orders with `select *, customers(building_info)`.
+3. **Admin request listener:** `orderRequestStore` subscribes to `event:*` on `order_requests` (the QR feature, removed).
+4. **Inventory listener:** `inventoryStore` subscribes to `inventory_items` (removed).
+5. **Unused broadcast trigger:** `orders_broadcast_trigger` copies every `orders` insert, update and delete into `realtime.messages` (topic `orders:changes`). **No client listens to that topic.**
+6. **Sound alerts:** the broadcast channel `shop-sound-alerts` is small and used on purpose. Keep it.
+7. **print-bridge:** one listener, filtered to `status=eq.pending`. It is efficient. Keep it.
+
+**Roughly:** each order causes about 4–6 `orders` events (insert, payment, status changes, completion, trip link). Each event is sent to about 2 listeners per device across about 12 devices, and each one triggers a full re-fetch. That is around 100 realtime messages plus about 50 re-fetches per order.
+
+**Fixes, in order of value:**
+1. **Delete `DeliveryNotificationListener`.** This cuts about 1 of every 2 messages per device.
+2. **Replace the unfiltered `postgres_changes` in `ActiveOrdersTab`** with one small broadcast per change (`id`, `pos_order_status`, `payment_status`, `updated_at`). Reuse the existing `orders_broadcast_trigger`, trimmed to send only those fields on a private channel. Clients then fetch **only the changed order**, not all active orders.
+3. **Drop the broadcast trigger** if fix 2 uses `postgres_changes` with a filter instead. Either way, there must be exactly one mechanism.
+4. **Disconnect realtime when the tab is hidden or the screen is off** (`visibilitychange`), and reconnect plus re-sync once on wake. Shop tablets stay open 24/7.
+5. **Fetch only the columns each screen needs** instead of `*`, and page the order history.
+6. **Fetch the waiting clock once per screen**, not once per mount (it's mounted 3 times in `PaymentModal`).
+7. Remove the `order_requests` and `inventory_items` channels (they go with item 8).
+
+**Measure before and after:** use Supabase Usage → Realtime messages and peak connections. Fixes 1, 4 and 7 are small. Fix 2 belongs in Phase 3.
+
+### Future feature (logged, not scheduled): shareable delivery status link
+
+- **The link:** for each delivery order, staff can share a link. Anyone who has it sees the status: cooking (`pending`), being delivered (`out_for_delivery`) or delivered.
+- **Proof of delivery:** a staff or device account takes a photo from the link page. That marks the order Delivered.
+- **Expiry and cleanup:** the link expires 4 hours after it is created. The photo is deleted from storage when the link expires; a scheduled Edge Function using the Storage API does this, not SQL.
+- **Trips stay with the admin:** delivery trip records are still entered by an admin, as today.
+- **Design sketch:**
+  - Columns: `orders.public_token` (random, unguessable), `token_expires_at`, `delivered_at`, `delivery_photo_path`.
+  - Reads: a read-only Edge Function, `GET /order-status?token=…`, returns only status, timestamps and a signed photo URL. No anon table access.
+  - Storage: a private bucket `delivery-proofs`.
+- **Depends on:** Phase 1 (account types, Edge Functions), Phase 3 (status set, including `out_for_delivery`) and the realtime work (status pushes).
+
+### UX principle (applies to Phase 4 and every page in Phases 5 and 7)
+
+Many screens use pop-up cards and dialogs, and some are nested 2–3 deep (for example ActiveOrdersTab → TableBillsModal → PaymentModal → confirm).
+
+- **Redesign rules:**
+  - no dialogs inside dialogs
+  - replace modals with inline panels, side sheets on desktop and full-screen sheets on mobile
+  - use routes for detail views
+  - keep confirmations for destructive actions only
+- **Layout:** design mobile-first and responsive to any device size.
+- **Design system:** the design system (item 10) should provide a Sheet/Panel and a page layout, and limit modals to confirm and alert.
+
+### Revised phase notes
+
+- **Phase 1** now also covers:
+  - the `orders` public policies
+  - the storage allow-all policies
+  - the QR anon policies
+  - device and staff account types with username + PIN
+  - the `print_jobs` cleanup job, replacing `daily-order-maintenance`
+- **Phase 2** removes 5 features (QR ordering added).
+- **Phase 3** adds:
+  - the status slimming (`status-audit.md`)
+  - the order-data model brainstorm
+  - the orphan and duplicate `monthly_sales` check
+  - realtime fix 2
+- **Quick realtime wins** (fixes 1 and 4) can ship early, together with Phase 2 code removal. They are frontend-only.
+- **Phase 6** (tickets) moves to the very end.
+
+## Open questions (round 2)
+
+1. Additional income (`additional_income`, 0 rows, enum `income_category`): keep it or remove it?
+2. Device accounts: one shared account per tablet, or one for all tablets? Should sign-in for these also be username + PIN?
+3. The 15 menu items in category `Discontinued`: archive them as they are, or reassign their real categories first?
+4. `menu_items.requires_stock_check` (QR stock check): drop the column now, or keep it for the future portal?

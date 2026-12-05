@@ -165,11 +165,103 @@ The redesign is 10 fixes. Each one is written above the problems it solves, in `
 - **Recommended start:** Phase 0, a safety net (schema into migrations, a Supabase test branch, data exports). Then Phase 1, security together with the staff-account design.
 - I drafted `docs/overhaul/removed-features/` with one file per feature, listing its tables, foreign keys, functions, policies and the code links.
 
+## 2026-12-06 02:26 - Damian's answers, status audit, realtime egress
+
+### Damian's answers to the 12 questions
+
+**Removals**
+- **Bonus:** remove it completely, including the penalty points. Absences stay as plain records.
+- **QR table ordering and the nearby-delivery portal** (`/Users/damianaung/Code/shalphyoke-customer-portal`):
+  - Neither is used now, but Damian plans to bring them back later.
+  - Remove the admin side and its database access for now, and log them like the other removed features.
+
+**Staff sign-in**
+- Each staff member signs in with a username and a 6-digit PIN.
+- The PIN starts as their birthday in DDMMYY form, and they can change it themselves.
+- **Device accounts** are shared accounts for tablets. They can only use POS and Menu management.
+- The same account-type idea will later cover kiosk, QR ordering and in-house delivery apps.
+
+**Item 3 (drawer):** this is the admin Sidebar. It needs a smoother open/close animation on every screen size.
+
+**Egress:** the spike is under **realtime**, not storage.
+- Menu photos aren't needed for now.
+- Keep an optional image field so a Cloudflare bucket can be plugged in later.
+
+**Cron jobs and order data**
+- OK to remove `daily-order-maintenance`.
+- Damian wants a cleanup job for old `print_jobs` rows, which pile up and serve no purpose.
+- He also feels the way order data is stored is "a little off". We'll brainstorm that when we reach the order-core fix.
+
+**Deferred or for later discussion**
+- **Logo and Thai on tickets:** deferred until all other fixes are done. Clarification: tickets already print English and Burmese through the canvas render, but Thai text shows as rectangles, so print-bridge needs a Thai-capable font.
+- **Dashboard:** a serious topic. Discuss it later, starting from food-and-beverage business knowledge.
+
+**Other answers**
+- **Untangle step 1:** remove both comments that only restate the code and weak tests.
+- **Discount gap in revenue:** fix it from now on only.
+  - Damian asked what was wrong.
+  - Each `monthly_sales` row stores the full item price times quantity. An order-level discount lives only on `orders`, so it never reduces the sales rows.
+  - Across all completed orders that is about 15k THB, which matches the 14,899 THB of discounts.
+
+### New things Damian asked for
+
+**Status audit.** He feels the enum statuses are over-populated.
+- Done in `docs/overhaul/status-audit.md`.
+- **Order status, 6 values today:**
+  - Only completed, cancelled and refunded hold data.
+  - `ready` is never written.
+  - `preparing` is written only by the QR flow, which is being removed.
+- **Proposed order status, 4 values:** pending, out_for_delivery, completed, cancelled. Refunded moves to the payment status.
+- `payment_method` has an `unpaid` value that repeats the payment status.
+- 3 enums are unused.
+- `Discontinued` is a status hiding inside the menu category.
+- `monthly_sales.payment_status` is always "paid".
+
+**Future feature (logged in PLAN.md, not scheduled).** A shareable delivery-status link for each delivery order:
+- Customers can see whether the order is cooking or being delivered.
+- A staff account takes a proof-of-delivery photo, which marks the order Delivered.
+- Anyone with the link can see it.
+- The link expires after 4 hours, and the photo is deleted then.
+- Delivery trips are still recorded by an admin.
+
+**UX principle.** Many screens use nested pop-up dialogs. The redesign should avoid dialogs inside dialogs and be responsive on every device size.
+
+### What I found (read-only)
+
+**Realtime egress**
+- **Main cause:**
+  - Every admin device has 2 listeners on all `orders` changes. One of them, `DeliveryNotificationListener`, does nothing.
+  - On every event, each device then re-fetches all active orders.
+- **Unused trigger:** a database trigger also copies every order change into a broadcast topic that nobody listens to.
+- The fixes are listed in PLAN.md under "Item 5: realtime egress".
+
+**Security (more found)**
+- **Orders:** the `orders` table lets the public role read and update every order, including customer phone numbers and addresses.
+- **Storage:** anyone can delete or upload files in the `menu_items` bucket.
+- **Portal:** its Telegram bot token is bundled into its public JavaScript.
+
+**Data**
+- **Deleted orders still counted:** 925 deleted orders still have `monthly_sales` rows, worth 106,683 THB, so the dashboard still counts them.
+- **Possible duplicates:** 519 groups of sales rows may be duplicates.
+
+### Docs updated
+
+- **`PLAN.md`:** decisions, new findings, the realtime section, the future feature, the UX principle and round-2 questions.
+- **`status-audit.md`:** new.
+- **`removed-features/qr-ordering.md`:** new.
+
 ## Where we are now
-- The project Supabase MCP is authenticated and connected (since 2026-12-06 01:42).
-- **Analysis is done:** the untangle problem list and redesign, the tool comparison, `PLAN.md`, and draft `removed-features/` docs. No changes have been made to `src/` or the database.
+- **Analysis is done:**
+  - the untangle work
+  - the tool comparison
+  - PLAN.md, updated with Damian's answers
+  - the status audit
+  - drafts for the 5 removed features
+- **Nothing has changed** in `src/` or the database.
 - **Waiting on Damian:**
-  - the 12 open questions in `PLAN.md`. The most important are the QR site's location, whether to remove bonus (it is still used), how staff will sign in, and what the broken cron job was for.
-  - the untangle step-1 choice: Comments and/or Tests.
-  - an OK to start Phase 0, the safety net: schema into migrations, a Supabase test branch, and data exports.
-- `chore/overhaul-setup` is pushed and not merged. No PR has been opened.
+  - the 4 round-2 questions at the end of PLAN.md
+  - an OK to start Phase 0, the safety net: schema into migrations, a Supabase test branch, and data exports
+- **Next phases after that:**
+  1. Phase 1: security and accounts, including username + PIN and device accounts.
+  2. Phase 2: remove the 5 features, plus the quick realtime wins.
+- `chore/overhaul-setup` is pushed. It is not merged, and no PR is open yet.

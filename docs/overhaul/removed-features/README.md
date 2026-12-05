@@ -8,6 +8,7 @@ One file per feature. **Write each file before anything is deleted.** These are 
 | Procurement | `procurement.md` | market_list: 19; vendors: 5; procurement_orders: 0 | Lightly (market list only) |
 | Inventory management | `inventory.md` | inventory_items: 88 (last added 265 days ago); recipes, audits, prep logs: 0 | No |
 | Daily cash | `daily-cash.md` | daily_cash: 0 rows | No (the dashboard still fetches it) |
+| QR table ordering + delivery portal (admin side, plus database access) | `qr-ordering.md` | order_requests: 0; table_sessions: 2; 9 QR orders | No (planned for the future) |
 
 ## Suggested removal order
 
@@ -17,6 +18,12 @@ Delete things that depend on others before the things they depend on.
 2. **Bonus.** First decide what happens to the absence "points".
 3. **Procurement.** `market_list` and `procurement_order_items` point at `inventory_items` and `vendors`.
 4. **Inventory**, together with vendors, measurement units and recipes.
+5. **QR ordering:** remove it together with the Phase 1 security work, because dropping the anon policies is part of both.
+
+**Decisions from Damian (2026-12-06):**
+- Bonus: remove it entirely.
+- Penalty points: drop them. Absences stay as plain records.
+- QR ordering: remove it for now and document it for later reuse.
 
 Before dropping any table:
 - export its data to CSV and keep the export outside the repo
