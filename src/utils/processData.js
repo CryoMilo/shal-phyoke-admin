@@ -38,8 +38,11 @@ export const calculateDailyOverheadCost = (monthlyOverheads, selectedDate, openi
 export const processSalesData = (orders, aggregatedSales, dateStr) => {
 	// Filter completed orders (only completed orders count towards sales income, items sold, and traffic)
 	const completedOrders = orders.filter((o) => o.pos_order_status === "completed");
-	const cancelledOrders = orders.filter((o) => o.pos_order_status === "cancelled");
-	const refundedOrders = orders.filter((o) => o.pos_order_status === "refunded");
+	// A refund is a cancelled order whose payment was refunded (Phase 3 statuses).
+	const refundedOrders = orders.filter((o) => o.payment_status === "refunded");
+	const cancelledOrders = orders.filter(
+		(o) => o.pos_order_status === "cancelled" && o.payment_status !== "refunded"
+	);
 
 	const cancelledCount = cancelledOrders.length;
 	const refundedCount = refundedOrders.length;

@@ -67,7 +67,8 @@ describe("processData.js - Financial Calculations", () => {
 				},
 				{
 					id: "ord-4",
-					pos_order_status: "refunded",
+					pos_order_status: "cancelled",
+					payment_status: "refunded",
 					total_amount: 150,
 					delivery_fee: 0,
 				},
