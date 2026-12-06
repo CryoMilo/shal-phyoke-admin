@@ -3,24 +3,14 @@ import { Plus, Trash2, X } from "lucide-react";
 import { format } from "date-fns";
 import useEmployeeStore from "../../stores/employeeStore";
 import useEmployeeAbsenceStore from "../../stores/employeeAbsenceStore";
-import useStaffAccessStore from "../../stores/staffAccessStore";
 import DeleteConfirmationModal from "../common/DeleteConfirmationModal";
 import { showToast } from "../../utils/toastUtils";
 import ShalPhyokeDatePicker from "../common/ShalPhyokeDatePicker";
-
-const sumAbsencePoints = (absences = [], openingDays = [1, 2, 3, 4, 5, 6]) => {
-	return absences.reduce((total, absence) => {
-		const d = new Date(`${absence.absence_date}T12:00:00`);
-		if (!openingDays.includes(d.getDay())) return total; // Closed day - free pass
-		return total + (parseFloat(absence.points) || 0);
-	}, 0);
-};
 
 const AbsenceTab = () => {
 	const { employees, fetchEmployees } = useEmployeeStore();
 	const { absences, loading, fetchAbsences, addAbsence, deleteAbsence } =
 		useEmployeeAbsenceStore();
-	const { openingDays, fetchPermissions: fetchStaffSettings } = useStaffAccessStore();
 
 	const [selectedMonth, setSelectedMonth] = useState(format(new Date(), "yyyy-MM"));
 	const [showModal, setShowModal] = useState(false);
@@ -33,8 +23,7 @@ const AbsenceTab = () => {
 
 	useEffect(() => {
 		fetchEmployees();
-		fetchStaffSettings();
-	}, [fetchEmployees, fetchStaffSettings]);
+	}, [fetchEmployees]);
 
 	useEffect(() => {
 		fetchAbsences(selectedMonth);
@@ -76,18 +65,12 @@ const AbsenceTab = () => {
 		setDeleteId(null);
 	};
 
-	const isClosedDay = (dateStr) => {
-		const d = new Date(dateStr + "T12:00:00");
-		return !openingDays.includes(d.getDay());
-	};
-
-	const pointsByEmployee = absences.reduce((acc, a) => {
-		if (isClosedDay(a.absence_date)) return acc;
-		const id = a.employee_id;
-		if (!acc[id]) acc[id] = [];
-		acc[id].push(a);
+	// `points` holds the day fraction: 1.0 full day, 0.5 half day
+	const daysByEmployee = absences.reduce((acc, a) => {
+		acc[a.employee_id] = (acc[a.employee_id] || 0) + (parseFloat(a.points) || 0);
 		return acc;
 	}, {});
+	const dayLabel = (p) => (parseFloat(p) === 0.5 ? "Half day" : "Full day");
 
 	return (
 		<>
@@ -107,14 +90,13 @@ const AbsenceTab = () => {
 				</button>
 			</div>
 
-			{Object.keys(pointsByEmployee).length > 0 && (
+			{Object.keys(daysByEmployee).length > 0 && (
 				<div className="flex flex-wrap gap-2 mb-4">
-					{Object.entries(pointsByEmployee).map(([empId, empAbsences]) => {
+					{Object.entries(daysByEmployee).map(([empId, days]) => {
 						const emp = employees.find((e) => e.id === empId);
-						const total = sumAbsencePoints(empAbsences, openingDays);
 						return (
 							<span key={empId} className="badge badge-outline badge-lg">
-								{emp?.name || "Unknown"}: {total} pts
+								{emp?.name || "Unknown"}: {days} {days === 1 ? "day" : "days"}
 							</span>
 						);
 					})}
@@ -132,22 +114,17 @@ const AbsenceTab = () => {
 							<tr>
 								<th>Date</th>
 								<th>Employee</th>
-								<th>Points</th>
+								<th>Length</th>
 								<th>Reason</th>
 								<th></th>
 							</tr>
 						</thead>
 						<tbody>
 							{absences.map((a) => (
-								<tr key={a.id} className={isClosedDay(a.absence_date) ? "opacity-50" : ""}>
-									<td>
-										{format(new Date(a.absence_date + "T12:00:00"), "MMM d, yyyy")}
-										{isClosedDay(a.absence_date) && (
-											<span className="badge badge-xs ml-1">Closed</span>
-										)}
-									</td>
+								<tr key={a.id}>
+									<td>{format(new Date(a.absence_date + "T12:00:00"), "MMM d, yyyy")}</td>
 									<td>{a.employee?.name || "—"}</td>
-									<td>{a.points}</td>
+									<td>{dayLabel(a.points)}</td>
 									<td className="text-sm">{a.reason || "—"}</td>
 									<td>
 										<button
@@ -174,7 +151,7 @@ const AbsenceTab = () => {
 						<div className="p-6 pb-4 border-b border-base-200 flex justify-between items-center bg-gradient-to-r from-primary/5 to-secondary/5">
 							<div>
 								<h3 className="font-bold text-xl text-base-content">Record Absence</h3>
-								<p className="text-xs text-base-content/50 mt-0.5">Track employee absences and points deductibles</p>
+								<p className="text-xs text-base-content/50 mt-0.5">Record a full or half day off</p>
 							</div>
 							<button className="btn btn-sm btn-circle btn-ghost" onClick={resetModal}>
 								<X className="w-5 h-5" />
@@ -222,8 +199,8 @@ const AbsenceTab = () => {
 										className="select select-bordered w-full focus:select-primary transition-all font-medium text-base-content"
 										value={points}
 										onChange={(e) => setPoints(e.target.value)}>
-										<option value="1.0">Full Day (1.0 pt)</option>
-										<option value="0.5">Half Day (0.5 pt)</option>
+										<option value="1.0">Full day</option>
+										<option value="0.5">Half day</option>
 									</select>
 								</div>
 							</div>

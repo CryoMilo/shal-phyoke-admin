@@ -12,11 +12,8 @@ import {
 	ChevronLeft,
 	ChevronRight,
 	ShoppingBasket,
-	DollarSign,
 	FileText,
 	TrendingDown,
-	Box,
-	ShoppingCart,
 	Layers2,
 	Settings2,
 	LogOut,
@@ -24,7 +21,6 @@ import {
 	ShieldCheck,
 	Users,
 	UserCheck,
-	Wallet,
 	Bike,
 } from "lucide-react";
 
@@ -100,26 +96,7 @@ const Sidebar = ({ children }) => {
 		},
 		{
 			type: "divider",
-			label: "Inventory",
-		},
-		{
-			name: "Procurement",
-			path: "/procurement",
-			icon: ShoppingCart,
-		},
-		{
-			name: "Inventory Items",
-			path: "/inventory-items",
-			icon: Box,
-		},
-		{
-			type: "divider",
 			label: "Finance",
-		},
-		{
-			name: "Daily Cash",
-			path: "/daily-cash",
-			icon: DollarSign,
 		},
 		{
 			name: "Daily Expenses",
@@ -139,11 +116,6 @@ const Sidebar = ({ children }) => {
 			name: "Employee Management",
 			path: "/employee-management",
 			icon: Users,
-		},
-		{
-			name: "Bonus Tracker",
-			path: "/bonus-tracker",
-			icon: Wallet,
 		},
 		{
 			name: "Trip Summary",

@@ -4,7 +4,6 @@ import {
 	processSalesData,
 	processDailyExpenses,
 	processMonthlyOverheads,
-	processCashData,
 	processDashboardData,
 } from "../processData";
 
@@ -131,25 +130,6 @@ describe("processData.js - Financial Calculations", () => {
 		});
 	});
 
-	describe("processCashData", () => {
-		it("calculates cash variance and expected cash properly", () => {
-			const dailyCash = {
-				opening_balance: 1000,
-				cash_collected: 2450,
-				cash_deposited: 2000,
-			};
-			const cashSales = 1500;
-
-			const result = processCashData(dailyCash, cashSales);
-
-			// Expected = 1000 + 1500 = 2500
-			// Variance = 2450 - 2500 = -50 (shortage of 50)
-			expect(result.expectedCash).toBe(2500);
-			expect(result.cashVariance).toBe(-50);
-			expect(result.dailyCash.cash_shortage).toBe(450);
-		});
-	});
-
 	describe("processDashboardData", () => {
 		it("accurately calculates net profit and profit margins", () => {
 			const orders = [
@@ -164,14 +144,12 @@ describe("processData.js - Financial Calculations", () => {
 			];
 			const dailyExpenses = [{ amount: 500, category: "food" }];
 			const monthlyOverheads = [{ amount: 26000, category: "rent" }]; // 1000/day on open days
-			const dailyCash = { opening_balance: 500, cash_collected: 2500 };
 			const monday = new Date("2026-05-11T12:00:00Z");
 
 			const result = processDashboardData(
 				orders,
 				[],
 				dailyExpenses,
-				dailyCash,
 				monthlyOverheads,
 				monday,
 				"2026-05-11",

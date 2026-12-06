@@ -11,17 +11,13 @@ import Dashboard from "./pages/Dashboard";
 import RegularMenu from "./pages/RegularMenu";
 import Orders from "./pages/Orders";
 import QuickNoteSettings from "./pages/QuickNoteSettings";
-import DailyCash from "./pages/DailyCash";
 import DailyExpenses from "./pages/DailyExpenses";
 import MonthlyOverheads from "./pages/MonthlyOverheads";
-import Procurement from "./pages/Procurement";
-import InventoryItems from "./pages/InventoryItems";
 import ComboManager from "./pages/ComboManager";
 import StaffAccessSettings from "./pages/StaffAccessSettings";
 import EmployeeManagement from "./pages/EmployeeManagement";
 import Customers from "./pages/Customers";
 import ProtectedRoute from "./components/ProtectedRoute";
-import BonusTracker from "./components/employees/BonusTracker";
 import DeliveryTripTracker from "./pages/DeliveryTripTracker";
 import StaffTripSummary from "./pages/StaffTripSummary";
 
@@ -79,16 +75,6 @@ const employeeManagementRoute = createRoute({
 	component: () => (
 		<ProtectedRoute requiredRole="admin">
 			<EmployeeManagement />
-		</ProtectedRoute>
-	),
-});
-
-const bonusTrackerRoute = createRoute({
-	path: "/bonus-tracker",
-	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute>
-			<BonusTracker />
 		</ProtectedRoute>
 	),
 });
@@ -154,42 +140,12 @@ const quickNoteSettingsRoute = createRoute({
 	),
 });
 
-const dailyCashRoute = createRoute({
-	path: "/daily-cash",
-	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute>
-			<DailyCash />
-		</ProtectedRoute>
-	),
-});
-
 const dailyExpensesRoute = createRoute({
 	path: "/daily-expenses",
 	getParentRoute: () => rootRoute,
 	component: () => (
 		<ProtectedRoute>
 			<DailyExpenses />
-		</ProtectedRoute>
-	),
-});
-
-const procurementRoute = createRoute({
-	path: "/procurement",
-	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute>
-			<Procurement />
-		</ProtectedRoute>
-	),
-});
-
-const inventoryItemsRoute = createRoute({
-	path: "/inventory-items",
-	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute>
-			<InventoryItems />
 		</ProtectedRoute>
 	),
 });
@@ -213,16 +169,12 @@ const routeTree = rootRoute.addChildren([
 	ordersRoute,
 	customersRoute,
 	quickNoteSettingsRoute,
-	dailyCashRoute,
 	dailyExpensesRoute,
 	monthlyOverheadsRoute,
 	employeeManagementRoute,
 	staffAccessSettingsRoute,
-	bonusTrackerRoute,
 	deliveryTripsRoute,
 	staffTripSummaryRoute,
-	procurementRoute,
-	inventoryItemsRoute,
 ]);
 
 export const router = createRouter({ routeTree });

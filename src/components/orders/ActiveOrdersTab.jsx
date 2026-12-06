@@ -26,7 +26,6 @@ import {
 	toBangkokDateString,
 } from "../../utils/dateUtils";
 import PaymentModal from "../common/PaymentModal";
-import OrderRequestsSection from "./OrderRequestsSection";
 import { useAuth } from "../../contexts/AuthContext";
 import useDeliveryTripStore from "../../stores/deliveryTripStore";
 import CopyableText from "../common/CopyableText";
@@ -193,9 +192,6 @@ const ActiveOrdersTab = () => {
 
 	return (
 		<div className="space-y-8 pb-20">
-			{/* SECTION 0: INCOMING ORDER REQUESTS */}
-			<OrderRequestsSection />
-
 			{/* SECTION 1: SINGULAR ORDERS (Takeaway & Delivery) */}
 			<section>
 				<div className="flex flex-wrap justify-between items-center gap-2 mb-4">
