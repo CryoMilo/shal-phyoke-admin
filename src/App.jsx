@@ -5,12 +5,14 @@ import { useAuth } from "./contexts/AuthContext";
 import { Loading } from "./components/common/Loading";
 import useOrderStore from "./stores/orderStore";
 import POSCrashBoundary from "./components/common/POSCrashBoundary";
+import { useVersionCheck } from "./hooks/useVersionCheck";
 
 function App() {
 	const { user, loading } = useAuth();
 	const location = useLocation();
 	const isLoginPage = location.pathname === "/login";
 	const isNightMode = useOrderStore((state) => state.isNightMode);
+	const newVersion = useVersionCheck();
 
 	useEffect(() => {
 		const theme = isNightMode ? "dim" : "bumblebee";
@@ -31,6 +33,14 @@ function App() {
 
 	return (
 		<div className="min-h-screen bg-base-100">
+			{newVersion && (
+				<div role="status" className="alert alert-info rounded-none flex justify-between py-2">
+					<span>A new version is ready</span>
+					<button className="btn btn-sm" onClick={() => location.reload()}>
+						Reload
+					</button>
+				</div>
+			)}
 			<POSCrashBoundary title="Application Screen Issue">
 				{user ? <Sidebar /> : <Outlet />}
 			</POSCrashBoundary>

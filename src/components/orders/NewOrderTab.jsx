@@ -26,8 +26,11 @@ import { cartSubtotal, lineTotal } from "../../utils/orderMath";
 import { PAYMENT_METHODS } from "../../constants";
 import { isBaseItemAvailable } from "../../utils/menuAvailabilityUtils";
 import MenuItemCard from "./MenuItemCard";
+import { useVersionCheck } from "../../hooks/useVersionCheck";
 
 const NewOrderTab = ({ processOrder, isProcessing }) => {
+	// An old page after a deploy may send what the new server rejects: reload first.
+	const newVersion = useVersionCheck();
 	const { allMenuItems, fetchAllMenuItems } =
 		useMenuStore();
 	const { role } = useAuth();
@@ -819,9 +822,11 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 				<div className="mt-4 space-y-2">
 					<button
 						className="btn btn-primary w-full active:scale-95 transition-transform duration-100 ease-out"
-						disabled={cart.length === 0 || isProcessing || isOrderInvalid}
+						disabled={cart.length === 0 || isProcessing || isOrderInvalid || newVersion}
 						onClick={processOrder}>
-						{isProcessing ? (
+						{newVersion ? (
+							"Reload to place orders"
+						) : isProcessing ? (
 							<>
 								<span className="loading loading-spinner loading-xs"></span>
 								Processing...
