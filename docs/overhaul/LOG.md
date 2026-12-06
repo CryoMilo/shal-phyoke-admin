@@ -1,0 +1,339 @@
+# Overhaul log
+
+## 2026-12-05: codebase map
+- Read-only survey of repo + live Supabase (project ref wazdjgkqktpujssfnsht). See `2026-12-05-codebase-map.md`.
+- Top risks: roles trusted from `user_metadata` (privilege escalation), anon access to customers / print_jobs / order_requests, RLS off on delivery_trips + delivery_pager_jobs, public payment-slips bucket, repo migrations far behind live DB.
+
+## 2026-12-06: cleanup + tooling setup (requested by Damian)
+- Cleanup: delete old merged git branches; remove `.cursor/`, `.gemini/`, `supabase/migrations/` (3 files, outdated vs live DB; functions still exist in production), committed `dist/` and `.DS_Store` files.
+- Unmerged branches (backup/documentation, backup/subscription, feat/procurement-engine, fix/pos) and 10 stashes: pending Damian's decision.
+- Tooling to verify/install: Impeccable, Superpowers, untangle (caldoai/skills), ponytail, Supabase skill + MCP (project scope), Playwright plugin, security-guidance plugin.
+- Next (after Damian says proceed): untangle pass, check untangle vs ponytail overlap, then prioritise fix list items 1-14.
+
+### Fix list as given (2026-12-06)
+1. Redesign Login screen UI
+2. Staff auth accounts bound to employees (add employee creates account, delete removes it)
+3. Fix drawer animation
+4. Fix or remove combo manager logic
+5. Fix high image egress (menu images removed for now)
+6. Remaster dashboard like a commercial POS
+7. Central employee management page merged with delivery trip data
+8. Remove bonus tracker / penalty / pooling, procurement, inventory, daily cash (UI, logic, tables); document each in `removed-features/` first; check FKs with remaining tables
+9. Professional POS UX on order tab
+10. Clean design system on DaisyUI
+11. Other critical checks
+12. Page-by-page UI improvements with Impeccable
+13. Shop logo instead of "SHAL PHYOKE" text on print tickets
+14. Thai, Myanmar, English on all print tickets
+- Rule: take extra care with anything feeding print-bridge (`print_jobs` columns, `services/printerService.js`).
+
+## 2026-12-06: setup results (branch `chore/overhaul-setup`)
+- **Branches**: 87 local branches merged into main deleted. The 52 merged remote branches were NOT deleted: `git push origin --delete` was blocked by the agent permission classifier. Damian to run (see below).
+- **Files removed** (commit e46b439): `.cursor/`, `.gemini/`, `dist/` (22 files) and 5 `.DS_Store` files untracked (local copies kept, now gitignored); `supabase/migrations/` (3 files) deleted. `.gitignore` adds `dist`, `.DS_Store`, `.claude/settings.local.json`, `print-bridge-code-for-ref.js` (plus Damian's earlier uncommitted lines). `print-bridge-code-for-ref.js` also added to eslint ignores (its 11 lint errors were the only ones). lint, test (59/59) and build pass.
+- **Archive tags created locally only** (pushing them was blocked by the permission classifier, so no branch or stash was deleted):
+  - branches: `archive/backup-documentation`, `archive/backup-subscription`, `archive/feat-procurement-engine`, `archive/fix-pos`
+  - stashes (16, not 10): `archive/stash-0-ui-cleanup`, `archive/stash-1-main`, `archive/stash-2-inventory-item-image-remove`, `archive/stash-3-decoupled-menu-system`, `archive/stash-4-decoupled-menu-system`, `archive/stash-5-main`, `archive/stash-6-minor-fixes`, `archive/stash-7-authentication`, `archive/stash-8-authentication`, `archive/stash-9-pos`, `archive/stash-10-pos`, `archive/stash-11-separate-out-regular-menu`, `archive/stash-12-separate-out-regular-menu`, `archive/stash-13-menu-choice`, `archive/stash-14-subscriber-orders`, `archive/stash-15-main`
+- **Tools**:
+  | Tool | State |
+  |---|---|
+  | Impeccable | installed, project skill `.claude/skills/impeccable` (`~/.impeccable` is only its state dir) |
+  | Superpowers | already present (user plugin, superpowers@claude-plugins-official 7.0.2, enabled) |
+  | untangle | installed, project skill `.claude/skills/untangle-codebase` |
+  | ponytail | already present (user plugin ponytail@ponytail 5.3.3, fork DietrichGebert/ponytail) |
+  | Supabase skill | installed, `.claude/skills/supabase` + `supabase-postgres-best-practices` (skills.sh audit: MEDIUM, 1 issue) |
+  | Supabase plugin | NOT installed: `claude plugin install` blocked by permission classifier |
+  | Playwright plugin | NOT installed: same |
+  | security-guidance plugin | NOT installed: same |
+  | Supabase MCP | added at project scope (`.mcp.json`), not authenticated |
+- Note: `.gitignore` ignores `.agents` and `skills-lock.json`, so skills were installed with `--copy` into `.claude/skills` (committed) instead of symlinks.
+
+### Damian still has to do
+1. `claude /mcp` → authenticate `supabase`.
+2. Install plugins at project scope:
+   `claude plugin install supabase@claude-plugins-official --scope project`
+   `claude plugin install playwright@claude-plugins-official --scope project`
+   `claude plugin install security-guidance@claude-plugins-official --scope project`
+3. Delete merged remote branches: `git branch -r --merged origin/main | grep -v 'origin/main$\|HEAD' | sed 's#origin/##' | xargs git push origin --delete`
+4. Push archive tags, verify, then delete originals: `git push origin 'refs/tags/archive/*'`, `git ls-remote --tags origin 'archive/*'`, then `git branch -D backup/documentation backup/subscription feat/procurement-engine fix/pos`, `git push origin --delete feat/procurement-engine`, `git stash clear`.
+
+## 2026-12-06: verification after Damian ran the commands
+- Archive tags: all 20 `archive/*` tags are on origin (matches local).
+- Branches: the 4 archived branches are gone locally and on origin. Local branches are now only `main` and `chore/overhaul-setup`.
+- Stashes: cleared (0).
+- The 52 merged remote branches are still on origin (step 5 not run yet).
+- Plugins: supabase, playwright and security-guidance are enabled at project scope. Their `.claude/settings.json` is now committed.
+- Supabase MCP (`supabase` in `.mcp.json`) still shows "Needs authentication". The supabase plugin's own MCP shows the same. Run `claude /mcp` in a terminal and authenticate.
+- Update: Damian deleted the 52 merged remote branches himself. He listed them with `git for-each-ref` and excluded main and HEAD by exact name, because the `grep -v` filter I suggested looked like it could select main. Only `main` and `chore/overhaul-setup` remain on origin.
+- Branch check: local and origin `chore/overhaul-setup` were both at cc6bcf2. The "unknown push" Damian saw was my own commit cc6bcf2 (on top of a52b411); his view of the local branch was older.
+- Correction: the branch-delete one-liner I suggested was wrong for Damian's terminal. On macOS, `/usr/bin/grep` (BSD) treats `\|` in a basic regex literally, so `grep -v 'origin/main$\|HEAD'` excluded nothing and the list included main. My shell happened to route grep through a GNU-compatible ugrep wrapper, so the same command worked when I tested it. Use `grep -Ev 'origin/main$|HEAD'` or `git for-each-ref` with exact-name filtering, which is what Damian did.
+- Commits cc6bcf2 and 027e684 were made by me (Claude) in this same checkout (the only worktree), using Damian's git identity.
+
+## 2026-12-06: handoff file
+- Added `docs/overhaul/CONVERSATION.md` (conversation summary for new chats; it replaced a first draft, HANDOFF.md) and a root `CLAUDE.md` pointing to it. Claude Code loads CLAUDE.md automatically in new chats.
+- 2026-12-06 01:42: Damian authenticated the project Supabase MCP (`supabase` in .mcp.json): connected. The supabase plugin's own MCP (`plugin:supabase:supabase`, no project_ref) still says "Needs authentication"; it is optional because the project one covers it.
+
+## 2026-12-06: untangle pass, tool comparison and plan (analysis only)
+- Untangle steps 2–3 are in `untangle/`: README (the 10 fixes, each above the problems it solves), three area scans, the import graph, and the untangle-vs-ponytail comparison. Step 4 (the refactor) has not started.
+- Verdict: keep both untangle and ponytail. untangle runs on manual request only, after feature removal; set ponytail to `lite` during untangle runs.
+- Read-only database checks via the Supabase MCP: tables and row counts, foreign keys, triggers, functions, policies, cron jobs, buckets, edge-log request counts and the security advisor.
+- New findings:
+  - Two cron jobs fail every run (`daily_order_maintenance()` is missing; the payment-slip purge is broken).
+  - Bonus is in active use.
+  - Combos are in use (223 sold in 90 days).
+  - 44 menu image URLs point at deleted files.
+  - `monthly_sales` revenue ignores discounts.
+  - Only 21 of 86 items have Thai names.
+  - The bridges use the service-role key.
+- Added `PLAN.md`: the 14 items, phases (start with Phase 0 then Phase 1), the print_jobs contract, and 12 open questions.
+- Added draft `removed-features/` files: bonus, procurement, inventory, daily cash.
+- No change to `src/` or to the database.
+
+## 2026-12-06: Damian's answers, status audit, realtime egress, QR removal doc
+
+**Damian's decisions**
+- Remove bonus, including penalty points. Absences stay as plain records.
+- Remove the admin side of QR ordering and the delivery portal for now, and document it.
+- Staff sign in with a username and a 6-digit PIN (birthday DDMMYY at first, changeable by the staff member). Shared tablets get device accounts limited to POS and Menu management.
+- Item 3 is the admin Sidebar's open/close animation.
+- The egress spike is realtime.
+- Replace `daily-order-maintenance` with a `print_jobs` cleanup job.
+- Items 13 and 14 are deferred until the end.
+- Untangle step 1: remove both restating comments and weak tests.
+- The dashboard will be discussed later.
+- Fix the revenue discount gap from now on only.
+- Future feature: a shareable delivery-status link with a proof-of-delivery photo, expiring after 4 hours.
+- UX principle: no nested dialogs, responsive on every device.
+
+**Added docs**
+- `status-audit.md`.
+- `removed-features/qr-ordering.md` (from reading the portal repo).
+- A large update to `PLAN.md`: decisions, the realtime egress analysis and fixes, new security findings, the future feature, the UX principle and round-2 questions.
+
+**New findings (read-only)**
+- **Realtime:** a no-op listener on every new order on every device; an unfiltered `orders` subscription that refetches all active orders on every event; a broadcast trigger that nobody listens to.
+- **Security:**
+  - Public read and update policies on `orders`.
+  - Allow-all storage policies on the `menu_items` bucket.
+  - The portal's Telegram bot token is bundled into its public JavaScript.
+- **Sales data:** 925 deleted orders still have `monthly_sales` rows (106,683 THB). There are 519 possible duplicate sales groups.
+
+No change to `src/` or to the database.
+
+## 2026-12-06: round-2 answers
+- Additional income: remove it (the 6th removed feature).
+- Device accounts: admins can create, edit and delete them. Username + PIN only, no employee record.
+- Discontinued: I recommended archiving (an `archived_at` column, hidden everywhere, restorable, real category kept, the midnight cron skips archived items). The delete fails today because of the foreign key `monthly_sales.menu_item_id` → `menu_items`. Waiting for Damian's choice.
+- `requires_stock_check`: keep it for future automation.
+- All open questions are now answered. Next: Damian's OK for Phase 0.
+- Wrote `removed-features/additional-income.md` (0 rows; read only by DailyCash; drop it together with enum `income_category`).
+- Use the soft-delete (archive) pattern for every record that history refers to: menu items, employees, combos, extras. Device accounts can reach POS and Menu management only.
+
+## 2026-12-06: Step 1 (Phase 0, safety net) started
+Damian: "Note that and we're OK". Read as the OK for Phase 0 and as acceptance of archiving (soft delete).
+
+**New requirement:** orders must record which staff or device account created them. Logged in PLAN.md ("Order attribution"). `orders.served_by` exists but is never set (0/13,828). It will be set from `auth.uid()` inside `create_order()` in Phase 3.
+
+**a) Schema captured** (branch `chore/safety-net`)
+- `supabase init` + `supabase link`.
+- `supabase/migrations/20261205000000_remote_baseline.sql`: `supabase db dump --linked` (31 tables, 19 functions, policies, 10 enums, realtime publication). No secrets.
+- `supabase/snapshots/2026-12-06-platform.sql`: buckets, storage policies, cron jobs (reference only, not a migration).
+- `types:gen` now uses `--project-id`; `src/types/database.types.ts` regenerated from production.
+- Note: `supabase db dump` creates the CLI's temporary login role on the project. No schema or data change.
+
+**b) Test branch: not created.** Cost from Supabase docs: no fixed fee; a Micro branch is $0.01344/hour (about $10/month if left running) plus its own egress/disk. Not covered by compute credits or the spend cap. Free alternative: the local stack (`supabase start`, Docker is installed). Waiting on Damian.
+
+**c) Data exports** to `exports/2026-12-06/` (gitignored, contains personal data, never commit). Method: `supabase db dump --data-only --use-copy` into the scratchpad (excluding orders, monthly_sales, customers, print_jobs), converted to CSV, then the dump was deleted.
+
+| Table | Rows |
+|---|---|
+| bonus_config | 1 |
+| employee_bonus_log | 65 |
+| employee_absences (penalty points) | 44 |
+| employees (lookup for the bonus/absence ids) | 7 |
+| market_list | 19 |
+| vendors | 5 |
+| inventory_items | 88 |
+| measurement_units | 18 |
+| delivery_pager_jobs | 1 |
+| procurement_orders, procurement_order_items, inventory_stock_audits, item_unit_conversions, recipes, recipe_components, kitchen_prep_logs, daily_cash, additional_income, order_requests, table_sessions | 0 each (header-only CSVs) |
+| payment-slips bucket file list | 4 files (449 KB; one is a 18-byte test file) |
+
+- `table_sessions` had 2 rows earlier today and 0 now (expired sessions are cleaned up).
+- The payment-slip images themselves were not downloaded; only the file list.
+
+**d) Checks:** lint was failing on 45 errors, all in the vendored `.claude/skills/impeccable/scripts`; added `.claude` to eslint `globalIgnores`. Lint clean, 59/59 tests pass, build passes.
+
+## 2026-12-06: local stack only
+- **Damian's decision:** no paid Supabase branches. Migrations are checked on the local stack only. Added as a rule in CLAUDE.md and PLAN.md.
+
+**Local replay of the baseline (`supabase start`, `supabase db reset`)**
+- It applied cleanly. No fixes to the migration or config were needed.
+- The only output was harmless pg_trgm "no privileges were granted" warnings.
+- **Parity with production:**
+
+  | Object | Count |
+  |---|---|
+  | tables | 31 |
+  | public functions | 50 |
+  | policies | 87 |
+  | enums | 10 |
+  | realtime tables | 4 |
+  | triggers | 8 |
+  | indexes | 94 |
+
+  All counts are equal.
+- **Not replayed:**
+  - **Cron jobs (3).** Two of them fail in production, and the third is not needed locally.
+  - **Production storage policies.** They are allow-all; Phase 1 replaces them.
+
+**`supabase/seed.sql` (local only)**
+- Two test logins: admin and staff. The credentials are in the file's header.
+- The 3 buckets.
+- A local-only storage policy that lets signed-in users manage menu images.
+- The real menu, copied from production: 86 items, 70 extras, 35 quick notes and the sidebar-permissions setting.
+- No personal data: no customers, orders, employees or sales.
+
+**`.env.development.local` (gitignored through `*.local`)**
+- `npm run dev` now uses the local stack.
+- `npm run build` and Netlify still use production.
+- Delete the file to point dev back at production.
+- Admin login was verified against the local Auth API.
+
+**Security review**
+- The plugin's review flagged the baseline's existing policies: `user_metadata` roles, anon on `customers`, public `print_jobs` select/update, blanket `authenticated` policies, and anon EXECUTE on SECURITY DEFINER functions.
+- These are production as it is today. They were captured as-is, and the fixes are Step 2.
+- **New detail from that review:** `print_jobs` SELECT/UPDATE and `customers` read/write are open to **anon**. Both are in the Step 2 outline. The bridges use the service role, so tightening these won't affect printing.
+
+**Step 2 outline:** `step2-security-accounts-outline.md`, waiting for Damian's approval. No Step 2 changes have been made.
+
+## 2026-12-06: Step 2 approved
+- Damian approved the Step 2 outline. His answers:
+  1. Sign-in is B: a `staff-login` Edge Function that locks an account for 15 minutes after 5 wrong PINs.
+  2. Only an admin can unlock an account early.
+  3. Public sign-up is turned off; admins create all accounts.
+- **Production change window:**
+  - Monday to Saturday after 22:00 (Asia/Bangkok); any time on Sunday, when the shop is closed.
+  - Added to the rules in CLAUDE.md.
+- Implementation is starting on branch `feat/step2-security-accounts` (from `chore/safety-net`), on the local stack only.
+
+## 2026-12-06: Step 2 progress (paused: usage limit)
+Branch `feat/step2-security-accounts`, local stack only. Nothing was applied to production.
+
+**Done**
+- **Baseline:** the baseline (renamed to `20261205000000_remote_baseline.sql` so it sorts before UTC-stamped migrations) now mirrors production's storage buckets, storage policies and cron jobs.
+- **pgTAP access tests** (`supabase/tests/database/access.test.sql`): 37/37 pass. They cover anon, user_metadata-only, device-pos, device-menu, staff and admin.
+- **M1 `close_anon_access`:**
+  - customers, print_jobs, QR and menu anon policies are dropped.
+  - EXECUTE is revoked from anon.
+  - Three RPCs are now SECURITY INVOKER.
+  - search_path is pinned on the remaining definer functions.
+- **M2 `role_based_policies`:**
+  - one policy matrix built on `jwt_role()`, `is_admin()`, `is_staff()`, `is_shop()` and `can_use(module)`
+  - RLS on delivery_trips and delivery_pager_jobs
+  - payment-slips is private
+  - menu image writes require the menu module
+  - the two failing cron jobs are dropped; `purge-old-print-jobs` added (7-day retention is my call)
+- **M3 `roles_to_app_metadata`:**
+  - backfill, and `jwt_role()` reads app_metadata.
+  - UI: `src/utils/roles.js` (with 8 unit tests); AuthContext, ProtectedRoute, RootIndex, Sidebar, Login and NewOrderTab use it.
+  - The Login page has a PIN mode plus an admin email mode.
+- **E2E test for PIN accounts:** `supabase/tests/accounts.e2e.mjs`. It is written and fails, as expected, because the functions don't exist yet.
+
+**Left (plan Tasks 6–8 in `step2-plan.md`)**
+- M4 `shop_accounts`, plus `employees.birth_date` and the `shop_account_failed()` RPC.
+- The `staff-login` and `staff-accounts` Edge Functions, with `PIN_PEPPER` in `supabase/functions/.env`.
+- `[auth] enable_signup = false` in config.toml.
+- The admin UI: employee sign-in, device accounts, Change PIN.
+- A local browser check, the runbook and the report.
+
+**Follow-up from the security review:** devices with POS can read whole employee rows, including pay and address. Staff could already read them. Plan: split private columns into an admin-only table during the employee-page work (item 7).
+
+## 2026-12-06: Step 2 complete on the local stack
+
+Branch `feat/step2-security-accounts`. Nothing was applied to production.
+
+**Done since "Step 2 progress (paused)"**
+- **M4 `20261206052029_shop_accounts`:**
+  - the `shop_accounts` table
+  - `shop_account_attempt` (an atomic claim), `shop_account_lock` and `revoke_user_sessions`, all service_role only
+  - `jwt_role()` returns '' while `app_metadata.must_change_pin` is set
+  - No `birth_date` column: the plan's version was dropped after the review.
+- **Edge Functions:** `staff-login` and `staff-accounts`. Shared code is in `supabase/functions/_shared/pin.ts`. Both have `verify_jwt = false`; staff-accounts checks the caller itself.
+- **config.toml:** `enable_signup = false`.
+- **UI:**
+  - Login with PIN, plus an admin email mode
+  - Change PIN in the sidebar, forced while `must_change_pin` is set
+  - Device accounts in Staff access
+  - Employee sign-in: create, unlock, reset PIN
+- **Review fixes:** commits `5c1c4a4`, `0f2e33f` and `18fb90c` (see CONVERSATION.md).
+- **`c0c3fef`:** `change_own_pin` returns a fresh session, so the app stays signed in. Found in the browser check.
+- **Browser check (local):**
+  - admin email sign-in
+  - device and employee creation
+  - the forced staff PIN change
+  - a POS-only device limited to Orders
+- **Tests:**
+  - pgTAP 37/37
+  - e2e 18/18 (`npm run test:db`)
+  - vitest 67/67
+  - lint clean, build OK
+- **`docs/overhaul/step2-rollback.sql`:**
+  - Generated from the baseline.
+  - Verified locally: after the full migrations plus the rollback, the sorted `pg_dump -n public`, the storage policies, buckets, cron jobs and PIN users all match a baseline-only reset.
+- **`docs/overhaul/step2-runbook.md`:** the production steps, checks, rollback and known limits.
+
+**Waiting on:** Damian's explicit go and a time (after 22:00 Mon–Sat, any time Sunday).
+
+**Follow-ups:**
+- Employee private columns readable by POS devices (item 7).
+- Employee archiving instead of delete (item 7).
+- Edge Function keys if the legacy JWT keys are ever disabled.
+
+## 2026-12-06: runbook updated for personal phones
+
+- Damian's staff use their own phones, so he can't sign in for them.
+- Runbook step 6 is rewritten:
+  - the admin creates each sign-in (username plus birthday) and sends the username;
+  - staff sign in on their own phone and must choose a new PIN;
+  - device accounts are optional, for shared tablets only.
+- Checked read-only on production: 2 auth users, `user_metadata.role` staff and admin, no `app_metadata.role` yet. Migration 3's backfill covers both, so the shared staff email account keeps staff access.
+- Email sign-in still works for it through "Sign in with email".
+- After everyone has switched to PINs, delete or re-password the shared staff account.
+
+## 2026-12-06 13:43–13:50 Bangkok (Sunday): Step 2 rollout, database part
+
+Damian said "GO".
+
+- **Pre-check:** `supabase migration list` showed 6 old remote-only entries (20260519180631 … 20260811072708, the old `db pull` snapshots).
+  - Their changes are already in the baseline.
+  - I added empty placeholder files with the same versions, so the histories match. Remote history was not edited.
+- **Backup:** `exports/2026-12-06-prerollout/` (schema, data 47 MB, roles; gitignored).
+- **Drift check:** the production schema dump is identical (sorted) to the baseline.
+- **History:** `migration repair --status applied 20261205000000`.
+- **`db push`:** M1–M4 applied. The dry run listed exactly those 4.
+- **Verified:**
+  - roles copied (admin → admin, staff → staff)
+  - 0 anon or public policies, 51 role policies
+  - cron: activate-menu-items-daily and purge-old-print-jobs
+  - payment-slips private
+  - shop_accounts empty
+  - the only functions anon can execute are pg_trgm extension functions
+  - 0 pending print_jobs
+  - with the public key: customers, print_jobs, orders, menu_items and employees return [], and search_customers returns 42501
+- Local `npm run test:db` still passes with the placeholders.
+- **Waiting:** Damian's PIN_PEPPER, sign-up off and password rules; then functions, PR and Netlify.
+
+## 2026-12-06 ~14:00 Bangkok: Edge Functions live
+
+- Damian set `PIN_PEPPER`, turned sign-up off and set the password requirements.
+- **Checks:**
+  - `secrets list` shows PIN_PEPPER (name only)
+  - signup probe → 422 `signup_disabled`
+- **`450f13a`:** the derived password gets a fixed "Pp1!" prefix, so it meets any Auth password-character rule. No production accounts existed yet; local test:db still 18/18.
+- **Deployed** `staff-login` and `staff-accounts` (`--no-verify-jwt`).
+- **Checks:**
+  - unknown user → 401 "Wrong username or PIN" (the service key works)
+  - staff-accounts without a session → 401
+  - CORS preflight → 200
+- PR #5: CI green, Netlify deploy preview ready, mergeable.
+- **Next:** Damian merges, then a live check (admin creates a test sign-in → PIN login → forced change → delete).

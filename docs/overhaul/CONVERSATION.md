@@ -1,0 +1,404 @@
+# Overhaul conversation log (handoff)
+
+A summary of Damian and Claude's conversation about overhauling Shal Phyoke POS, written so a new Claude Code chat can pick up where we left off. The newest entry is at the bottom. Times are Asia/Bangkok.
+
+## Context
+- **This repo:** Shal Phyoke POS is a production POS that Damian built about a year ago with DeepSeek and Gemini CLI.
+  - Frontend: Vite + React on Netlify (this repo, `shal-phyoke-admin`).
+  - Backend: Supabase Pro, project ref `wazdjgkqktpujssfnsht` ("Shal Phyoke", ap-southeast-1, Postgres 17).
+- **Related folders on Damian's Mac:**
+  - `/Users/damianaung/Code/print-bridge`: a Node script on the shop's Windows laptop that runs 24/7. It pulls `print_jobs` from Supabase and prints to a USB thermal printer.
+  - `/Users/damianaung/Devlog/damian-devlog`: Damian's vlog project. The overhaul will become devlog videos.
+- Damian wants everything we discuss logged in `docs/overhaul/`.
+
+## 2026-12-06 00:16 - Codebase map (read-only)
+Claude surveyed the repo and the live Supabase database without changing anything. The full write-up is `docs/overhaul/2026-12-05-codebase-map.md`. Key points:
+
+**Stack**
+- React 19, Vite 7, TanStack Router, Zustand, Tailwind 4 + daisyUI, Vitest, GitHub Actions CI, Husky.
+- About 25.6k lines in `src/`. The biggest files are ActiveOrdersTab.jsx (1401 lines) and NewOrderTab.jsx (1027 lines).
+
+**Security is the urgent issue**
+- Roles come from `user_metadata.role`, which users can edit themselves. Both the UI and the RLS helpers `is_admin()`/`is_staff()` trust it.
+- With the anon key, anyone can read and write `customers`, and read and update `print_jobs` and `order_requests`.
+- RLS is off on `delivery_trips` and `delivery_pager_jobs`.
+- All 3 storage buckets are public, including `payment-slips`.
+- Anon can call 8 SECURITY DEFINER functions.
+
+**The repo is not the source of truth for the database.** It had only 3 migration files; the live database has about 30 tables.
+
+**Order flow**
+1. The POS inserts a row into `orders`.
+2. `sendToKitchenPrinter()` in `src/services/printerService.js` inserts a denormalised `print_jobs` row with status `pending`.
+3. print-bridge (using the service-role key) picks up new jobs through Realtime INSERT events and also drains any pending ones.
+4. It marks each job `printing`, then `done` or `failed`.
+
+Completing an order (payment update, `monthly_sales` inserts, status change) is several separate browser writes, not one transaction.
+
+**Open question:** a customer-facing QR ordering site shares these tables but is not in this repo. Where it lives is still unknown.
+
+**Suggested order:** capture the schema as migrations, fix security, make order completion atomic with RPCs, harden print-bridge, then refactor the UI.
+
+## 2026-12-06 01:18 - Damian's plan: cleanup, tooling, then fixes
+Damian asked for these, in this order:
+
+1. Clean up old git branches.
+2. Remove stale files: `.cursor`, `.gemini` and the old migration files.
+3. Get these skills and plugins ready:
+   - Impeccable (design)
+   - Superpowers (brainstorming + coding)
+   - untangle (`npx skills add caldoai/skills`; untangling + token reduction)
+   - ponytail plugin + skill (code audit + token reduction)
+   - Supabase skill + Supabase MCP
+   - Playwright plugin
+   - security-guidance plugin
+
+   The Supabase MCP goes at project scope:
+   `claude mcp add --scope project --transport http supabase "https://mcp.supabase.com/mcp?project_ref=wazdjgkqktpujssfnsht&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cfeedback%2Cnotebooks"`
+   Then authenticate with `claude /mcp` in a regular terminal.
+4. Only after Damian says "proceed":
+   - Run the untangle skill on the codebase.
+   - Check whether untangle and ponytail overlap or collide. Damian only wants to know whether both should stay.
+   - Sort the fix list below and recommend where to start. More fixes may come.
+
+**Fix list**
+1. Redesign the Login screen UI.
+2. Give staff their own auth accounts, bound to the employees table. Adding an employee creates their account automatically; deleting the employee deletes it.
+3. Fix the drawer animation.
+4. Fix the combo manager logic, or remove it if it's unnecessary.
+5. Fix the high egress from images. Damian has removed menu images for now, because egress rose fast with about 12 devices.
+6. Remaster the dashboard to look like a real commercial POS, with admin data that is actually useful.
+7. One centralised, improved employee management page that also merges in the delivery trip data.
+8. Completely remove the bonus tracker, bonus penalty and bonus pooling, procurement, inventory management and daily cash: their UI, logic and tables.
+   - Before removing anything, write one .md per feature in a folder describing its purpose and everything about it.
+   - Expect foreign keys and dependent columns on tables that stay. Double-check those and brainstorm them with Damian.
+9. A professional, better POS experience on the order tab.
+10. A clean, well-organised design system on top of daisyUI.
+11. Anything else Claude judges necessary or critical.
+12. Page-by-page UI improvements using Impeccable.
+13. Replace the "SHAL PHYOKE" text on print tickets with the shop logo.
+14. Thai, Myanmar and English support on all print tickets.
+
+**Damian's hard rules**
+- Install and use the skills above.
+- Take extra care with frontend code that feeds print-bridge; a mistake there can break the tickets.
+- Log everything in a folder.
+
+## 2026-12-06 01:20 - Cleanup and setup done (branch chore/overhaul-setup)
+
+**Branches and stashes**
+- Deleted 87 local branches that were already merged into main.
+- For unmerged work, Damian chose "archive as tags, then delete". There are 20 `archive/*` tags:
+  - 4 for the unmerged branches: backup/documentation, backup/subscription, feat/procurement-engine and fix/pos.
+  - 16 for the stashes (not 10, as first counted).
+- Claude created the tags, but its permission checker blocked the push. Damian pushed them and checked they were on GitHub, then deleted those branches and cleared the stashes.
+- Tag names are listed in LOG.md. To restore one: `git checkout -b <name> archive/<tag>`, or `git stash apply archive/stash-<n>-<branch>`.
+
+**Merged remote branches**
+- Claude's suggested one-liner for deleting the 52 merged remote branches was wrong on macOS. BSD grep reads `\|` literally, so `main` would have been selected too.
+- Damian noticed, and deleted them safely by exact name with `git for-each-ref`. GitHub now has only `main` and `chore/overhaul-setup`.
+- Lesson: use `grep -E 'a|b'`.
+
+**Files removed** (commit e46b439)
+- No longer tracked, and now gitignored: `.cursor/`, `.gemini/`, the committed `dist/` and 5 `.DS_Store` files.
+- Deleted: `supabase/migrations/` (3 outdated files; the functions still exist in production).
+- `print-bridge-code-for-ref.js` stays untracked, gitignored and eslint-ignored. Its 11 lint errors were the only lint failures.
+- Lint, the tests (59 of 59) and the build pass.
+
+**Tools**
+- Installed as project skills in `.claude/skills/` (commit 460a8a0): Impeccable, untangle (`untangle-codebase`), and the Supabase skills (`supabase` and `supabase-postgres-best-practices`). They are copied, not symlinked, because `.agents` and `skills-lock.json` are gitignored.
+- Already installed at user level: Superpowers (v7.0.2) and ponytail (DietrichGebert fork, v5.3.3).
+- Supabase, Playwright and security-guidance plugins: Claude's permission checker blocked the install, so Damian installed them himself. They are enabled in the committed `.claude/settings.json`.
+- The Supabase MCP is configured in `.mcp.json`.
+
+**Follow-up commits**
+- Claude pushed small follow-up commits with log notes and the plugin settings: a52b411, cc6bcf2, 027e684 and f91d37b.
+- They show Damian's name because they used his git config.
+
+## 2026-12-06 01:38 - Handoff file
+- Damian asked for this conversation to be logged in the repo, so that a fresh Claude Code chat knows everything.
+- Claude added this file and a root `CLAUDE.md`. Claude Code loads `CLAUDE.md` automatically, and it points here.
+- A first draft named `HANDOFF.md` (commit 6fa3485) was replaced by this file.
+
+## 2026-12-06 01:42 - Supabase MCP authenticated
+- Damian signed in to the project Supabase MCP, and it now shows as connected.
+- The supabase plugin's own MCP still says "Needs authentication". It's optional, because the project MCP covers everything we need.
+
+## 2026-12-06 01:43 - "Proceed": untangle pass, tool check and plan (analysis only)
+Damian said "proceed". I did analysis only. No app code and no database data changed; the database was only read.
+
+### Untangle (`docs/overhaul/untangle/`)
+- I followed the untangle skill through step 3 (listing the problems and redesigning).
+- I did not start step 4, the actual refactor. It should wait until the four features are removed.
+- Three subagents scanned the orders, admin and menu areas.
+- I also scripted an import graph and checked git co-change history. For example, the Sidebar and the router changed together in 19 commits.
+
+Headline findings:
+- **Navigation is copied in 4 files**, and staff can open hidden pages by typing the URL.
+- **Completing an order is copied twice and isn't atomic**, and the two copies have already drifted.
+- **The line-price formula exists about 10 times**, and 2 of those copies are wrong in NewOrderTab.
+- **The category list has 5 copies that disagree.** The trip fee of 20 is hard-coded about 17 times.
+- **The menu store gets overwritten** depending on which page was opened first.
+- **The `requires_addon` guard can never fire.**
+
+The redesign is 10 fixes. Each one is written above the problems it solves, in `untangle/README.md`.
+
+### untangle vs ponytail
+**Keep both, with one rule** (`untangle/untangle-vs-ponytail.md`):
+- untangle runs only when you type the command, one area at a time, after feature removal.
+- ponytail stays always on.
+- Switch ponytail to `lite` during untangle runs, because its "smallest diff" rule pulls against untangle's restructuring.
+- They don't share any files or hooks.
+
+### Read-only database findings
+- **Two cron jobs fail every run.** `daily_order_maintenance()` doesn't exist. The payment-slip purge fails hourly because it deletes from storage tables directly, so slips are never purged.
+- **Bonus is still in active use**: there's a log entry from today.
+- **Combos are used**: 4 are active, with 223 sold in 90 days. So I'm recommending fixing combos, not removing them.
+- **Menu images:** the files are gone from storage, but 44 menu items still point at them.
+- **Revenue:** `monthly_sales` revenue ignores discounts, and 416 orders had one.
+- **Thai names:** only 21 of 86 items have one.
+- **Bridges:** both bridges use the service-role key, so tightening RLS won't break printing.
+- **`generate_order_number()` is dead.** It refers to a table that doesn't exist. Orders are numbered by the separate trigger `set_order_number`.
+
+### Plan and removal docs
+- I wrote `docs/overhaul/PLAN.md`. It covers all 14 items (what each touches, print risk, dependencies, size, risk), the `print_jobs` contract, the egress options and 12 open questions.
+- **Recommended start:** Phase 0, a safety net (schema into migrations, a Supabase test branch, data exports). Then Phase 1, security together with the staff-account design.
+- I drafted `docs/overhaul/removed-features/` with one file per feature, listing its tables, foreign keys, functions, policies and the code links.
+
+## 2026-12-06 02:26 - Damian's answers, status audit, realtime egress
+
+### Damian's answers to the 12 questions
+
+**Removals**
+- **Bonus:** remove it completely, including the penalty points. Absences stay as plain records.
+- **QR table ordering and the nearby-delivery portal** (`/Users/damianaung/Code/shalphyoke-customer-portal`):
+  - Neither is used now, but Damian plans to bring them back later.
+  - Remove the admin side and its database access for now, and log them like the other removed features.
+
+**Staff sign-in**
+- Each staff member signs in with a username and a 6-digit PIN.
+- The PIN starts as their birthday in DDMMYY form, and they can change it themselves.
+- **Device accounts** are shared accounts for tablets. They can only use POS and Menu management.
+- The same account-type idea will later cover kiosk, QR ordering and in-house delivery apps.
+
+**Item 3 (drawer):** this is the admin Sidebar. It needs a smoother open/close animation on every screen size.
+
+**Egress:** the spike is under **realtime**, not storage.
+- Menu photos aren't needed for now.
+- Keep an optional image field so a Cloudflare bucket can be plugged in later.
+
+**Cron jobs and order data**
+- OK to remove `daily-order-maintenance`.
+- Damian wants a cleanup job for old `print_jobs` rows, which pile up and serve no purpose.
+- He also feels the way order data is stored is "a little off". We'll brainstorm that when we reach the order-core fix.
+
+**Deferred or for later discussion**
+- **Logo and Thai on tickets:** deferred until all other fixes are done. Clarification: tickets already print English and Burmese through the canvas render, but Thai text shows as rectangles, so print-bridge needs a Thai-capable font.
+- **Dashboard:** a serious topic. Discuss it later, starting from food-and-beverage business knowledge.
+
+**Other answers**
+- **Untangle step 1:** remove both comments that only restate the code and weak tests.
+- **Discount gap in revenue:** fix it from now on only.
+  - Damian asked what was wrong.
+  - Each `monthly_sales` row stores the full item price times quantity. An order-level discount lives only on `orders`, so it never reduces the sales rows.
+  - Across all completed orders that is about 15k THB, which matches the 14,899 THB of discounts.
+
+### New things Damian asked for
+
+**Status audit.** He feels the enum statuses are over-populated.
+- Done in `docs/overhaul/status-audit.md`.
+- **Order status, 6 values today:**
+  - Only completed, cancelled and refunded hold data.
+  - `ready` is never written.
+  - `preparing` is written only by the QR flow, which is being removed.
+- **Proposed order status, 4 values:** pending, out_for_delivery, completed, cancelled. Refunded moves to the payment status.
+- `payment_method` has an `unpaid` value that repeats the payment status.
+- 3 enums are unused.
+- `Discontinued` is a status hiding inside the menu category.
+- `monthly_sales.payment_status` is always "paid".
+
+**Future feature (logged in PLAN.md, not scheduled).** A shareable delivery-status link for each delivery order:
+- Customers can see whether the order is cooking or being delivered.
+- A staff account takes a proof-of-delivery photo, which marks the order Delivered.
+- Anyone with the link can see it.
+- The link expires after 4 hours, and the photo is deleted then.
+- Delivery trips are still recorded by an admin.
+
+**UX principle.** Many screens use nested pop-up dialogs. The redesign should avoid dialogs inside dialogs and be responsive on every device size.
+
+### What I found (read-only)
+
+**Realtime egress**
+- **Main cause:**
+  - Every admin device has 2 listeners on all `orders` changes. One of them, `DeliveryNotificationListener`, does nothing.
+  - On every event, each device then re-fetches all active orders.
+- **Unused trigger:** a database trigger also copies every order change into a broadcast topic that nobody listens to.
+- The fixes are listed in PLAN.md under "Item 5: realtime egress".
+
+**Security (more found)**
+- **Orders:** the `orders` table lets the public role read and update every order, including customer phone numbers and addresses.
+- **Storage:** anyone can delete or upload files in the `menu_items` bucket.
+- **Portal:** its Telegram bot token is bundled into its public JavaScript.
+
+**Data**
+- **Deleted orders still counted:** 925 deleted orders still have `monthly_sales` rows, worth 106,683 THB, so the dashboard still counts them.
+- **Possible duplicates:** 519 groups of sales rows may be duplicates.
+
+### Docs updated
+
+- **`PLAN.md`:** decisions, new findings, the realtime section, the future feature, the UX principle and round-2 questions.
+- **`status-audit.md`:** new.
+- **`removed-features/qr-ordering.md`:** new.
+
+## 2026-12-06 02:59 - Round-2 answers
+
+**1. Additional income:** remove it. It becomes the 6th removed feature.
+
+**2. Device accounts:** admins create, edit and delete them, and each one has only a username and a PIN. There's no employee record and no personal details. They're groundwork for kiosks and other future devices.
+
+**3. The "Discontinued" category**
+- *Damian's reason for it:* he added it because deleting a menu item that has already been sold fails.
+- *What actually blocks the delete:* the foreign key from `monthly_sales.menu_item_id` to `menu_items`. Order item lists are JSON snapshots with no foreign key, so they don't block anything.
+- **Recommendation: archive instead of deleting.**
+  - Add an `archived_at` column. "Delete" in the admin sets it, and archived items are hidden everywhere.
+  - A "Show archived" filter with Restore brings items back.
+  - Each item keeps its real category, so sales history still groups correctly.
+  - The midnight re-activate cron job must skip archived items.
+  - Items that were never sold can still be deleted for real.
+- *Alternative:* let the foreign key set the link to NULL on delete, so real deletes work. The cost is losing the link to sales history, and deletes can't be undone.
+
+**4. `requires_stock_check`:** keep it for future automated order acceptance and in-house delivery apps.
+
+Archiving should also become the general pattern for anything that order history refers to, such as employees, combos and extras. I wrote `removed-features/additional-income.md`; additional income is read only by the daily cash page, so the two go in one cut.
+
+PLAN.md, status-audit.md and removed-features/README.md are updated. **All open questions are answered.** Next is Damian's OK for Phase 0.
+
+## Where we are now
+- **Analysis is done:**
+  - the untangle work
+  - the tool comparison
+  - PLAN.md, updated with Damian's answers
+  - the status audit
+  - drafts for the 5 removed features
+- **Nothing has changed** in `src/` or the database.
+- **Waiting on Damian (superseded below: Phase 0 approved 2026-12-06):**
+  - an OK to start Phase 0, the safety net: schema into migrations, a Supabase test branch, and data exports
+- **Next phases after that:**
+  1. Phase 1: security and accounts, including username + PIN and device accounts.
+  2. Phase 2: remove the 5 features, plus the quick realtime wins.
+- `chore/overhaul-setup` is pushed. It is not merged, and no PR is open yet.
+
+## 2026-12-06: Damian's OK, and Step 1 (safety net)
+
+Damian pointed out that nobody can tell which staff member placed an order, so staff accounts must also add an order attribute for the creating account. Then: "Note that and we're OK." I took that as the go for Phase 0 and as acceptance of archiving.
+
+On attribution: `orders.served_by` already exists but has never been set (0 of 13,828 orders). The plan (PLAN.md, "Order attribution") is to set `created_by` from `auth.uid()` inside the Phase 3 `create_order()` function, never from the client, plus a name snapshot. Open point for later: orders from a shared tablet are attributed to the device account unless staff identify themselves.
+
+What Step 1 did, on branch `chore/safety-net`:
+- **Schema in git:** the full production schema is now `supabase/migrations/20261205000000_remote_baseline.sql`, with a platform snapshot (buckets, storage policies, cron) beside it. Types are regenerated from production and `types:gen` now points at the real project.
+- **Test branch:** not created. A Micro branch costs about $0.0134/hour (around $10/month if left up) and is outside the spend cap. The free alternative is the local stack with Docker. Damian decides.
+- **Exports:** every table we plan to remove is saved as CSV in `exports/2026-12-06/` (gitignored). Counts are in LOG.md. Only bonus (65 log rows), penalty points (44 absences), market list (19), vendors (5), inventory (88 items, 18 units) and one pager job had data; the rest were empty.
+
+Nothing changed in `src/` logic or in the database's schema or data.
+
+## 2026-12-06: local stack, and the Step 2 outline
+
+**Testing decision**
+- Damian picked "local stack only": no paid Supabase branches.
+- Migrations are tested with `supabase db reset` locally before any production change. This is now a CLAUDE.md rule.
+
+**The local stack replays production cleanly**
+- Every schema object count matches production exactly, with no fixes needed.
+- `supabase/seed.sql` gives local dev:
+  - test admin and staff logins
+  - the buckets
+  - the real menu, copied from production; no personal data
+- `.env.development.local` makes `npm run dev` use the local stack. Builds and Netlify still use production.
+
+**Security review findings**
+- The automated review found that two tables are open to anyone holding the public key: `customers` (names, phones, addresses) and `print_jobs` (read and update).
+- These are already in production. They are the first thing the Step 2 outline closes.
+
+**Step 2 outline (`step2-security-accounts-outline.md`)**
+- It covers:
+  - roles in `app_metadata`
+  - closing the public and blanket policies
+  - staff and device accounts
+- It recommends a `staff-login` Edge Function with per-account lockout, over plain PIN passwords.
+- 4 questions for Damian:
+  1. the sign-in approach
+  2. the lockout rules
+  3. turning off public sign-up
+  4. rollout timing
+
+## 2026-12-06: Step 2 go-ahead
+
+Damian said yes to questions 1–3:
+- PIN sign-in goes through a small login function, with a 15-minute lockout after 5 wrong PINs.
+- Only an admin can unlock an account early.
+- Public sign-up is turned off.
+
+On timing: production changes go live only after 22:00 Monday–Saturday, or any time on Sunday, when the shop is closed. That is now a CLAUDE.md rule.
+
+I'm building Step 2 on `feat/step2-security-accounts`, tested only against the local stack. Production waits for Damian's go and a time inside the window.
+
+## 2026-12-06: Step 2 finished locally, and the rollout runbook
+
+Damian said "keep working", so I finished Step 2 on the local stack.
+
+**PIN accounts**
+- One `shop_accounts` table and two Edge Functions:
+  - `staff-login`, for username + 6-digit PIN
+  - `staff-accounts`, for the admin actions and "change my PIN"
+- The PIN is never stored. The Auth password is an HMAC of the PIN with a server-only secret, so a known PIN can't be used against Supabase Auth directly to dodge the lockout.
+
+**The automated security review raised seven points, all handled:**
+- The lockout could be raced by parallel guesses. Attempts are now claimed atomically.
+- PIN resets and access changes now sign the person out everywhere.
+- The birthday is never stored.
+- The forced first-PIN change is enforced by the database: no role until it's done.
+- The 5th wrong attempt always locks, even if Auth is busy.
+
+**The birthday-as-starting-PIN trade-off**
+- I kept it, because it's Damian's call.
+- A birthday is guessable, so the first sign-in forces a new PIN.
+
+**Browser check against the local stack**
+- Admin by email.
+- Created a device and an employee sign-in.
+- The staff member saw the forced "Choose your own PIN" with no data behind it, then the menu.
+- A POS-only device saw only Orders and was sent back from other pages.
+
+**One bug found**
+- Changing a PIN dropped the person to the login screen, because a password change ends the session.
+- Fixed: the function hands back a fresh session.
+
+**Rollback**
+- I wrote `step2-rollback.sql`, generated from the production baseline, and proved it on the local stack. After all four migrations plus the rollback, the database matches the baseline-only database exactly.
+- So if anything goes wrong in the shop, we can return to today's state in one script and one Netlify "publish previous deploy".
+
+**Runbook**
+- `step2-runbook.md` lists the ordered production steps, who does each, the checks after each step, the rollback and the known limits.
+- Damian's part:
+  - password rules and sign-up off in the dashboard
+  - the PIN_PEPPER secret, kept in his password manager
+  - the merge to main, which triggers the Netlify deploy
+  - creating the device and staff accounts
+  - signing every device out and in
+- Production is untouched. It needs Damian's go and a time inside the window.
+
+## 2026-12-06: staff use personal phones
+
+Damian asked what the runbook is, whether I'd touched the frontend, where the PIN secret goes, how to test tickets with the printer off, about the skills, and about the Docker containers. I answered each one in the thread.
+
+**Personal phones**
+- Damian's staff use their own phones, so he can't sign in for them. That's fine:
+  - he creates each sign-in on the Employees page and sends the username;
+  - each person signs in with their birthday and is made to pick a private PIN.
+- I checked production read-only. The 2 existing users (staff and admin) get their role copied by migration 3, so the shared staff email account keeps working until everyone has moved to their own PIN. Then it should be deleted.
+
+**The print test** moves to the next morning, before opening, because the printer is off.
+
+**The impeccable pass** on the new screens is still to do. It can ship after the security deploy.
+
+**Production** is waiting on Damian's "go".

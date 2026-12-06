@@ -1,0 +1,2 @@
+-- Placeholder: production applied this migration (an old `db pull` snapshot) before the overhaul.
+-- Its changes are already in 20261205000000_remote_baseline.sql. Kept empty so local and remote history match.

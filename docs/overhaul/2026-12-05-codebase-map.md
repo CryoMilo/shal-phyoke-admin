@@ -1,0 +1,65 @@
+# Shal Phyoke POS: codebase map and overhaul plan (2026-12-05)
+
+Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only look at the live Supabase project (ref wazdjgkqktpujssfnsht, ap-southeast-1, Postgres 17). Nothing was changed. Shared doc: https://claude.ai/artifact/SP7v4sUjZAR788Cxumr9Zh
+
+## TL;DR
+- App works and is reasonably organised, but every role check (UI and RLS) trusts `user_metadata.role`, which any signed-in user can edit.
+- Anon key can read/write customers, read/update print_jobs and order_requests; RLS off on delivery_trips and delivery_pager_jobs.
+- Repo is not the DB source of truth: 3 migration files vs ~30 live tables.
+- Money flows (complete order, write monthly_sales, approve request) are multi-step client writes; `settle_pos_order` RPC exists but is unused.
+- Order: security, schema capture, atomic settlement, print-bridge hardening, then UI refactor.
+
+## 1. Structure and stack
+- React 19 + Vite 7, TanStack Router (`src/router.jsx`), Zustand stores, Tailwind 4 + daisyUI, react-hook-form + zod, Recharts, jsPDF/html2canvas. `@google/genai` unused.
+- Netlify hosting; GitHub Actions CI (lint, vitest, build); Husky.
+- ~25.6k lines. Largest: ActiveOrdersTab.jsx 1401, NewOrderTab.jsx 1027, MonthlyOverheads.jsx 805, Customers.jsx 725.
+- `pages/` 17 screens; `components/` by domain; `stores/` 14 (7 tested); `services/` supabase, printer, sound alerts.
+
+## 2. Features
+- POS orders (dine-in/takeaway/delivery), active orders board (realtime), payment (cash/QR), history, notes, extras, waiting clock, sound alerts.
+- Online/QR order requests: stock check, payment slip, approve, convert to order, print. Customer-facing QR site is NOT in this repo.
+- Delivery trips per staff, transfers, pager tickets.
+- Menu, combos, extras, quick notes.
+- Admin: dashboard, daily cash, expenses, overheads, additional income, procurement, inventory, customers CRM, employees, absences, bonus, staff access.
+
+## 3. Supabase
+- Single client with publishable key; silent placeholder fallback if env missing. No Edge Functions. ~150 direct `.from()` calls.
+- Auth: email/password, 2 users. Role from `user_metadata.role`; `ProtectedRoute` is UI-only.
+- RLS: `is_admin()`/`is_staff()` read user_metadata; many tables also have `TO authenticated USING (true)` that cancels role checks.
+- Realtime: orders, order_requests, inventory, waiting time; broadcast trigger `orders_broadcast_changes`.
+- Storage: menu_items, user_profiles, payment-slips buckets, all public.
+
+## 4. Order flow
+1. NewOrderTab inserts `orders` (number via trigger) -> triggers sync customer + metrics.
+2. `sendToKitchenPrinter()` (`services/printerService.js`) inserts denormalised `print_jobs` row (status pending).
+3. `orderRequestStore.approveOrder`: insert order, update request, upsert customer, print (4 separate calls).
+4. ActiveOrdersTab: update payment, insert monthly_sales per item, set completed (non-atomic).
+
+## 5. print-bridge
+- Node script with service-role key; Realtime INSERT on print_jobs status=pending + drain on subscribe.
+- pending -> printing -> done/failed; Burmese text rendered to canvas, ESC/POS raster over USB (hard-coded usb://0x1fc9/0x2016).
+- Live: 1040 done, 30 failed. No retry, no stuck-job recovery, non-atomic claim (double print possible).
+- Any change to print_jobs columns or printerService.js payload must ship with a bridge update.
+
+## 6. Security risks
+1. user_metadata role -> privilege escalation.
+2. customers: anon FOR ALL USING true (~970 records).
+3. print_jobs: SELECT/UPDATE public USING true.
+4. order_requests: anon SELECT/UPDATE all rows.
+5. RLS disabled: delivery_trips, delivery_pager_jobs.
+6. Public payment-slips bucket.
+7. 8 SECURITY DEFINER functions callable by anon; 18 functions with mutable search_path.
+8. SECURITY DEFINER view menu_items_with_extras.
+9. Leaked-password protection and MFA off.
+10. Service-role key on shop laptop.
+
+## 7. Tech debt
+- Schema drift; god components; non-atomic money writes; duplicated RLS policies; scattered timezone utils; committed dist/; JS only; no error monitoring.
+
+## 8. Recommended order
+1. Safety net: pull live schema to migrations, regenerate types from prod, branch/local stack, stop committing dist/.
+2. Security fixes (test with POS, QR site, print-bridge together).
+3. Atomic RPCs for create/settle order and approve request.
+4. Harden print-bridge.
+5. Frontend refactor (data layer, split big tabs, gradual TS).
+6. Monitoring, auth hardening, cleanup.

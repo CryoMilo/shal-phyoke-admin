@@ -2,6 +2,8 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, Outlet } from "@tanstack/react-router";
 import { useAuth } from "../contexts/AuthContext";
+import { allowedPathsFor } from "../utils/roles";
+import ChangePinModal from "./accounts/ChangePinModal";
 import useStaffAccessStore from "../stores/staffAccessStore";
 import useOrderStore from "../stores/orderStore";
 import {
@@ -18,6 +20,7 @@ import {
 	Layers2,
 	Settings2,
 	LogOut,
+	KeyRound,
 	ShieldCheck,
 	Users,
 	UserCheck,
@@ -28,7 +31,9 @@ import {
 const Sidebar = ({ children }) => {
 	const location = useLocation();
 	const [isCollapsed, setIsCollapsed] = useState(false);
-	const { profile, signOut, isAdmin, isStaff } = useAuth();
+	const { profile, signOut, isAdmin, role, modules, mustChangePin, adoptSession } = useAuth();
+	const [showChangePin, setShowChangePin] = useState(false);
+	const hasPin = role === "staff" || role === "device";
 	const { permissions, fetchPermissions } = useStaffAccessStore();
 	const isNightMode = useOrderStore((state) => state.isNightMode);
 
@@ -40,8 +45,7 @@ const Sidebar = ({ children }) => {
 	const toggleSidebar = () => setIsCollapsed(!isCollapsed);
 	const handleSignOut = async () => await signOut();
 
-	const role = isAdmin ? "admin" : isStaff ? "staff" : null;
-	const allowedPaths = role ? permissions[role] || [] : [];
+	const allowedPaths = allowedPathsFor(role, modules, permissions);
 
 	const filterItems = (items) => {
 		return items
@@ -329,7 +333,15 @@ const Sidebar = ({ children }) => {
 
 					{/* Logout */}
 					{!isCollapsed && (
-						<div className="p-4 border-t border-base-300">
+						<div className="p-4 border-t border-base-300 space-y-1">
+							{hasPin && (
+								<button
+									onClick={() => setShowChangePin(true)}
+									className="btn btn-ghost btn-sm w-full justify-start gap-2">
+									<KeyRound className="w-4 h-4" />
+									Change PIN
+								</button>
+							)}
 							<button
 								onClick={handleSignOut}
 								className="btn btn-ghost btn-sm w-full justify-start gap-2">
@@ -340,6 +352,13 @@ const Sidebar = ({ children }) => {
 					)}
 				</aside>
 			</div>
+			{hasPin && (showChangePin || mustChangePin) && (
+				<ChangePinModal
+					forced={mustChangePin}
+					onClose={() => setShowChangePin(false)}
+					onChanged={adoptSession}
+				/>
+			)}
 		</div>
 	);
 };
