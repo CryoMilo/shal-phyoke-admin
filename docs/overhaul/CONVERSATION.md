@@ -613,3 +613,7 @@ Claude had a fresh reviewer (Opus) read the whole Phase 3 branch. It found nothi
 ## 2026-12-06 night: Phase 3 in develop, change of plan
 
 Damian merged the Phase 3 PR into `develop` and changed the plan: nothing goes to `main`, and no rehearsal on production data happens, until all phases are finished and he says so. Production stays as it is (the stable `main` on today's database). Work moves on to Phase 4, the design system.
+
+## 2026-12-07: Phase 4 brainstorm
+
+Damian wants Phase 4 to be a real redesign, not just a component kit: the app looks like AI output, with odd button layouts, tables where they aren't needed, mismatched cards and corners that are too round. He wants it professional with some taste, Bumblebee only (no night mode), phone first because that's the daily device, visual press feedback instead of vibration, better loaders, skeletons and toasts, bigger targets for extras and notes on the POS, proper form fields, and management screens without data-entry pop-ups. He also wants the zustand stores audited and every API call collected in one modular place. Claude proposed four projects in order (data layer, UI foundations, app shell, page redesigns) and recommended starting with the data layer, since it needs no design decisions.
