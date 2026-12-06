@@ -337,3 +337,20 @@ Damian said "GO".
   - CORS preflight → 200
 - PR #5: CI green, Netlify deploy preview ready, mergeable.
 - **Next:** Damian merges, then a live check (admin creates a test sign-in → PIN login → forced change → delete).
+
+## 2026-12-06 14:25 Bangkok: Step 2 live
+
+- PR #5 merged (`fab522f`). Netlify production serves the new bundle (it contains the `staff-login` call).
+- **Live check by Damian:** created staff sign-in `oak` → PIN sign-in → forced PIN change.
+- **Logs:**
+  - staff-accounts POST 200 at 07:14Z
+  - staff-login POST 200 at 07:16Z
+  - change PIN 200 at 07:25Z
+  - no 5xx
+  - the only refusals were my own probes
+- **Database:** `oak` has role staff, `must_change_pin` false; 3 auth users.
+- **Pending:**
+  - **Print test**, next morning before opening: printer on, one order, ticket prints, `print_jobs` row done. If it fails: `step2-rollback.sql` + republish the previous Netlify deploy.
+  - **Staff sign-ins** for the rest of the staff. Then retire the shared staff email account (delete it, or change its password).
+  - **Impeccable pass** on Login, Change PIN, Device accounts and the Employee sign-in column.
+  - **Employee private columns** readable by POS devices; employee archiving instead of delete (item 7).
