@@ -1,6 +1,6 @@
 # Phase 4, project 1: the data layer
 
-Status: draft for Damian's approval (2026-12-07). Part of Phase 4 (four projects in order: data layer, UI foundations, app shell, page redesigns). Branch policy: work lands in `develop` through a PR; nothing goes to `main` until Damian says so.
+Status: approved by Damian (2026-12-07). Part of Phase 4 (four projects in order: data layer, UI foundations, app shell, page redesigns). Branch policy: work lands in `develop` through a PR; nothing goes to `main` until Damian says so.
 
 ## Why
 
