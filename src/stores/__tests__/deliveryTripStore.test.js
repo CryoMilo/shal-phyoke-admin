@@ -14,6 +14,7 @@ vi.mock("../../utils/toastUtils", () => ({
 vi.mock("../../services/supabase", () => ({
 	supabase: {
 		from: vi.fn(),
+		rpc: vi.fn(),
 	},
 }));
 
@@ -47,236 +48,61 @@ describe("deliveryTripStore", () => {
 		expect(result.success).toBe(false);
 	});
 
-	it("successfully records a staff delivery trip", async () => {
-		const mockTrip = { id: "trip-123", employee_id: "emp-1", trip_fee: 20 };
+	// The writes are the trip functions (Task 10): one call each, all-or-nothing on the server.
+	const okRpc = (data = null) => {
+		supabase.rpc.mockResolvedValue({ data, error: null });
+		// fetchTodayTrips after a write
+		const order = vi.fn().mockResolvedValue({ data: [], error: null });
+		const chain = { select: vi.fn(() => chain), gte: vi.fn(() => chain), lte: vi.fn(() => chain), order };
+		supabase.from.mockReturnValue(chain);
+	};
+	const noOrderWrites = () =>
+		expect(supabase.from.mock.calls.filter(([t]) => t === "orders")).toHaveLength(0);
 
-		// Mock insert into delivery_trips
-		const mockInsert = vi.fn().mockReturnValue({
-			select: vi.fn().mockReturnValue({
-				single: vi.fn().mockResolvedValue({ data: mockTrip, error: null }),
-			}),
+	it("records a staff trip with create_staff_trip", async () => {
+		okRpc("trip-1");
+		const res = await useDeliveryTripStore.getState().recordStaffTrip({ employeeId: "emp-1", orderIds: ["o1", "o2"], tripFee: 25, notes: "x" });
+		expect(res).toEqual({ success: true, trip: { id: "trip-1" } });
+		expect(supabase.rpc).toHaveBeenCalledWith("create_staff_trip", {
+			p_employee_id: "emp-1", p_order_ids: ["o1", "o2"], p_trip_fee: 25, p_notes: "x",
 		});
-
-		// Mock update orders
-		const mockIn = vi.fn().mockResolvedValue({ error: null });
-		const mockUpdate = vi.fn().mockReturnValue({ in: mockIn });
-
-		// Mock select for fetchTodayTrips
-		const mockLte = vi.fn().mockReturnValue({
-			order: vi.fn().mockResolvedValue({ data: [mockTrip], error: null }),
-		});
-		const mockGte = vi.fn().mockReturnValue({ lte: mockLte });
-		const mockSelect = vi.fn().mockReturnValue({ gte: mockGte });
-
-		supabase.from.mockImplementation((table) => {
-			if (table === "delivery_trips") {
-				return {
-					insert: mockInsert,
-					select: mockSelect,
-				};
-			}
-			if (table === "orders") {
-				return {
-					update: mockUpdate,
-				};
-			}
-			return {};
-		});
-
-		const result = await useDeliveryTripStore.getState().recordStaffTrip({
-			employeeId: "emp-1",
-			orderIds: ["ord-1", "ord-2"],
-			tripFee: 20,
-		});
-
-		expect(result.success).toBe(true);
-		expect(mockInsert).toHaveBeenCalledWith([
-			expect.objectContaining({
-				employee_id: "emp-1",
-				trip_fee: 20,
-				order_count: 2,
-			}),
-		]);
-		expect(mockUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({
-				delivery_trip_id: "trip-123",
-				delivery_provider: "in_house",
-				delivery_fee_paid: true,
-			})
-		);
-		expect(mockIn).toHaveBeenCalledWith("id", ["ord-1", "ord-2"]);
+		noOrderWrites();
 	});
 
-	it("successfully assigns Bolt delivery without creating a trip record", async () => {
-		const mockIn = vi.fn().mockResolvedValue({ error: null });
-		const mockUpdate = vi.fn().mockReturnValue({ in: mockIn });
-
-		supabase.from.mockImplementation((table) => {
-			if (table === "orders") {
-				return { update: mockUpdate };
-			}
-			return {};
-		});
-
-		const result = await useDeliveryTripStore.getState().recordBoltDelivery({
-			orderIds: ["ord-99"],
-		});
-
-		expect(result.success).toBe(true);
-		expect(mockUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({
-				delivery_provider: "bolt",
-				delivery_trip_id: null,
-				delivery_fee_paid: true,
-			})
-		);
-		expect(mockIn).toHaveBeenCalledWith("id", ["ord-99"]);
+	it("marks and unmarks Bolt with mark_bolt / unmark_bolt", async () => {
+		okRpc();
+		expect((await useDeliveryTripStore.getState().recordBoltDelivery({ orderIds: ["o1"] })).success).toBe(true);
+		expect(supabase.rpc).toHaveBeenLastCalledWith("mark_bolt", { p_order_ids: ["o1"] });
+		expect((await useDeliveryTripStore.getState().unmarkBoltDelivery("o1")).success).toBe(true);
+		expect(supabase.rpc).toHaveBeenLastCalledWith("unmark_bolt", { p_order_id: "o1" });
+		noOrderWrites();
 	});
 
-	it("successfully unmarks Bolt delivery by resetting provider and fee paid", async () => {
-		const mockEq = vi.fn().mockResolvedValue({ error: null });
-		const mockUpdate = vi.fn().mockReturnValue({ eq: mockEq });
-
-		supabase.from.mockImplementation((table) => {
-			if (table === "orders") {
-				return { update: mockUpdate };
-			}
-			return {};
-		});
-
-		const result = await useDeliveryTripStore
-			.getState()
-			.unmarkBoltDelivery("ord-99");
-
-		expect(result.success).toBe(true);
-		expect(mockUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({
-				delivery_provider: null,
-				delivery_trip_id: null,
-				delivery_fee_paid: false,
-			})
-		);
-		expect(mockEq).toHaveBeenCalledWith("id", "ord-99");
+	it("deletes (and undoes) a trip with delete_trip and drops it from monthlyTrips", async () => {
+		okRpc();
+		useDeliveryTripStore.setState({ monthlyTrips: [{ id: "trip-1" }, { id: "trip-2" }] });
+		expect((await useDeliveryTripStore.getState().deleteTrip("trip-1")).success).toBe(true);
+		expect(supabase.rpc).toHaveBeenLastCalledWith("delete_trip", { p_trip_id: "trip-1" });
+		expect(useDeliveryTripStore.getState().monthlyTrips).toEqual([{ id: "trip-2" }]);
+		await useDeliveryTripStore.getState().undoTrip("trip-2");
+		expect(supabase.rpc).toHaveBeenLastCalledWith("delete_trip", { p_trip_id: "trip-2" });
+		noOrderWrites();
 	});
 
-	it("successfully undoes a trip by resetting orders and deleting trip row", async () => {
-		const mockEqOrders = vi.fn().mockResolvedValue({ error: null });
-		const mockUpdateOrders = vi.fn().mockReturnValue({ eq: mockEqOrders });
-
-		const mockEqTrips = vi.fn().mockResolvedValue({ error: null });
-		const mockDeleteTrips = vi.fn().mockReturnValue({ eq: mockEqTrips });
-
-		const mockLte = vi.fn().mockReturnValue({
-			order: vi.fn().mockResolvedValue({ data: [], error: null }),
-		});
-		const mockGte = vi.fn().mockReturnValue({ lte: mockLte });
-		const mockSelect = vi.fn().mockReturnValue({ gte: mockGte });
-
-		supabase.from.mockImplementation((table) => {
-			if (table === "orders") {
-				return { update: mockUpdateOrders };
-			}
-			if (table === "delivery_trips") {
-				return {
-					delete: mockDeleteTrips,
-					select: mockSelect,
-				};
-			}
-			return {};
-		});
-
-		const result = await useDeliveryTripStore.getState().undoTrip("trip-123");
-		expect(result.success).toBe(true);
-		expect(mockUpdateOrders).toHaveBeenCalledWith(
-			expect.objectContaining({
-				delivery_trip_id: null,
-				delivery_fee_paid: false,
-				delivery_provider: null,
-			})
-		);
-		expect(mockEqOrders).toHaveBeenCalledWith("delivery_trip_id", "trip-123");
-		expect(mockDeleteTrips).toHaveBeenCalled();
-		expect(mockEqTrips).toHaveBeenCalledWith("id", "trip-123");
-	});
-
-	it("successfully deletes a trip via deleteTrip and updates monthlyTrips state", async () => {
-		useDeliveryTripStore.setState({
-			monthlyTrips: [{ id: "trip-del-1" }, { id: "trip-keep-2" }],
-		});
-
-		const mockEqOrders = vi.fn().mockResolvedValue({ error: null });
-		const mockUpdateOrders = vi.fn().mockReturnValue({ eq: mockEqOrders });
-
-		const mockEqTrips = vi.fn().mockResolvedValue({ error: null });
-		const mockDeleteTrips = vi.fn().mockReturnValue({ eq: mockEqTrips });
-
-		const mockLte = vi.fn().mockReturnValue({
-			order: vi.fn().mockResolvedValue({ data: [], error: null }),
-		});
-		const mockGte = vi.fn().mockReturnValue({ lte: mockLte });
-		const mockSelect = vi.fn().mockReturnValue({ gte: mockGte });
-
-		supabase.from.mockImplementation((table) => {
-			if (table === "orders") {
-				return { update: mockUpdateOrders };
-			}
-			if (table === "delivery_trips") {
-				return {
-					delete: mockDeleteTrips,
-					select: mockSelect,
-				};
-			}
-			return {};
-		});
-
-		const result = await useDeliveryTripStore.getState().deleteTrip("trip-del-1");
-		expect(result.success).toBe(true);
-		expect(mockDeleteTrips).toHaveBeenCalled();
-		expect(mockEqTrips).toHaveBeenCalledWith("id", "trip-del-1");
-		expect(useDeliveryTripStore.getState().monthlyTrips).toEqual([
-			{ id: "trip-keep-2" },
-		]);
-	});
-
-	it("successfully resets all delivery trips", async () => {
-		const mockNotOrders = vi.fn().mockResolvedValue({ error: null });
-		const mockUpdateOrders = vi.fn().mockReturnValue({ not: mockNotOrders });
-
-		const mockNeqTrips = vi.fn().mockResolvedValue({ error: null });
-		const mockDeleteTrips = vi.fn().mockReturnValue({ neq: mockNeqTrips });
-
-		supabase.from.mockImplementation((table) => {
-			if (table === "orders") {
-				return { update: mockUpdateOrders };
-			}
-			if (table === "delivery_trips") {
-				return { delete: mockDeleteTrips };
-			}
-			return {};
-		});
-
-		useDeliveryTripStore.setState({
-			todayTrips: [{ id: "trip-1" }],
-			monthlyTrips: [{ id: "trip-1" }],
-		});
-
-		const result = await useDeliveryTripStore.getState().resetAllTrips();
-		expect(result.success).toBe(true);
-		expect(mockUpdateOrders).toHaveBeenCalledWith(
-			expect.objectContaining({
-				delivery_trip_id: null,
-				delivery_fee_paid: false,
-				delivery_provider: null,
-			})
-		);
-		expect(mockNotOrders).toHaveBeenCalledWith("delivery_trip_id", "is", null);
-		expect(mockDeleteTrips).toHaveBeenCalled();
-		expect(mockNeqTrips).toHaveBeenCalledWith(
-			"id",
-			"00000000-0000-0000-0000-000000000000"
-		);
+	it("resets all trips with reset_all_trips", async () => {
+		okRpc();
+		useDeliveryTripStore.setState({ todayTrips: [{ id: "t" }], monthlyTrips: [{ id: "t" }] });
+		expect((await useDeliveryTripStore.getState().resetAllTrips()).success).toBe(true);
+		expect(supabase.rpc).toHaveBeenLastCalledWith("reset_all_trips");
 		expect(useDeliveryTripStore.getState().todayTrips).toEqual([]);
-		expect(useDeliveryTripStore.getState().monthlyTrips).toEqual([]);
+		noOrderWrites();
+	});
+
+	it("reports a refused write and keeps going", async () => {
+		supabase.rpc.mockResolvedValue({ data: null, error: { message: "order is not a delivery order" } });
+		const res = await useDeliveryTripStore.getState().recordStaffTrip({ employeeId: "e", orderIds: ["o1"] });
+		expect(res.success).toBe(false);
+		expect(useDeliveryTripStore.getState().loading).toBe(false);
 	});
 
 	it("fails transferTrip if tripId or newEmployeeId is missing", async () => {
@@ -287,33 +113,9 @@ describe("deliveryTripStore", () => {
 		expect(res2.success).toBe(false);
 	});
 
-	it("successfully transfers a delivery trip to another staff member", async () => {
-		const mockEq = vi.fn().mockResolvedValue({ error: null });
-		const mockUpdate = vi.fn().mockReturnValue({ eq: mockEq });
-
-		const mockLte = vi.fn().mockReturnValue({
-			order: vi.fn().mockResolvedValue({ data: [], error: null }),
-		});
-		const mockGte = vi.fn().mockReturnValue({ lte: mockLte });
-		const mockSelect = vi.fn().mockReturnValue({ gte: mockGte });
-
-		supabase.from.mockImplementation((table) => {
-			if (table === "delivery_trips") {
-				return { update: mockUpdate, select: mockSelect };
-			}
-			return {};
-		});
-
-		const result = await useDeliveryTripStore
-			.getState()
-			.transferTrip("trip-123", "emp-new");
-
-		expect(result.success).toBe(true);
-		expect(mockUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({
-				employee_id: "emp-new",
-			})
-		);
-		expect(mockEq).toHaveBeenCalledWith("id", "trip-123");
+	it("transfers a trip with transfer_trip", async () => {
+		okRpc();
+		expect((await useDeliveryTripStore.getState().transferTrip("trip-1", "emp-2")).success).toBe(true);
+		expect(supabase.rpc).toHaveBeenLastCalledWith("transfer_trip", { p_trip_id: "trip-1", p_employee_id: "emp-2" });
 	});
 });

@@ -160,7 +160,7 @@ const useCustomerStore = create((set, get) => ({
 			const { data, error } = await supabase
 				.from("orders")
 				.select(
-					"id, order_number, total_amount, created_at, pos_order_status, notes, order_items, delivery_address"
+					"id, order_number, total_amount, created_at, pos_order_status, payment_status, notes, delivery_address, order_lines(kind, quantity, name_burmese, name_english)"
 				)
 				.eq("customer_id", customerId)
 				.order("created_at", { ascending: false })

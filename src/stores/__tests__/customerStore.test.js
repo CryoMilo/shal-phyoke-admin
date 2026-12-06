@@ -14,6 +14,8 @@ import useCustomerStore from "../customerStore";
 describe("customerStore.js - Customer Analytics & Autocomplete State", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		// Fresh actions too: a test that spies on one must not leak into the next.
+		useCustomerStore.setState(useCustomerStore.getInitialState(), true);
 		useCustomerStore.setState({
 			customers: [],
 			overview: null,
@@ -161,5 +163,17 @@ describe("customerStore.js - Customer Analytics & Autocomplete State", () => {
 			"id, name, phone, delivery_address, default_notes, total_orders, building_info"
 		);
 		expect(results).toEqual(mockFallback);
+	});
+
+	it("fetchCustomerOrders reads each order's item lines, not the old JSON", async () => {
+		const limit = vi.fn().mockResolvedValue({ data: [{ id: "o1" }], error: null });
+		const chain = { eq: vi.fn(() => chain), order: vi.fn(() => chain), limit };
+		const select = vi.fn(() => chain);
+		supabase.from.mockReset();
+		supabase.from.mockImplementation(() => ({ select }));
+		await useCustomerStore.getState().fetchCustomerOrders("c1");
+		expect(select.mock.calls[0][0]).toContain("order_lines(");
+		expect(select.mock.calls[0][0]).not.toContain("order_items");
+		expect(useCustomerStore.getState().customerOrders).toEqual([{ id: "o1" }]);
 	});
 });

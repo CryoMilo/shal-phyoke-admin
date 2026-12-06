@@ -646,12 +646,7 @@ const Customers = () => {
 										</thead>
 										<tbody>
 											{customerOrders.map((order) => {
-												const itemsCount = Array.isArray(order.order_items)
-													? order.order_items.reduce(
-															(sum, i) => sum + (Number(i.quantity) || 1),
-															0
-													  )
-													: 0;
+												const items = (order.order_lines || []).filter((l) => l.kind === "item");
 
 												return (
 													<tr key={order.id} className="hover:bg-base-200/50">
@@ -662,18 +657,9 @@ const Customers = () => {
 															{formatDateTime(order.created_at)}
 														</td>
 														<td className="text-xs max-w-[200px] truncate">
-															{Array.isArray(order.order_items)
-																? order.order_items
-																		.map(
-																			(i) =>
-																				`${
-																					i.name_burmese ||
-																					i.name_english ||
-																					"Item"
-																				} (${i.quantity}x)`
-																		)
-																		.join(", ")
-																: `${itemsCount} items`}
+															{items
+																.map((i) => `${i.name_burmese || i.name_english || "Item"} (${i.quantity}x)`)
+																.join(", ") || "-"}
 														</td>
 														<td className="text-xs text-warning max-w-[150px] truncate">
 															{order.notes ? `📝 ${order.notes}` : "-"}

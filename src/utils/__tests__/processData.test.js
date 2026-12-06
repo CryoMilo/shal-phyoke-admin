@@ -49,7 +49,6 @@ describe("processData.js - Financial Calculations", () => {
 					total_amount: 500,
 					delivery_fee: 50,
 					payment_method: "cash",
-					order_items: [{ id: "item-1" }, { id: "item-2" }],
 				},
 				{
 					id: "ord-2",
@@ -57,7 +56,6 @@ describe("processData.js - Financial Calculations", () => {
 					total_amount: 300,
 					delivery_fee: 0,
 					payment_method: "qr",
-					order_items: [{ id: "item-3" }],
 				},
 				{
 					id: "ord-3",
@@ -74,7 +72,11 @@ describe("processData.js - Financial Calculations", () => {
 				},
 			];
 
-			const result = processSalesData(orders, [], "2026-05-11");
+			const salesByItem = [
+				{ menu_item_id: "m1", name_burmese: "A", kind: "item", quantity_sold: 2, gross: 200, net: 200 },
+				{ menu_item_id: "m2", name_burmese: "B", kind: "item", quantity_sold: 1, gross: 100, net: 100 },
+			];
+			const result = processSalesData(orders, salesByItem, "2026-05-11");
 
 			// Completed order 1 income: 500 - 50 = 450
 			// Completed order 2 income: 300 - 0 = 300
@@ -92,6 +94,29 @@ describe("processData.js - Financial Calculations", () => {
 			expect(result.cancelledAmount).toBe(400);
 			expect(result.refundedCount).toBe(1);
 			expect(result.refundedAmount).toBe(150);
+		});
+	});
+
+	describe("processSalesData item list (sales_by_item rows)", () => {
+		const rows = [
+			{ menu_item_id: "m1", name_burmese: "ခေါက်ဆွဲ", name_english: "Noodles", category: "noodles", kind: "item", quantity_sold: 3, gross: "180", net: "170" },
+			{ menu_item_id: "x1", name_burmese: "ကြက်ဥ", name_english: "Egg", category: "extras", kind: "extra", quantity_sold: 2, gross: "20", net: "20" },
+			{ menu_item_id: "m1", name_burmese: "ခေါက်ဆွဲ", name_english: "Noodles", category: "noodles", kind: "combo_member", quantity_sold: 1, gross: "0", net: "0" },
+			{ menu_item_id: "m2", name_burmese: "လက်ဖက်", name_english: "Tea leaf", category: "salad", kind: "item", quantity_sold: 5, gross: "250", net: "240" },
+		];
+
+		it("counts items sold from item lines only", () => {
+			expect(processSalesData([], rows, "2026-05-11").totalItems).toBe(8);
+		});
+
+		it("lists items and extras separately, top seller first, with gross and net", () => {
+			const { itemDetailsList, topSellingItems } = processSalesData([], rows, "2026-05-11");
+			expect(itemDetailsList[0]).toMatchObject({ item_name: "လက်ဖက်", quantity_sold: 5, total_revenue: 250, net_revenue: 240, avg_price: 50 });
+			const noodles = itemDetailsList.find((i) => i.item_name === "ခေါက်ဆွဲ" && i.kind === "item");
+			expect(noodles).toMatchObject({ quantity_sold: 3, total_revenue: 180, net_revenue: 170 });
+			expect(itemDetailsList.find((i) => i.kind === "extra")).toMatchObject({ item_name: "ကြက်ဥ", quantity_sold: 2 });
+			expect(itemDetailsList.find((i) => i.kind === "combo_member")).toMatchObject({ quantity_sold: 1, total_revenue: 0 });
+			expect(topSellingItems[0]).toMatchObject({ name: "လက်ဖက်", value: 5 });
 		});
 	});
 
@@ -140,7 +165,6 @@ describe("processData.js - Financial Calculations", () => {
 					total_amount: 2000,
 					delivery_fee: 0,
 					payment_method: "cash",
-					order_items: [{ id: "i1" }],
 				},
 			];
 			const dailyExpenses = [{ amount: 500, category: "food" }];
