@@ -386,3 +386,19 @@ Damian said "keep working", so I finished Step 2 on the local stack.
   - creating the device and staff accounts
   - signing every device out and in
 - Production is untouched. It needs Damian's go and a time inside the window.
+
+## 2026-12-06: staff use personal phones
+
+Damian asked what the runbook is, whether I'd touched the frontend, where the PIN secret goes, how to test tickets with the printer off, about the skills, and about the Docker containers. I answered each one in the thread.
+
+**Personal phones**
+- Damian's staff use their own phones, so he can't sign in for them. That's fine:
+  - he creates each sign-in on the Employees page and sends the username;
+  - each person signs in with their birthday and is made to pick a private PIN.
+- I checked production read-only. The 2 existing users (staff and admin) get their role copied by migration 3, so the shared staff email account keeps working until everyone has moved to their own PIN. Then it should be deleted.
+
+**The print test** moves to the next morning, before opening, because the printer is off.
+
+**The impeccable pass** on the new screens is still to do. It can ship after the security deploy.
+
+**Production** is waiting on Damian's "go".

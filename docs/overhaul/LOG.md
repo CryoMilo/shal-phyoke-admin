@@ -288,3 +288,14 @@ Branch `feat/step2-security-accounts`. Nothing was applied to production.
 - Employee private columns readable by POS devices (item 7).
 - Employee archiving instead of delete (item 7).
 - Edge Function keys if the legacy JWT keys are ever disabled.
+
+## 2026-12-06: runbook updated for personal phones
+
+- Damian's staff use their own phones, so he can't sign in for them.
+- Runbook step 6 is rewritten:
+  - the admin creates each sign-in (username plus birthday) and sends the username;
+  - staff sign in on their own phone and must choose a new PIN;
+  - device accounts are optional, for shared tablets only.
+- Checked read-only on production: 2 auth users, `user_metadata.role` staff and admin, no `app_metadata.role` yet. Migration 3's backfill covers both, so the shared staff email account keeps staff access.
+- Email sign-in still works for it through "Sign in with email".
+- After everyone has switched to PINs, delete or re-password the shared staff account.

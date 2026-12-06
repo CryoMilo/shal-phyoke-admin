@@ -6,7 +6,7 @@ Branch `feat/step2-security-accounts`. Project ref `wazdjgkqktpujssfnsht`.
 **How long:** about 45 minutes, plus 15 minutes of checks.
 **Who:**
 - **Claude** runs the CLI steps once Damian says go.
-- **Damian** does the dashboard, Netlify and on-device steps.
+- **Damian** does the dashboard, Netlify and in-app account steps. Nobody needs to touch staff phones.
 
 Nothing here touches the `print_jobs` columns. The print and pager bridges use the service key, which bypasses RLS, so they are unaffected.
 
@@ -15,8 +15,8 @@ Nothing here touches the `print_jobs` columns. The print and pager bridges use t
 | Who | Before | After |
 |---|---|---|
 | Anyone with the public key | Could read/write customers, read print jobs and QR orders, and call bonus/customer functions | Nothing |
-| Shop tablets / counter | Signed in with a shared email account | A device account (username + 6-digit PIN), limited to POS and/or Menu |
-| Staff | Email account | Username + PIN. The starting PIN is their birthday (DDMMYY), and the app forces them to change it at first sign-in |
+| Staff phones (personal) | One shared staff email account | Each person's own username + PIN; the shared account keeps working until everyone has switched |
+| Shared tablet / kiosk (if any) | Shared email account | Optional device account (username + PIN), limited to POS and/or Menu |
 | Admin (Damian) | Email | Email (unchanged), via "Admin? Sign in with email" |
 | Sign-up | Open to anyone | Off |
 
@@ -24,7 +24,7 @@ Nothing here touches the `print_jobs` columns. The print and pager bridges use t
 
 1. **Dashboard → Authentication → Sign In / Providers → Email → Password requirements.** Set it to "No required characters". The PIN accounts use a 43-character random-looking password that may contain no symbol, so a character rule would block account creation.
 2. **Netlify.** Confirm the site auto-deploys from `main`, and note the current production deploy so it can be restored ("Publish deploy").
-3. **Decide the accounts.** List the device usernames (for example `counter-1`) and which modules each gets. List the staff who need a sign-in, with their birthdays.
+3. **Decide the accounts.** List each staff member's username and birthday. If you have any shared tablet or kiosk, note it too.
 
 ## 1. Pre-checks (Claude, read-only)
 
@@ -103,21 +103,33 @@ Check from outside with only the public key: `GET /rest/v1/customers?select=id` 
    - "Admin? Sign in with email" works for Damian;
    - Settings → Staff access shows "Device accounts".
 
-## 6. Accounts and devices (Damian, in the app, as admin)
+## 6. Staff sign-ins (Damian, in the app as admin; no need to touch anyone's phone)
 
-1. Settings → Staff access → **Device accounts → Add**: one per tablet or counter, with modules and a PIN.
-2. Employees → each staff member → **Create sign-in**: their username and birthday. They change the PIN at first sign-in.
-3. **On every shop device: sign out, then sign in** with its device account. This refreshes old tokens that lack app_metadata.
+Staff use their own phones.
 
-## 7. End-to-end check (Damian on the shop devices, Claude watching logs)
+1. Employees → each staff member → **Create sign-in**: a username plus their birthday.
+2. Send each person their username. Their starting PIN is their birthday as DDMMYY, which they already know.
+3. On their own phone they open the site, enter the username and PIN, and the app makes them choose a private PIN.
+4. A forgotten PIN or a lockout: **Reset PIN** or **Unlock** on the Employees page.
+5. Device accounts (Settings → Staff access) are only for shared tablets or kiosks. Skip them if there are none.
+
+**No one is locked out.**
+- The shared staff email account the phones use today keeps working: migration 3 copies its role (`staff`) into app_metadata. This was checked against production on 2026-12-06: 2 users, `user_metadata.role` staff and admin, `app_metadata.role` not set yet.
+- A phone already signed in picks up the role at its next token refresh (at most 1 hour, automatic when the app is open). Until then that phone may show empty lists. Reopening the app, or signing out and back in, fixes it at once.
+- A signed-out phone can still use the old account through **"Sign in with email"** on the login page.
+- Staff switch to their own PIN over the next days.
+- **Once everyone has switched:** delete the shared staff email account (Dashboard → Authentication → Users), or change its password, so ex-staff can't use it.
+
+## 7. End-to-end check (Damian from his own phone or laptop, Claude watching logs)
 
 | Check | Expected |
 |---|---|
-| Device (POS only): sign in | Only Orders in the sidebar; any other URL returns to Orders |
+| Shared staff email account (old way): sign in by email | Works as before |
+| A test device account (POS only), then delete it | Only Orders in the sidebar; any other URL returns to Orders |
 | New order → send to kitchen | **Ticket prints**; the `print_jobs` row goes to done |
 | Delivery order with a pager | The pager rings, as before |
 | Staff: first sign-in with the birthday | Forced "Choose your own PIN"; after the change, pages load |
-| 5 wrong PINs on a test device | Locked for 15 min; Admin → Unlock works |
+| 5 wrong PINs on the test account | Locked for 15 min; Admin → Unlock works |
 | Admin: dashboard, expenses, bonuses | Load as before |
 | Menu image upload (menu device or admin) | Works |
 
@@ -134,7 +146,7 @@ Choose the smallest step back:
      - It also deletes the PIN auth users.
      - It survives a partly applied push.
   3. `supabase migration repair --status reverted 20261205202611 20261205202939 20261205203113 20261206052029`
-  4. Sign every device out and back in with its old email account.
+  4. Phones on the shared staff email account keep working; anyone already on a PIN signs in again with the shared email account.
   5. Optional: `supabase functions delete staff-login staff-accounts`. Turn sign-up back on only if it was really needed.
 - **The rollback does not undo:**
   - the role copied into app_metadata, which is harmless;
