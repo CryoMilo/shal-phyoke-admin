@@ -541,3 +541,15 @@ While the Phase 3 question about the order data was still open, Damian asked for
 - **All the database-review findings go into Phase 3.**
 
 He asked for the full Phase 3 list. I gave it in the chat, along with the data-model approaches to pick from; the design doc follows his pick.
+
+## 2026-12-06 (evening): option A drawn
+
+Damian asked what option A would look like, compared with today. I drew four diagrams in the chat:
+- the tables today
+- the tables with option A
+- an order's journey today
+- an order's journey with option A
+
+**New proposal made while drawing:** `create_order()` also inserts the `print_jobs` row in the same transaction, with the columns unchanged, so a saved order can never miss its ticket. This is touchy for print-bridge: test with `fake-printer.js` and check against the bridge before shipping.
+
+**Waiting on Damian:** confirm option A.
