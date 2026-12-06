@@ -21,10 +21,9 @@ import DeliveryPagerModal from "./DeliveryPagerModal";
 import DeliveryTripSelectModal from "../delivery/DeliveryTripSelectModal";
 import TodayTripsModal from "../delivery/TodayTripsModal";
 import { showToast } from "../../utils/toastUtils";
-import {
-	getBangkokISOString,
-	toBangkokDateString,
-} from "../../utils/dateUtils";
+import useOrderStore from "../../stores/orderStore";
+import { useShopOrdersChannel } from "../../hooks/useShopOrdersChannel";
+import { needsTrip } from "../../utils/orderMath";
 import PaymentModal from "../common/PaymentModal";
 import { useAuth } from "../../contexts/AuthContext";
 import useDeliveryTripStore from "../../stores/deliveryTripStore";
@@ -32,6 +31,30 @@ import CopyableText from "../common/CopyableText";
 
 // Synchronous guard to prevent duplicate order completions across re-renders
 const inProgressOrders = new Set();
+
+const OPEN_STATUSES = ["pending", "out_for_delivery"];
+const ORDER_SELECT =
+	"id, order_number, order_type, table_number, customer_name, customer_phone, delivery_address, customer_id, pos_order_status, payment_status, payment_method, subtotal, discount_amount, delivery_fee, total_amount, notes, created_at, updated_at, delivery_trip_id, delivery_provider, delivery_fee_paid, customers(building_info), order_lines(id, parent_line_id, kind, position, quantity, unit_price, line_total, name_burmese, name_english, note, menu_items(category))";
+
+// An order's item lines for display: each with its extras' names and its total including them.
+const itemLines = (order) => {
+	const lines = order.order_lines || [];
+	return lines
+		.filter((l) => l.kind === "item")
+		.sort((a, b) => a.position - b.position)
+		.map((l) => {
+			const children = lines.filter((c) => c.parent_line_id === l.id);
+			const extras = children.filter((c) => c.kind === "extra").map((c) => c.name_burmese);
+			const members = children.filter((c) => c.kind === "combo_member").map((c) => c.name_burmese);
+			return {
+				id: l.id,
+				quantity: l.quantity,
+				name_burmese: l.name_burmese,
+				total: children.reduce((sum, c) => sum + Number(c.line_total), Number(l.line_total)),
+				notes: [...extras, ...members, ...(l.note ? l.note.split(", ") : [])],
+			};
+		});
+};
 
 const ActiveOrdersTab = () => {
 	const { isAdmin } = useAuth();
@@ -56,8 +79,8 @@ const ActiveOrdersTab = () => {
 			if (isManual) setIsRefreshing(true);
 			const { data, error } = await supabase
 				.from("orders")
-				.select("*, customers(building_info)")
-				.in("pos_order_status", ["pending", "preparing", "ready"])
+				.select(ORDER_SELECT)
+				.in("pos_order_status", OPEN_STATUSES)
 				.order("created_at", { ascending: true });
 
 			if (error) throw error;
@@ -72,36 +95,31 @@ const ActiveOrdersTab = () => {
 
 	useEffect(() => {
 		fetchActiveOrders();
-
-		const debouncedFetch = () => {
-			if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-			debounceTimerRef.current = setTimeout(() => {
-				fetchActiveOrders();
-			}, 350);
-		};
-
-		const channel = supabase
-			.channel("orders-active-realtime")
-			.on(
-				"postgres_changes",
-				{
-					event: "*",
-					schema: "public",
-					table: "orders",
-				},
-				() => {
-					debouncedFetch();
-				}
-			)
-			.subscribe((status) => {
-				console.log("Active Orders Realtime status:", status);
-			});
-
-		return () => {
-			if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-			supabase.removeChannel(channel);
-		};
+		return () => clearTimeout(debounceTimerRef.current);
 	}, []);
+
+	// Fetch only the order a message names; it leaves the list once it's no longer open.
+	const refreshOrder = async (id) => {
+		const { data, error } = await supabase.from("orders").select(ORDER_SELECT).eq("id", id).maybeSingle();
+		if (error) {
+			console.error("Error refreshing order:", error);
+			return;
+		}
+		setActiveOrders((prev) => {
+			const rest = prev.filter((o) => o.id !== id);
+			if (!data || !OPEN_STATUSES.includes(data.pos_order_status)) return rest;
+			return [...rest, data].sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+		});
+	};
+
+	useShopOrdersChannel((msg) => {
+		if (msg.op === "RESYNC") {
+			clearTimeout(debounceTimerRef.current);
+			debounceTimerRef.current = setTimeout(() => fetchActiveOrders(), 350);
+		} else if (msg.id) {
+			refreshOrder(msg.id);
+		}
+	});
 
 	const { tableGroups, singularOrders } = useMemo(() => {
 		const hubs = {};
@@ -156,7 +174,7 @@ const ActiveOrdersTab = () => {
 
 	const pendingDeliveryOrdersCount = useMemo(() => {
 		return singularOrders.filter(
-			(o) => o.order_type === "delivery" && !o.delivery_fee_paid
+			(o) => needsTrip(o)
 		).length;
 	}, [singularOrders]);
 
@@ -306,7 +324,7 @@ const ActiveOrdersTab = () => {
 						{singularOrders.map((order) => {
 							const isSelectionMode = !!tripSelectionConfig;
 							const isEligibleDelivery =
-								order.order_type === "delivery" && !order.delivery_fee_paid;
+								needsTrip(order);
 							const isSelected = selectedDeliveryOrderIds.includes(order.id);
 
 							const handleCardClick = () => {
@@ -410,13 +428,13 @@ const ActiveOrdersTab = () => {
 											{order.order_type === "delivery" && (
 												<span
 													className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
-														order.delivery_fee_paid
+														!needsTrip(order)
 															? order.delivery_provider === "bolt"
 																? "bg-amber-500/20 text-amber-600"
 																: "bg-primary/20 text-primary"
 															: "bg-warning/20 text-warning"
 													}`}>
-													{order.delivery_fee_paid
+													{!needsTrip(order)
 														? order.delivery_provider === "bolt"
 															? "⚡ Bolt"
 															: "🛵 Trip Done"
@@ -561,11 +579,11 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 	const [showPaymentModal, setShowPaymentModal] = useState(false);
 	const [pendingPaymentData, setPendingPaymentData] = useState(null);
 	const [confirmAction, setConfirmAction] = useState(null);
+	const { payOrder, completeOrder, cancelOrder } = useOrderStore();
 
 	if (!order) return null;
 
-	const isDeliveryUnassigned =
-		order.order_type === "delivery" && !order.delivery_fee_paid;
+	const isDeliveryUnassigned = needsTrip(order);
 
 	const handleAssignBolt = async () => {
 		if (isBoltProcessing) return;
@@ -605,57 +623,16 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 		setIsProcessing(true);
 
 		try {
-			// Record to sales if not already recorded
-			const { data: existingSales } = await supabase
-				.from("monthly_sales")
-				.select("id")
-				.eq("order_id", order.id)
-				.limit(1);
-
-			if (!existingSales || existingSales.length === 0) {
-				const menuItemIds = order.order_items.map((item) => item.id);
-				const { data: menuItems } = await supabase
-					.from("menu_items")
-					.select("id, category")
-					.in("id", menuItemIds);
-
-				const categoryMap = {};
-				menuItems?.forEach((m) => (categoryMap[m.id] = m.category));
-
-				const bangkokDate = toBangkokDateString();
-				const bangkokISO = getBangkokISOString();
-
-				const salesRecords = order.order_items.map((item) => ({
-					sale_date: bangkokDate,
-					sale_timestamp: bangkokISO,
-					menu_item_id: item.id,
-					menu_item_name_burmese: item.name_burmese,
-					menu_item_category: categoryMap[item.id] || null,
-					menu_item_price: item.price,
-					quantity_sold: item.quantity,
-					total_revenue: (item.final_price || item.price) * item.quantity,
-					order_id: order.id,
-					order_number: order.order_number,
-					order_type: order.order_type,
-					payment_method: order.payment_method,
-					payment_status: order.payment_status,
-					delivery_fee: order.delivery_fee || 0,
-				}));
-
-				await supabase.from("monthly_sales").insert(salesRecords);
-			}
-
-			await supabase
-				.from("orders")
-				.update({ pos_order_status: "completed" })
-				.eq("id", order.id);
+			// complete_order checks paid and the trip/Bolt rule again; sales are read from the lines.
+			const { error } = await completeOrder(order.id);
+			if (error) throw error;
 
 			showToast.success("Order completed");
 			onUpdate();
 			onClose();
 		} catch (error) {
 			console.error("Error:", error);
-			showToast.error("Failed to complete order");
+			showToast.error("Failed to complete order: " + error.message);
 		} finally {
 			inProgressOrders.delete(order.id);
 			setIsProcessing(false);
@@ -676,26 +653,24 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 		if (!pendingPaymentData) return;
 		setIsProcessing(true);
 		try {
-			await supabase
-				.from("orders")
-				.update(pendingPaymentData.updates)
-				.eq("id", order.id);
+			const { error } = await payOrder(order.id, pendingPaymentData.method);
+			if (error) throw error;
 			showToast.success("Payment recorded");
 			onUpdate();
 			setShowPaymentModal(false);
 		} catch (error) {
 			console.error(error);
+			showToast.error("Payment failed: " + error.message);
 		} finally {
 			setIsProcessing(false);
 		}
 	};
 
+	// "Refund Bill" and "Cancel Order" are one function: a paid order's payment becomes refunded.
 	const handleCancelRefund = async (status) => {
 		try {
-			await supabase
-				.from("orders")
-				.update({ pos_order_status: status })
-				.eq("id", order.id);
+			const { error } = await cancelOrder(order.id);
+			if (error) throw error;
 
 			showToast.success(`Order ${status}`);
 			onUpdate();
@@ -749,7 +724,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 									)}
 									<span>Bolt Trip ✓</span>
 								</button>
-							) : !order.delivery_fee_paid ? (
+							) : needsTrip(order) ? (
 								<button
 									type="button"
 									disabled={isBoltProcessing}
@@ -873,20 +848,16 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 					<h4 className="text-[10px] font-bold opacity-40 uppercase sticky top-0 bg-base-100 py-1 z-10">
 						Order Items
 					</h4>
-					{order.order_items.map((item, idx) => (
-						<div key={idx} className="flex flex-col gap-1">
+					{itemLines(order).map((item) => (
+						<div key={item.id} className="flex flex-col gap-1">
 							<div className="flex justify-between text-sm">
 								<span className="font-medium">
 									{item.quantity}x {item.name_burmese}
 								</span>
-								<span className="font-mono">
-									฿{(item.final_price || item.price) * item.quantity}
-								</span>
+								<span className="font-mono">฿{item.total}</span>
 							</div>
-							{(item.note || order.item_notes?.[item.cart_id]) && (
-								<div className="ml-4 text-[10px] opacity-60 italic">
-									{item.note || order.item_notes?.[item.cart_id]}
-								</div>
+							{item.notes.length > 0 && (
+								<div className="ml-4 text-[10px] opacity-60 italic">{item.notes.join(", ")}</div>
 							)}
 						</div>
 					))}
@@ -1021,6 +992,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 	// Payment Confirmation Modal State
 	const [showPaymentModal, setShowPaymentModal] = useState(false);
 	const [pendingPaymentData, setPendingPaymentData] = useState(null);
+	const { payOrder, completeOrder, cancelOrder } = useOrderStore();
 
 	const handleCompleteOrder = async (orderId) => {
 		// Synchronous check using module-level Set (not affected by React render cycle)
@@ -1031,83 +1003,9 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 		setProcessingOrders((prev) => new Set(prev).add(orderId));
 
 		try {
-			const { data: order, error: fetchError } = await supabase
-				.from("orders")
-				.select("*")
-				.eq("id", orderId)
-				.single();
-
-			if (fetchError) throw fetchError;
-
-			if (order.order_type === "delivery" && !order.delivery_fee_paid) {
-				showToast.error(
-					"This delivery order must be assigned to a staff trip or Bolt first"
-				);
-				inProgressOrders.delete(orderId);
-				setProcessingOrders((prev) => {
-					const next = new Set(prev);
-					next.delete(orderId);
-					return next;
-				});
-				return;
-			}
-
-			const { data: existingSales, error: existingError } = await supabase
-				.from("monthly_sales")
-				.select("id")
-				.eq("order_id", orderId)
-				.limit(1);
-
-			if (existingError) throw existingError;
-
-			if (!existingSales || existingSales.length === 0) {
-				const menuItemIds = order.order_items.map((item) => item.id);
-				const { data: menuItems, error: menuError } = await supabase
-					.from("menu_items")
-					.select("id, category")
-					.in("id", menuItemIds);
-
-				if (menuError) throw menuError;
-
-				const categoryMap = {};
-				menuItems.forEach((item) => {
-					categoryMap[item.id] = item.category;
-				});
-
-				const bangkokDate = toBangkokDateString();
-				const bangkokISO = getBangkokISOString();
-
-				const salesRecords = order.order_items.map((item) => ({
-					sale_date: bangkokDate,
-					sale_timestamp: bangkokISO,
-					menu_item_id: item.id,
-					menu_item_name_burmese: item.name_burmese,
-					menu_item_name_english: item.name_english || null,
-					menu_item_category: categoryMap[item.id] || null,
-					menu_item_price: item.price,
-					quantity_sold: item.quantity,
-					total_revenue: (item.final_price || item.price) * item.quantity,
-					order_id: order.id,
-					order_number: order.order_number,
-					order_type: order.order_type,
-					payment_method: order.payment_method,
-					payment_status: order.payment_status,
-					delivery_fee: order.delivery_fee || 0,
-				}));
-
-				const { error: salesError } = await supabase
-					.from("monthly_sales")
-					.insert(salesRecords);
-
-				if (salesError) throw salesError;
-			}
-
-			const { error: updateError } = await supabase
-				.from("orders")
-				.update({ pos_order_status: "completed" })
-				.eq("id", orderId);
-
-			if (updateError) throw updateError;
+			// complete_order checks paid and the trip/Bolt rule; sales are read from the lines.
+			const { error } = await completeOrder(orderId);
+			if (error) throw error;
 
 			showToast.success("Order completed and recorded successfully");
 			onUpdate();
@@ -1158,36 +1056,17 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 
 	const handleAction = async (orderId, updates) => {
 		try {
-			// If this is a payment update, just update the order
 			if (updates.payment_status === "paid") {
-				const { error } = await supabase
-					.from("orders")
-					.update(updates)
-					.eq("id", orderId);
-
+				const { error } = await payOrder(orderId, updates.payment_method);
 				if (error) throw error;
 				showToast.success("Payment recorded successfully");
-				onUpdate();
-			}
-			// If this is cancel/refund
-			else if (
-				updates.pos_order_status === "cancelled" ||
-				updates.pos_order_status === "refunded"
-			) {
-				const { error } = await supabase
-					.from("orders")
-					.update(updates)
-					.eq("id", orderId);
-
+			} else if (updates.pos_order_status === "cancelled" || updates.pos_order_status === "refunded") {
+				// cancel_order turns a paid order's payment into refunded.
+				const { error } = await cancelOrder(orderId);
 				if (error) throw error;
-
-				showToast.success(
-					`Order ${
-						updates.pos_order_status === "cancelled" ? "cancelled" : "refunded"
-					} successfully`
-				);
-				onUpdate();
+				showToast.success(`Order ${updates.pos_order_status === "cancelled" ? "cancelled" : "refunded"} successfully`);
 			}
+			onUpdate();
 		} catch (error) {
 			console.error("Error updating order:", error);
 			showToast.error("Update failed: " + (error.message || "Unknown error"));
@@ -1250,22 +1129,18 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 								<div className="divider my-1"></div>
 
 								<div className="space-y-2">
-									{order.order_items.map((item, idx) => {
-										const itemNote =
-											item.note || order.item_notes?.[item.cart_id];
+									{itemLines(order).map((item) => {
 										return (
-											<div key={idx} className="flex flex-col text-xs">
+											<div key={item.id} className="flex flex-col text-xs">
 												<div className="flex justify-between">
 													<span className="font-medium">
 														{item.quantity}x {item.name_burmese}
 													</span>
-													<span className="font-mono">
-														฿{(item.final_price || item.price) * item.quantity}
-													</span>
+													<span className="font-mono">฿{item.total}</span>
 												</div>
-												{itemNote && (
+												{item.notes.length > 0 && (
 													<ul className="ml-4 mt-0.5 space-y-0.5 opacity-70 italic text-[10px]">
-														{itemNote.split(", ").map((note, nIdx) => (
+														{item.notes.map((note, nIdx) => (
 															<li key={nIdx} className="flex items-start gap-1">
 																<span className="mt-1 w-1 h-1 rounded-full bg-base-content shrink-0"></span>
 																{note}
@@ -1306,10 +1181,10 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 												onClick={() => handleCompleteOrder(order.id)}
 												disabled={
 													processingOrders.has(order.id) ||
-													(order.order_type === "delivery" && !order.delivery_fee_paid)
+													needsTrip(order)
 												}
 												title={
-													order.order_type === "delivery" && !order.delivery_fee_paid
+													needsTrip(order)
 														? "Assign to Staff Trip or Bolt before completing"
 														: ""
 												}>
@@ -1320,7 +1195,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 												)}
 												Complete & Close Bill
 											</button>
-											{order.order_type === "delivery" && !order.delivery_fee_paid && (
+											{needsTrip(order) && (
 												<div className="col-span-2 text-center p-1.5 bg-warning/10 border border-warning/30 rounded-lg">
 													<span className="text-[11px] font-bold text-warning flex items-center justify-center gap-1">
 														⚠️ Assign to Staff Trip or Bolt before completing

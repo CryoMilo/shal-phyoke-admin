@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "../services/supabase";
+import { subscribeShopOrders } from "../hooks/useShopOrdersChannel";
 import {
 	calculateWaitingTime,
 	KITCHEN_ACTIVE_WINDOW_MS,
@@ -26,7 +27,7 @@ const useWaitingTimeStore = create((set, get) => ({
 
 			const { data, error } = await supabase
 				.from("orders")
-				.select("id, created_at, order_items, pos_order_status")
+				.select("id, created_at, pos_order_status, order_lines(kind, quantity, name_burmese, name_english, menu_items(category))")
 				.in("pos_order_status", ["pending", "preparing", "ready"])
 				.gte("created_at", cutoffTime);
 
@@ -48,25 +49,10 @@ const useWaitingTimeStore = create((set, get) => ({
 		}
 	},
 
+	// Any order change (or a RESYNC after the page was hidden) refetches the estimate.
 	subscribeToOrders: () => {
-		// Initial fetch
 		get().fetchWaitingTime();
-
-		// Realtime subscription to auto-update whenever orders change
-		const channel = supabase
-			.channel("waiting-time-orders-channel")
-			.on(
-				"postgres_changes",
-				{ event: "*", schema: "public", table: "orders" },
-				() => {
-					get().fetchWaitingTime();
-				}
-			)
-			.subscribe();
-
-		return () => {
-			supabase.removeChannel(channel);
-		};
+		return subscribeShopOrders(() => get().fetchWaitingTime());
 	},
 }));
 
