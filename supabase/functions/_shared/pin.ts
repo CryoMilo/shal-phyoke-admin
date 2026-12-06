@@ -25,7 +25,8 @@ export async function derivePassword(userId: string, pin: string) {
 	const enc = new TextEncoder();
 	const key = await crypto.subtle.importKey("raw", enc.encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
 	const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`${userId}:${pin}`)));
-	return btoa(String.fromCharCode(...sig)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+	// "Pp1!" prefix: satisfies any Auth password-character rule the dashboard may have.
+	return "Pp1!" + btoa(String.fromCharCode(...sig)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 const url = () => Deno.env.get("SUPABASE_URL")!;
