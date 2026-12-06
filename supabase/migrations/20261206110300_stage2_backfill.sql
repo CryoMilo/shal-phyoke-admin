@@ -9,7 +9,9 @@ values ('00000000-0000-0000-0000-0000000e0001', 'Unrecorded extra (before 2026-1
         'Unrecorded extra (before 2026-12)', 0, 'Extra', false, now())
 on conflict (id) do nothing;
 
-create function public.order_lines_from_legacy(p_order_id uuid) returns void
+-- p_allow_placeholders: only the one-time backfill may create placeholder menu items for deleted ones.
+-- The live trigger runs with owner rights on JSON a device wrote, so there an unknown item is refused.
+create function public.order_lines_from_legacy(p_order_id uuid, p_allow_placeholders boolean default false) returns void
 language plpgsql set search_path = '' as $$
 declare
   o public.orders;
@@ -34,7 +36,13 @@ begin
     v_extra := greatest(0, coalesce((e ->> 'extra_price')::numeric,
                                     (o.item_extra_prices ->> (e ->> 'cart_id'))::numeric, 0));
 
-    -- A line whose menu item was deleted gets an archived placeholder with that id.
+    if not p_allow_placeholders then
+      if not exists (select 1 from public.menu_items where id = v_item_id) then
+        raise exception 'Menu item % no longer exists. Reload the page and try again.', v_item_id;
+      end if;
+    end if;
+
+    -- A line whose menu item was deleted gets an archived placeholder with that id (backfill only).
     insert into public.menu_items (id, name_burmese, name_english, price, category, is_active, archived_at)
     values (v_item_id, coalesce(nullif(e ->> 'name_burmese', ''), e ->> 'name_english', 'Item'),
             coalesce(e ->> 'name_english', e ->> 'name_burmese', 'Item'), v_price,
@@ -61,7 +69,7 @@ begin
   perform public.apply_discount_shares(p_order_id);
 end;
 $$;
-revoke execute on function public.order_lines_from_legacy(uuid) from public, anon, authenticated;
+revoke execute on function public.order_lines_from_legacy(uuid, boolean) from public, anon, authenticated;
 
 -- Security definer: old pages sign in as staff or devices, who can't call the conversion themselves.
 create function public.orders_sync_legacy_lines() returns trigger
@@ -91,7 +99,7 @@ begin
         and not exists (select 1 from public.order_lines l where l.order_id = o.id)
       limit 2000) b;
     exit when ids is null;
-    perform public.order_lines_from_legacy(x) from unnest(ids) x;
+    perform public.order_lines_from_legacy(x, true) from unnest(ids) x;
   end loop;
 end;
 $$;

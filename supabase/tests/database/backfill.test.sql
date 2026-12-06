@@ -1,7 +1,7 @@
 -- Phase 3 stage 2: orders written the old way (JSON) get lines; history reconciles.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
   ('f3000000-0000-0000-0000-000000000001', 'Fish-mm', 'Fish', 40, 'Rice'),
@@ -36,10 +36,13 @@ values ('a3000000-0000-0000-0000-000000000002', 'x',
 select results_eq($$select kind from public.order_lines where order_id = 'a3000000-0000-0000-0000-000000000002'$$,
   $$values ('item'::text)$$, 'old combo: one item line, no members');
 
--- A deleted menu item gets an archived placeholder with its id.
+-- Backfill: a deleted menu item in history gets an archived placeholder with its id.
+alter table public.orders disable trigger orders_sync_legacy_lines;
 insert into public.orders (id, order_number, order_items, subtotal, total_amount)
 values ('a3000000-0000-0000-0000-000000000003', 'x',
   '[{"id":"f3000000-0000-0000-0000-0000000000dd","cart_id":"c1","price":35,"quantity":1,"name_burmese":"Gone-mm","name_english":"Gone","category":"Snack"}]', 35, 35);
+alter table public.orders enable trigger orders_sync_legacy_lines;
+select public.order_lines_from_legacy('a3000000-0000-0000-0000-000000000003', true);
 select results_eq(
   $$select name_english, category::text, is_active, archived_at is not null from public.menu_items where id = 'f3000000-0000-0000-0000-0000000000dd'$$,
   $$values ('Gone'::text, 'Snack'::text, false, true)$$, 'deleted item: archived placeholder');
@@ -96,12 +99,18 @@ select lives_ok($$update public.orders set order_items =
     subtotal = 60, total_amount = 60
   where id = 'a3000000-0000-0000-0000-000000000006'$$,
   'a device can edit an old-page order');
+select throws_ok($$insert into public.orders (id, order_number, order_items, subtotal, total_amount)
+  values ('a3000000-0000-0000-0000-000000000007', 'x',
+    '[{"id":"f3000000-0000-0000-0000-0000000000ff","cart_id":"c1","price":1,"quantity":1,"name_burmese":"Made up"}]', 1, 1)$$,
+  'P0001', null, 'an old page can''t sell an item that doesn''t exist');
 reset role;
+select is((select count(*)::int from public.menu_items where id = 'f3000000-0000-0000-0000-0000000000ff'), 0,
+  'a device can''t create menu items through order JSON');
 select is((select sum(quantity)::int from public.order_lines where order_id = 'a3000000-0000-0000-0000-000000000006'), 3,
   'the edit rewrote the lines');
 
 select has_trigger('public', 'orders', 'orders_sync_legacy_lines', 'sync trigger exists');
-select ok(not has_function_privilege('authenticated', 'public.order_lines_from_legacy(uuid)', 'execute'),
+select ok(not has_function_privilege('authenticated', 'public.order_lines_from_legacy(uuid, boolean)', 'execute'),
   'legacy conversion is not callable over the API');
 
 select * from finish();
