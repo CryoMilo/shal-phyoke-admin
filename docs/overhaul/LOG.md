@@ -322,3 +322,18 @@ Damian said "GO".
   - with the public key: customers, print_jobs, orders, menu_items and employees return [], and search_customers returns 42501
 - Local `npm run test:db` still passes with the placeholders.
 - **Waiting:** Damian's PIN_PEPPER, sign-up off and password rules; then functions, PR and Netlify.
+
+## 2026-12-06 ~14:00 Bangkok: Edge Functions live
+
+- Damian set `PIN_PEPPER`, turned sign-up off and set the password requirements.
+- **Checks:**
+  - `secrets list` shows PIN_PEPPER (name only)
+  - signup probe → 422 `signup_disabled`
+- **`450f13a`:** the derived password gets a fixed "Pp1!" prefix, so it meets any Auth password-character rule. No production accounts existed yet; local test:db still 18/18.
+- **Deployed** `staff-login` and `staff-accounts` (`--no-verify-jwt`).
+- **Checks:**
+  - unknown user → 401 "Wrong username or PIN" (the service key works)
+  - staff-accounts without a session → 401
+  - CORS preflight → 200
+- PR #5: CI green, Netlify deploy preview ready, mergeable.
+- **Next:** Damian merges, then a live check (admin creates a test sign-in → PIN login → forced change → delete).
