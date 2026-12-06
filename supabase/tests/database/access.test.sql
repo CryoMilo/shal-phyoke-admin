@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(34);
 
 -- Fixtures, written as postgres (RLS bypassed).
+-- The signed-in test user exists, as every real sign-in does (orders.created_by references it).
+insert into auth.users (id, email) values ('bbbbbbbb-0000-0000-0000-000000000001', 'access-test@local.test');
 insert into public.employees (id, name, phone, daily_rate) values ('aaaaaaaa-0000-0000-0000-000000000001', 'Test Rider', '000', 1);
 insert into public.customers (id, name) values ('aaaaaaaa-0000-0000-0000-000000000002', 'Test Customer');
 insert into public.orders (id, order_number) values ('aaaaaaaa-0000-0000-0000-000000000003', 'T-0001');
