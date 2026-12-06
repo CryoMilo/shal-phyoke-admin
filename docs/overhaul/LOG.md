@@ -462,3 +462,12 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Damian approved `phase3-design.md`.
 - Wrote `phase3-plan.md` (writing-plans skill): stage 1 = tasks 1–5, stage 2 = tasks 6–21, stage 3 = tasks 22–23. 11 plan calls are listed at its top.
 - Production facts read for it (read-only): `autoPrintKitchenTicket` lives in `app_settings.sidebar_permissions`; cron `activate-menu-items-daily` re-activates every inactive item; combo JSON is `[{menu_item_id, name_burmese}]`; categories: Combo 4, Discontinued 15, no `Other` rows.
+
+## 2026-12-06 (night, Bangkok): Phase 3 execution, tasks 1–14
+
+- Executing `phase3-plan.md` inline (Damian: "Native"); ledger in `.superpowers/sdd/phase3-plan/progress.md` (git-ignored), each deviation recorded as a ruling.
+- Stage 1 (tasks 1–5) → PR #10 (`feat/phase3-stage1`), runbook `phase3-runbook.md`. Not on production.
+- Stage 2 DB on `feat/phase3-order-core`: migrations `20261206110000`–`20261206110700` (menu, order_lines, create_order, attribution guard, backfill, lifecycle, trips, sales, realtime). Tests: 13 pgTAP files, `accounts.e2e.mjs`, new `orders.e2e.mjs` (in `npm run test:db`).
+- Task 14 (frontend constants, `orderMath.js`) done.
+- Security fix: `orders_protect_attribution` trigger (invoker) forces `created_by` to `auth.uid()` for API callers.
+- Docker Desktop hung once; restarted with Damian's OK, local stack now started with `-x vector,logflare`.

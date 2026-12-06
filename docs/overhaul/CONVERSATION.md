@@ -578,3 +578,16 @@ I wrote `phase3-plan.md`: 23 tasks in three parts, one per shipping stage, each 
 - `recalculate_customer_metrics` reads the order JSON, so it's rewritten to read the lines in stage 2.
 
 **Waiting on Damian:** review the plan and pick how it's executed.
+
+## 2026-12-06 (night): Phase 3 being built, stage 1 ready to ship, stage 2 database side done
+
+**Damian:** "Native" (I build every task myself, with one fresh review of the whole branch at the end), then "Yes, restart it" when Docker Desktop hung.
+
+Each task is tested against the local stack first: I watch the new test fail, write the change, then run the whole suite.
+- **Stage 1 (tasks 1–5)** is in PR #10 with a runbook (`phase3-runbook.md`): unique order numbers per Bangkok day, the status clean-up (refunded becomes cancelled + payment refunded, the "unpaid" payment method becomes empty), faster order triggers, and the advisor fixes. It needs Damian's go in a shop-closed window.
+- **Stage 2, database (tasks 6–13):** archived menu items and `combo_members`; `order_lines` with the history backfilled (only the 6 orders already known not to add up still differ); `create_order` and the rest of the order lifecycle as functions; trip functions; the `sales_lines` view and `sales_by_item`; a private `shop:orders` broadcast that only POS accounts receive. An end-to-end test shows 20 orders placed at once get 20 consecutive numbers, 5 retries of one order make one order and one ticket, and a menu-only tablet can neither order nor hear order updates.
+- An automated security review found that a client could still forge who made an order while the old direct writes exist. A trigger now sets that from the signed-in account.
+
+**Still waiting on Damian:** the stage 1 go, the archived-items category table in the runbook, merging PR #9, deleting the payment-slips bucket, the smoke test, and turning on leaked-password protection.
+
+**Next:** stage 2 frontend (tasks 14–21; task 14's shared constants are done).
