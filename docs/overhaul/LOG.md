@@ -484,3 +484,12 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Checked locally: subscription stored as `authenticated` (was `anon`); an order paid in the DB flipped to PAID with no Refresh. CI and the Netlify preview passed; the live bundle contains the fix.
 - Production had no `orders` subscriptions right after the deploy, so it isn't confirmed there yet. Shop tablets must be reloaded once to pick it up.
 - Note for merging stage 1 / Phase 3: both files differ on those branches; keep the branch versions (they already attach the token).
+
+## 2026-12-06 22:50–23:30 Bangkok (Sunday): stage 1 revert, develop branch, Phase 3 built
+- Damian merged the stage 1 PR (#10) before its migrations. The stage 1 frontend writes `payment_status 'refunded'`, which production's enum (`unpaid, paid`) rejects, so refunds would fail. With Damian's choice, reverted on `main` (PR #12, 0c4fb70); production serves the previous build again (live-updates fix kept, checked in the live bundle).
+- Damian: build all of Phase 3, test against production data later; keep a `develop` branch so `main` only gets the overhaul once done. `develop` = `main` + "Reapply stage 1" (5709ad6), pushed. `feat/phase3-order-core` merged `develop` (kept the Phase 3 versions of the two hotfix files).
+- Started then stopped (Damian) a rehearsal on production data; the read-only dump is in `exports/2026-12-06-phase3-s1/`.
+- Task 21: stage 2 runbook and a shipping order (S1 push, S2 push, develop → main + reload, S3 push). Types regenerated.
+- Task 22 (0e0f088): stage 3 migrations (lockdown, enums), tests, seed regenerated. Found and fixed: `create_order`/`update_order_lines` wrote the discount before the subtotal, which the stage 3 CHECKs refuse; the money is now set in one update. Frontend no longer uses the dropped combo columns or categories.
+- Task 23: stage 3 runbook; README and code map updated.
+- Phase 3 is built. Not in production: stages 1–3 database pushes, the develop → main frontend deploy, the rehearsal on production data, and the final whole-branch review.

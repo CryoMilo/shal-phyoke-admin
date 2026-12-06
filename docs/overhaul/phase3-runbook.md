@@ -120,3 +120,20 @@ Every database step needs Damian's go, in a shop-closed window. Before step 1, r
 **Rollback:**
 - Frontend: Netlify → publish the previous deploy. The database stays compatible with the stage 1 frontend.
 - Database: not needed for a frontend problem. If a migration itself fails, `db push` stops at that migration; each runs in its own transaction.
+
+## Stage 3 push (shipping order, step 4)
+
+**Gate:** every shop device runs the stage 2 frontend (reloaded after the develop → main deploy), and no order was written the old way in 24 h: `select count(*) from orders where order_items <> '[]' and updated_at > now() - interval '24 hours'` = 0. The lockdown migration checks this itself and refuses to run otherwise.
+
+**Before:**
+- Dump what stage 3 drops: `supabase db dump --linked --data-only -f exports/<date>-phase3-s3/data.sql` (includes `monthly_sales` and the JSON columns) and `--schema public -f …/schema.sql`.
+
+| # | Step | Who | Check |
+|---|---|---|---|
+| 1 | `supabase db push --dry-run` lists exactly `20261206120000_stage3_lockdown` and `20261206120100_stage3_enums`; then `supabase db push`. | Claude | No error. The enums migration stops if any order still has `preparing`/`ready`/`refunded` or any item `Discontinued`/`Other`/`Combo` (none on 2026-12-06). |
+| 2 | Security advisors. | Claude | No new warnings. |
+| 3 | Smoke test: one order end to end (ticket prints), the dashboard for yesterday, History "Load more", and one trip. | Damian | All work; the Active list still updates live (it uses the `shop:orders` broadcast, not the publication). |
+
+**No frontend step:** the frontend shipped in step 3 already works on the stage 3 schema (it no longer touches the dropped columns).
+
+**Rollback:** the frontend needs none. The database can't be rolled back without the dump: the dropped columns' data is only in `exports/<date>-phase3-s3/`. Re-adding them is only needed if an old page must run again, which stage 3's gate rules out.

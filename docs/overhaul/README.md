@@ -8,5 +8,9 @@ Everything discussed and decided during the overhaul is logged here.
 - `PLAN.md`: prioritised plan for fixes 1–14 plus security, with open questions.
 - `untangle/`: the untangle problem list and redesign, plus the untangle-vs-ponytail verdict.
 - `removed-features/`: one `.md` per removed feature (drafts, nothing removed yet).
+- `phase3-design.md` / `phase3-plan.md`: Phase 3 (order core): the design and the task-by-task plan.
+- `phase3-runbook.md`: how each Phase 3 stage ships to production, in order, with checks and rollback.
+
+Branches: `develop` holds the overhaul until it's done and shipped; `main` is what production runs.
 
 Shared doc version of the codebase map: https://claude.ai/artifact/SP7v4sUjZAR788Cxumr9Zh
