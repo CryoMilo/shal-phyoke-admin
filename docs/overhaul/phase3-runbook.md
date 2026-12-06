@@ -18,7 +18,9 @@ Plan: `phase3-plan.md`. Design: `phase3-design.md`.
 
 **Tested:** local stack. `npm run test:db` passed: pgTAP (`order_numbers` 8, `order_status` 9, `order_triggers` 5, `review_cleanups` 25, plus the existing files) and the 18 account e2e checks. vitest 62/62, lint passes.
 
-**Old pages keep working:** they still write `'unpaid'` / `'refunded'`, and the normaliser maps those. The frontend can be merged before or after the push.
+**Old pages keep working:** they still write `'unpaid'` / `'refunded'`, and the normaliser maps those.
+
+**The frontend must ship after the push, never before.** It writes `payment_status = 'refunded'`, which production only accepts once `stage1_status_values` has run. On 2026-12-06 the stage 1 frontend was merged first; refunds would have failed, so it was reverted (PR #12) and now lives on `develop`.
 
 | # | Step | Who | Check |
 |---|---|---|---|
@@ -87,3 +89,34 @@ Side by side:
 - The old page shows orders made by `create_order` with no item list (it reads the empty JSON), and the modal's subtotal can be wrong for them. Cosmetic; it ends when the page reloads onto the stage 2 frontend.
 
 So at the stage 2 deploy: reload every shop device right away (old pages have no "new version" banner).
+
+
+## Shipping order (from 2026-12-06: `develop` holds the overhaul, `main` stays what production runs)
+
+1. Stage 1 database push.
+2. Stage 2 database push (below).
+3. Merge `develop` into `main`: Netlify deploys the stage 2 frontend. Reload every shop device.
+4. Stage 3 database push, only once every device runs the stage 2 frontend.
+
+Every database step needs Damian's go, in a shop-closed window. Before step 1, rehearse steps 1, 2 and 4 on a local copy of production data (`supabase db dump --linked`, restore into the local stack at production's migration, then `supabase migration up`).
+
+## Stage 2 push
+
+**Before:**
+- Dump: `supabase db dump --linked --data-only -f exports/<date>-phase3-s2/data.sql` and `--schema public -f …/schema.sql`.
+- Damian confirms the archived-items category table above.
+- Stage 1 is on production.
+
+**Order:** database first. The new tables and functions don't break the stage 1 frontend, and the sync trigger turns its JSON writes into lines (checked locally, see the compatibility check). Then the frontend (shipping order, step 3).
+
+| # | Step | Who | Check |
+|---|---|---|---|
+| 1 | `supabase db push --dry-run` lists exactly `20261206110000`–`20261206110700` (9 migrations); then `supabase db push`. | Claude | The backfill notice lists exactly the 6 known orders above; no error. |
+| 2 | Read-only checks. | Claude | Every order with JSON items has lines; `select count(*) from orders o where o.order_items <> '[]' and not exists (select 1 from order_lines l where l.order_id = o.id)` = 0. `sales_by_item('2026-12-05','2026-12-05')` gross total matches that day's completed orders' subtotal, apart from the 6 known orders. |
+| 3 | Security advisors. | Claude | No new warnings for the stage 2 functions or the `sales_lines` view. |
+| 4 | Merge `develop` into `main` (shipping order, step 3); reload every device. | Damian | The "new version" banner exists from now on. |
+| 5 | Smoke test: one order with an extra; pay; complete; one refund. | Damian | The ticket prints with the extra first in its note; the dashboard counts the order; the refund leaves sales. |
+
+**Rollback:**
+- Frontend: Netlify → publish the previous deploy. The database stays compatible with the stage 1 frontend.
+- Database: not needed for a frontend problem. If a migration itself fails, `db push` stops at that migration; each runs in its own transaction.
