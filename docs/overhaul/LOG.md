@@ -446,3 +446,13 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - **Good:** RLS everywhere, with every policy checking once per query; UUID primary keys, `timestamptz` everywhere; 64 MB, 19 of 60 connections.
 
 **Proposed:** fix the order numbers now, in a small migration that can also carry the zero-risk clean-ups (needs Damian's go). Findings 2–4 go into Phase 3.
+
+## 2026-12-06 (evening, Bangkok): Phase 3 design doc
+
+- Damian picked option A: one `order_lines` table (items, extras and combo members as lines), `combo_members`, `order_counters`, `archived_at` on menu items, and a `sales_lines` view replacing `monthly_sales`.
+- Wrote `phase3-design.md`. A builder-check reviewer read it; its questions were settled from code and production data:
+  - `create_order()` inserts `print_jobs` only when `autoPrintKitchenTicket` is on (it is, in production); `update_order_lines()` reprints when it's on.
+  - Optional `payment_method` in the payload (paying at the counter while ordering exists today).
+  - `refund_order()` dropped: `cancel_order()` turns a paid open order into cancelled + refunded, for any POS account, as today's "Refund Bill" (193 times). No refund after completion.
+  - `complete_order()` requires paid, plus a trip or Bolt for delivery orders; the builder unifies the two frontend checks.
+- **Waiting on Damian:** approval of the design doc.

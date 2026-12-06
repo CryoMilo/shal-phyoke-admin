@@ -553,3 +553,15 @@ Damian asked what option A would look like, compared with today. I drew four dia
 **New proposal made while drawing:** `create_order()` also inserts the `print_jobs` row in the same transaction, with the columns unchanged, so a saved order can never miss its ticket. This is touchy for print-bridge: test with `fake-printer.js` and check against the bridge before shipping.
 
 **Waiting on Damian:** confirm option A.
+
+## 2026-12-06 (evening): option A chosen, Phase 3 design written
+
+**Damian:** "Yes, option A."
+
+I wrote the design in `phase3-design.md`, and a fresh reviewer read it as the builder would. Its questions could all be answered from the code and production data, so none came back to Damian:
+- **Auto-print:** `autoPrintKitchenTicket` is on in production. `create_order()` inserts the ticket only when it's on, and an edit reprints when it's on, as `Orders.jsx` does today.
+- **Paying while ordering:** the cart allows it today, so the order payload keeps an optional `payment_method`.
+- **Refunds:** 193 orders are `refunded`, all paid and none completed. Any POS account uses "Refund Bill" during service, and there's no refund after completion. So `cancel_order()` covers it: a paid open order becomes cancelled + refunded. There's no separate admin-only `refund_order()`.
+- **Completing:** requires paid, and a delivery order must be on a staff trip or with Bolt. The two code copies check that differently today; the builder writes one check.
+
+**Waiting on Damian:** approve the design doc (my calls are in its section 7). Then I write the implementation plan.
