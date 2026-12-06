@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { X, Check, Utensils, AlertTriangle } from "lucide-react";
-import { isAddonAvailable } from "../../utils/menuAvailabilityUtils";
 
 const AddonSelectionModal = ({ isOpen, onClose, onConfirm, item }) => {
 	const [selectedExtras, setSelectedExtras] = useState([]);
 
+	// item.extras holds only active extras (menuStore.fetchAllMenuItems).
 	// eslint-disable-next-line react-hooks/exhaustive-deps
-	const availableExtras = item?.available_extras || [];
+	const availableExtras = item?.extras || [];
 	// if requires_addon is true, selecting an add-on is mandatory (no "Plain" option allowed)
 	const allowNoAddon = !item?.requires_addon;
 
@@ -17,7 +17,7 @@ const AddonSelectionModal = ({ isOpen, onClose, onConfirm, item }) => {
 	useEffect(() => {
 		if (isOpen) {
 			setQuantity(1);
-			const firstActiveAddon = availableExtras.find((e) => isAddonAvailable(e));
+			const firstActiveAddon = availableExtras[0];
 			if (firstActiveAddon && !allowNoAddon) {
 				setSelectedExtras([firstActiveAddon]);
 			} else {
@@ -32,24 +32,17 @@ const AddonSelectionModal = ({ isOpen, onClose, onConfirm, item }) => {
 		if (!allowNoAddon && selectedExtras.length === 0) return;
 		if (maxAllowedNewQty === 0) return;
 
-		let note = "";
-		let extraPrice = 0;
-
-		if (selectedExtras.length > 0) {
-            const names = [];
-            selectedExtras.forEach(extra => {
-                const toppingName =
-                    extra.name_burmese ||
-                    extra.name_english ||
-                    extra.extra_item?.name_burmese ||
-                    extra.extra_item?.name_english;
-                names.push(toppingName);
-                extraPrice += Number(extra.additional_price || 0);
-            });
-            note = names.join(", ");
-		}
-
-		onConfirm(note, extraPrice, quantity);
+		// Extras go as lines; the note stays free text.
+		onConfirm({
+			note: null,
+			extras: selectedExtras.map((e) => ({
+				menu_item_id: e.id,
+				name_burmese: e.name_burmese,
+				unit_price: e.unit_price,
+				quantity: 1,
+			})),
+			quantity,
+		});
 	};
 
 	const canSubmit =
@@ -134,13 +127,9 @@ const AddonSelectionModal = ({ isOpen, onClose, onConfirm, item }) => {
 
 							{/* Linked Add-on Options */}
 							{availableExtras.map((extra) => {
-								const isAvailable = extra.extra_item ? extra.extra_item.is_active !== false : true;
+								const isAvailable = extra.is_active !== false;
 								const isSelected = selectedExtras.some(e => e.id === extra.id);
-								const toppingName =
-									extra.name_burmese ||
-									extra.name_english ||
-									extra.extra_item?.name_burmese ||
-									extra.extra_item?.name_english;
+								const toppingName = extra.name_burmese || extra.name_english;
 
 								return (
 									<div
@@ -164,7 +153,7 @@ const AddonSelectionModal = ({ isOpen, onClose, onConfirm, item }) => {
 											</p>
 											<div className="flex items-center gap-1.5 mt-0.5">
 												<span className="text-xs font-bold text-primary">
-													+{extra.additional_price || 0}฿
+													+{extra.unit_price || 0}฿
 												</span>
 												{!isAvailable && (
 													<span className="badge badge-error badge-xs font-bold text-[9px]">
@@ -185,7 +174,7 @@ const AddonSelectionModal = ({ isOpen, onClose, onConfirm, item }) => {
 						</div>
 
 						{!allowNoAddon &&
-							availableExtras.every((e) => e.extra_item && e.extra_item.is_active === false) && (
+							availableExtras.length === 0 && (
 								<div className="alert alert-error text-xs p-3 rounded-xl">
 									<AlertTriangle className="w-4 h-4 shrink-0" />
 									<span>All add-on choices are currently unavailable.</span>

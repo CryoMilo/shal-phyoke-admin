@@ -63,3 +63,14 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 4. Harden print-bridge.
 5. Frontend refactor (data layer, split big tabs, gradual TS).
 6. Monitoring, auth hardening, cleanup.
+
+## After Phase 3 (built 2026-12-06, on `develop` / `feat/phase3-order-core`, not yet in production)
+- **Orders are written only by database functions** (security definer, `can_use('pos')`): `create_order(p)`, `update_order_lines`, `pay_order`, `complete_order`, `set_out_for_delivery`, `cancel_order`, `reprint_kitchen_ticket`. Each is one transaction: the order, its lines, the money and the kitchen ticket. `client_request_id` makes a retry return the same order.
+- **`order_lines`** replaces the JSON in `orders.order_items`: kinds `item`, `extra` (child of an item) and `combo_member`, with prices, `line_total` and `discount_share`. Old orders were backfilled; old extras are lines of the archived "Unrecorded extra (before 2026-12)" item.
+- **Menu:** `archived_at` instead of the `Discontinued` category; `combo_members` table; extras from `menu_item_extras`. Categories: Salad, Rice, Noodles, Drink, Extra, Snack.
+- **Statuses:** `order_status` = pending, out_for_delivery, completed, cancelled; a refund is cancelled + `payment_status` refunded.
+- **Sales:** `sales_lines` view and `sales_by_item(from, to)` (completed orders) replace `monthly_sales`, which is dropped.
+- **Trips:** functions `create_staff_trip`, `mark_bolt`, `unmark_bolt`, `delete_trip`, `transfer_trip`, `reset_all_trips`.
+- **Realtime:** private broadcast topic `shop:orders` (POS accounts only); `orders` left the `supabase_realtime` publication. Frontend: `src/hooks/useShopOrdersChannel.js`.
+- **Printing:** `create_order` writes the `print_jobs` row in the same shape as before (print-bridge unchanged); `src/services/printerService.js` is gone.
+- **Frontend:** `src/utils/orderMath.js` (preview money, the server decides), `src/utils/orderLines.js`, a "new version" banner (`useVersionCheck`, `dist/version.json`).

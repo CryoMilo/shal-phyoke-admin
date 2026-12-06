@@ -1,143 +1,183 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import useOrderStore from "../orderStore";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 
-describe("orderStore.js - POS Cart and Order Lifecycle", () => {
+vi.mock("../../services/supabase", () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock("../../utils/toastUtils", () => ({ showToast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
+
+import { supabase } from "../../services/supabase";
+import { showToast } from "../../utils/toastUtils";
+import useOrderStore, { buildOrderPayload } from "../orderStore";
+
+const A = { id: "A", name_burmese: "A-mm", name_english: "A", category: "Rice", price: 50 };
+const B = { id: "B", name_burmese: "B-mm", name_english: "B", category: "Noodles", price: 40 };
+const E = { id: "E", name_burmese: "E-mm", unit_price: 10 };
+const store = () => useOrderStore.getState();
+
+describe("orderStore - cart", () => {
 	beforeEach(() => {
-		useOrderStore.getState().clearCart();
+		store().clearCart();
 		useOrderStore.setState({ drafts: [], isNightMode: false });
+		supabase.rpc.mockReset();
 	});
 
-	it("adds items to cart and increments quantity for duplicate items without extras", () => {
-		const item = { id: "menu-1", name_burmese: "ကြက်ကြော်", price: 100 };
-
-		useOrderStore.getState().addToCart(item);
-		let cart = useOrderStore.getState().cart;
-		expect(cart.length).toBe(1);
-		expect(cart[0].quantity).toBe(1);
-
-		useOrderStore.getState().addToCart(item);
-		cart = useOrderStore.getState().cart;
-		expect(cart.length).toBe(1);
-		expect(cart[0].quantity).toBe(2);
+	it("adds items and merges a plain repeat into the same line", () => {
+		store().addToCart(A);
+		store().addToCart(A);
+		expect(store().cart).toHaveLength(1);
+		expect(store().cart[0]).toMatchObject({ menu_item_id: "A", unit_price: 50, quantity: 2, note: null, extras: [] });
 	});
 
-	it("removes item when quantity is decremented to 0 via change = -1", () => {
-		const item = { id: "menu-2", name_burmese: "လက်ဖက်ရည်", price: 40 };
-		useOrderStore.getState().addToCart(item);
-
-		const cartId = useOrderStore.getState().cart[0].cart_id;
-		expect(useOrderStore.getState().cart.length).toBe(1);
-
-		// updateQuantity expects a delta (+1 or -1)
-		useOrderStore.getState().updateQuantity(cartId, -1);
-		expect(useOrderStore.getState().cart.length).toBe(0);
+	it("keeps a line with extras apart from a plain one", () => {
+		store().addToCart(B, { extras: [{ menu_item_id: "E", name_burmese: "E-mm", unit_price: 10, quantity: 1 }] });
+		store().addToCart(B);
+		expect(store().cart).toHaveLength(2);
 	});
 
-	it("correctly splits multi-quantity items into separate single-quantity items with preserved notes", () => {
-		const item = { id: "menu-3", name_burmese: "ခေါက်ဆွဲကြော်", price: 80 };
-		useOrderStore.getState().addToCart(item);
+	it("removes a line when its quantity reaches 0", () => {
+		store().addToCart(A);
+		store().updateQuantity(store().cart[0].cart_id, -1);
+		expect(store().cart).toHaveLength(0);
+	});
 
-		// Added with qty 1; add delta of +2 to reach qty 3
-		const cartId = useOrderStore.getState().cart[0].cart_id;
-		useOrderStore.getState().updateQuantity(cartId, 2);
-		expect(useOrderStore.getState().cart[0].quantity).toBe(3);
+	it("splits a line into single-quantity lines that keep note and extras", () => {
+		store().addToCart(B, { quantity: 3, note: "Less spicy", extras: [{ menu_item_id: "E", unit_price: 10, quantity: 1 }] });
+		store().splitItem(store().cart[0].cart_id);
+		expect(store().cart).toHaveLength(3);
+		for (const l of store().cart) expect(l).toMatchObject({ quantity: 1, note: "Less spicy", extras: [{ menu_item_id: "E" }] });
+	});
 
-		useOrderStore.getState().updateItemNote(cartId, "ကြက်သွန်နီ မထည့်", 15);
+	it("previews subtotal and total from unit prices and extras", () => {
+		store().addToCart(A);
+		store().addToCart(B, { quantity: 2 });
+		store().updateItemNote(store().cart[1].cart_id, { note: "x", extras: [{ menu_item_id: "E", unit_price: 10, quantity: 1 }] });
+		expect(store().getSubtotal()).toBe(150); // 50 + (40 + 10) × 2
+		store().setDeliveryFee(30);
+		store().setDiscountAmount(15);
+		expect(store().getTotalAmount()).toBe(165);
+	});
 
-		// Split the item
-		useOrderStore.getState().splitItem(cartId);
+	it("saves to a draft and loads it back", () => {
+		store().addToCart(A);
+		store().setTableNumber(5);
+		store().saveCurrentToDraft();
+		expect(store().cart).toHaveLength(0);
+		store().loadDraft(store().drafts[0]);
+		expect(store().cart[0].menu_item_id).toBe("A");
+		expect(store().tableNumber).toBe(5);
+	});
+});
 
-		const cart = useOrderStore.getState().cart;
-		const itemNotes = useOrderStore.getState().itemNotes;
-		const itemExtraPrices = useOrderStore.getState().itemExtraPrices;
+describe("orderStore - talking to the order functions", () => {
+	beforeEach(() => {
+		store().clearCart();
+		supabase.rpc.mockReset();
+		supabase.rpc.mockResolvedValue({ data: { id: "o1" }, error: null });
+	});
 
-		expect(cart.length).toBe(3);
-		cart.forEach((lineItem) => {
-			expect(lineItem.quantity).toBe(1);
-			expect(lineItem.id).toBe("menu-3");
-			expect(itemNotes[lineItem.cart_id]).toBe("ကြက်သွန်နီ မထည့်");
-			expect(itemExtraPrices[lineItem.cart_id]).toBe(15);
+	it("buildOrderPayload sends ids, quantities, notes and extras, never prices", () => {
+		store().addToCart(B, { quantity: 2, note: "Less spicy", extras: [{ menu_item_id: "E", name_burmese: "E-mm", unit_price: 10, quantity: 1 }] });
+		store().addToCart(A);
+		store().setOrderType("delivery");
+		store().setCustomerInfo({ name: "Ma Ma", phone: "0899", address: "Rich Park", buildingInfo: "", customerId: null });
+		store().setDeliveryFee(20);
+		store().setDiscountAmount(15);
+		const p = buildOrderPayload({ ...store(), clientRequestId: "req-1" });
+		expect(p).toEqual({
+			client_request_id: "req-1",
+			order_type: "delivery",
+			table_number: null,
+			customer: { id: null, name: "Ma Ma", phone: "0899", delivery_address: "Rich Park" },
+			delivery_provider: null,
+			delivery_fee: 20,
+			discount_amount: 15,
+			payment_method: null,
+			notes: "",
+			lines: [
+				{ menu_item_id: "B", quantity: 2, note: "Less spicy", extras: [{ menu_item_id: "E", quantity: 1 }] },
+				{ menu_item_id: "A", quantity: 1, note: null, extras: [] },
+			],
 		});
+		expect(JSON.stringify(p)).not.toMatch(/price/);
 	});
 
-	it("calculates subtotal and total amount with extra prices, delivery fee, and discount", () => {
-		const item1 = { id: "m-1", price: 100 };
-		const item2 = { id: "m-2", price: 50 };
-
-		useOrderStore.getState().addToCart(item1);
-		useOrderStore.getState().addToCart(item2);
-
-		const cart = useOrderStore.getState().cart;
-		const cart1 = cart.find((i) => i.id === "m-1").cart_id;
-
-		// Add extra 20 to item 1
-		useOrderStore.getState().updateItemNote(cart1, "Extra Egg", 20);
-
-		// Subtotal = (100 + 20) * 1 + (50 + 0) * 1 = 170
-		expect(useOrderStore.getState().getSubtotal()).toBe(170);
-
-		// Apply delivery fee of 30 and discount of 15
-		useOrderStore.getState().setDeliveryFee(30);
-		useOrderStore.getState().setDiscountAmount(15);
-
-		// Total = 170 + 30 - 15 = 185
-		expect(useOrderStore.getState().getTotalAmount()).toBe(185);
+	it("buildOrderPayload drops delivery details on dine-in and the table on delivery", () => {
+		store().addToCart(A);
+		store().setOrderType("delivery");
+		store().setCustomerInfo({ name: "Ma Ma", phone: "0899", address: "Rich Park", buildingInfo: "", customerId: "c1" });
+		useOrderStore.setState({ tableNumber: 5 });
+		expect(buildOrderPayload(store()).table_number).toBe(null);
+		store().setOrderType("dine_in");
+		const p = buildOrderPayload(store());
+		expect(p.table_number).toBe(5);
+		expect(p.customer).toEqual({ id: "c1", name: "Ma Ma", phone: "", delivery_address: "" });
 	});
 
-	it("supports saving to draft and loading draft back into active cart", () => {
-		const item = { id: "m-draft", name_burmese: "ဝက်သားကြော်", price: 120 };
-		useOrderStore.getState().addToCart(item);
-		useOrderStore.getState().setTableNumber(5);
-
-		useOrderStore.getState().saveCurrentToDraft();
-		expect(useOrderStore.getState().cart.length).toBe(0); // Cart is cleared after saving draft
-		expect(useOrderStore.getState().drafts.length).toBe(1);
-
-		// Load draft back
-		const savedDraft = useOrderStore.getState().drafts[0];
-		useOrderStore.getState().loadDraft(savedDraft);
-
-		expect(useOrderStore.getState().cart.length).toBe(1);
-		expect(useOrderStore.getState().cart[0].id).toBe("m-draft");
-		expect(useOrderStore.getState().tableNumber).toBe(5);
+	it("an unpaid order sends payment_method null; cash is sent as cash", () => {
+		store().addToCart(A);
+		expect(buildOrderPayload(store()).payment_method).toBe(null);
+		store().setPaymentMethod("cash");
+		expect(buildOrderPayload(store()).payment_method).toBe("cash");
 	});
 
-	it("updates general order notes via setNotes", () => {
-		expect(useOrderStore.getState().notes).toBe("");
-		useOrderStore.getState().setNotes("Please pack chili sauce separately");
-		expect(useOrderStore.getState().notes).toBe("Please pack chili sauce separately");
+	it("submitOrder retries with the same client_request_id until the cart is cleared", async () => {
+		store().addToCart(A);
+		await store().submitOrder();
+		await store().submitOrder();
+		const [first, second] = supabase.rpc.mock.calls.map((c) => c[1].p.client_request_id);
+		expect(first).toBeTruthy();
+		expect(second).toBe(first);
+		store().clearCart();
+		store().addToCart(A);
+		await store().submitOrder();
+		expect(supabase.rpc.mock.calls[2][1].p.client_request_id).not.toBe(first);
 	});
 
-	it("correctly handles buildingInfo in customerInfo, clearCart, loadOrder, and drafts", () => {
-		const store = useOrderStore.getState();
-		expect(store.customerInfo.buildingInfo).toBe("");
+	it("submitOrder creates, or updates the order being edited", async () => {
+		store().addToCart(A);
+		expect(await store().submitOrder()).toEqual({ data: { id: "o1" }, error: null });
+		expect(supabase.rpc).toHaveBeenLastCalledWith("create_order", { p: expect.objectContaining({ lines: expect.any(Array) }) });
+		useOrderStore.setState({ editingOrderId: "o9" });
+		await store().submitOrder();
+		expect(supabase.rpc).toHaveBeenLastCalledWith("update_order_lines", { p_order_id: "o9", p: expect.any(Object) });
+	});
 
-		// Update customerInfo with buildingInfo
-		store.setCustomerInfo({
-			name: "Mya Mya",
-			phone: "0891234567",
-			address: "Sukhumvit 55",
-			buildingInfo: "Tower B, Room 1402",
-			customerId: "cust-99",
+	it("the lifecycle actions call their functions", async () => {
+		await store().payOrder("o1", "qr");
+		expect(supabase.rpc).toHaveBeenLastCalledWith("pay_order", { p_order_id: "o1", p_method: "qr" });
+		await store().completeOrder("o1");
+		expect(supabase.rpc).toHaveBeenLastCalledWith("complete_order", { p_order_id: "o1" });
+		await store().setOutForDelivery("o1", "t1");
+		expect(supabase.rpc).toHaveBeenLastCalledWith("set_out_for_delivery", { p_order_id: "o1", p_trip_id: "t1" });
+		await store().cancelOrder("o1", "left");
+		expect(supabase.rpc).toHaveBeenLastCalledWith("cancel_order", { p_order_id: "o1", p_reason: "left" });
+		await store().reprintTicket("o1");
+		expect(supabase.rpc).toHaveBeenLastCalledWith("reprint_kitchen_ticket", { p_order_id: "o1" });
+	});
+
+	it("loadOrder rebuilds the cart from order_lines, extras under their item", () => {
+		store().loadOrder({
+			id: "o1", order_type: "dine_in", table_number: 4, payment_method: null, customer_building_info: null,
+			order_lines: [
+				{ id: "l2", parent_line_id: null, kind: "item", position: 2, menu_item_id: "A", name_burmese: "A-mm", unit_price: 50, quantity: 1, note: null, menu_items: { category: "Rice", is_combo: false } },
+				{ id: "l1", parent_line_id: null, kind: "item", position: 1, menu_item_id: "B", name_burmese: "B-mm", unit_price: 40, quantity: 2, note: "Less spicy", menu_items: { category: "Noodles", is_combo: false } },
+				{ id: "l3", parent_line_id: "l1", kind: "extra", position: 1, menu_item_id: "E", name_burmese: "E-mm", unit_price: 10, quantity: 1, note: null },
+			],
 		});
+		expect(store().editingOrderId).toBe("o1");
+		expect(store().paymentMethod).toBe("unpaid");
+		expect(store().cart.map(({ cart_id, ...l }) => (expect(cart_id).toBeTruthy(), l))).toEqual([
+			{ menu_item_id: "B", name_burmese: "B-mm", name_english: undefined, category: "Noodles", is_combo: false, unit_price: 40, quantity: 2, note: "Less spicy",
+			  extras: [{ menu_item_id: "E", name_burmese: "E-mm", unit_price: 10, quantity: 1 }] },
+			{ menu_item_id: "A", name_burmese: "A-mm", name_english: undefined, category: "Rice", is_combo: false, unit_price: 50, quantity: 1, note: null, extras: [] },
+		]);
+	});
 
-		expect(useOrderStore.getState().customerInfo.buildingInfo).toBe("Tower B, Room 1402");
-
-		// Load order with building_info
-		store.loadOrder({
-			id: "order-1",
-			order_items: [],
-			customer_name: "Aung Aung",
-			customer_phone: "0812345678",
-			delivery_address: "Rama 9",
-			building_info: "Building 3, Floor 5",
-			customer_id: "cust-1",
+	it("converts an old-shape draft: note kept, extra price dropped with a toast", () => {
+		store().loadDraft({
+			id: "d1", orderType: "dine_in", tableNumber: 2, customerInfo: { name: "" }, deliveryFee: 0, discountAmount: 0, notes: "",
+			cart: [{ id: "B", cart_id: "c1", name_burmese: "B-mm", category: "Noodles", price: 40, quantity: 1 }],
+			itemNotes: { c1: "E-mm, Less spicy" }, itemExtraPrices: { c1: 10 },
 		});
-
-		expect(useOrderStore.getState().customerInfo.buildingInfo).toBe("Building 3, Floor 5");
-
-		// Clear cart resets buildingInfo
-		useOrderStore.getState().clearCart();
-		expect(useOrderStore.getState().customerInfo.buildingInfo).toBe("");
+		expect(store().cart[0]).toMatchObject({ menu_item_id: "B", unit_price: 40, note: "E-mm, Less spicy", extras: [] });
+		expect(showToast.info).toHaveBeenCalledWith("Re-add extras for this draft");
 	});
 });

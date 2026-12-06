@@ -578,3 +578,34 @@ I wrote `phase3-plan.md`: 23 tasks in three parts, one per shipping stage, each 
 - `recalculate_customer_metrics` reads the order JSON, so it's rewritten to read the lines in stage 2.
 
 **Waiting on Damian:** review the plan and pick how it's executed.
+
+## 2026-12-06 (night): Phase 3 being built, stage 1 ready to ship, stage 2 database side done
+
+**Damian:** "Native" (I build every task myself, with one fresh review of the whole branch at the end), then "Yes, restart it" when Docker Desktop hung.
+
+Each task is tested against the local stack first: I watch the new test fail, write the change, then run the whole suite.
+- **Stage 1 (tasks 1–5)** is in PR #10 with a runbook (`phase3-runbook.md`): unique order numbers per Bangkok day, the status clean-up (refunded becomes cancelled + payment refunded, the "unpaid" payment method becomes empty), faster order triggers, and the advisor fixes. It needs Damian's go in a shop-closed window.
+- **Stage 2, database (tasks 6–13):** archived menu items and `combo_members`; `order_lines` with the history backfilled (only the 6 orders already known not to add up still differ); `create_order` and the rest of the order lifecycle as functions; trip functions; the `sales_lines` view and `sales_by_item`; a private `shop:orders` broadcast that only POS accounts receive. An end-to-end test shows 20 orders placed at once get 20 consecutive numbers, 5 retries of one order make one order and one ticket, and a menu-only tablet can neither order nor hear order updates.
+- An automated security review found that a client could still forge who made an order while the old direct writes exist. A trigger now sets that from the signed-in account.
+
+**Still waiting on Damian:** the stage 1 go, the archived-items category table in the runbook, merging PR #9, deleting the payment-slips bucket, the smoke test, and turning on leaked-password protection.
+
+**Next:** stage 2 frontend (tasks 14–21; task 14's shared constants are done).
+
+## 2026-12-06 evening: tasks 18–20, and a live-update problem in production
+
+Claude finished the history, customers, trips and dashboard move to `order_lines` (task 18) and the "new version, reload" banner (task 19). Then it ran the stage 1 frontend against the stage 2 local database. The first order failed: the trigger that turns old-page JSON into lines ran as the signed-in user, who isn't allowed to call the conversion. Claude made it security definer and added a test that writes as a POS device. After that, the old page placed, paid, completed and refunded orders correctly, and the new page saw them live.
+
+The check also showed the old page never gets live updates on Active Orders. Its realtime channel joins before the user's token is attached, so it's stored as `anon`, and Phase 2's policies hide orders from `anon`. A read-only query on production showed the same (one `orders` subscription, `anon`), so staff have to press Refresh. This started with Phase 2, not stage 2. Claude stopped to ask Damian whether to hotfix production now (a small change on the current frontend) or let stage 2 fix it.
+
+Damian said to do it now if it was simple. It was: the two screens that listen for order changes now attach the login before subscribing. Claude checked it locally (the page's subscription became a signed-in one, and a paid order flipped on screen without Refresh), opened PR #11, merged it after CI passed, and confirmed the live site carries the new code. The tablets need one reload to pick it up.
+
+## 2026-12-06 late evening: stage 1 reverted, develop branch, Phase 3 built
+
+Damian merged the stage 1 PR and asked what was next, then whether the changes were safe before pushing. Claude found that the merged stage 1 frontend writes a refund status production doesn't have yet, so refunds would fail tomorrow. Damian chose to revert it on `main`; it went live straight away.
+
+Damian then asked for a `develop` branch so the overhaul reaches `main` only when it's finished, and to build the rest of Phase 3 now and test against production data afterwards. Claude stopped the production-data rehearsal, set up `develop` (with stage 1 re-applied), and built stage 3: orders can only be written through the order functions, the old JSON columns, `monthly_sales` and old status and category values are gone. Building it turned up one real bug: the order functions saved the discount before the subtotal, which the new money rules refuse, so every discounted order would have failed after stage 3. That's fixed and tested. The runbook now has the full shipping order. Left: the final review, the rehearsal on production data, and the pushes, each with Damian's go.
+
+## 2026-12-06 night: final review of Phase 3
+
+Claude had a fresh reviewer (Opus) read the whole Phase 3 branch. It found nothing critical; the core (order numbers, double-tap safety, money, security) held up. It found five things a shop worker would notice, and Claude fixed the code ones with tests: the kitchen wait-time clock would have stuck on "Quick" after stage 3, a dine-in order with no table would have printed as a parcel, switching an order from delivery to dine-in kept the old phone and address on the ticket, combo tickets used commas instead of " + ", and History search only looked at the first 50 orders of the day. The other two are about the page the tablets run today meeting the stage 1 database (unpaid tickets saying "Cash", refunds missing from its dashboard), so the runbook now ships stage 1, stage 2 and the new frontend together in one closed-shop night. Nothing is in production; the branch is ready for a PR into `develop`.

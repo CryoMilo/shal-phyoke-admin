@@ -1,4 +1,8 @@
 import { describe, it, expect } from "vitest";
+
+// An order's lines as the active-orders query returns them: the category comes from the joined menu item.
+const lines = (...items) =>
+	items.map(({ category, ...l }, i) => ({ kind: "item", position: i + 1, ...l, menu_items: { category } }));
 import {
 	isDrinkItem,
 	countActiveCookingDishes,
@@ -35,12 +39,12 @@ describe("waitingTimeUtils", () => {
 				{
 					pos_order_status: "completed",
 					created_at: new Date(now - 5000).toISOString(),
-					order_items: [{ quantity: 3, name_english: "Fried Rice" }],
+					order_lines: lines({ quantity: 3, name_english: "Fried Rice" }),
 				},
 				{
 					pos_order_status: "cancelled",
 					created_at: new Date(now - 5000).toISOString(),
-					order_items: [{ quantity: 2, name_english: "Shan Noodles" }],
+					order_lines: lines({ quantity: 2, name_english: "Shan Noodles" }),
 				},
 			];
 			expect(countActiveCookingDishes(orders, now)).toBe(0);
@@ -51,7 +55,7 @@ describe("waitingTimeUtils", () => {
 				{
 					pos_order_status: "pending",
 					created_at: new Date(now - (KITCHEN_ACTIVE_WINDOW_MS + 60000)).toISOString(),
-					order_items: [{ quantity: 5, name_english: "Fried Rice" }],
+					order_lines: lines({ quantity: 5, name_english: "Fried Rice" }),
 				},
 			];
 			expect(countActiveCookingDishes(orders, now)).toBe(0);
@@ -60,25 +64,37 @@ describe("waitingTimeUtils", () => {
 		it("counts active cooking dishes within 25 minutes while excluding drinks", () => {
 			const orders = [
 				{
-					pos_order_status: "preparing",
+					pos_order_status: "pending",
 					created_at: new Date(now - 10 * 60 * 1000).toISOString(),
-					order_items: [
-						{ quantity: 2, category: "Noodles", name_english: "Shan Noodles" },
+					order_lines: lines({ quantity: 2, category: "Noodles", name_english: "Shan Noodles" },
 						{ quantity: 3, category: "Drink", name_english: "Coke" },
-						{ quantity: 1, category: "Rice", name_english: "Pork Curry Rice" },
-					],
+						{ quantity: 1, category: "Rice", name_english: "Pork Curry Rice" }),
 				},
 				{
 					pos_order_status: "pending",
 					created_at: new Date(now - 2 * 60 * 1000).toISOString(),
-					order_items: [
-						{ quantity: 3, category: "Snack", name_english: "Fried Tofu" },
-					],
+					order_lines: lines({ quantity: 3, category: "Snack", name_english: "Fried Tofu" }),
 				},
 			];
 			// 2 noodles + 1 pork rice + 3 fried tofu = 6 dishes (excluding 3 cokes)
 			expect(countActiveCookingDishes(orders, now)).toBe(6);
 		});
+	});
+
+	it("counts item lines only: extras and combo members are not dishes", () => {
+		const now = Date.now();
+		const orders = [
+			{
+				pos_order_status: "pending",
+				created_at: new Date(now - 60000).toISOString(),
+				order_lines: [
+					...lines({ quantity: 2, category: "Rice", name_english: "Fried Rice" }),
+					{ kind: "extra", quantity: 1, name_english: "Egg", menu_items: { category: "Extra" } },
+					{ kind: "combo_member", quantity: 1, name_english: "Noodles", menu_items: { category: "Noodles" } },
+				],
+			},
+		];
+		expect(countActiveCookingDishes(orders, now)).toBe(2);
 	});
 
 	describe("getEstimatedTimeWindow", () => {
@@ -113,9 +129,9 @@ describe("waitingTimeUtils", () => {
 			const now = Date.now();
 			const orders = [
 				{
-					pos_order_status: "preparing",
+					pos_order_status: "pending",
 					created_at: new Date(now - 5000).toISOString(),
-					order_items: [{ quantity: 5, category: "Rice", name_english: "Fried Rice" }],
+					order_lines: lines({ quantity: 5, category: "Rice", name_english: "Fried Rice" }),
 				},
 			];
 			const res = calculateWaitingTime(orders, now);

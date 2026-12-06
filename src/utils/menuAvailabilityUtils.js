@@ -1,34 +1,9 @@
 /**
- * Checks whether an add-on extra option is active/available.
- *
- * @param {Object} extra - Extra object from item.available_extras
- * @returns {boolean} - True if extra item is active
- */
-export const isAddonAvailable = (extra) => {
-	if (!extra) return false;
-	if (extra.extra_item && extra.extra_item.is_active === false) return false;
-	return true;
-};
-
-/**
- * Computes availability of a base menu item based on active status and mandatory add-ons.
- *
- * @param {Object} item - Menu item object with available_extras
- * @returns {boolean} - True if item is active and can be ordered
+ * Whether a menu item can be ordered now. `item.extras` holds only active, unarchived extras
+ * (menuStore.fetchAllMenuItems), so an item that requires an add-on needs at least one.
  */
 export const isBaseItemAvailable = (item) => {
-	if (!item) return false;
-	if (!item.is_active) return false;
-
-	const hasExtras = Array.isArray(item.available_extras) && item.available_extras.length > 0;
-
-	// If add-on selection is mandatory (requires_addon === true) and item has linked extras
-	if (item.requires_addon && hasExtras) {
-		const hasAvailableAddon = item.available_extras.some((extra) => isAddonAvailable(extra));
-		if (!hasAvailableAddon) {
-			return false; // All mandatory add-on choices are inactive
-		}
-	}
-
+	if (!item || !item.is_active) return false;
+	if (item.requires_addon && !(item.extras?.length > 0)) return false;
 	return true;
 };

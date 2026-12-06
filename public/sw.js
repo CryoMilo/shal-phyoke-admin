@@ -31,6 +31,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
+  // The deploy check must always reach the network (useVersionCheck).
+  if (url.pathname === "/version.json") return;
+
   // Network-First strategy for documents / routes to ensure index.html matches the latest deploy
   if (event.request.mode === "navigate" || url.pathname === "/" || url.pathname.endsWith(".html")) {
     event.respondWith(

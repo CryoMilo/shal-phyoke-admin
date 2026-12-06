@@ -8,7 +8,6 @@ import { showToast } from "../utils/toastUtils";
 import useQuickNoteStore from "../stores/quickNoteStore";
 import useOrderStore from "../stores/orderStore";
 import useStaffAccessStore from "../stores/staffAccessStore";
-import { sendToKitchenPrinter } from "../services/printerService";
 
 import { Volume2 } from "lucide-react";
 import SoundAlertsModal from "../components/orders/SoundAlertsModal";
@@ -20,106 +19,41 @@ export const Orders = () => {
 		cart,
 		orderType,
 		customerInfo,
-		tableNumber,
-		deliveryFee,
 		paymentMethod,
-		discountAmount,
-		notes,
-		itemNotes,
-		itemExtraPrices,
 		editingOrderId,
 		editingDraftId,
 		deleteDraft,
 		clearCart,
-		getSubtotal,
-		getTotalAmount,
+		submitOrder,
+		payOrder,
 	} = useOrderStore();
 
 	const [activeTab, setActiveTab] = useState("new-order");
 	const [isProcessing, setIsProcessing] = useState(false);
 	const [isSoundModalOpen, setIsSoundModalOpen] = useState(false);
-	const { autoPrintKitchenTicket, fetchPermissions } = useStaffAccessStore();
+	const { fetchPermissions } = useStaffAccessStore();
 
 	useEffect(() => {
 		fetchActiveNotes();
 		fetchPermissions();
 	}, [fetchActiveNotes, fetchPermissions]);
 
-	const subtotal = getSubtotal();
-	const totalAmount = getTotalAmount();
-
+	// The server prices the order, numbers it and prints the kitchen ticket (create_order).
 	const processOrder = async () => {
 		if (cart.length === 0 || isProcessing) return;
 
 		setIsProcessing(true);
 		try {
-			const paymentStatus =
-				paymentMethod === "cash" || paymentMethod === "qr" ? "paid" : "unpaid";
-
-			const orderData = {
-				order_type: orderType,
-				customer_name: customerInfo.name || null,
-				customer_phone: orderType === "delivery" ? customerInfo.phone : null,
-				delivery_address:
-					orderType === "delivery" ? customerInfo.address : null,
-				customer_id: customerInfo.customerId || null,
-				delivery_fee: orderType === "delivery" ? deliveryFee : 0,
-				table_number:
-					orderType === "dine_in" || orderType === "takeaway"
-						? tableNumber
-						: null,
-				order_items: cart.map((item) => ({
-					id: item.id,
-					cart_id: item.cart_id,
-					name_burmese: item.name_burmese,
-					name_english: item.name_english || null,
-					category: item.category || null,
-					price: item.price,
-					quantity: item.quantity,
-					extra_price: itemExtraPrices[item.cart_id] || 0,
-					final_price: item.price + (itemExtraPrices[item.cart_id] || 0),
-					is_combo: item.is_combo || false,
-					combo_note_summary: item.combo_note_summary || null,
-				})),
-				subtotal,
-				discount_amount: discountAmount,
-				total_amount: totalAmount,
-				payment_method: paymentMethod,
-				payment_status: paymentStatus,
-				notes: notes || null,
-				item_notes: itemNotes,
-				item_extra_prices: itemExtraPrices,
-			};
-
-			let returnedOrderId;
-			let dbError;
-			let finalOrder = null;
-
-			if (editingOrderId) {
-				const { data, error } = await supabase
-					.from("orders")
-					.update(orderData)
-					.eq("id", editingOrderId)
-					.select()
-					.single();
-				returnedOrderId = data?.id;
-				finalOrder = data;
-				dbError = error;
-			} else {
-				const { data, error } = await supabase
-					.from("orders")
-					.insert(orderData)
-					.select()
-					.single();
-				returnedOrderId = data?.id;
-				finalOrder = data;
-				dbError = error;
+			const { data: order, error } = await submitOrder();
+			if (error) throw error;
+			// update_order_lines leaves payment alone; a payment picked while editing goes through pay_order.
+			if (editingOrderId && (paymentMethod === "cash" || paymentMethod === "qr") && order.payment_status !== "paid") {
+				const { error: payError } = await payOrder(order.id, paymentMethod);
+				if (payError) throw payError;
 			}
 
-			if (dbError) throw dbError;
-
 			// If building info was specified or modified, persist to customers table
-			const targetCustomerId = customerInfo.customerId || finalOrder?.customer_id;
+			const targetCustomerId = customerInfo.customerId || order?.customer_id;
 			if (orderType === "delivery" && targetCustomerId && customerInfo.buildingInfo !== undefined) {
 				try {
 					await supabase
@@ -134,41 +68,15 @@ export const Orders = () => {
 				}
 			}
 
-			// If we successfully processed a draft, delete it from our drafts list
 			if (editingDraftId) {
 				deleteDraft(editingDraftId);
-			}
-
-
-
-			// Trigger auto-print if enabled
-			if (autoPrintKitchenTicket) {
-				const orderToPrint = finalOrder || {
-					...orderData,
-					id: returnedOrderId,
-					created_at: new Date().toISOString(),
-				};
-				sendToKitchenPrinter(orderToPrint)
-					.then(({ success, error }) => {
-						if (!success) {
-							console.error("Auto-print failed:", error);
-							showToast.warning(
-								"Order placed, but auto-print failed. Please print the kitchen ticket manually."
-							);
-						}
-					})
-					.catch((err) => {
-						console.error("Auto-print failed:", err);
-						showToast.warning(
-							"Order placed, but auto-print failed. Please print the kitchen ticket manually."
-						);
-					});
 			}
 
 			showToast.success("Order processed successfully!");
 			clearCart();
 			setActiveTab("active-orders");
 		} catch (error) {
+			// The cart and its client_request_id are kept, so pressing again can't make a second order.
 			console.error("Error processing order:", error);
 			showToast.error("Failed to process order: " + error.message);
 		} finally {

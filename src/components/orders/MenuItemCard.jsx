@@ -2,12 +2,7 @@ import React from "react";
 import { isBaseItemAvailable } from "../../utils/menuAvailabilityUtils";
 
 const MenuItemCard = ({ item, allMenuItems, onClick }) => {
-	const masterItem =
-		allMenuItems.find((m) => String(m.id) === String(item.id)) || item;
-	const fullItem = {
-		...item,
-		available_extras: masterItem?.available_extras || [],
-	};
+	const fullItem = allMenuItems.find((m) => m.id === item.id) || item;
 	const isAvailable = isBaseItemAvailable(fullItem);
 	return (
 		<div
@@ -17,7 +12,7 @@ const MenuItemCard = ({ item, allMenuItems, onClick }) => {
 					: "cursor-pointer hover:shadow-md border-base-300 active:scale-95 active:shadow-inner " +
 					  (item.isCombo ? "border-primary/30 ring-1 ring-primary/10" : "")
 			}`}
-			onClick={() => isAvailable && onClick(fullItem)}>
+			onClick={() => isAvailable && onClick({ ...fullItem, isCombo: item.isCombo })}>
 			{!isAvailable && (
 				<div className="absolute inset-0 bg-base-200/20 z-10 flex items-center justify-center">
 					<span className="bg-error text-error-content text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest shadow-lg rotate-[-12deg]">

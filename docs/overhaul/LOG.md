@@ -462,3 +462,37 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Damian approved `phase3-design.md`.
 - Wrote `phase3-plan.md` (writing-plans skill): stage 1 = tasks 1–5, stage 2 = tasks 6–21, stage 3 = tasks 22–23. 11 plan calls are listed at its top.
 - Production facts read for it (read-only): `autoPrintKitchenTicket` lives in `app_settings.sidebar_permissions`; cron `activate-menu-items-daily` re-activates every inactive item; combo JSON is `[{menu_item_id, name_burmese}]`; categories: Combo 4, Discontinued 15, no `Other` rows.
+
+## 2026-12-06 (night, Bangkok): Phase 3 execution, tasks 1–14
+
+- Executing `phase3-plan.md` inline (Damian: "Native"); ledger in `.superpowers/sdd/phase3-plan/progress.md` (git-ignored), each deviation recorded as a ruling.
+- Stage 1 (tasks 1–5) → PR #10 (`feat/phase3-stage1`), runbook `phase3-runbook.md`. Not on production.
+- Stage 2 DB on `feat/phase3-order-core`: migrations `20261206110000`–`20261206110700` (menu, order_lines, create_order, attribution guard, backfill, lifecycle, trips, sales, realtime). Tests: 13 pgTAP files, `accounts.e2e.mjs`, new `orders.e2e.mjs` (in `npm run test:db`).
+- Task 14 (frontend constants, `orderMath.js`) done.
+- Security fix: `orders_protect_attribution` trigger (invoker) forces `created_by` to `auth.uid()` for API callers.
+- Docker Desktop hung once; restarted with Damian's OK, local stack now started with `-x vector,logflare`.
+
+## 2026-12-06 19:20 Bangkok: Phase 3 tasks 18–20
+- Task 18 (7e44b4c): history pages with Load more; customers, trips (via RPCs) and the dashboard read `order_lines` / `sales_by_item`. Item report shows quantity, gross and net; extras and combo members are their own rows.
+- Task 19 (08e9c51): `dist/version.json` per build; "A new version is ready" banner; order button disabled until reload; `/version.json` bypasses the service worker and Netlify cache.
+- Task 20 (243dfd1): old-page compatibility check. **Bug found and fixed:** old pages couldn't place any order on stage 2 (sync trigger permission). **Production finding:** the old page's Active Orders live updates are broken now (subscription stored as `anon`); details in `phase3-runbook.md`. Waiting on Damian for a hotfix decision.
+- Security review follow-up (stage 2 sync trigger): devices can no longer create menu items through old-page order JSON; only the backfill makes placeholders.
+
+## 2026-12-06 19:50 Bangkok (Sunday): production hotfix, live order updates
+- Damian: "If it's simple fix do it now."
+- PR #11 (`fix/realtime-login`, off `main`), merged as 8d193f7: `ActiveOrdersTab` and `waitingTimeStore` call `supabase.realtime.setAuth()` before subscribing. Frontend only, no DB change.
+- Checked locally: subscription stored as `authenticated` (was `anon`); an order paid in the DB flipped to PAID with no Refresh. CI and the Netlify preview passed; the live bundle contains the fix.
+- Production had no `orders` subscriptions right after the deploy, so it isn't confirmed there yet. Shop tablets must be reloaded once to pick it up.
+- Note for merging stage 1 / Phase 3: both files differ on those branches; keep the branch versions (they already attach the token).
+
+## 2026-12-06 22:50–23:30 Bangkok (Sunday): stage 1 revert, develop branch, Phase 3 built
+- Damian merged the stage 1 PR (#10) before its migrations. The stage 1 frontend writes `payment_status 'refunded'`, which production's enum (`unpaid, paid`) rejects, so refunds would fail. With Damian's choice, reverted on `main` (PR #12, 0c4fb70); production serves the previous build again (live-updates fix kept, checked in the live bundle).
+- Damian: build all of Phase 3, test against production data later; keep a `develop` branch so `main` only gets the overhaul once done. `develop` = `main` + "Reapply stage 1" (5709ad6), pushed. `feat/phase3-order-core` merged `develop` (kept the Phase 3 versions of the two hotfix files).
+- Started then stopped (Damian) a rehearsal on production data; the read-only dump is in `exports/2026-12-06-phase3-s1/`.
+- Task 21: stage 2 runbook and a shipping order (S1 push, S2 push, develop → main + reload, S3 push). Types regenerated.
+- Task 22 (0e0f088): stage 3 migrations (lockdown, enums), tests, seed regenerated. Found and fixed: `create_order`/`update_order_lines` wrote the discount before the subtotal, which the stage 3 CHECKs refuse; the money is now set in one update. Frontend no longer uses the dropped combo columns or categories.
+- Task 23: stage 3 runbook; README and code map updated.
+- Phase 3 is built. Not in production: stages 1–3 database pushes, the develop → main frontend deploy, the rehearsal on production data, and the final whole-branch review.
+- Final whole-branch review (Opus; Fable needed usage credits): 0 Critical, 5 Important, 8 Minor. Fixed in 701e86b, each with a test that failed first: the waiting-time clock asked for statuses stage 3 removes (it would sit on "Quick" forever); a dine-in order with no table printed as Parcel/Takeaway (now T-null, as before); switching delivery → dine-in kept the phone/address on the ticket and customer; combo members joined with ", " instead of " + "; History search only saw the first 50 orders (production averages 95 a day, peak 159), checked in the browser on the local stack. Suites: vitest 83, pgTAP 226, e2e 22, lint and build green.
+- Runbook: shipping steps 1–3 (stage 1 push, stage 2 push, develop → main and reload) now go in one shop-closed window. The page production runs today would otherwise print unpaid orders as "Cash" and lose refunds from its dashboard once stage 1 is in.
+- Deferred minors (in the ledger and the final report): retry skips an order number; backfill loop on non-array JSON (production has none); reset_all_trips broadcast flood; reprint wording for backfilled orders; saveComboMembers not atomic; stage 3 gate tripped by new-frontend writes to old orders.

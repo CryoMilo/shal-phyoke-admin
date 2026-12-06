@@ -93,7 +93,7 @@ export const Dashboard = () => {
 			// 1. Fetch orders using exact UTC window (completed, cancelled, refunded)
 			const { data: orders, error: ordersError } = await supabase
 				.from("orders")
-				.select("id, created_at, total_amount, delivery_fee, payment_method, payment_status, pos_order_status, order_items")
+				.select("id, created_at, total_amount, delivery_fee, payment_method, payment_status, pos_order_status")
 				.in("pos_order_status", ["completed", "cancelled"])
 				.gte("created_at", start)
 				.lte("created_at", end);
@@ -103,26 +103,14 @@ export const Dashboard = () => {
 				throw ordersError;
 			}
 
-			// 2. Fetch aggregated sales from monthly_sales table
-			const { data: aggregatedSales, error: salesError } = await supabase
-				.from("monthly_sales")
-				.select(
-					`
-          menu_item_id,
-          menu_item_name_burmese,
-          menu_item_name_english,
-          menu_item_category,
-          menu_item_price,
-          quantity_sold,
-          total_revenue,
-          order_id,
-          payment_method
-        `
-				)
-				.eq("sale_date", bangkokDateStr);
+			// 2. What was sold that day, from the lines of completed orders
+			const { data: salesByItem, error: salesError } = await supabase.rpc("sales_by_item", {
+				p_from: bangkokDateStr,
+				p_to: bangkokDateStr,
+			});
 
 			if (salesError) {
-				console.error("Error fetching aggregated sales:", salesError);
+				console.error("Error fetching sales by item:", salesError);
 				throw salesError;
 			}
 
@@ -156,7 +144,7 @@ export const Dashboard = () => {
 			// Process all data using the refactored function
 			const dashboardData = processDashboardData(
 				orders || [],
-				aggregatedSales || [],
+				salesByItem || [],
 				dailyExpenses || [],
 				monthlyOverheads || [],
 				selectedDate, // Pass selectedDate for daily overhead calculation
@@ -207,13 +195,11 @@ export const Dashboard = () => {
 			"Item (MM)",
 			"Item (EN)",
 			"Category",
-			"Price",
+			"Kind",
 			"Qty",
-			"Revenue",
+			"Gross",
+			"Net",
 			"Avg Price",
-			"Orders",
-			"Cash",
-			"QR",
 			"%",
 		];
 
@@ -225,13 +211,11 @@ export const Dashboard = () => {
 					`"${i.item_name}"`,
 					`"${i.item_english_name}"`,
 					`"${i.category}"`,
-					i.price,
+					i.kind,
 					i.quantity_sold,
 					i.total_revenue,
+					i.net_revenue,
 					i.avg_price.toFixed(2),
-					i.order_count,
-					i.cash_orders,
-					i.qr_orders,
 					i.percentage.toFixed(1),
 				].join(",")
 			),

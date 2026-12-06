@@ -20,6 +20,9 @@ import {
 } from "../../utils/dateUtils";
 import BangkokDatePicker from "../common/BangkokDatePicker";
 import CopyableText from "../common/CopyableText";
+import { ORDER_SELECT, itemLines } from "../../utils/orderLines";
+
+const PAGE_SIZE = 50;
 
 const STATUS_FILTERS = [
 	{ id: "all", label: "All" },
@@ -36,11 +39,14 @@ const OrderHistoryTab = () => {
 	const [statusFilter, setStatusFilter] = useState("all");
 	const [selectedOrder, setSelectedOrder] = useState(null);
 	const [selectedDate, setSelectedDate] = useState(new Date());
+	const [pages, setPages] = useState(1);
+	const [hasMore, setHasMore] = useState(false);
 
 	const isTodaySelected =
 		toBangkokDateString(selectedDate) === toBangkokDateString(new Date());
 
-	const fetchHistory = async (isManual = false) => {
+	// Loads the first `pageCount` pages of 50 for the selected Bangkok day.
+	const fetchHistory = async (isManual = false, pageCount = pages) => {
 		try {
 			if (isManual) {
 				setIsRefreshing(true);
@@ -51,13 +57,15 @@ const OrderHistoryTab = () => {
 
 			const { data, error } = await supabase
 				.from("orders")
-				.select("*, customers(building_info)")
+				.select(ORDER_SELECT)
 				.in("pos_order_status", ["completed", "cancelled"])
 				.gte("created_at", start)
 				.lte("created_at", end)
-				.order("created_at", { ascending: false });
+				.order("created_at", { ascending: false })
+				.range(0, pageCount * PAGE_SIZE - 1);
 
 			if (error) throw error;
+			setHasMore((data || []).length === pageCount * PAGE_SIZE);
 			// Screen label only: a refund is stored as cancelled + payment_status refunded (Phase 3).
 			setOrders(
 				(data || []).map((o) =>
@@ -74,9 +82,26 @@ const OrderHistoryTab = () => {
 	};
 
 	useEffect(() => {
-		fetchHistory();
+		setPages(1);
+		fetchHistory(false, 1);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [selectedDate]);
+
+	// Search and the status filter run on loaded rows, so while either is on load the whole day
+	// (1000 rows, the old tab's limit; busiest day so far: 159 orders).
+	const filtering = searchTerm.trim() !== "" || statusFilter !== "all";
+	useEffect(() => {
+		if (!filtering || !hasMore) return;
+		const all = 1000 / PAGE_SIZE;
+		setPages(all);
+		fetchHistory(true, all);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [filtering, hasMore]);
+
+	const loadMore = () => {
+		setPages(pages + 1);
+		fetchHistory(true, pages + 1);
+	};
 
 	const filteredOrders = useMemo(() => {
 		return orders.filter((o) => {
@@ -254,6 +279,13 @@ const OrderHistoryTab = () => {
 							)}
 						</tbody>
 					</table>
+					{hasMore && (
+						<div className="p-3 text-center border-t border-base-200">
+							<button type="button" className="btn btn-sm btn-ghost" onClick={loadMore} disabled={isRefreshing}>
+								Load {PAGE_SIZE} more
+							</button>
+						</div>
+					)}
 				</div>
 			</div>
 
@@ -373,21 +405,16 @@ const OrderHistoryTab = () => {
 							<h4 className="text-xs font-bold opacity-40 uppercase sticky top-0 bg-base-100 py-1 z-10">
 								Items
 							</h4>
-							{selectedOrder.order_items.map((item, idx) => (
-								<div key={idx} className="flex flex-col gap-1">
+							{itemLines(selectedOrder).map((item) => (
+								<div key={item.id} className="flex flex-col gap-1">
 									<div className="flex justify-between text-sm">
 										<span className="font-medium">
 											{item.quantity}x {item.name_burmese}
 										</span>
-										<span className="font-mono">
-											฿{(item.final_price || item.price) * item.quantity}
-										</span>
+										<span className="font-mono">฿{item.total}</span>
 									</div>
-									{(item.note ||
-										selectedOrder.item_notes?.[item.cart_id]) && (
-										<div className="ml-4 text-[10px] opacity-60 italic">
-											{item.note || selectedOrder.item_notes?.[item.cart_id]}
-										</div>
+									{item.notes.length > 0 && (
+										<div className="ml-4 text-[10px] opacity-60 italic">{item.notes.join(", ")}</div>
 									)}
 								</div>
 							))}

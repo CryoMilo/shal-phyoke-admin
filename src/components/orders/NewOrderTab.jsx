@@ -22,10 +22,15 @@ import PaymentModal from "../common/PaymentModal";
 import WaitingTimeClock from "../common/WaitingTimeClock";
 import { showToast } from "../../utils/toastUtils";
 import { generateOrderDetailsText } from "../../utils/orderUtils";
+import { cartSubtotal, lineTotal } from "../../utils/orderMath";
+import { PAYMENT_METHODS } from "../../constants";
 import { isBaseItemAvailable } from "../../utils/menuAvailabilityUtils";
 import MenuItemCard from "./MenuItemCard";
+import { useVersionCheck } from "../../hooks/useVersionCheck";
 
 const NewOrderTab = ({ processOrder, isProcessing }) => {
+	// An old page after a deploy may send what the new server rejects: reload first.
+	const newVersion = useVersionCheck();
 	const { allMenuItems, fetchAllMenuItems } =
 		useMenuStore();
 	const { role } = useAuth();
@@ -39,8 +44,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 		paymentMethod,
 		discountAmount,
 		notes,
-		itemNotes,
-		itemExtraPrices,
 		drafts,
 		isNightMode,
 		setOrderType,
@@ -175,30 +178,18 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 		const isAvailable = isBaseItemAvailable(item);
 		if (!isAvailable) return;
 
-		if (item.isCombo) {
-			addToCart(item, item.combo_note_summary || null, 0);
-			return;
-		}
-
-		// Find master item to get available_extras
-		const masterItem =
-			allMenuItems.find((m) => String(m.id) === String(item.id)) || item;
-		const availableExtras = masterItem.available_extras || [];
-
-		// If item has linked extras / add-ons attached
-		if (availableExtras.length > 0) {
-			setItemForAddon({ ...item, available_extras: availableExtras });
+		// Combos are expanded into their members by the server.
+		if (!item.isCombo && item.extras?.length > 0) {
+			setItemForAddon(item);
 			setShowAddonModal(true);
 			return;
 		}
-
-		// Direct add to cart
-		addToCart({ ...item, available_extras: availableExtras });
+		addToCart(item);
 	};
 
-	const handleConfirmAddon = (note, extraPrice) => {
+	const handleConfirmAddon = ({ note, extras, quantity }) => {
 		if (itemForAddon) {
-			addToCart(itemForAddon, note || null, extraPrice || 0);
+			addToCart(itemForAddon, { note, extras, quantity });
 		}
 		setShowAddonModal(false);
 		setItemForAddon(null);
@@ -211,16 +202,14 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 
 	const combos = useMemo(
 		() =>
-			allMenuItems.filter(
-				(item) => item.is_combo === true && item.combo_type === "fixed"
-			),
+			allMenuItems.filter((item) => item.is_combo === true),
 		[allMenuItems]
 	);
 
 	const menuItems = useMemo(
 		() =>
 			allMenuItems.filter(
-				(i) => i.is_regular && !i.is_combo && i.category !== "Discontinued"
+				(i) => i.is_regular && !i.is_combo
 			),
 		[allMenuItems]
 	);
@@ -286,22 +275,19 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 	// Item Note Modal Logic
 	const openNoteModal = (item) => {
 		// IMPORTANT: Match with master list to get full data including extras
-		const masterItem = allMenuItems.find(
-			(m) => String(m.id) === String(item.id)
-		);
+		const masterItem = allMenuItems.find((m) => m.id === item.menu_item_id);
 
 		setActiveItemForNote({
 			...item,
-			available_extras: masterItem?.available_extras || [],
+			id: item.menu_item_id,
+			extra_options: masterItem?.extras || [],
 			quick_note_ids: masterItem?.quick_note_ids || [],
-			is_regular: item.is_regular ?? false,
-			note: itemNotes[item.cart_id] || "",
 		});
 		setShowNoteModal(true);
 	};
 
-	const handleSaveNote = (combinedNote, extraPrice) => {
-		updateItemNote(activeItemForNote.cart_id, combinedNote, extraPrice);
+	const handleSaveNote = ({ note, extras }) => {
+		updateItemNote(activeItemForNote.cart_id, { note, extras });
 		setShowNoteModal(false);
 		setActiveItemForNote(null);
 	};
@@ -328,8 +314,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 			customerInfo,
 			orderType,
 			tableNumber,
-			itemNotes,
-			itemExtraPrices,
 			subtotal,
 			discountAmount,
 			deliveryFee,
@@ -633,7 +617,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 						<div
 							key={item.cart_id}
 							className={`bg-base-100 p-2 rounded-lg border shadow-sm ${
-								item.isCombo
+								item.is_combo
 									? "border-primary/20 bg-primary/5"
 									: "border-base-300"
 							}`}>
@@ -643,9 +627,14 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 										{item.name_burmese}
 									</div>
 									<div className="text-[10px] text-base-content/70 mt-1">
-										฿{item.price} × {item.quantity} = ฿
-										{item.price * item.quantity}
+										฿{lineTotal(item) / item.quantity} × {item.quantity} = ฿
+										{lineTotal(item)}
 									</div>
+									{item.extras.length > 0 && (
+										<div className="text-[10px] text-primary font-semibold mt-0.5">
+											+ {item.extras.map((e) => e.name_burmese).join(", ")}
+										</div>
+									)}
 								</div>
 								<div className="flex items-center gap-1 bg-base-200 rounded-full px-1">
 									<button
@@ -677,20 +666,20 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 								)}
 
 								<div className="flex-1">
-									{itemNotes[item.cart_id] && (
+									{item.note && (
 										<div className="text-[10px] text-accent font-bold mb-1 line-clamp-1 italic px-1">
-											"{itemNotes[item.cart_id]}"
+											"{item.note}"
 										</div>
 									)}
 									<button
 										className={`btn btn-sm w-full justify-start gap-2 ${
-											itemNotes[item.cart_id]
+											item.note || item.extras.length
 												? "btn-accent btn-outline"
 												: "btn-ghost border-base-300"
 										}`}
 										onClick={() => openNoteModal(item)}>
 										<span className="text-[10px]">
-											{itemNotes[item.cart_id] ? "Edit Note" : "+ Add Note"}
+											{item.note || item.extras.length ? "Edit Note" : "+ Add Note"}
 										</span>
 									</button>
 								</div>
@@ -772,7 +761,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 						</span>
 					</label>
 					<div className="flex gap-1">
-						{["unpaid", "cash", "qr"].map((method) => (
+						{["unpaid", ...PAYMENT_METHODS].map((method) => (
 							<button
 								key={method}
 								className={`btn btn-sm flex-1 active:scale-95 transition-transform duration-100 ease-out ${
@@ -831,9 +820,11 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 				<div className="mt-4 space-y-2">
 					<button
 						className="btn btn-primary w-full active:scale-95 transition-transform duration-100 ease-out"
-						disabled={cart.length === 0 || isProcessing || isOrderInvalid}
+						disabled={cart.length === 0 || isProcessing || isOrderInvalid || newVersion}
 						onClick={processOrder}>
-						{isProcessing ? (
+						{newVersion ? (
+							"Reload to place orders"
+						) : isProcessing ? (
 							<>
 								<span className="loading loading-spinner loading-xs"></span>
 								Processing...
@@ -983,9 +974,9 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 													<div className="flex justify-between items-center mt-auto pt-2 border-t border-base-200">
 														<span className="font-bold text-primary text-sm">
 															฿
-															{draft.cart.reduce(
-																(sum, item) => sum + item.price * item.quantity,
-																0
+															{cartSubtotal(
+																// drafts parked before order_lines carry `price`
+																draft.cart.map((l) => ({ ...l, unit_price: l.unit_price ?? l.price }))
 															)}
 														</span>
 														<span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold bg-secondary/20 text-secondary">

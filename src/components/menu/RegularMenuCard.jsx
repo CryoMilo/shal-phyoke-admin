@@ -1,10 +1,10 @@
 import React from "react";
-import { Edit, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Edit, Trash2 } from "lucide-react";
 import { isBaseItemAvailable } from "../../utils/menuAvailabilityUtils";
 import { getSafeImageUrl } from "../../utils/imageUtils";
 import { MENU_TAG_DISPLAY_NAMES } from "../../constants";
 
-const RegularMenuCard = ({ menu, onEdit, onDelete, onToggleStatus }) => {
+const RegularMenuCard = ({ menu, onEdit, onDelete, onToggleStatus, onArchive }) => {
 	const isAvailable = isBaseItemAvailable(menu);
 	const safeImageUrl = getSafeImageUrl(menu.image_url);
 	const getCategoryBadgeColor = (category) => {
@@ -15,8 +15,6 @@ const RegularMenuCard = ({ menu, onEdit, onDelete, onToggleStatus }) => {
 				return "badge-secondary";
 			case "Regular_Drinks":
 				return "badge-accent";
-			case "Discontinued":
-				return "badge-ghost opacity-60";
 			default:
 				return "badge-outline";
 		}
@@ -102,7 +100,13 @@ const RegularMenuCard = ({ menu, onEdit, onDelete, onToggleStatus }) => {
 
 				{/* Actions */}
 				<div className="card-actions justify-between items-center mt-4">
-					{/* Toggle Status Button */}
+					{/* Toggle Status Button (an archived item is restored first) */}
+					{menu.archived_at ? (
+						<button className="btn btn-sm btn-success" onClick={() => onArchive(menu.id, false)} title="Restore">
+							<ArchiveRestore className="w-4 h-4 mr-1" />
+							Restore
+						</button>
+					) : (
 					<button
 						className={`btn btn-sm ${
 							menu.is_active ? "btn-warning" : "btn-success"
@@ -113,6 +117,7 @@ const RegularMenuCard = ({ menu, onEdit, onDelete, onToggleStatus }) => {
 						}>
 						{menu.is_active ? "Unavailable" : "Mark Available"}
 					</button>
+					)}
 
 					{/* Action Buttons */}
 					<div className="flex gap-2">
@@ -123,6 +128,14 @@ const RegularMenuCard = ({ menu, onEdit, onDelete, onToggleStatus }) => {
 							<Edit className="w-5 h-5 mr-1" />
 							Edit
 						</button>
+						{!menu.archived_at && onArchive && (
+							<button
+								className="btn btn-sm btn-ghost btn-square"
+								onClick={() => onArchive(menu.id, true)}
+								title="Archive (hide from the menu, keep sales history)">
+								<Archive className="w-4 h-4" />
+							</button>
+						)}
 						<button
 							className="btn btn-sm btn-ghost btn-square text-red-600"
 							onClick={() => onDelete(menu.id)}

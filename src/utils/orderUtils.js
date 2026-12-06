@@ -1,14 +1,14 @@
 /**
  * Generates formatted plain text for order details to be copied to clipboard.
- * Including add-on prices (itemExtraPrices) in the individual item unit price and total calculations.
+ * Extras are listed by name and included in the unit price.
  */
+import { lineTotal } from "./orderMath";
+
 export const generateOrderDetailsText = ({
 	cart,
 	customerInfo,
 	orderType,
 	tableNumber,
-	itemNotes,
-	itemExtraPrices,
 	subtotal,
 	discountAmount,
 	deliveryFee,
@@ -33,14 +33,12 @@ export const generateOrderDetailsText = ({
 		text += `${index + 1}. *${item.name_burmese}*\n`;
 		if (item.name_english) text += `   (${item.name_english})\n`;
 
-		const note = itemNotes?.[item.cart_id];
-		if (note) text += `   📝 Note: ${note}_\n`;
+		const extras = item.extras || [];
+		if (extras.length) text += `   ➕ ${extras.map((e) => e.name_burmese).join(", ")}\n`;
+		if (item.note) text += `   📝 Note: ${item.note}_\n`;
 
-		const extraPrice = itemExtraPrices?.[item.cart_id] || 0;
-		const unitPrice = item.price + extraPrice;
-		text += `   ${item.quantity} x ฿${unitPrice} = *฿${
-			item.quantity * unitPrice
-		}*\n\n`;
+		const total = lineTotal(item);
+		text += `   ${item.quantity} x ฿${total / item.quantity} = *฿${total}*\n\n`;
 	});
 
 	text += `--------------------------\n`;

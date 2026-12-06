@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(34);
 
 -- Fixtures, written as postgres (RLS bypassed).
+-- The signed-in test user exists, as every real sign-in does (orders.created_by references it).
+insert into auth.users (id, email) values ('bbbbbbbb-0000-0000-0000-000000000001', 'access-test@local.test');
 insert into public.employees (id, name, phone, daily_rate) values ('aaaaaaaa-0000-0000-0000-000000000001', 'Test Rider', '000', 1);
 insert into public.customers (id, name) values ('aaaaaaaa-0000-0000-0000-000000000002', 'Test Customer');
 insert into public.orders (id, order_number) values ('aaaaaaaa-0000-0000-0000-000000000003', 'T-0001');
@@ -43,7 +45,8 @@ select throws_ok($$insert into public.employees (name, phone, daily_rate) values
 -- ── device, POS only ───────────────────────────────────────────────────
 select pg_temp.claims('{"role":"device","allowed_modules":["pos"]}');
 select isnt((select count(*) from public.orders)::int, 0, 'device pos: reads orders');
-select lives_ok($$insert into public.orders (order_number) values ('T-0002')$$, 'device pos: creates orders');
+select throws_ok($$insert into public.orders (order_number) values ('T-0002')$$, '42501', null,
+  'device pos: no direct order writes (create_order only)');
 select lives_ok($$insert into public.print_jobs (order_no, items) values ('T-0002', '[]')$$, 'device pos: queues print jobs');
 select is((select count(*) from public.print_jobs)::int, 0, 'device pos: print_jobs are insert-only');
 select isnt((select count(*) from public.menu_items)::int, 0, 'device pos: reads menu');

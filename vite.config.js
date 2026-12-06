@@ -1,10 +1,23 @@
+import process from "node:process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
+// Each build gets an id; dist/version.json carries it so open pages can tell a deploy happened.
+const BUILD_ID = process.env.COMMIT_REF || String(Date.now());
+const versionFile = {
+	name: "version-file",
+	generateBundle() {
+		this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ version: BUILD_ID }) });
+	},
+};
+
 // https://vite.dev/config/
 export default defineConfig({
-	plugins: [react(), tailwindcss()],
+	plugins: [react(), tailwindcss(), versionFile],
+	define: {
+		"import.meta.env.VITE_BUILD_ID": JSON.stringify(BUILD_ID),
+	},
 	optimizeDeps: {
 		include: ["react-is"], // Forces Vite to pre-bundle this
 	},
