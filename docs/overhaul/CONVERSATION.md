@@ -609,3 +609,7 @@ Damian then asked for a `develop` branch so the overhaul reaches `main` only whe
 ## 2026-12-06 night: final review of Phase 3
 
 Claude had a fresh reviewer (Opus) read the whole Phase 3 branch. It found nothing critical; the core (order numbers, double-tap safety, money, security) held up. It found five things a shop worker would notice, and Claude fixed the code ones with tests: the kitchen wait-time clock would have stuck on "Quick" after stage 3, a dine-in order with no table would have printed as a parcel, switching an order from delivery to dine-in kept the old phone and address on the ticket, combo tickets used commas instead of " + ", and History search only looked at the first 50 orders of the day. The other two are about the page the tablets run today meeting the stage 1 database (unpaid tickets saying "Cash", refunds missing from its dashboard), so the runbook now ships stage 1, stage 2 and the new frontend together in one closed-shop night. Nothing is in production; the branch is ready for a PR into `develop`.
+
+## 2026-12-06 night: Phase 3 in develop, change of plan
+
+Damian merged the Phase 3 PR into `develop` and changed the plan: nothing goes to `main`, and no rehearsal on production data happens, until all phases are finished and he says so. Production stays as it is (the stable `main` on today's database). Work moves on to Phase 4, the design system.
