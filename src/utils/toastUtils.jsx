@@ -28,46 +28,5 @@ export const showToast = {
 			icon: "⚠️",
 			...options,
 		});
-	},
-
-	itemAdded: (itemName, quantity, unit) => {
-		toast.info(
-			<div>
-				<p className="font-semibold">Added to Market List</p>
-				<p className="text-sm">
-					{itemName} - {quantity} {unit}
-				</p>
-			</div>,
-			{
-				icon: "🛒",
-				autoClose: 2000,
-			}
-		);
-	},
-
-	itemRemoved: (itemName) => {
-		toast.warning(
-			<div>
-				<p className="font-semibold">Removed from Market List</p>
-				<p className="text-sm">{itemName}</p>
-			</div>,
-			{
-				icon: "🗑️",
-				autoClose: 2000,
-			}
-		);
-	},
-
-	pdfExported: (vendorName) => {
-		toast.success(
-			<div>
-				<p className="font-semibold">PDF Exported</p>
-				<p className="text-sm">{vendorName} shopping list downloaded</p>
-			</div>,
-			{
-				icon: "📄",
-				autoClose: 3000,
-			}
-		);
-	},
+	}
 };

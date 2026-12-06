@@ -430,3 +430,40 @@ Damian said "GO" on Sunday afternoon, with the shop closed.
 Damian said `oak` was a test account. I deleted it with its test employee.
 
 He'll keep the shared staff email account working for about a week (until around 2026-12-13) while each staff member gets their own sign-in, then retire it.
+
+## 2026-12-06: handoff to a normal Claude Code session
+
+Damian is moving from the project thread to a normal Claude Code session. Where things stand:
+
+**Merged and live:** Step 2, via PR #5.
+
+**Docs PR #6** (this log) is open.
+
+**Next steps**
+1. **Ticket print test**, before opening on 2026-12-07.
+2. **Phase 2**, removing the dead features, with two realtime quick wins riding along. It waits on Damian's answer: remove bonus now, keeping its 65 log rows as a CSV?
+3. **Retire the shared staff email account** around 2026-12-13.
+4. **Impeccable pass** on the Step 2 screens, folded into Phase 4.
+
+**Ponytail** is on at level full.
+
+## 2026-12-06 (afternoon): Phase 2 built, plus housekeeping
+
+Damian asked for Phase 2 plus the housekeeping, and to delete `dist/` if the app doesn't need it.
+
+**Housekeeping**
+- `dist/` was only local build output: gitignored, and Netlify builds its own. I deleted it.
+- I deleted the four merged local branches. One of them held an unmerged handoff note, which I first carried onto the Phase 2 branch.
+- The branches on GitHub stay: Damian wants to keep the ones we built together.
+- The root README is rewritten, short and accurate.
+
+**Phase 2, on `feat/phase2-remove-features`, local only**
+- **Code:**
+  - Removed bonus, procurement, inventory, daily cash, additional income and the QR requests from the code.
+  - Absences are now plain full- or half-day records.
+  - The do-nothing realtime listener is gone too.
+- **Database:**
+  - One migration drops the 17 tables and their functions and enums. It uses no CASCADE, so a hidden dependency fails loudly.
+  - Every test passes on the local stack.
+- **Records:** each removed-features file now says what was removed and where.
+- **Production:** waits for Damian's go, inside the shop-closed window. The order is in `phase2-runbook.md`: merge (frontend) first, then the migration, then Damian deletes the `payment-slips` bucket in the dashboard.

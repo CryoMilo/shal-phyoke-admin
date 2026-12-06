@@ -45,8 +45,6 @@ export const Dashboard = () => {
 		dailyExpenseByCategory: {},
 		monthlyOverheadByCategory: {},
 		expenseByPaidBy: {},
-		dailyCash: {},
-		cashVariance: 0,
 		netProfit: 0,
 		dailyProfit: 0,
 		profitMargin: 0,
@@ -138,18 +136,7 @@ export const Dashboard = () => {
 				console.error("Error fetching daily expenses:", expensesError);
 			}
 
-			// 4. Fetch daily cash record
-			const { data: dailyCash, error: cashError } = await supabase
-				.from("daily_cash")
-				.select("opening_balance, cash_collected, cash_deposited, notes")
-				.eq("date", bangkokDateStr)
-				.maybeSingle();
-
-			if (cashError) {
-				console.error("Error fetching daily cash:", cashError);
-			}
-
-			// 5. Fetch monthly overheads for current month
+			// 4. Fetch monthly overheads for current month
 			const currentMonthStart = new Date(selectedDate);
 			currentMonthStart.setDate(1);
 			const currentMonthStr = toBangkokDateString(currentMonthStart);
@@ -171,7 +158,6 @@ export const Dashboard = () => {
 				orders || [],
 				aggregatedSales || [],
 				dailyExpenses || [],
-				dailyCash || {},
 				monthlyOverheads || [],
 				selectedDate, // Pass selectedDate for daily overhead calculation
 				bangkokDateStr,
@@ -198,8 +184,6 @@ export const Dashboard = () => {
 				dailyExpenseByCategory: {},
 				monthlyOverheadByCategory: {},
 				expenseByPaidBy: {},
-				dailyCash: {},
-				cashVariance: 0,
 				netProfit: 0,
 				dailyProfit: 0,
 				profitMargin: 0,

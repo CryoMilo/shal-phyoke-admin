@@ -2,15 +2,13 @@
 -- Run with `supabase test db` against the local stack (it wraps this file in a transaction).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(34);
 
 -- Fixtures, written as postgres (RLS bypassed).
 insert into public.employees (id, name, phone, daily_rate) values ('aaaaaaaa-0000-0000-0000-000000000001', 'Test Rider', '000', 1);
 insert into public.customers (id, name) values ('aaaaaaaa-0000-0000-0000-000000000002', 'Test Customer');
 insert into public.orders (id, order_number) values ('aaaaaaaa-0000-0000-0000-000000000003', 'T-0001');
 insert into public.print_jobs (order_no, items) values ('T-0001', '[]');
-insert into public.order_requests (request_number, session_token, customer_name, customer_phone, delivery_address)
-  values ('R-1', 'tok', 'x', 'x', 'x');
 insert into public.monthly_overheads (month, category, description, amount) values ('2026-12-01', 'rent', 'test', 1);
 
 create function pg_temp.claims(app jsonb, usr jsonb default '{}') returns void language sql as $$
@@ -26,13 +24,11 @@ select pg_temp.claims('{}');
 select is((select count(*) from public.customers)::int, 0, 'anon: no customers');
 select is((select count(*) from public.print_jobs)::int, 0, 'anon: no print_jobs');
 select is((select count(*) from public.orders)::int, 0, 'anon: no orders');
-select is((select count(*) from public.order_requests)::int, 0, 'anon: no order_requests');
 select is((select count(*) from public.menu_items)::int, 0, 'anon: no menu_items');
 select is((select count(*) from public.employees)::int, 0, 'anon: no employees');
 select throws_ok($$insert into public.customers (name) values ('x')$$, '42501', null, 'anon: cannot insert customers');
 select throws_ok($$insert into public.orders (order_number) values ('x')$$, '42501', null, 'anon: cannot insert orders');
 select throws_ok($$select public.search_customers('a')$$, '42501', null, 'anon: cannot call search_customers');
-select throws_ok($$select public.calculate_monthly_employee_bonuses('2026-12-01')$$, '42501', null, 'anon: cannot call bonus calc');
 update public.print_jobs set status = 'done';
 reset role;
 select is((select count(*) from public.print_jobs where status = 'done' and order_no = 'T-0001')::int, 0, 'anon: cannot update print_jobs');
@@ -66,7 +62,6 @@ select is((select count(*) from public.customers)::int, 0, 'device menu: no cust
 -- ── staff ──────────────────────────────────────────────────────────────
 select pg_temp.claims('{"role":"staff"}');
 select lives_ok($$insert into public.daily_expenses (category, amount) values ('x', 1)$$, 'staff: adds expenses');
-select isnt((select count(*) from public.order_requests)::int, 0, 'staff: reads QR requests');
 select throws_ok($$insert into public.monthly_overheads (month, category, description, amount) values ('2026-12-01','rent','x',1)$$, '42501', null, 'staff: cannot add overheads');
 select throws_ok($$insert into public.employees (name, phone, daily_rate) values ('x','x',1)$$, '42501', null, 'staff: cannot add employees');
 select lives_ok($$select public.search_customers('Test')$$, 'staff: search_customers works');

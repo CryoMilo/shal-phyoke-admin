@@ -418,7 +418,7 @@ const EmployeeTab = () => {
 								/>
 								<div>
 									<span className="label-text font-bold text-base-content">Active Status</span>
-									<p className="text-[10px] text-base-content/50 mt-0.5">Inactive employees are excluded from current month bonus distributions</p>
+									<p className="text-[10px] text-base-content/50 mt-0.5">Inactive employees are hidden from absence and trip pickers</p>
 								</div>
 							</label>
 						</form>
@@ -442,7 +442,7 @@ const EmployeeTab = () => {
 				onClose={() => setDeleteId(null)}
 				onConfirm={handleDelete}
 				title="Delete Employee?"
-				message="This permanently removes the employee, their sign-in, and their absence and bonus records. Employees with delivery trips can't be deleted; mark them inactive instead."
+				message="This permanently removes the employee, their sign-in, and and their absence records. Employees with delivery trips can't be deleted; mark them inactive instead."
 			/>
 
 			{pinModal?.type === "link" && (

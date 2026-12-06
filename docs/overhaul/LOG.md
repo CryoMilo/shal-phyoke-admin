@@ -361,3 +361,39 @@ Damian said "GO".
   - I deleted the test employee "Test Employe" (no trips, no absences) and the `oak` auth user; its shop_accounts row cascaded. These are the same deletes as staff-accounts `delete_employee`, run by SQL scoped to that one id, because I have no admin session.
   - Verified: 0 PIN accounts, 0 PIN users, 0 test employees. The admin and the shared staff account are untouched (roles admin and staff).
 - **Shared staff account:** Damian keeps the original shared staff email account active for about a week, until about 2026-12-13, while staff onboard. Then retire it (delete, or change its password).
+
+## 2026-12-06 (afternoon, Bangkok): Phase 2 built locally, plus housekeeping
+
+Damian: "Start Phase 2 along with Housekeeping. Also if dist folder is not required for the app. Delete". Taken as the yes to the open question "remove bonus now, keeping its 65 log rows as a CSV?" (the CSVs are in `exports/2026-12-06/`).
+
+**Housekeeping**
+- `dist/` deleted. It is build output: gitignored, and Netlify runs `npm run build` itself (`netlify.toml` publish = dist). It comes back after any local `npm run build`; that's fine.
+- Local branches deleted: `chore/overhaul-setup`, `chore/safety-net`, `feat/step2-security-accounts` (all merged), and `docs/step2-rollout-log`, after cherry-picking its one unmerged commit (the handoff note, `f140ec6`) onto the Phase 2 branch.
+- Remote branches kept on purpose (Damian: "Let's not delete the remote branches that we did together").
+- Root `README.md` rewritten. The old one described the removed features and the old role setup.
+
+**Phase 2 code** (branch `feat/phase2-remove-features`, commit `c4907ce`, −7.3k lines)
+- Removed the routes, pages, components, stores and tests for bonus, procurement, inventory, daily cash and the QR order requests. Also removed `pdfGenerator.js` and the `jspdf` and `jspdf-autotable` packages, `vendorColors` and the market-list toasts.
+- Sidebar, Staff access and `DEFAULT_PERMISSIONS` no longer list the four paths. The Employees page lost the Bonus Config tab.
+- **Absences:** the `points` column stays, but now shows as "Full day"/"Half day". The point totals and the closed-day "free pass" (bonus rules) are gone; the summary shows days per person.
+- `ImageUpload` now defaults to the `menu_items` bucket; `inventory-images` doesn't exist.
+- Realtime quick win 1: `DeliveryNotificationListener` deleted (it was a no-op on every device). Quick win 7 came with the code removal.
+
+**Phase 2 database:** migration `20261206075558_remove_dead_features.sql`
+- Drops 17 tables in one `drop table` list, with no CASCADE.
+- Drops 7 functions, including `delete_expired_payment_slips()`, which was still there after Step 2 removed its cron, and the dead `generate_order_number()`.
+- Drops 2 enums (`income_category`, `ingredient_category`) and the `bonus_tracker_reset` setting.
+- **Checked on the local stack beforehand:**
+  - no kept table has a foreign key into a dropped one
+  - no views depend on them
+  - no policies on kept tables mention them
+- **Tests:**
+  - `access.test.sql`: plan 37 → 34; the order_requests and bonus checks were removed
+  - new `removed_features.test.sql`: 20 checks
+  - `npm run test:db`: pgTAP 54/54, e2e 18/18
+  - vitest 57/57 (the bonus, QR-request and cash tests went with their code)
+  - lint clean, build OK
+- `database.types.ts` was regenerated from the local stack. It also picked up `shop_accounts`, which had been missing since Step 2.
+
+**Production:** untouched. The steps are in `phase2-runbook.md`: frontend first, then `db push`, then delete the `payment-slips` bucket by hand.
+- `step2-rollback.sql` no longer applies once this migration is live.

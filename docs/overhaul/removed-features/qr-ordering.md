@@ -1,4 +1,4 @@
-# QR table ordering and nearby-delivery customer portal (DRAFT, not removed yet)
+# QR table ordering and nearby-delivery customer portal (removed 2026-12-06)
 
 Damian, 2026-12-06: "not being used right now but I have plans for its future use. You can remove them for now and log it like any other removed features." Keep this file complete enough to rebuild the feature later.
 
@@ -65,7 +65,9 @@ Damian, 2026-12-06: "not being used right now but I have plans for its future us
 
 ## 7. Removal steps
 
-To do, after Phase 1 security is designed. Removing the anon policies is part of that work anyway.
+Removed: `orderRequestStore` and its test (and its realtime channel), OrderRequestsSection, OrderRequestCard, OrderRequestDetailModal, and their block in ActiveOrdersTab. Dropped: `order_requests`, `table_sessions`, `update_order_requests_updated_at()`, `delete_expired_payment_slips()`. The anon policies and the purge cron went in Step 2. **Kept:** `orders.session_token`, `orders.order_source`, `menu_items.requires_stock_check`, `search_customers`. **Manual step:** empty and delete the private `payment-slips` bucket in the dashboard (4 files; SQL can't delete storage objects).
+
+Code removed in commit `c4907ce` (branch `feat/phase2-remove-features`). Database: migration `20261206075558_remove_dead_features.sql`, tested on the local stack; **not yet applied to production** (see `../phase2-runbook.md`).
 
 ## Bringing it back later
 

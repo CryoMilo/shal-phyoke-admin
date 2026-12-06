@@ -244,34 +244,10 @@ export const processMonthlyOverheads = (monthlyOverheads, selectedDate, openingD
 	};
 };
 
-export const processCashData = (dailyCash, cashSales) => {
-	const cashCollected = getSafeNumber(dailyCash?.cash_collected);
-	const cashDeposited = getSafeNumber(dailyCash?.cash_deposited);
-	const openingBalance = getSafeNumber(dailyCash?.opening_balance);
-
-	// Cash variance = Actual collected - (Opening + Cash sales)
-	const expectedCash = openingBalance + cashSales;
-	const cashVariance = cashCollected - expectedCash;
-
-	const cashShortage = cashCollected - cashDeposited;
-
-	return {
-		dailyCash: {
-			opening_balance: openingBalance,
-			cash_collected: cashCollected,
-			cash_deposited: cashDeposited,
-			cash_shortage: cashShortage,
-		},
-		cashVariance,
-		expectedCash,
-	};
-};
-
 export const processDashboardData = (
 	orders,
 	aggregatedSales,
 	dailyExpenses,
-	dailyCash,
 	monthlyOverheads,
 	selectedDate,
 	dateStr,
@@ -281,7 +257,6 @@ export const processDashboardData = (
 	const salesData = processSalesData(orders, aggregatedSales, dateStr);
 	const expensesData = processDailyExpenses(dailyExpenses);
 	const overheadsData = processMonthlyOverheads(monthlyOverheads, selectedDate, openingDays);
-	const cashData = processCashData(dailyCash, salesData.cashSales);
 
 	// Calculate totals
 	const totalExpenses =
@@ -342,11 +317,6 @@ export const processDashboardData = (
 		dailyExpenseByCategory: expensesData.dailyExpenseByCategory,
 		monthlyOverheadByCategory: overheadsData.monthlyOverheadByCategory,
 		expenseByPaidBy: expensesData.expenseByPaidBy,
-
-		// Cash Data
-		dailyCash: cashData.dailyCash,
-		cashVariance: cashData.cashVariance,
-		expectedCash: cashData.expectedCash,
 
 		// Profit Data
 		netProfit,
