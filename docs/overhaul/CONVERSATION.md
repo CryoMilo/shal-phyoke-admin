@@ -426,3 +426,7 @@ Damian said "GO" on Sunday afternoon, with the shop closed.
 - Sign-ins for the other staff.
 - Retire the shared staff email account once everyone has switched.
 - The impeccable pass on the new screens.
+
+Damian said `oak` was a test account. I deleted it with its test employee.
+
+He'll keep the shared staff email account working for about a week (until around 2026-12-13) while each staff member gets their own sign-in, then retire it.

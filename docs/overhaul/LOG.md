@@ -354,3 +354,10 @@ Damian said "GO".
   - **Staff sign-ins** for the rest of the staff. Then retire the shared staff email account (delete it, or change its password).
   - **Impeccable pass** on Login, Change PIN, Device accounts and the Employee sign-in column.
   - **Employee private columns** readable by POS devices; employee archiving instead of delete (item 7).
+
+## 2026-12-06 14:30 Bangkok: test account removed; shared staff account kept for a week
+
+- **Test account deleted.** Damian: "that oak account was a test one. you can delete it."
+  - I deleted the test employee "Test Employe" (no trips, no absences) and the `oak` auth user; its shop_accounts row cascaded. These are the same deletes as staff-accounts `delete_employee`, run by SQL scoped to that one id, because I have no admin session.
+  - Verified: 0 PIN accounts, 0 PIN users, 0 test employees. The admin and the shared staff account are untouched (roles admin and staff).
+- **Shared staff account:** Damian keeps the original shared staff email account active for about a week, until about 2026-12-13, while staff onboard. Then retire it (delete, or change its password).
