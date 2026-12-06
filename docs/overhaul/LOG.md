@@ -299,3 +299,26 @@ Branch `feat/step2-security-accounts`. Nothing was applied to production.
 - Checked read-only on production: 2 auth users, `user_metadata.role` staff and admin, no `app_metadata.role` yet. Migration 3's backfill covers both, so the shared staff email account keeps staff access.
 - Email sign-in still works for it through "Sign in with email".
 - After everyone has switched to PINs, delete or re-password the shared staff account.
+
+## 2026-12-06 13:43–13:50 Bangkok (Sunday): Step 2 rollout, database part
+
+Damian said "GO".
+
+- **Pre-check:** `supabase migration list` showed 6 old remote-only entries (20260519180631 … 20260811072708, the old `db pull` snapshots).
+  - Their changes are already in the baseline.
+  - I added empty placeholder files with the same versions, so the histories match. Remote history was not edited.
+- **Backup:** `exports/2026-12-06-prerollout/` (schema, data 47 MB, roles; gitignored).
+- **Drift check:** the production schema dump is identical (sorted) to the baseline.
+- **History:** `migration repair --status applied 20261205000000`.
+- **`db push`:** M1–M4 applied. The dry run listed exactly those 4.
+- **Verified:**
+  - roles copied (admin → admin, staff → staff)
+  - 0 anon or public policies, 51 role policies
+  - cron: activate-menu-items-daily and purge-old-print-jobs
+  - payment-slips private
+  - shop_accounts empty
+  - the only functions anon can execute are pg_trgm extension functions
+  - 0 pending print_jobs
+  - with the public key: customers, print_jobs, orders, menu_items and employees return [], and search_customers returns 42501
+- Local `npm run test:db` still passes with the placeholders.
+- **Waiting:** Damian's PIN_PEPPER, sign-up off and password rules; then functions, PR and Netlify.
