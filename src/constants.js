@@ -4,10 +4,7 @@ export const CATEGORY_DISPLAY_NAMES = {
 	Noodles: "Noodles 🍜",
 	Drink: "Drinks 🥤",
 	Extra: "Extras & Sides",
-	Combo: "Combos 🍱",
-	Other: "Others",
 	Snack: "Snack 🥟",
-	Discontinued: "Discontinued 🚫",
 };
 
 export const ALL_CATEGORIES = [
@@ -16,8 +13,6 @@ export const ALL_CATEGORIES = [
 	"Noodles",
 	"Drink",
 	"Extra",
-	"Combo",
-	"Other",
 	"Snack",
 ];
 

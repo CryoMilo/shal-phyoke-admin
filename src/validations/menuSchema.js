@@ -12,10 +12,7 @@ export const menuSchema = z.object({
 		"Noodles",
 		"Drink",
 		"Extra",
-		"Combo",
-		"Other",
 		"Snack",
-		"Discontinued",
 	]),
 	taste_profile: z.string().optional(),
 	description: z.string().optional(),
@@ -29,10 +26,6 @@ export const menuSchema = z.object({
 	aliases: z.any().optional().default([]),
 	requires_addon: z.boolean().default(false),
 	requires_stock_check: z.boolean().default(false),
-	// Combo fields (optional/nullable since most items are not combos)
+	// A combo's members live in the combo_members table (menuStore.saveComboMembers).
 	is_combo: z.boolean().default(false),
-	combo_type: z.enum(["fixed", "rotating"]).nullable().optional(),
-	combo_members: z.any().nullable().optional(),
-	combo_slots: z.any().nullable().optional(),
-	combo_note_summary: z.string().nullable().optional(),
 });

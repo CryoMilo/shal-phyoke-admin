@@ -31,7 +31,7 @@ begin
     raise exception 'order not editable: it is %', o.pos_order_status using errcode = 'P0001';
   end if;
   perform public.apply_order_fields(p_order_id, p);
-  perform public.write_order_lines(p_order_id, p -> 'lines');
+  perform public.write_order_lines(p_order_id, p);
   perform public.enqueue_kitchen_ticket(p_order_id);
   select * into o from public.orders where id = p_order_id;
   return o;

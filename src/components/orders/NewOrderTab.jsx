@@ -202,9 +202,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 
 	const combos = useMemo(
 		() =>
-			allMenuItems.filter(
-				(item) => item.is_combo === true && item.combo_type === "fixed"
-			),
+			allMenuItems.filter((item) => item.is_combo === true),
 		[allMenuItems]
 	);
 

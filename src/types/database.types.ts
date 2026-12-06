@@ -175,14 +175,14 @@ isOneToOne: false
                   ]
                 },"menu_items": {
                   Row: {
-                    "aliases": Json | null,"archived_at": string | null,"category": Database["public"]['Enums']["menu_category"],"combo_members": Json | null,"combo_note_summary": string | null,"combo_slots": Json | null,"combo_type": string | null,"created_at": string | null,"description": string | null,"id": string,"image_url": string | null,"is_active": boolean | null,"is_combo": boolean,"is_regular": boolean,"is_vegan": boolean,"name_burmese": string,"name_english": string,"name_thai": string | null,"price": number,"quick_note_ids": (string)[] | null,"requires_addon": boolean,"requires_stock_check": boolean | null,"sensitive_ingredients": (string)[] | null,"tags": (Database["public"]['Enums']["menu_tags"])[] | null,"taste_profile": string | null
+                    "aliases": Json | null,"archived_at": string | null,"category": Database["public"]['Enums']["menu_category"],"created_at": string | null,"description": string | null,"id": string,"image_url": string | null,"is_active": boolean | null,"is_combo": boolean,"is_regular": boolean,"is_vegan": boolean,"name_burmese": string,"name_english": string,"name_thai": string | null,"price": number,"quick_note_ids": (string)[] | null,"requires_addon": boolean,"requires_stock_check": boolean | null,"sensitive_ingredients": (string)[] | null,"tags": (Database["public"]['Enums']["menu_tags"])[] | null,"taste_profile": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "aliases"?: Json | null,"archived_at"?: string | null,"category": Database["public"]['Enums']["menu_category"],"combo_members"?: Json | null,"combo_note_summary"?: string | null,"combo_slots"?: Json | null,"combo_type"?: string | null,"created_at"?: string | null,"description"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean | null,"is_combo"?: boolean,"is_regular"?: boolean,"is_vegan"?: boolean,"name_burmese": string,"name_english": string,"name_thai"?: string | null,"price": number,"quick_note_ids"?: (string)[] | null,"requires_addon"?: boolean,"requires_stock_check"?: boolean | null,"sensitive_ingredients"?: (string)[] | null,"tags"?: (Database["public"]['Enums']["menu_tags"])[] | null,"taste_profile"?: string | null
+                    "aliases"?: Json | null,"archived_at"?: string | null,"category": Database["public"]['Enums']["menu_category"],"created_at"?: string | null,"description"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean | null,"is_combo"?: boolean,"is_regular"?: boolean,"is_vegan"?: boolean,"name_burmese": string,"name_english": string,"name_thai"?: string | null,"price": number,"quick_note_ids"?: (string)[] | null,"requires_addon"?: boolean,"requires_stock_check"?: boolean | null,"sensitive_ingredients"?: (string)[] | null,"tags"?: (Database["public"]['Enums']["menu_tags"])[] | null,"taste_profile"?: string | null
                   }
                   Update: {
-                    "aliases"?: Json | null,"archived_at"?: string | null,"category"?: Database["public"]['Enums']["menu_category"],"combo_members"?: Json | null,"combo_note_summary"?: string | null,"combo_slots"?: Json | null,"combo_type"?: string | null,"created_at"?: string | null,"description"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean | null,"is_combo"?: boolean,"is_regular"?: boolean,"is_vegan"?: boolean,"name_burmese"?: string,"name_english"?: string,"name_thai"?: string | null,"price"?: number,"quick_note_ids"?: (string)[] | null,"requires_addon"?: boolean,"requires_stock_check"?: boolean | null,"sensitive_ingredients"?: (string)[] | null,"tags"?: (Database["public"]['Enums']["menu_tags"])[] | null,"taste_profile"?: string | null
+                    "aliases"?: Json | null,"archived_at"?: string | null,"category"?: Database["public"]['Enums']["menu_category"],"created_at"?: string | null,"description"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean | null,"is_combo"?: boolean,"is_regular"?: boolean,"is_vegan"?: boolean,"name_burmese"?: string,"name_english"?: string,"name_thai"?: string | null,"price"?: number,"quick_note_ids"?: (string)[] | null,"requires_addon"?: boolean,"requires_stock_check"?: boolean | null,"sensitive_ingredients"?: (string)[] | null,"tags"?: (Database["public"]['Enums']["menu_tags"])[] | null,"taste_profile"?: string | null
                   }
                   Relationships: [
                     
@@ -200,26 +200,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     
-                  ]
-                },"monthly_sales": {
-                  Row: {
-                    "created_at": string | null,"delivery_fee": number | null,"id": string,"item_notes": string | null,"menu_item_category": Database["public"]['Enums']["menu_category"] | null,"menu_item_id": string,"menu_item_name_burmese": string,"menu_item_name_english": string | null,"menu_item_price": number,"order_id": string,"order_number": string,"order_type": Database["public"]['Enums']["order_type"] | null,"payment_method": Database["public"]['Enums']["payment_method"] | null,"payment_status": Database["public"]['Enums']["payment_status"] | null,"quantity_sold": number,"sale_date": string,"sale_timestamp": string,"total_revenue": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string | null,"delivery_fee"?: number | null,"id"?: string,"item_notes"?: string | null,"menu_item_category"?: Database["public"]['Enums']["menu_category"] | null,"menu_item_id": string,"menu_item_name_burmese": string,"menu_item_name_english"?: string | null,"menu_item_price": number,"order_id": string,"order_number": string,"order_type"?: Database["public"]['Enums']["order_type"] | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"payment_status"?: Database["public"]['Enums']["payment_status"] | null,"quantity_sold"?: number,"sale_date": string,"sale_timestamp": string,"total_revenue"?: number
-                  }
-                  Update: {
-                    "created_at"?: string | null,"delivery_fee"?: number | null,"id"?: string,"item_notes"?: string | null,"menu_item_category"?: Database["public"]['Enums']["menu_category"] | null,"menu_item_id"?: string,"menu_item_name_burmese"?: string,"menu_item_name_english"?: string | null,"menu_item_price"?: number,"order_id"?: string,"order_number"?: string,"order_type"?: Database["public"]['Enums']["order_type"] | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"payment_status"?: Database["public"]['Enums']["payment_status"] | null,"quantity_sold"?: number,"sale_date"?: string,"sale_timestamp"?: string,"total_revenue"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "monthly_sales_menu_item_id_fkey"
-      columns: ["menu_item_id"]
-isOneToOne: false
-      referencedRelation: "menu_items"
-      referencedColumns: ["id"]
-    }
                   ]
                 },"order_counters": {
                   Row: {
@@ -269,14 +249,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "cancel_reason": string | null,"client_request_id": string | null,"created_at": string,"created_by": string | null,"created_by_name": string | null,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"delivery_address": string | null,"delivery_fee": number,"delivery_fee_paid": boolean,"delivery_provider": string | null,"delivery_trip_id": string | null,"discount_amount": number,"id": string,"item_extra_prices": Json | null,"item_notes": Json | null,"notes": string | null,"order_items": NonNullable<Json>,"order_number": string,"order_source": string | null,"order_type": Database["public"]['Enums']["order_type"],"payment_method": Database["public"]['Enums']["payment_method"] | null,"payment_status": Database["public"]['Enums']["payment_status"],"pos_order_status": Database["public"]['Enums']["pos_order_status"],"selected_extras": Json | null,"session_token": string | null,"subtotal": number,"table_number": number | null,"total_amount": number,"updated_at": string
+                    "cancel_reason": string | null,"client_request_id": string | null,"created_at": string,"created_by": string | null,"created_by_name": string | null,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"delivery_address": string | null,"delivery_fee": number,"delivery_fee_paid": boolean,"delivery_provider": string | null,"delivery_trip_id": string | null,"discount_amount": number,"id": string,"notes": string | null,"order_number": string,"order_source": string | null,"order_type": Database["public"]['Enums']["order_type"],"payment_method": Database["public"]['Enums']["payment_method"] | null,"payment_status": Database["public"]['Enums']["payment_status"],"pos_order_status": Database["public"]['Enums']["order_status"],"subtotal": number,"table_number": number | null,"total_amount": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancel_reason"?: string | null,"client_request_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_address"?: string | null,"delivery_fee"?: number,"delivery_fee_paid"?: boolean,"delivery_provider"?: string | null,"delivery_trip_id"?: string | null,"discount_amount"?: number,"id"?: string,"item_extra_prices"?: Json | null,"item_notes"?: Json | null,"notes"?: string | null,"order_items"?: NonNullable<Json>,"order_number": string,"order_source"?: string | null,"order_type"?: Database["public"]['Enums']["order_type"],"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"pos_order_status"?: Database["public"]['Enums']["pos_order_status"],"selected_extras"?: Json | null,"session_token"?: string | null,"subtotal"?: number,"table_number"?: number | null,"total_amount"?: number,"updated_at"?: string
+                    "cancel_reason"?: string | null,"client_request_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_address"?: string | null,"delivery_fee"?: number,"delivery_fee_paid"?: boolean,"delivery_provider"?: string | null,"delivery_trip_id"?: string | null,"discount_amount"?: number,"id"?: string,"notes"?: string | null,"order_number": string,"order_source"?: string | null,"order_type"?: Database["public"]['Enums']["order_type"],"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"pos_order_status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"table_number"?: number | null,"total_amount"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "cancel_reason"?: string | null,"client_request_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_address"?: string | null,"delivery_fee"?: number,"delivery_fee_paid"?: boolean,"delivery_provider"?: string | null,"delivery_trip_id"?: string | null,"discount_amount"?: number,"id"?: string,"item_extra_prices"?: Json | null,"item_notes"?: Json | null,"notes"?: string | null,"order_items"?: NonNullable<Json>,"order_number"?: string,"order_source"?: string | null,"order_type"?: Database["public"]['Enums']["order_type"],"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"pos_order_status"?: Database["public"]['Enums']["pos_order_status"],"selected_extras"?: Json | null,"session_token"?: string | null,"subtotal"?: number,"table_number"?: number | null,"total_amount"?: number,"updated_at"?: string
+                    "cancel_reason"?: string | null,"client_request_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"delivery_address"?: string | null,"delivery_fee"?: number,"delivery_fee_paid"?: boolean,"delivery_provider"?: string | null,"delivery_trip_id"?: string | null,"discount_amount"?: number,"id"?: string,"notes"?: string | null,"order_number"?: string,"order_source"?: string | null,"order_type"?: Database["public"]['Enums']["order_type"],"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"payment_status"?: Database["public"]['Enums']["payment_status"],"pos_order_status"?: Database["public"]['Enums']["order_status"],"subtotal"?: number,"table_number"?: number | null,"total_amount"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -393,18 +373,13 @@ isOneToOne: false
 "delivery_trip_id": string | null,
 "discount_amount": number,
 "id": string,
-"item_extra_prices": Json | null,
-"item_notes": Json | null,
 "notes": string | null,
-"order_items": NonNullable<Json>,
 "order_number": string,
 "order_source": string | null,
 "order_type": Database["public"]['Enums']["order_type"],
 "payment_method": Database["public"]['Enums']["payment_method"] | null,
 "payment_status": Database["public"]['Enums']["payment_status"],
-"pos_order_status": Database["public"]['Enums']["pos_order_status"],
-"selected_extras": Json | null,
-"session_token": string | null,
+"pos_order_status": Database["public"]['Enums']["order_status"],
 "subtotal": number,
 "table_number": number | null,
 "total_amount": number,
@@ -433,18 +408,13 @@ isOneToOne: false
 "delivery_trip_id": string | null,
 "discount_amount": number,
 "id": string,
-"item_extra_prices": Json | null,
-"item_notes": Json | null,
 "notes": string | null,
-"order_items": NonNullable<Json>,
 "order_number": string,
 "order_source": string | null,
 "order_type": Database["public"]['Enums']["order_type"],
 "payment_method": Database["public"]['Enums']["payment_method"] | null,
 "payment_status": Database["public"]['Enums']["payment_status"],
-"pos_order_status": Database["public"]['Enums']["pos_order_status"],
-"selected_extras": Json | null,
-"session_token": string | null,
+"pos_order_status": Database["public"]['Enums']["order_status"],
 "subtotal": number,
 "table_number": number | null,
 "total_amount": number,
@@ -473,18 +443,13 @@ isOneToOne: false
 "delivery_trip_id": string | null,
 "discount_amount": number,
 "id": string,
-"item_extra_prices": Json | null,
-"item_notes": Json | null,
 "notes": string | null,
-"order_items": NonNullable<Json>,
 "order_number": string,
 "order_source": string | null,
 "order_type": Database["public"]['Enums']["order_type"],
 "payment_method": Database["public"]['Enums']["payment_method"] | null,
 "payment_status": Database["public"]['Enums']["payment_status"],
-"pos_order_status": Database["public"]['Enums']["pos_order_status"],
-"selected_extras": Json | null,
-"session_token": string | null,
+"pos_order_status": Database["public"]['Enums']["order_status"],
 "subtotal": number,
 "table_number": number | null,
 "total_amount": number,
@@ -543,18 +508,13 @@ isOneToOne: false
 "delivery_trip_id": string | null,
 "discount_amount": number,
 "id": string,
-"item_extra_prices": Json | null,
-"item_notes": Json | null,
 "notes": string | null,
-"order_items": NonNullable<Json>,
 "order_number": string,
 "order_source": string | null,
 "order_type": Database["public"]['Enums']["order_type"],
 "payment_method": Database["public"]['Enums']["payment_method"] | null,
 "payment_status": Database["public"]['Enums']["payment_status"],
-"pos_order_status": Database["public"]['Enums']["pos_order_status"],
-"selected_extras": Json | null,
-"session_token": string | null,
+"pos_order_status": Database["public"]['Enums']["order_status"],
 "subtotal": number,
 "table_number": number | null,
 "total_amount": number,
@@ -575,9 +535,6 @@ isOneToOne: false
 "normalize_delivery_address":
 { Args: { "raw_addr": string }; Returns: string
                            },
-"order_lines_from_legacy":
-{ Args: { "p_allow_placeholders"?: boolean,"p_order_id": string }; Returns: undefined
-                           },
 "pay_order":
 { Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_order_id": string }; Returns: {
               "cancel_reason": string | null,
@@ -595,18 +552,13 @@ isOneToOne: false
 "delivery_trip_id": string | null,
 "discount_amount": number,
 "id": string,
-"item_extra_prices": Json | null,
-"item_notes": Json | null,
 "notes": string | null,
-"order_items": NonNullable<Json>,
 "order_number": string,
 "order_source": string | null,
 "order_type": Database["public"]['Enums']["order_type"],
 "payment_method": Database["public"]['Enums']["payment_method"] | null,
 "payment_status": Database["public"]['Enums']["payment_status"],
-"pos_order_status": Database["public"]['Enums']["pos_order_status"],
-"selected_extras": Json | null,
-"session_token": string | null,
+"pos_order_status": Database["public"]['Enums']["order_status"],
 "subtotal": number,
 "table_number": number | null,
 "total_amount": number,
@@ -660,18 +612,13 @@ isOneToOne: false
 "delivery_trip_id": string | null,
 "discount_amount": number,
 "id": string,
-"item_extra_prices": Json | null,
-"item_notes": Json | null,
 "notes": string | null,
-"order_items": NonNullable<Json>,
 "order_number": string,
 "order_source": string | null,
 "order_type": Database["public"]['Enums']["order_type"],
 "payment_method": Database["public"]['Enums']["payment_method"] | null,
 "payment_status": Database["public"]['Enums']["payment_status"],
-"pos_order_status": Database["public"]['Enums']["pos_order_status"],
-"selected_extras": Json | null,
-"session_token": string | null,
+"pos_order_status": Database["public"]['Enums']["order_status"],
 "subtotal": number,
 "table_number": number | null,
 "total_amount": number,
@@ -721,18 +668,13 @@ isOneToOne: false
 "delivery_trip_id": string | null,
 "discount_amount": number,
 "id": string,
-"item_extra_prices": Json | null,
-"item_notes": Json | null,
 "notes": string | null,
-"order_items": NonNullable<Json>,
 "order_number": string,
 "order_source": string | null,
 "order_type": Database["public"]['Enums']["order_type"],
 "payment_method": Database["public"]['Enums']["payment_method"] | null,
 "payment_status": Database["public"]['Enums']["payment_status"],
-"pos_order_status": Database["public"]['Enums']["pos_order_status"],
-"selected_extras": Json | null,
-"session_token": string | null,
+"pos_order_status": Database["public"]['Enums']["order_status"],
 "subtotal": number,
 "table_number": number | null,
 "total_amount": number,
@@ -745,11 +687,11 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "write_order_lines":
-{ Args: { "p_lines": Json,"p_order_id": string }; Returns: undefined
+{ Args: { "p": Json,"p_order_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "expense_category": "ingredients"|"utilities"|"rent"|"salaries"|"equipment"|"packaging"|"delivery"|"marketing"|"maintenance"|"other"|"gas","menu_category": "Salad"|"Other"|"Rice"|"Noodles"|"Drink"|"Extra"|"Combo"|"Snack"|"Discontinued","menu_tags": "night"|"day"|"recommend"|"best-seller"|"signature"|"popular"|"must-try"|"new","order_type": "dine_in"|"takeaway"|"delivery","payment_method": "unpaid"|"cash"|"qr","payment_status": "unpaid"|"paid"|"refunded","pos_order_status": "pending"|"preparing"|"ready"|"completed"|"cancelled"|"refunded"|"out_for_delivery","serve_type": "Dine-in"|"Pick-up"|"Delivery"
+            "expense_category": "ingredients"|"utilities"|"rent"|"salaries"|"equipment"|"packaging"|"delivery"|"marketing"|"maintenance"|"other"|"gas","menu_category": "Salad"|"Rice"|"Noodles"|"Drink"|"Extra"|"Snack","menu_tags": "night"|"day"|"recommend"|"best-seller"|"signature"|"popular"|"must-try"|"new","order_status": "pending"|"out_for_delivery"|"completed"|"cancelled","order_type": "dine_in"|"takeaway"|"delivery","payment_method": "unpaid"|"cash"|"qr","payment_status": "unpaid"|"paid"|"refunded"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -865,7 +807,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "expense_category": ["ingredients", "utilities", "rent", "salaries", "equipment", "packaging", "delivery", "marketing", "maintenance", "other", "gas"],"menu_category": ["Salad", "Other", "Rice", "Noodles", "Drink", "Extra", "Combo", "Snack", "Discontinued"],"menu_tags": ["night", "day", "recommend", "best-seller", "signature", "popular", "must-try", "new"],"order_type": ["dine_in", "takeaway", "delivery"],"payment_method": ["unpaid", "cash", "qr"],"payment_status": ["unpaid", "paid", "refunded"],"pos_order_status": ["pending", "preparing", "ready", "completed", "cancelled", "refunded", "out_for_delivery"],"serve_type": ["Dine-in", "Pick-up", "Delivery"]
+            "expense_category": ["ingredients", "utilities", "rent", "salaries", "equipment", "packaging", "delivery", "marketing", "maintenance", "other", "gas"],"menu_category": ["Salad", "Rice", "Noodles", "Drink", "Extra", "Snack"],"menu_tags": ["night", "day", "recommend", "best-seller", "signature", "popular", "must-try", "new"],"order_status": ["pending", "out_for_delivery", "completed", "cancelled"],"order_type": ["dine_in", "takeaway", "delivery"],"payment_method": ["unpaid", "cash", "qr"],"payment_status": ["unpaid", "paid", "refunded"]
           }
         }
 } as const

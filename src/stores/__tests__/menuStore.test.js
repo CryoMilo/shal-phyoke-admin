@@ -16,7 +16,7 @@ describe("menuStore.js - Menu queries and category filters", () => {
 				{ id: "1", name_burmese: "Salad A", category: "Salad", is_regular: true, is_active: true },
 				{ id: "2", name_burmese: "Salad B", category: "Salad", is_regular: false, is_active: true },
 				{ id: "3", name_burmese: "Rice A", category: "Rice", is_regular: true, is_active: true },
-				{ id: "4", name_burmese: "Combo Fixed", category: "Combo", is_regular: true, is_active: true, is_combo: true, combo_type: "fixed" },
+				{ id: "4", name_burmese: "Combo Fixed", category: "Noodles", is_regular: true, is_active: true, is_combo: true },
 			],
 		});
 	});
@@ -25,7 +25,7 @@ describe("menuStore.js - Menu queries and category filters", () => {
 		const categories = useMenuStore.getState().getRegularCategories();
 		expect(categories).toContain("Salad");
 		expect(categories).toContain("Rice");
-		expect(categories).toContain("Combo");
+		expect(categories).toContain("Noodles");
 	});
 
 	it("returns regular items filtered by category", () => {

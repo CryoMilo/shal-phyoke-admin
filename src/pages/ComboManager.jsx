@@ -37,7 +37,7 @@ const ComboManager = () => {
 
 	// Derived data
 	const combos = useMemo(
-		() => allMenuItems.filter((i) => i.is_combo && i.combo_type === "fixed"),
+		() => allMenuItems.filter((i) => i.is_combo),
 		[allMenuItems]
 	);
 
@@ -117,9 +117,9 @@ const ComboManager = () => {
 
 								<div className="badge badge-primary mt-2">฿{item.price}</div>
 
-								{item.combo_note_summary && (
+								{item.combo_members?.length > 0 && (
 									<p className="mt-2 text-xs text-gray-500 italic">
-										Includes: {item.combo_note_summary}
+										Includes: {item.combo_members.map((m) => m.name_burmese).join(" + ")}
 									</p>
 								)}
 
@@ -236,8 +236,6 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 
 	const handleSave = async () => {
 		setSaving(true);
-		const note_summary = members.map((m) => m.name_burmese).join(" + ");
-
 		// A combo sits in its first item's category; the order screen groups combos by is_combo.
 		const firstMember = regularMenuItems.find((i) => i.id === members[0]?.menu_item_id);
 		const payload = {
@@ -248,9 +246,6 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 			is_regular: true,
 			is_active: isActive,
 			is_combo: true,
-			combo_type: "fixed",
-			combo_slots: null,
-			combo_note_summary: note_summary,
 			quick_note_ids: quickNoteIds,
 			description: "",
 			image_url: "",

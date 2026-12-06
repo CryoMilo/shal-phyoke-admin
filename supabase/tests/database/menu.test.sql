@@ -28,7 +28,7 @@ select throws_ok($$delete from public.menu_items where id = 'f0000000-0000-0000-
 select matches((select command from cron.job where jobname = 'activate-menu-items-daily'),
   'archived_at is null', 'the midnight job skips archived items');
 
-select is((select count(*)::int from public.menu_items where category in ('Discontinued', 'Combo')), 0,
+select is((select count(*)::int from public.menu_items where category::text in ('Discontinued', 'Combo')), 0,
   'no Discontinued or Combo category rows');
 select is((select count(*)::int from public.menu_items where archived_at is not null and is_active), 0,
   'archived items are inactive');

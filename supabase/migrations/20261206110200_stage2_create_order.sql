@@ -42,11 +42,15 @@ begin
 end;
 $$;
 
--- Replaces an order's lines from the tablet's payload and recomputes its money.
--- p_lines: [{menu_item_id, quantity, note, extras: [{menu_item_id, quantity}]}]
-create function public.write_order_lines(p_order_id uuid, p_lines jsonb) returns void
+-- Replaces an order's lines from the tablet's payload and sets its money in one update, so the row
+-- never breaks the total and discount rules (stage 3 CHECKs) half-way through.
+-- p: {lines: [{menu_item_id, quantity, note, extras: [{menu_item_id, quantity}]}], discount_amount, delivery_fee}
+create function public.write_order_lines(p_order_id uuid, p jsonb) returns void
 language plpgsql set search_path = '' as $$
 declare
+  p_lines jsonb := p -> 'lines';
+  v_discount numeric(10,2) := coalesce((p ->> 'discount_amount')::numeric, 0);
+  v_fee numeric(10,2) := coalesce((p ->> 'delivery_fee')::numeric, 0);
   v_line jsonb;
   v_extra jsonb;
   v_pos int := 0;
@@ -59,7 +63,6 @@ declare
   v_extra_qty int;
   v_parent_id uuid;
   v_subtotal numeric(10,2);
-  v_order public.orders;
 begin
   if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) = 0 then
     raise exception 'an order needs at least one line' using errcode = 'P0001';
@@ -118,16 +121,17 @@ begin
   end loop;
 
   select coalesce(sum(line_total), 0) into v_subtotal from public.order_lines where order_id = p_order_id;
-  select * into v_order from public.orders where id = p_order_id;
-  if v_order.discount_amount < 0 or v_order.discount_amount > v_subtotal then
+  if v_discount < 0 or v_discount > v_subtotal then
     raise exception 'discount must be between 0 and the subtotal (%)', v_subtotal using errcode = 'P0001';
   end if;
-  if v_order.delivery_fee < 0 then
+  if v_fee < 0 then
     raise exception 'delivery fee cannot be negative' using errcode = 'P0001';
   end if;
   update public.orders
   set subtotal = v_subtotal,
-      total_amount = v_subtotal - v_order.discount_amount + v_order.delivery_fee
+      discount_amount = v_discount,
+      delivery_fee = v_fee,
+      total_amount = v_subtotal - v_discount + v_fee
   where id = p_order_id;
   perform public.apply_discount_shares(p_order_id);
 end;
@@ -216,8 +220,6 @@ begin
     customer_phone = nullif(trim(p -> 'customer' ->> 'phone'), ''),
     delivery_address = nullif(trim(p -> 'customer' ->> 'delivery_address'), ''),
     delivery_provider = nullif(p ->> 'delivery_provider', ''),
-    delivery_fee = coalesce((p ->> 'delivery_fee')::numeric, 0),
-    discount_amount = coalesce((p ->> 'discount_amount')::numeric, 0),
     notes = nullif(trim(p ->> 'notes'), '')
   where id = p_order_id;
 end;
@@ -256,7 +258,7 @@ begin
   end if;
 
   perform public.apply_order_fields(v_order.id, p);
-  perform public.write_order_lines(v_order.id, p -> 'lines');
+  perform public.write_order_lines(v_order.id, p);
   perform public.enqueue_kitchen_ticket(v_order.id);
 
   select * into v_order from public.orders where id = v_order.id;

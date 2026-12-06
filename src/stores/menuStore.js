@@ -114,9 +114,7 @@ const useMenuStore = create(
 			// ===== GETTERS =====
 			getActiveFixedCombos: () => {
 				return get().allMenuItems.filter(
-					(item) =>
-						item.is_combo === true &&
-						item.combo_type === "fixed"
+					(item) => item.is_combo === true
 				);
 			},
 
