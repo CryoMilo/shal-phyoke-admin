@@ -60,3 +60,11 @@ The 15 `Discontinued` items are archived and get back the category they sold mos
 | Thick chicken noodle soup | Noodles | 92 |
 
 The 4 combos leave the `Combo` category for their first member's category, and the menu shows them in their own combo group: SET A → Noodles, SET B → Rice, SET C → Rice, set D → Noodles.
+
+### History backfill: expected reconciliation
+
+The backfill migration raises a notice listing orders whose lines don't add up to their stored subtotal, and fails if there are more than 6. Read-only dry run on production, 2026-12-06: exactly these 6 (they already didn't match their own items):
+
+`cd899297-cacc-4f33-b41c-6a93c7d5f441`, `e7d50526-d24b-48e3-a158-5f8d7f90164f`, `65b51981-9503-4929-a3ea-c6c4940e4a0b`, `bb949cd3-574c-4020-b80f-0f409a97e18d`, `00fc9c4d-2766-4b66-bed6-bc34188fe25e`, `7aa0c1e4-04a0-4993-a38e-ecc1ad728b7c`.
+
+Same dry run: 3,375 item lines get an "Unrecorded extra" line; 7 lines point at 2 deleted menu items, which get archived placeholders; no negative or missing prices.
