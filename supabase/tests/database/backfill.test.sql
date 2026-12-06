@@ -1,7 +1,7 @@
 -- Phase 3 stage 2: orders written the old way (JSON) get lines; history reconciles.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(16);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
   ('f3000000-0000-0000-0000-000000000001', 'Fish-mm', 'Fish', 40, 'Rice'),
@@ -80,6 +80,25 @@ select is((select favorite_items -> 0 ->> 'name' from public.customers where id 
   'Fish-mm', 'favourites read order_lines');
 select is((select (favorite_items -> 0 ->> 'count')::int from public.customers where id = 'c3000000-0000-0000-0000-000000000001'),
   2, 'favourite count is the quantity');
+
+-- An old page signed in as a POS device writes and edits the JSON itself (not as postgres).
+insert into auth.users (id, email) values ('b3000000-0000-0000-0000-000000000001', 'tab3@device.local');
+insert into public.shop_accounts (id, username, kind, allowed_modules) values
+  ('b3000000-0000-0000-0000-000000000001', 'tab3', 'device', '{pos}');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"b3000000-0000-0000-0000-000000000001","role":"authenticated","app_metadata":{"role":"device","allowed_modules":["pos"]}}', true);
+select lives_ok($$insert into public.orders (id, order_number, order_items, subtotal, total_amount)
+  values ('a3000000-0000-0000-0000-000000000006', 'x',
+    '[{"id":"f3000000-0000-0000-0000-000000000002","cart_id":"c1","price":20,"quantity":1,"extra_price":0}]', 20, 20)$$,
+  'a device can place an old-page order');
+select lives_ok($$update public.orders set order_items =
+    '[{"id":"f3000000-0000-0000-0000-000000000002","cart_id":"c1","price":20,"quantity":3,"extra_price":0}]',
+    subtotal = 60, total_amount = 60
+  where id = 'a3000000-0000-0000-0000-000000000006'$$,
+  'a device can edit an old-page order');
+reset role;
+select is((select sum(quantity)::int from public.order_lines where order_id = 'a3000000-0000-0000-0000-000000000006'), 3,
+  'the edit rewrote the lines');
 
 select has_trigger('public', 'orders', 'orders_sync_legacy_lines', 'sync trigger exists');
 select ok(not has_function_privilege('authenticated', 'public.order_lines_from_legacy(uuid)', 'execute'),

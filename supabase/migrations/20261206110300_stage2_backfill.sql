@@ -63,8 +63,9 @@ end;
 $$;
 revoke execute on function public.order_lines_from_legacy(uuid) from public, anon, authenticated;
 
+-- Security definer: old pages sign in as staff or devices, who can't call the conversion themselves.
 create function public.orders_sync_legacy_lines() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   perform public.order_lines_from_legacy(new.id);
   return null;

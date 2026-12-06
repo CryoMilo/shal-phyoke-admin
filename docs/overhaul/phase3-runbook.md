@@ -68,3 +68,22 @@ The backfill migration raises a notice listing orders whose lines don't add up t
 `cd899297-cacc-4f33-b41c-6a93c7d5f441`, `e7d50526-d24b-48e3-a158-5f8d7f90164f`, `65b51981-9503-4929-a3ea-c6c4940e4a0b`, `bb949cd3-574c-4020-b80f-0f409a97e18d`, `00fc9c4d-2766-4b66-bed6-bc34188fe25e`, `7aa0c1e4-04a0-4993-a38e-ecc1ad728b7c`.
 
 Same dry run: 3,375 item lines get an "Unrecorded extra" line; 7 lines point at 2 deleted menu items, which get archived placeholders; no negative or missing prices.
+
+### Old-page compatibility check (local, 2026-12-06)
+
+The stage 1 frontend (`feat/phase3-stage1`, what the shop runs before the stage 2 deploy) ran against the stage 2 local database, beside the new frontend.
+
+| Step (old page) | Result |
+|---|---|
+| Place a takeaway order with an extra (฿40 + ฿9) | **Failed first**: "permission denied for function order_lines_from_legacy". The sync trigger ran as the signed-in user. Fixed: `orders_sync_legacy_lines` is now `security definer`; pgTAP `backfill.test.sql` places and edits an old-style order as a POS device. After the fix: 1 order, 1 ticket, lines = item ฿40 (with its note) + unrecorded extra ฿9. |
+| Edit an order | The old page has no edit entry point; the device edit path is covered by the pgTAP test (lines rewritten). |
+| Pay cash, complete | `completed`/`paid`; the new dashboard and `sales_by_item` count it (item 1, extra 1, ฿49). |
+| Refund a paid order placed by the new page | `cancelled`/`refunded`; not in `sales_by_item`. The new page's Active list dropped it live. |
+
+Side by side:
+
+- **New page sees old-page writes live** (the `shop:orders` broadcast fires on every orders write).
+- **Old page does not update live, before or after stage 2.** Its `postgres_changes` channel can join before supabase-js has attached the user's token, so the subscription is stored as `anon`. Since Phase 2, `anon` can't read `orders`, so no change is delivered. A manual Refresh works. Production showed the same thing on 2026-12-06 (one `orders` subscription, `anon`, since 18:37). The new frontend calls `realtime.setAuth()` before subscribing.
+- The old page shows orders made by `create_order` with no item list (it reads the empty JSON), and the modal's subtotal can be wrong for them. Cosmetic; it ends when the page reloads onto the stage 2 frontend.
+
+So at the stage 2 deploy: reload every shop device right away (old pages have no "new version" banner).
