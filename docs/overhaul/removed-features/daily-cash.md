@@ -1,4 +1,4 @@
-# Daily cash (DRAFT, not removed yet)
+# Daily cash (removed 2026-12-06)
 
 ## 1. Purpose
 
@@ -35,4 +35,6 @@ No export needed: the table is empty.
 
 ## 7. Removal steps
 
-To do. Do this one first.
+Removed: `/daily-cash` route and page, sidebar and staff-access entries, the dashboard's `daily_cash` fetch, `processCashData` and its test. Dropped: table `daily_cash`.
+
+Code removed in commit `c4907ce` (branch `feat/phase2-remove-features`). Database: migration `20261206075558_remove_dead_features.sql`, tested on the local stack; **not yet applied to production** (see `../phase2-runbook.md`).

@@ -1,4 +1,4 @@
-# Additional income (DRAFT, not removed yet)
+# Additional income (removed 2026-12-06)
 
 Decision (Damian, 2026-12-06): remove it.
 
@@ -40,4 +40,6 @@ None needed: the table is empty.
 
 ## 7. Removal steps
 
-To do. Remove it in the same cut as daily cash.
+Page code went with daily cash. Dropped: table `additional_income` and enum `income_category`.
+
+Code removed in commit `c4907ce` (branch `feat/phase2-remove-features`). Database: migration `20261206075558_remove_dead_features.sql`, tested on the local stack; **not yet applied to production** (see `../phase2-runbook.md`).

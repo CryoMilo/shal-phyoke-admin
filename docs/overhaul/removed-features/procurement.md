@@ -1,4 +1,4 @@
-# Procurement (DRAFT, not removed yet)
+# Procurement (removed 2026-12-06)
 
 ## 1. Purpose
 
@@ -45,8 +45,10 @@ None found in `orders`, `menu_items` or `employees`.
 
 ## 6. Data export
 
-To do: export `market_list` and `vendors` to CSV.
+Exported to CSV on 2026-12-06 in `exports/2026-12-06/` (gitignored, outside the repo).
 
 ## 7. Removal steps
 
-To do. Remove procurement before inventory.
+Removed: `/procurement`, `src/components/procurement/`, `procurementStore`, `pdfGenerator.js`, the `jspdf` and `jspdf-autotable` packages, `vendorColors`, and the market-list toasts. Dropped: `procurement_order_items`, `procurement_orders`, `market_list`, `update_market_list_counts()`, `generate_order_number()`.
+
+Code removed in commit `c4907ce` (branch `feat/phase2-remove-features`). Database: migration `20261206075558_remove_dead_features.sql`, tested on the local stack; **not yet applied to production** (see `../phase2-runbook.md`).
