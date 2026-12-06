@@ -31,7 +31,7 @@ import {
 const Sidebar = ({ children }) => {
 	const location = useLocation();
 	const [isCollapsed, setIsCollapsed] = useState(false);
-	const { profile, signOut, isAdmin, role, modules, mustChangePin, refreshSession } = useAuth();
+	const { profile, signOut, isAdmin, role, modules, mustChangePin, adoptSession } = useAuth();
 	const [showChangePin, setShowChangePin] = useState(false);
 	const hasPin = role === "staff" || role === "device";
 	const { permissions, fetchPermissions } = useStaffAccessStore();
@@ -356,7 +356,7 @@ const Sidebar = ({ children }) => {
 				<ChangePinModal
 					forced={mustChangePin}
 					onClose={() => setShowChangePin(false)}
-					onChanged={refreshSession}
+					onChanged={adoptSession}
 				/>
 			)}
 		</div>

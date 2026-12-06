@@ -136,7 +136,9 @@ await step("a failed sign-in step rolls the employee back", async () => {
 
 await step("staff change their own PIN; the old PIN stops working", async () => {
 	assert.equal((await accounts(staff, { action: "change_own_pin", old_pin: "000000", new_pin: "246810" })).status, 401);
-	assert.equal((await accounts(staff, { action: "change_own_pin", old_pin: "070399", new_pin: "246810" })).status, 200);
+	const changed = await accounts(staff, { action: "change_own_pin", old_pin: "070399", new_pin: "246810" });
+	assert.equal(changed.status, 200);
+	assert.ok(changed.json.access_token && changed.json.refresh_token, "a fresh session comes back, so the app stays signed in");
 	assert.equal((await pinLogin("mya", "070399")).status, 401);
 	const again = await pinLogin("mya", "246810");
 	assert.equal(again.status, 200);

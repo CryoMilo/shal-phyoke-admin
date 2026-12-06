@@ -89,9 +89,10 @@ export const AuthProvider = ({ children }) => {
 		isDevice: role === "device",
 		// Server-enforced (RLS sees no role until it's cleared): an admin-set staff PIN must be replaced first.
 		mustChangePin: !!user?.app_metadata?.must_change_pin,
-		// After change_own_pin: fetch a token without the flag.
-		refreshSession: async () => {
-			const { data } = await supabase.auth.refreshSession();
+		// After change_own_pin: use the fresh session it returns (the old one ends with the PIN change).
+		adoptSession: async ({ access_token, refresh_token } = {}) => {
+			if (!access_token) return signOut();
+			const { data } = await supabase.auth.setSession({ access_token, refresh_token });
 			if (data?.user) setUser(data.user);
 		},
 	};

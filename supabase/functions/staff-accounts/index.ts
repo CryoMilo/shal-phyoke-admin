@@ -215,6 +215,10 @@ async function changeOwnPin(db: Db, id: string, oldPin: unknown, newPin: unknown
 	}
 	await setPassword(db, id, newPin as string);
 	await db.from("shop_accounts").update({ failed_attempts: 0 }).eq("id", id);
-	await setMetadata(db, id, { must_change_pin: false }); // the client refreshes its session to pick this up
-	return { ok: true };
+	await setMetadata(db, id, { must_change_pin: false });
+	// A password change ends existing sessions; hand back a fresh one (with the flag cleared).
+	const fresh = await pinSignIn(id, account!.username, newPin as string);
+	return fresh.session
+		? { ok: true, access_token: fresh.session.access_token, refresh_token: fresh.session.refresh_token }
+		: { ok: true };
 }

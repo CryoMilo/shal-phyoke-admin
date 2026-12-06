@@ -19,11 +19,11 @@ const ChangePinModal = ({ onClose, onChanged, forced = false }) => {
 		if (newPin !== confirm) return setError("The new PINs don't match.");
 		if (newPin === oldPin) return setError("Pick a PIN different from the current one.");
 		setSaving(true);
-		const { error: err } = await invokeAccounts("change_own_pin", { old_pin: oldPin, new_pin: newPin });
+		const { data, error: err } = await invokeAccounts("change_own_pin", { old_pin: oldPin, new_pin: newPin });
 		setSaving(false);
 		if (err) return setError(err.message);
 		showToast.success("PIN changed");
-		await onChanged?.();
+		await onChanged?.(data);
 		onClose();
 	};
 
