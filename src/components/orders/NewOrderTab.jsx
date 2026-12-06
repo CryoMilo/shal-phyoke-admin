@@ -14,7 +14,7 @@ import {
 import ItemNoteModal from "./ItemNoteModal";
 import AddonSelectionModal from "./AddonSelectionModal";
 import TableSelectionModal from "./TableSelectionModal";
-import useMenuStore from "../../stores/menuStore";
+import { useMenuItems } from "../../queries/menu";
 import useCustomerStore from "../../stores/customerStore";
 import { useAuth } from "../../contexts/AuthContext";
 import useOrderStore from "../../stores/orderStore";
@@ -31,8 +31,7 @@ import { useVersionCheck } from "../../hooks/useVersionCheck";
 const NewOrderTab = ({ processOrder, isProcessing }) => {
 	// An old page after a deploy may send what the new server rejects: reload first.
 	const newVersion = useVersionCheck();
-	const { allMenuItems, fetchAllMenuItems } =
-		useMenuStore();
+	const { items: allMenuItems, refetch: refetchMenu } = useMenuItems();
 	const { role } = useAuth();
 
 	const {
@@ -214,11 +213,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 		[allMenuItems]
 	);
 
-	useEffect(() => {
-		// Always fetch to ensure we have the latest data and extras
-		fetchAllMenuItems();
-	}, [fetchAllMenuItems]);
-
 	// Dynamically get categories from the actual data
 	const categories = React.useMemo(() => {
 		const nightFilteredMenuItems = isNightMode
@@ -379,7 +373,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 						<button
 							type="button"
 							className="btn btn-sm btn-ghost gap-1 active:scale-95 transition-transform duration-100 ease-out opacity-70 hover:opacity-100"
-							onClick={() => fetchAllMenuItems()}
+							onClick={() => refetchMenu()}
 							title="Refresh menu items">
 							<RefreshCw className="w-3.5 h-3.5" />
 							<span className="hidden sm:inline text-xs">Sync Menu</span>

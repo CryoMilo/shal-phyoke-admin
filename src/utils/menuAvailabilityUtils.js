@@ -1,6 +1,6 @@
 /**
  * Whether a menu item can be ordered now. `item.extras` holds only active, unarchived extras
- * (menuStore.fetchAllMenuItems), so an item that requires an add-on needs at least one.
+ * (api/menu listMenuItems), so an item that requires an add-on needs at least one.
  */
 export const isBaseItemAvailable = (item) => {
 	if (!item || !item.is_active) return false;

@@ -26,6 +26,6 @@ export const menuSchema = z.object({
 	aliases: z.any().optional().default([]),
 	requires_addon: z.boolean().default(false),
 	requires_stock_check: z.boolean().default(false),
-	// A combo's members live in the combo_members table (menuStore.saveComboMembers).
+	// A combo's members live in the combo_members table (api/menu saveComboMembers).
 	is_combo: z.boolean().default(false),
 });
