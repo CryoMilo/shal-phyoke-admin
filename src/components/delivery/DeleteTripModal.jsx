@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Trash2, AlertTriangle, User, Calendar, Receipt } from "lucide-react";
 import useDeliveryTripStore from "../../stores/deliveryTripStore";
 import { format } from "date-fns";
+import { DEFAULT_TRIP_FEE } from "../../constants";
 
 const DeleteTripModal = ({ isOpen, trip, onClose, onSuccess }) => {
 	const { deleteTrip } = useDeliveryTripStore();
@@ -92,7 +93,7 @@ const DeleteTripModal = ({ isOpen, trip, onClose, onSuccess }) => {
 							Trip Payout:
 						</span>
 						<span className="font-black text-error text-sm">
-							฿{Number(trip.trip_fee || 20).toFixed(2)}
+							฿{Number(trip.trip_fee || DEFAULT_TRIP_FEE).toFixed(2)}
 						</span>
 					</div>
 				</div>

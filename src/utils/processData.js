@@ -1,9 +1,10 @@
 import { startOfMonth, endOfMonth } from "date-fns";
+import { DEFAULT_OPENING_DAYS } from "../constants";
 
 // Helper functions
 const getSafeNumber = (value) => parseFloat(value) || 0;
 
-export const calculateDailyOverheadCost = (monthlyOverheads, selectedDate, openingDays = [1, 2, 3, 4, 5, 6]) => {
+export const calculateDailyOverheadCost = (monthlyOverheads, selectedDate, openingDays = DEFAULT_OPENING_DAYS) => {
 	if (!monthlyOverheads || monthlyOverheads.length === 0) return 0;
 
 	// Check if selectedDate is an open day
@@ -200,7 +201,7 @@ export const processDailyExpenses = (dailyExpenses) => {
 	};
 };
 
-export const processMonthlyOverheads = (monthlyOverheads, selectedDate, openingDays = [1, 2, 3, 4, 5, 6]) => {
+export const processMonthlyOverheads = (monthlyOverheads, selectedDate, openingDays = DEFAULT_OPENING_DAYS) => {
 	const totalMonthlyOverheads = monthlyOverheads.reduce(
 		(sum, overhead) => sum + getSafeNumber(overhead.amount),
 		0
@@ -251,7 +252,7 @@ export const processDashboardData = (
 	monthlyOverheads,
 	selectedDate,
 	dateStr,
-	openingDays = [1, 2, 3, 4, 5, 6]
+	openingDays = DEFAULT_OPENING_DAYS
 ) => {
 	// Process each section
 	const salesData = processSalesData(orders, aggregatedSales, dateStr);
