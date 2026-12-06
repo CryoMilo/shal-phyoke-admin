@@ -2,7 +2,7 @@
 -- Before this, anyone holding the public key could read/write customers, read/update print_jobs,
 -- read QR orders and requests, and call SECURITY DEFINER functions (bonus calc, customer search, dashboard).
 -- print-bridge and delivery-pager-bridge use the service-role key, which bypasses RLS: unaffected.
--- Rollback: 20261205202611_close_anon_access.down.sql in docs/overhaul/step2-runbook.md.
+-- Rollback (all of Step 2): docs/overhaul/step2-rollback.sql, see docs/overhaul/step2-runbook.md.
 
 -- 1. Policies that let anon (or "public", which includes anon) in.
 drop policy if exists "Allow anon read/write to customers" on public.customers;

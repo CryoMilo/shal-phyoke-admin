@@ -341,3 +341,48 @@ Damian said yes to questions 1–3:
 On timing: production changes go live only after 22:00 Monday–Saturday, or any time on Sunday, when the shop is closed. That is now a CLAUDE.md rule.
 
 I'm building Step 2 on `feat/step2-security-accounts`, tested only against the local stack. Production waits for Damian's go and a time inside the window.
+
+## 2026-12-06: Step 2 finished locally, and the rollout runbook
+
+Damian said "keep working", so I finished Step 2 on the local stack.
+
+**PIN accounts**
+- One `shop_accounts` table and two Edge Functions:
+  - `staff-login`, for username + 6-digit PIN
+  - `staff-accounts`, for the admin actions and "change my PIN"
+- The PIN is never stored. The Auth password is an HMAC of the PIN with a server-only secret, so a known PIN can't be used against Supabase Auth directly to dodge the lockout.
+
+**The automated security review raised seven points, all handled:**
+- The lockout could be raced by parallel guesses. Attempts are now claimed atomically.
+- PIN resets and access changes now sign the person out everywhere.
+- The birthday is never stored.
+- The forced first-PIN change is enforced by the database: no role until it's done.
+- The 5th wrong attempt always locks, even if Auth is busy.
+
+**The birthday-as-starting-PIN trade-off**
+- I kept it, because it's Damian's call.
+- A birthday is guessable, so the first sign-in forces a new PIN.
+
+**Browser check against the local stack**
+- Admin by email.
+- Created a device and an employee sign-in.
+- The staff member saw the forced "Choose your own PIN" with no data behind it, then the menu.
+- A POS-only device saw only Orders and was sent back from other pages.
+
+**One bug found**
+- Changing a PIN dropped the person to the login screen, because a password change ends the session.
+- Fixed: the function hands back a fresh session.
+
+**Rollback**
+- I wrote `step2-rollback.sql`, generated from the production baseline, and proved it on the local stack. After all four migrations plus the rollback, the database matches the baseline-only database exactly.
+- So if anything goes wrong in the shop, we can return to today's state in one script and one Netlify "publish previous deploy".
+
+**Runbook**
+- `step2-runbook.md` lists the ordered production steps, who does each, the checks after each step, the rollback and the known limits.
+- Damian's part:
+  - password rules and sign-up off in the dashboard
+  - the PIN_PEPPER secret, kept in his password manager
+  - the merge to main, which triggers the Netlify deploy
+  - creating the device and staff accounts
+  - signing every device out and in
+- Production is untouched. It needs Damian's go and a time inside the window.

@@ -247,3 +247,44 @@ Branch `feat/step2-security-accounts`, local stack only. Nothing was applied to 
 - A local browser check, the runbook and the report.
 
 **Follow-up from the security review:** devices with POS can read whole employee rows, including pay and address. Staff could already read them. Plan: split private columns into an admin-only table during the employee-page work (item 7).
+
+## 2026-12-06: Step 2 complete on the local stack
+
+Branch `feat/step2-security-accounts`. Nothing was applied to production.
+
+**Done since "Step 2 progress (paused)"**
+- **M4 `20261206052029_shop_accounts`:**
+  - the `shop_accounts` table
+  - `shop_account_attempt` (an atomic claim), `shop_account_lock` and `revoke_user_sessions`, all service_role only
+  - `jwt_role()` returns '' while `app_metadata.must_change_pin` is set
+  - No `birth_date` column: the plan's version was dropped after the review.
+- **Edge Functions:** `staff-login` and `staff-accounts`. Shared code is in `supabase/functions/_shared/pin.ts`. Both have `verify_jwt = false`; staff-accounts checks the caller itself.
+- **config.toml:** `enable_signup = false`.
+- **UI:**
+  - Login with PIN, plus an admin email mode
+  - Change PIN in the sidebar, forced while `must_change_pin` is set
+  - Device accounts in Staff access
+  - Employee sign-in: create, unlock, reset PIN
+- **Review fixes:** commits `5c1c4a4`, `0f2e33f` and `18fb90c` (see CONVERSATION.md).
+- **`c0c3fef`:** `change_own_pin` returns a fresh session, so the app stays signed in. Found in the browser check.
+- **Browser check (local):**
+  - admin email sign-in
+  - device and employee creation
+  - the forced staff PIN change
+  - a POS-only device limited to Orders
+- **Tests:**
+  - pgTAP 37/37
+  - e2e 18/18 (`npm run test:db`)
+  - vitest 67/67
+  - lint clean, build OK
+- **`docs/overhaul/step2-rollback.sql`:**
+  - Generated from the baseline.
+  - Verified locally: after the full migrations plus the rollback, the sorted `pg_dump -n public`, the storage policies, buckets, cron jobs and PIN users all match a baseline-only reset.
+- **`docs/overhaul/step2-runbook.md`:** the production steps, checks, rollback and known limits.
+
+**Waiting on:** Damian's explicit go and a time (after 22:00 Mon–Sat, any time Sunday).
+
+**Follow-ups:**
+- Employee private columns readable by POS devices (item 7).
+- Employee archiving instead of delete (item 7).
+- Edge Function keys if the legacy JWT keys are ever disabled.
