@@ -80,7 +80,13 @@ const ActiveOrdersTab = () => {
 			}, 350);
 		};
 
-		const channel = supabase
+		// Attach the signed-in user's token before joining: a channel that joins without it is
+		// stored as anon, and anon can't read orders, so no changes would ever arrive.
+		let channel = null;
+		let cancelled = false;
+		supabase.realtime.setAuth().catch(() => {}).then(() => {
+			if (cancelled) return;
+			channel = supabase
 			.channel("orders-active-realtime")
 			.on(
 				"postgres_changes",
@@ -96,10 +102,12 @@ const ActiveOrdersTab = () => {
 			.subscribe((status) => {
 				console.log("Active Orders Realtime status:", status);
 			});
+		});
 
 		return () => {
+			cancelled = true;
 			if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-			supabase.removeChannel(channel);
+			if (channel) supabase.removeChannel(channel);
 		};
 	}, []);
 
