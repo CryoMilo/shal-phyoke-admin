@@ -532,3 +532,12 @@ While the Phase 3 question about the order data was still open, Damian asked for
 - An `order_lines` table with a foreign key to the order and the menu item. Each line stores a snapshot of the name and price, its note, and its extras as a small list of extra ids, names and prices.
 - `monthly_sales` gets replaced by reports over those lines.
 - List screens fetch only the columns they show.
+
+## 2026-12-06 (evening): extras count, normalized tables, Phase 3 scope
+
+**Damian's decisions**
+- **Extras matter.** Every item sold, whether a main item or an extra, must be countable. That's the base for proper inventory and procurement later.
+- **The tables must be well normalized and rigid.**
+- **All the database-review findings go into Phase 3.**
+
+He asked for the full Phase 3 list. I gave it in the chat, along with the data-model approaches to pick from; the design doc follows his pick.
