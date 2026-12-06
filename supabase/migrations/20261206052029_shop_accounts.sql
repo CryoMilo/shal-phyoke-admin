@@ -12,6 +12,8 @@ create table public.shop_accounts (
   failed_attempts integer not null default 0,
   locked_until timestamptz,
   last_login_at timestamptz,
+  -- Set when an admin sets the PIN (e.g. the birthday): the staff member must pick their own at next sign-in.
+  must_change_pin boolean not null default false,
   created_at timestamptz not null default now(),
   constraint shop_accounts_device_modules check (
     kind = 'staff' or (allowed_modules <@ array['pos', 'menu'] and cardinality(allowed_modules) > 0)
@@ -24,18 +26,40 @@ grant select on public.shop_accounts to authenticated;
 create policy "shop_accounts: admin select" on public.shop_accounts
   for select to authenticated using ((select public.is_admin()));
 
--- Starting PIN for staff = birthday as DDMMYY.
-alter table public.employees add column birth_date date;
+-- The birthday is NOT stored: the admin types it once, it becomes the starting PIN, and the staff member
+-- must change it at first sign-in (a stored birthday would be readable by other shop accounts).
 
--- One wrong PIN, counted atomically. The 5th wrong PIN locks the account for 15 minutes and resets the count.
-create function public.shop_account_failed(account_id uuid)
-returns table (failed_attempts integer, locked_until timestamptz)
+-- Claim one PIN attempt atomically, before the PIN is checked, so parallel guesses can't exceed 5.
+-- Returns the attempt number (1-5), or nothing if the account is locked or already at 5 in-flight attempts.
+create function public.shop_account_attempt(account_id uuid)
+returns integer
 language sql volatile security invoker set search_path = '' as $$
   update public.shop_accounts a
-     set failed_attempts = case when a.failed_attempts + 1 >= 5 then 0 else a.failed_attempts + 1 end,
-         locked_until    = case when a.failed_attempts + 1 >= 5 then now() + interval '15 minutes' else a.locked_until end
+     set failed_attempts = a.failed_attempts + 1
    where a.id = account_id
-  returning a.failed_attempts, a.locked_until
+     and (a.locked_until is null or a.locked_until <= now())
+     and a.failed_attempts < 5
+  returning a.failed_attempts
 $$;
-revoke execute on function public.shop_account_failed(uuid) from public, anon, authenticated;
-grant execute on function public.shop_account_failed(uuid) to service_role;
+
+-- After a wrong PIN on the 5th attempt: lock for 15 minutes and start counting again afterwards.
+create function public.shop_account_lock(account_id uuid)
+returns timestamptz
+language sql volatile security invoker set search_path = '' as $$
+  update public.shop_accounts a
+     set failed_attempts = 0, locked_until = now() + interval '15 minutes'
+   where a.id = account_id
+  returning a.locked_until
+$$;
+
+-- Sign a user out everywhere (refresh tokens cascade). Their current access token expires within the JWT expiry.
+create function public.revoke_user_sessions(target uuid)
+returns void
+language sql volatile security definer set search_path = '' as $$
+  delete from auth.sessions where user_id = target
+$$;
+
+revoke execute on function public.shop_account_attempt(uuid), public.shop_account_lock(uuid), public.revoke_user_sessions(uuid)
+  from public, anon, authenticated;
+grant execute on function public.shop_account_attempt(uuid), public.shop_account_lock(uuid), public.revoke_user_sessions(uuid)
+  to service_role;

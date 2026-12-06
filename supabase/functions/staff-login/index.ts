@@ -19,25 +19,33 @@ Deno.serve(async (req) => {
 		const db = serviceClient();
 		const { data: account, error } = await db
 			.from("shop_accounts")
-			.select("id, locked_until")
+			.select("id, locked_until, must_change_pin")
 			.eq("username", username)
 			.maybeSingle();
 		if (error) throw error;
 		if (!account) return json({ error: WRONG }, 401);
 
-		if (account.locked_until && new Date(account.locked_until) > new Date()) {
-			return json({ error: lockedMessage(account.locked_until), locked_until: account.locked_until }, 423);
+		// Claim the attempt before checking the PIN, so parallel guesses can't get past 5.
+		const { data: attempt, error: attemptError } = await db.rpc("shop_account_attempt", { account_id: account.id });
+		if (attemptError) throw attemptError;
+		if (attempt == null) {
+			const { data: now } = await db.from("shop_accounts").select("locked_until").eq("id", account.id).single();
+			if (now?.locked_until && new Date(now.locked_until) > new Date()) {
+				return json({ error: lockedMessage(now.locked_until), locked_until: now.locked_until }, 423);
+			}
+			return json({ error: "Too many tries at once. Wait a moment and try again." }, 429);
 		}
 
 		const result = await pinSignIn(account.id, username, pin);
 		if (result.failure === "unavailable") {
+			// Not the user's fault (e.g. Auth rate limit): give the attempt back.
+			await db.from("shop_accounts").update({ failed_attempts: Math.max(attempt - 1, 0) }).eq("id", account.id);
 			return json({ error: "Sign-in is busy. Wait a minute and try again." }, 503);
 		}
 		if (result.failure === "wrong") {
-			const { data: counted, error: countError } = await db.rpc("shop_account_failed", { account_id: account.id });
-			if (countError) throw countError;
-			const lockedUntil = counted?.[0]?.locked_until;
-			if (lockedUntil && new Date(lockedUntil) > new Date()) {
+			if (attempt >= 5) {
+				const { data: lockedUntil, error: lockError } = await db.rpc("shop_account_lock", { account_id: account.id });
+				if (lockError) throw lockError;
 				return json({ error: lockedMessage(lockedUntil), locked_until: lockedUntil }, 423);
 			}
 			return json({ error: WRONG }, 401);
@@ -47,7 +55,11 @@ Deno.serve(async (req) => {
 			.from("shop_accounts")
 			.update({ failed_attempts: 0, last_login_at: new Date().toISOString() })
 			.eq("id", account.id);
-		return json({ access_token: result.session!.access_token, refresh_token: result.session!.refresh_token });
+		return json({
+			access_token: result.session!.access_token,
+			refresh_token: result.session!.refresh_token,
+			must_change_pin: account.must_change_pin,
+		});
 	} catch (e) {
 		console.error("staff-login failed", e);
 		return json({ error: "Sign-in failed. Please try again." }, 500);

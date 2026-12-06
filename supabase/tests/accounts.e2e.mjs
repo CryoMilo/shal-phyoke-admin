@@ -113,6 +113,8 @@ await step("admin creates an employee with a sign-in; the starting PIN is the bi
 	employeeId = r.json.employee.id;
 	const login = await pinLogin("mya", "070399");
 	assert.equal(login.status, 200, JSON.stringify(login.json));
+	assert.equal(login.json.must_change_pin, true, "staff must replace the birthday PIN");
+	assert.ok(!("birth_date" in r.json.employee), "the birthday is not stored");
 	staff = login.json.access_token;
 	const me = await call("/auth/v1/user", { method: "GET", token: staff });
 	assert.equal(me.json.app_metadata.role, "staff");
@@ -134,12 +136,27 @@ await step("staff change their own PIN; the old PIN stops working", async () => 
 	assert.equal((await accounts(staff, { action: "change_own_pin", old_pin: "000000", new_pin: "246810" })).status, 401);
 	assert.equal((await accounts(staff, { action: "change_own_pin", old_pin: "070399", new_pin: "246810" })).status, 200);
 	assert.equal((await pinLogin("mya", "070399")).status, 401);
-	assert.equal((await pinLogin("mya", "246810")).status, 200);
+	const again = await pinLogin("mya", "246810");
+	assert.equal(again.status, 200);
+	assert.equal(again.json.must_change_pin, false);
 });
 
-await step("admin resets a PIN", async () => {
+await step("admin resets a PIN; the staff member's old sessions end", async () => {
+	const before = await pinLogin("mya", "246810");
 	assert.equal((await accounts(admin, { action: "set_pin", id: (await accountId("mya")), pin: "111111" })).status, 200);
-	assert.equal((await pinLogin("mya", "111111")).status, 200);
+	const refresh = await call("/auth/v1/token?grant_type=refresh_token", { body: { refresh_token: before.json.refresh_token } });
+	assert.notEqual(refresh.status, 200, "refresh token revoked");
+	const after = await pinLogin("mya", "111111");
+	assert.equal(after.status, 200);
+	assert.equal(after.json.must_change_pin, true);
+});
+
+await step("10 parallel wrong PINs get at most 4 plain refusals, then the account is locked", async () => {
+	assert.equal((await accounts(admin, { action: "create_device", username: "race-1", pin: "222222", allowed_modules: ["menu"] })).status, 200);
+	const results = await Promise.all(Array.from({ length: 10 }, () => pinLogin("race-1", "999999")));
+	const plain = results.filter((r) => r.status === 401).length;
+	assert.ok(plain <= 4, `${plain} wrong guesses were checked`);
+	assert.equal((await pinLogin("race-1", "222222")).status, 423);
 });
 
 await step("deleting an employee who has delivery trips fails cleanly and keeps the account", async () => {

@@ -12,7 +12,8 @@ class HttpError extends Error {
 }
 const fail = (status: number, message: string): never => { throw new HttpError(status, message); };
 
-const EMPLOYEE_FIELDS = ["name", "phone", "address", "position", "daily_rate", "salary", "hire_date", "is_active", "birth_date"];
+// birth_date is used once to make the starting PIN and is never stored.
+const EMPLOYEE_FIELDS = ["name", "phone", "address", "position", "daily_rate", "salary", "hire_date", "is_active"];
 const pick = (o: Record<string, unknown>, keys: string[]) =>
 	Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => keys.includes(k)));
 
@@ -50,6 +51,7 @@ Deno.serve(async (req) => {
 				const { error } = await db.from("shop_accounts").update({ allowed_modules: body.allowed_modules }).eq("id", account.id);
 				if (error) throw error;
 				await setMetadata(db, account.id, { role: "device", allowed_modules: body.allowed_modules });
+				await revokeSessions(db, account.id); // new access applies at its next sign-in
 				return json({ ok: true });
 			}
 			case "create_employee": {
@@ -57,7 +59,7 @@ Deno.serve(async (req) => {
 				const wantsSignIn = body.username !== undefined && body.username !== "";
 				let pin = body.pin;
 				if (wantsSignIn) {
-					pin ||= pinFromBirthDate(fields.birth_date);
+					pin ||= pinFromBirthDate(body.birth_date ?? body.employee?.birth_date);
 					if (!isPin(pin)) fail(400, "Enter a birthday (it becomes the starting PIN) or a 6-digit PIN.");
 					if (!isUsername(normUsername(body.username))) fail(400, "Username: 3–20 lowercase letters, numbers, dot, dash or underscore.");
 					await assertUsernameFree(db, normUsername(body.username));
@@ -74,18 +76,21 @@ Deno.serve(async (req) => {
 				}
 			}
 			case "link_employee": {
-				const { data: employee, error } = await db.from("employees").select("id, birth_date").eq("id", body.employee_id).maybeSingle();
+				const { data: employee, error } = await db.from("employees").select("id").eq("id", body.employee_id).maybeSingle();
 				if (error) throw error;
 				if (!employee) fail(404, "Employee not found.");
-				const pin = body.pin || pinFromBirthDate(employee!.birth_date);
-				if (!isPin(pin)) fail(400, "Add the employee's birthday first, or enter a 6-digit PIN.");
+				const pin = body.pin || pinFromBirthDate(body.birth_date);
+				if (!isPin(pin)) fail(400, "Enter their birthday (it becomes the starting PIN) or a 6-digit PIN.");
 				return json(await createAccount(db, { kind: "staff", username: body.username, pin, employee_id: employee!.id }));
 			}
 			case "set_pin": {
 				if (!isPin(body.pin)) fail(400, "The PIN must be 6 digits.");
 				const account = await getAccount(db, body.id);
 				await setPassword(db, account.id, body.pin);
-				await db.from("shop_accounts").update({ failed_attempts: 0, locked_until: null }).eq("id", account.id);
+				await db.from("shop_accounts")
+					.update({ failed_attempts: 0, locked_until: null, must_change_pin: account.kind === "staff" })
+					.eq("id", account.id);
+				await revokeSessions(db, account.id);
 				return json({ ok: true });
 			}
 			case "unlock": {
@@ -151,6 +156,11 @@ async function setPassword(db: Db, id: string, pin: string) {
 	if (error) throw error;
 }
 
+async function revokeSessions(db: Db, id: string) {
+	const { error } = await db.rpc("revoke_user_sessions", { target: id });
+	if (error) throw error;
+}
+
 async function setMetadata(db: Db, id: string, app_metadata: Record<string, unknown>) {
 	const { error } = await db.auth.admin.updateUserById(id, { app_metadata });
 	if (error) throw error;
@@ -181,6 +191,7 @@ async function createAccount(
 		await setPassword(db, id, a.pin as string);
 		const { error: rowError } = await db.from("shop_accounts").insert({
 			id, username, kind: a.kind, employee_id: a.employee_id ?? null, allowed_modules: a.allowed_modules ?? [],
+			must_change_pin: a.kind === "staff", // the admin knows the starting PIN (often the birthday)
 		});
 		if (rowError) fail(rowError.code === "23505" ? 409 : 400, rowError.message);
 	} catch (e) {
@@ -192,15 +203,22 @@ async function createAccount(
 
 async function changeOwnPin(db: Db, id: string, oldPin: unknown, newPin: unknown) {
 	if (!isPin(oldPin) || !isPin(newPin)) fail(400, "PINs are 6 digits.");
-	const { data: account } = await db.from("shop_accounts").select("id, username, locked_until").eq("id", id).maybeSingle();
+	const { data: account } = await db.from("shop_accounts").select("id, username").eq("id", id).maybeSingle();
 	if (!account) fail(404, "Account not found.");
-	if (account!.locked_until && new Date(account!.locked_until) > new Date()) fail(423, "Too many wrong PINs. Ask an admin to unlock.");
+	// Same attempt counting as staff-login, so this can't be used to guess PINs either.
+	const { data: attempt, error } = await db.rpc("shop_account_attempt", { account_id: id });
+	if (error) throw error;
+	if (attempt == null) fail(423, "Too many wrong PINs. Ask an admin to unlock.");
 	const check = await pinSignIn(id, account!.username, oldPin as string);
-	if (check.failure === "unavailable") fail(503, "Busy. Wait a minute and try again.");
+	if (check.failure === "unavailable") {
+		await db.from("shop_accounts").update({ failed_attempts: Math.max(attempt - 1, 0) }).eq("id", id);
+		fail(503, "Busy. Wait a minute and try again.");
+	}
 	if (check.failure === "wrong") {
-		await db.rpc("shop_account_failed", { account_id: id }); // guessing through this path counts too
+		if (attempt >= 5) await db.rpc("shop_account_lock", { account_id: id });
 		fail(401, "Your current PIN is wrong.");
 	}
 	await setPassword(db, id, newPin as string);
+	await db.from("shop_accounts").update({ failed_attempts: 0, must_change_pin: false }).eq("id", id);
 	return { ok: true };
 }
