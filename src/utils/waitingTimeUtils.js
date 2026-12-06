@@ -46,8 +46,8 @@ export const countActiveCookingDishes = (orders = [], now = Date.now()) => {
 	let count = 0;
 
 	orders.forEach((order) => {
-		// Only consider pending, preparing, or ready orders
-		if (!["pending", "preparing", "ready"].includes(order.pos_order_status)) {
+		// Only orders still in the kitchen
+		if (!["pending"].includes(order.pos_order_status)) {
 			return;
 		}
 

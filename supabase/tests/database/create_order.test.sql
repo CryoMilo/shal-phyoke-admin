@@ -1,7 +1,7 @@
 -- Phase 3 stage 2: create_order — server prices, money rules, idempotency, attribution, the ticket.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(36);
 
 -- ── Fixtures (as postgres) ────────────────────────────────────────────────
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
@@ -89,7 +89,8 @@ select results_eq(
 select results_eq($$select payment_status::text, payment_method::text from o2$$, $$values ('paid', 'cash')$$, 'paid at the counter');
 select is((select created_by_name from o2), 'Ko Ko', 'staff: created_by_name is the employee name');
 select is((select items -> 0 ->> 'note' from public.print_jobs where order_no = (select order_number from o2)),
-  'A-mm, B-mm', 'combo ticket: members in the note');
+  'A-mm + B-mm', 'combo ticket: members joined with " + " like combo_note_summary');
+select is(public.table_label('dine_in', null), 'T-null', 'dine-in without a table: same label the old ticket printed');
 select is((select table_no from public.print_jobs where order_no = (select order_number from o2)), 'TA-T4', 'takeaway table label');
 select is((select payment_method::text from public.print_jobs where order_no = (select order_number from o2)), 'cash', 'paid ticket shows the method');
 

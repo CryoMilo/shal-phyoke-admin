@@ -28,7 +28,7 @@ const useWaitingTimeStore = create((set, get) => ({
 			const { data, error } = await supabase
 				.from("orders")
 				.select("id, created_at, pos_order_status, order_lines(kind, quantity, name_burmese, name_english, menu_items(category))")
-				.in("pos_order_status", ["pending", "preparing", "ready"])
+				.in("pos_order_status", ["pending"])
 				.gte("created_at", cutoffTime);
 
 			if (error) throw error;

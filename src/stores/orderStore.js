@@ -49,28 +49,33 @@ const convertLegacyCart = (cart = [], itemNotes = {}, itemExtraPrices = {}) => {
 };
 
 // The create_order / update_order_lines payload (design 5.3). No prices: the server prices it.
-export const buildOrderPayload = (state) => ({
-	client_request_id: state.clientRequestId,
-	order_type: state.orderType,
-	table_number: state.tableNumber ?? null,
-	customer: {
-		id: state.customerInfo.customerId || null,
-		name: state.customerInfo.name || "",
-		phone: state.customerInfo.phone || "",
-		delivery_address: state.customerInfo.address || "",
-	},
-	delivery_provider: state.deliveryProvider ?? null,
-	delivery_fee: Number(state.deliveryFee || 0),
-	discount_amount: Number(state.discountAmount || 0),
-	payment_method: state.paymentMethod === "cash" || state.paymentMethod === "qr" ? state.paymentMethod : null,
-	notes: state.notes || "",
-	lines: state.cart.map((l) => ({
-		menu_item_id: l.menu_item_id,
-		quantity: l.quantity,
-		note: l.note || null,
-		extras: (l.extras || []).map((e) => ({ menu_item_id: e.menu_item_id, quantity: e.quantity })),
-	})),
-});
+// Phone and address go only with delivery, the table never with it (as processOrder did), so a
+// type switch mid-order can't print stale details or update a customer from a dine-in order.
+export const buildOrderPayload = (state) => {
+	const isDelivery = state.orderType === "delivery";
+	return {
+		client_request_id: state.clientRequestId,
+		order_type: state.orderType,
+		table_number: isDelivery ? null : state.tableNumber ?? null,
+		customer: {
+			id: state.customerInfo.customerId || null,
+			name: state.customerInfo.name || "",
+			phone: isDelivery ? state.customerInfo.phone || "" : "",
+			delivery_address: isDelivery ? state.customerInfo.address || "" : "",
+		},
+		delivery_provider: state.deliveryProvider ?? null,
+		delivery_fee: Number(state.deliveryFee || 0),
+		discount_amount: Number(state.discountAmount || 0),
+		payment_method: state.paymentMethod === "cash" || state.paymentMethod === "qr" ? state.paymentMethod : null,
+		notes: state.notes || "",
+		lines: state.cart.map((l) => ({
+			menu_item_id: l.menu_item_id,
+			quantity: l.quantity,
+			note: l.note || null,
+			extras: (l.extras || []).map((e) => ({ menu_item_id: e.menu_item_id, quantity: e.quantity })),
+		})),
+	};
+};
 
 const rpc = (fn, args) => supabase.rpc(fn, args);
 

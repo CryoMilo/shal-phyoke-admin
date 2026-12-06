@@ -99,6 +99,18 @@ describe("orderStore - talking to the order functions", () => {
 		expect(JSON.stringify(p)).not.toMatch(/price/);
 	});
 
+	it("buildOrderPayload drops delivery details on dine-in and the table on delivery", () => {
+		store().addToCart(A);
+		store().setOrderType("delivery");
+		store().setCustomerInfo({ name: "Ma Ma", phone: "0899", address: "Rich Park", buildingInfo: "", customerId: "c1" });
+		useOrderStore.setState({ tableNumber: 5 });
+		expect(buildOrderPayload(store()).table_number).toBe(null);
+		store().setOrderType("dine_in");
+		const p = buildOrderPayload(store());
+		expect(p.table_number).toBe(5);
+		expect(p.customer).toEqual({ id: "c1", name: "Ma Ma", phone: "", delivery_address: "" });
+	});
+
 	it("an unpaid order sends payment_method null; cash is sent as cash", () => {
 		store().addToCart(A);
 		expect(buildOrderPayload(store()).payment_method).toBe(null);

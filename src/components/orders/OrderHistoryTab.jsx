@@ -87,6 +87,17 @@ const OrderHistoryTab = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [selectedDate]);
 
+	// Search and the status filter run on loaded rows, so while either is on load the whole day
+	// (1000 rows, the old tab's limit; busiest day so far: 159 orders).
+	const filtering = searchTerm.trim() !== "" || statusFilter !== "all";
+	useEffect(() => {
+		if (!filtering || !hasMore) return;
+		const all = 1000 / PAGE_SIZE;
+		setPages(all);
+		fetchHistory(true, all);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [filtering, hasMore]);
+
 	const loadMore = () => {
 		setPages(pages + 1);
 		fetchHistory(true, pages + 1);

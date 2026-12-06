@@ -64,7 +64,7 @@ describe("waitingTimeUtils", () => {
 		it("counts active cooking dishes within 25 minutes while excluding drinks", () => {
 			const orders = [
 				{
-					pos_order_status: "preparing",
+					pos_order_status: "pending",
 					created_at: new Date(now - 10 * 60 * 1000).toISOString(),
 					order_lines: lines({ quantity: 2, category: "Noodles", name_english: "Shan Noodles" },
 						{ quantity: 3, category: "Drink", name_english: "Coke" },
@@ -129,7 +129,7 @@ describe("waitingTimeUtils", () => {
 			const now = Date.now();
 			const orders = [
 				{
-					pos_order_status: "preparing",
+					pos_order_status: "pending",
 					created_at: new Date(now - 5000).toISOString(),
 					order_lines: lines({ quantity: 5, category: "Rice", name_english: "Fried Rice" }),
 				},

@@ -5,7 +5,7 @@
 create function public.table_label(p_type public.order_type, p_table int) returns text
 language sql immutable set search_path = '' as $$
   select case
-    when p_type = 'dine_in' then 'T-' || p_table
+    when p_type = 'dine_in' then 'T-' || coalesce(p_table::text, 'null')  -- old ticket printed T-null
     when p_type = 'takeaway' and p_table is not null then 'TA-T' || p_table
     when p_type = 'takeaway' then 'Takeaway'
     else 'Delivery'
@@ -156,7 +156,7 @@ language sql stable set search_path = '' as $$
     from public.order_lines c where c.parent_line_id = l.id and c.kind = 'extra'
   ) x on true
   left join lateral (
-    select string_agg(coalesce(nullif(c.name_burmese, ''), c.name_english), ', ' order by c.position) as member_names
+    select string_agg(coalesce(nullif(c.name_burmese, ''), c.name_english), ' + ' order by c.position) as member_names
     from public.order_lines c where c.parent_line_id = l.id and c.kind = 'combo_member'
   ) m on true
   where l.order_id = p_order_id and l.kind = 'item'

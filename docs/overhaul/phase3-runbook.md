@@ -98,6 +98,10 @@ So at the stage 2 deploy: reload every shop device right away (old pages have no
 3. Merge `develop` into `main`: Netlify deploys the stage 2 frontend. Reload every shop device.
 4. Stage 3 database push, only once every device runs the stage 2 frontend.
 
+**Steps 1–3 go in one shop-closed window, ending with every device reloaded** (final review, 2026-12-06). Production's tablets run `main`, the page from before stage 1 (stage 1 was reverted there). On a stage 1 database that page prints unpaid orders as "Payment: Cash" (the normaliser turns `unpaid` into null and print-bridge prints null as Cash), and its dashboard and history lose refunds (they look for `pos_order_status = 'refunded'`). Neither can happen if no old page writes to the database between step 1 and the reload in step 3. If the window runs out after step 1 or 2, tell the staff that tonight's tickets may say Cash for unpaid orders and that the old dashboard won't show refunds.
+
+The stage 3 gate (no JSON written to orders for 24 h) also trips on new-frontend writes to old JSON orders, such as "Reset all trips" or finishing an order an old page opened. That only delays stage 3 by a day.
+
 Every database step needs Damian's go, in a shop-closed window. Before step 1, rehearse steps 1, 2 and 4 on a local copy of production data (`supabase db dump --linked`, restore into the local stack at production's migration, then `supabase migration up`).
 
 ## Stage 2 push

@@ -9,7 +9,9 @@ import useWaitingTimeStore from "../waitingTimeStore";
 
 const mockOrders = (orders) => {
 	const gte = vi.fn().mockResolvedValue({ data: orders, error: null });
-	const select = vi.fn().mockReturnValue({ in: vi.fn().mockReturnValue({ gte }) });
+	const inFn = vi.fn().mockReturnValue({ gte });
+	const select = vi.fn().mockReturnValue({ in: inFn });
+	select.in = inFn;
 	supabase.from.mockReturnValue({ select });
 	return select;
 };
@@ -39,6 +41,8 @@ describe("waitingTimeStore", () => {
 		]);
 		const res = await useWaitingTimeStore.getState().fetchWaitingTime();
 		expect(select).toHaveBeenCalledWith(expect.stringContaining("order_lines("));
+		// Only statuses that exist in order_status (stage 3 rejects 'preparing'/'ready').
+		expect(select.in).toHaveBeenCalledWith("pos_order_status", ["pending"]);
 		expect(res.dishCount).toBe(5);
 		expect(res.timeWindow).toBe("15 – 20 mins");
 		expect(useWaitingTimeStore.getState().loading).toBe(false);
