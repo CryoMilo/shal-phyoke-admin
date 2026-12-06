@@ -488,3 +488,93 @@ Damian asked for Phase 2 plus the housekeeping, and to delete `dist/` if the app
 **What's next**
 - Phase 3 is the order core: atomic order functions, the shared line-price math, the status slimming and the order-data brainstorm.
 - The realtime fix that disconnects hidden tabs can ride along with it.
+
+## 2026-12-06 (evening): database review
+
+While the Phase 3 question about the order data was still open, Damian asked for a full review of the database against Supabase's Postgres best practices. I did it read-only and wrote it up in `2026-12-06-database-review.md`.
+
+**The order number bug.** It's the headline. Since 1 June, every order after the 9th of the day has been numbered `…-010`, on tickets and on screen. The generator reads only the last digit of the previous number. I proposed fixing it on its own, before Phase 3, with a safe per-day counter and a unique index.
+
+**For Phase 3:**
+- `monthly_sales` has no link to `orders`, which is where the 106,683 THB of sales from deleted orders comes from. It also feeds the "order data feels off" discussion.
+- Realtime row-change polling is the database's biggest workload.
+- Every order write recalculates the whole customer.
+
+**Small clean-ups.** The rest are small security and index tidy-ups that can ride along with the order-number fix.
+
+**Waiting on Damian:**
+- an answer to the open Phase 3 question
+- a go for the order-number fix
+
+## 2026-12-06 (evening): what feels off about the order data
+
+**Damian's answer to the Phase 3 question:** each order row holds a lot of JSON (`order_items`, `item_notes`, `item_extra_prices`) instead of using foreign keys. He feels this makes every API call for orders heavier, and asked me to say if it's fine and explain if not.
+
+**Measured on production:**
+- The average order row is 1.4 KB, and `order_items` is 1.2 KB of it.
+- Orders made in the last 30 days average 0.9 KB.
+- An order has 2 lines on average and 11 at most.
+- `item_notes` and `item_extra_prices` add about 80 bytes together.
+
+**My answer:**
+- **Saving a copy of what was sold inside the order is a normal pattern.** It keeps history true when prices or names change later.
+- **Size isn't the real cost.** The cost is the shape:
+  - one line is split across three structures, joined by a random `cart_id`
+  - which extra was chosen is never recorded
+  - there is no link to the menu item a report could use
+  - so a second copy, `monthly_sales`, exists only for reports, and it drifts: no discounts, orphans, duplicates
+- **The "heavy" reads come from somewhere else:**
+  - `select *` with no paging on history (avg 274 ms)
+  - realtime sending the whole row to every device
+  - the customer recalculation on every write
+
+**Direction (my proposal):**
+- An `order_lines` table with a foreign key to the order and the menu item. Each line stores a snapshot of the name and price, its note, and its extras as a small list of extra ids, names and prices.
+- `monthly_sales` gets replaced by reports over those lines.
+- List screens fetch only the columns they show.
+
+## 2026-12-06 (evening): extras count, normalized tables, Phase 3 scope
+
+**Damian's decisions**
+- **Extras matter.** Every item sold, whether a main item or an extra, must be countable. That's the base for proper inventory and procurement later.
+- **The tables must be well normalized and rigid.**
+- **All the database-review findings go into Phase 3.**
+
+He asked for the full Phase 3 list. I gave it in the chat, along with the data-model approaches to pick from; the design doc follows his pick.
+
+## 2026-12-06 (evening): option A drawn
+
+Damian asked what option A would look like, compared with today. I drew four diagrams in the chat:
+- the tables today
+- the tables with option A
+- an order's journey today
+- an order's journey with option A
+
+**New proposal made while drawing:** `create_order()` also inserts the `print_jobs` row in the same transaction, with the columns unchanged, so a saved order can never miss its ticket. This is touchy for print-bridge: test with `fake-printer.js` and check against the bridge before shipping.
+
+**Waiting on Damian:** confirm option A.
+
+## 2026-12-06 (evening): option A chosen, Phase 3 design written
+
+**Damian:** "Yes, option A."
+
+I wrote the design in `phase3-design.md`, and a fresh reviewer read it as the builder would. Its questions could all be answered from the code and production data, so none came back to Damian:
+- **Auto-print:** `autoPrintKitchenTicket` is on in production. `create_order()` inserts the ticket only when it's on, and an edit reprints when it's on, as `Orders.jsx` does today.
+- **Paying while ordering:** the cart allows it today, so the order payload keeps an optional `payment_method`.
+- **Refunds:** 193 orders are `refunded`, all paid and none completed. Any POS account uses "Refund Bill" during service, and there's no refund after completion. So `cancel_order()` covers it: a paid open order becomes cancelled + refunded. There's no separate admin-only `refund_order()`.
+- **Completing:** requires paid, and a delivery order must be on a staff trip or with Bolt. The two code copies check that differently today; the builder writes one check.
+
+**Waiting on Damian:** approve the design doc (my calls are in its section 7). Then I write the implementation plan.
+
+## 2026-12-06 (evening): design approved, plan written
+
+**Damian:** "Approved, plan it."
+
+I wrote `phase3-plan.md`: 23 tasks in three parts, one per shipping stage, each ending with a PR and Damian's go before production. Reading the code for it turned up a few things the design left open, which I decided in the plan's "Plan calls" section. The ones worth knowing:
+- `print_jobs.payment_method` uses the same enum as `orders.payment_method`, so the enum isn't replaced: orders get a CHECK instead, and unpaid tickets keep printing "unpaid" (167 do today).
+- The 4 combos sit in a `Combo` category that's going away; they take their first member's category and the menu shows combos as their own group.
+- The unused broadcast trigger and the unique order-number index ship in stage 1, as they're safe earlier.
+- `orders` stays in the realtime publication until stage 3, because old pages still listen to it in stage 2.
+- `recalculate_customer_metrics` reads the order JSON, so it's rewritten to read the lines in stage 2.
+
+**Waiting on Damian:** review the plan and pick how it's executed.
