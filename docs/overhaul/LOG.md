@@ -397,3 +397,30 @@ Damian: "Start Phase 2 along with Housekeeping. Also if dist folder is not requi
 
 **Production:** untouched. The steps are in `phase2-runbook.md`: frontend first, then `db push`, then delete the `payment-slips` bucket by hand.
 - `step2-rollback.sql` no longer applies once this migration is live.
+
+## 2026-12-06 15:10–15:25 Bangkok (Sunday): Phase 2 live
+
+- **PR #7 merged by Damian** (`17444b3`). CI: 4 passed, 2 skipped. Auto-fix couldn't be switched on from Claude's side (permission check).
+- **Live bundle check:** `https://shal-phyoke-admin.netlify.app` contains no `daily_cash`, `order_requests`, `employee_bonus_log` or `market_list`; `staff-login` is still there.
+- **Backup (runbook step 1):** `exports/2026-12-06-phase2/` holds `schema.sql` (public) and `data.sql` (all data, 47 MB); gitignored.
+- **Drift check (step 2), read-only on production:**
+  - all 17 tables, 7 functions and 2 enums present
+  - no foreign keys from kept tables, no views, no other enum users
+  - bonus log 65 rows, newest 2026-12-05 16:25 UTC, so the earlier CSV is complete
+  - 0 pending print_jobs
+  - the dry run listed exactly the one migration
+- **Damian: "Go, push it."** `supabase db push` applied `20261206075558_remove_dead_features` at 15:22.
+- **Verified on production:**
+  - 0 of the dropped tables, functions and enums left; 15 public tables
+  - row counts unchanged: orders 13,828, employee_absences 44, menu_items 86
+  - 0 pending print_jobs
+  - realtime publication: orders, print_jobs, delivery_pager_jobs
+  - cron: activate-menu-items-daily, purge-old-print-jobs
+  - 0 anon or public policies
+  - `bonus_tracker_reset` gone
+- **Logs since the push:** no query has touched a dropped table, only the migration itself.
+- **Still to do (Damian):**
+  - delete the `payment-slips` bucket (4 files) in the dashboard
+  - smoke test: one order with ticket, one absence, the dashboard
+  - reload any device that was left open, so it picks up the new frontend
+- **Rollback from now on:** restore from `exports/2026-12-06-phase2/`. `step2-rollback.sql` no longer applies.

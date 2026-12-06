@@ -1,6 +1,6 @@
 # Removed features (fix item 8)
 
-One file per feature. **Write each file before anything is deleted.** Written 2026-12-06 from the code and the live database. **Removed in Phase 2 (2026-12-06):** code on `feat/phase2-remove-features`, database migration `20261206075558_remove_dead_features.sql` waiting for production (`../phase2-runbook.md`).
+One file per feature. **Write each file before anything is deleted.** Written 2026-12-06 from the code and the live database. **Removed in Phase 2 (2026-12-06):** code on `feat/phase2-remove-features`, database migration `20261206075558_remove_dead_features.sql`, live on production since 2026-12-06 15:22.
 
 | Feature | File | Live data (2026-12-06) | Still in use? |
 |---|---|---|---|
