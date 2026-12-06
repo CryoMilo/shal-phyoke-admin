@@ -210,10 +210,7 @@ async function changeOwnPin(db: Db, id: string, oldPin: unknown, newPin: unknown
 	if (error) throw error;
 	if (attempt == null) fail(423, "Too many wrong PINs. Ask an admin to unlock.");
 	const check = await pinSignIn(id, account!.username, oldPin as string);
-	if (check.failure === "unavailable") {
-		await db.from("shop_accounts").update({ failed_attempts: Math.max(attempt - 1, 0) }).eq("id", id);
-		fail(503, "Busy. Wait a minute and try again.");
-	}
+	if (check.failure === "unavailable") fail(503, "Busy. Wait a minute and try again."); // attempt stays counted
 	if (check.failure === "wrong") {
 		if (attempt >= 5) await db.rpc("shop_account_lock", { account_id: id });
 		fail(401, "Your current PIN is wrong.");

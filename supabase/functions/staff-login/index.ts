@@ -38,8 +38,7 @@ Deno.serve(async (req) => {
 
 		const result = await pinSignIn(account.id, username, pin);
 		if (result.failure === "unavailable") {
-			// Not the user's fault (e.g. Auth rate limit): give the attempt back.
-			await db.from("shop_accounts").update({ failed_attempts: Math.max(attempt - 1, 0) }).eq("id", account.id);
+			// The attempt stays counted: refunding it here could overwrite concurrent counts.
 			return json({ error: "Sign-in is busy. Wait a minute and try again." }, 503);
 		}
 		if (result.failure === "wrong") {
