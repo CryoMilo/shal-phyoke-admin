@@ -477,3 +477,10 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Task 19 (08e9c51): `dist/version.json` per build; "A new version is ready" banner; order button disabled until reload; `/version.json` bypasses the service worker and Netlify cache.
 - Task 20 (243dfd1): old-page compatibility check. **Bug found and fixed:** old pages couldn't place any order on stage 2 (sync trigger permission). **Production finding:** the old page's Active Orders live updates are broken now (subscription stored as `anon`); details in `phase3-runbook.md`. Waiting on Damian for a hotfix decision.
 - Security review follow-up (stage 2 sync trigger): devices can no longer create menu items through old-page order JSON; only the backfill makes placeholders.
+
+## 2026-12-06 19:50 Bangkok (Sunday): production hotfix, live order updates
+- Damian: "If it's simple fix do it now."
+- PR #11 (`fix/realtime-login`, off `main`), merged as 8d193f7: `ActiveOrdersTab` and `waitingTimeStore` call `supabase.realtime.setAuth()` before subscribing. Frontend only, no DB change.
+- Checked locally: subscription stored as `authenticated` (was `anon`); an order paid in the DB flipped to PAID with no Refresh. CI and the Netlify preview passed; the live bundle contains the fix.
+- Production had no `orders` subscriptions right after the deploy, so it isn't confirmed there yet. Shop tablets must be reloaded once to pick it up.
+- Note for merging stage 1 / Phase 3: both files differ on those branches; keep the branch versions (they already attach the token).
