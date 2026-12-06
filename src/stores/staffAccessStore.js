@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { supabase } from "../services/supabase";
 import { showToast } from "../utils/toastUtils";
-import { DEFAULT_OPENING_DAYS } from "../constants";
 
 export const DEFAULT_PERMISSIONS = {
 	admin: [
@@ -37,7 +36,7 @@ const useStaffAccessStore = create(
 		(set) => ({
 			permissions: DEFAULT_PERMISSIONS,
 			autoPrintKitchenTicket: false,
-			openingDays: DEFAULT_OPENING_DAYS,
+			openingDays: [1, 2, 3, 4, 5, 6], // Monday to Saturday (0 is Sunday)
 			loading: false,
 
 			fetchPermissions: async (force = false) => {
@@ -76,7 +75,7 @@ const useStaffAccessStore = create(
 				}
 			},
 
-			savePermissions: async (newPermissions, autoPrint = false, openingDays = DEFAULT_OPENING_DAYS) => {
+			savePermissions: async (newPermissions, autoPrint = false, openingDays = [1, 2, 3, 4, 5, 6]) => {
 				set({ loading: true });
 				try {
 					// 1. Update local state
@@ -117,7 +116,7 @@ const useStaffAccessStore = create(
 				set({ 
 					permissions: DEFAULT_PERMISSIONS,
 					autoPrintKitchenTicket: false,
-					openingDays: DEFAULT_OPENING_DAYS
+					openingDays: [1, 2, 3, 4, 5, 6]
 				});
 			},
 		}),

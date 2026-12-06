@@ -13,7 +13,6 @@ import {
 import useEmployeeStore from "../stores/employeeStore";
 import useDeliveryTripStore from "../stores/deliveryTripStore";
 import { format, addMonths, subMonths } from "date-fns";
-import { DEFAULT_TRIP_FEE } from "../constants";
 
 const StaffTripSummary = () => {
 	const [selectedDate, setSelectedDate] = useState(new Date());
@@ -73,7 +72,7 @@ const StaffTripSummary = () => {
 		0
 	);
 	const todayPayout = staffTodayTrips.reduce(
-		(sum, t) => sum + Number(t.trip_fee || DEFAULT_TRIP_FEE),
+		(sum, t) => sum + Number(t.trip_fee || 20),
 		0
 	);
 
@@ -84,7 +83,7 @@ const StaffTripSummary = () => {
 		0
 	);
 	const monthPayout = staffMonthlyTrips.reduce(
-		(sum, t) => sum + Number(t.trip_fee || DEFAULT_TRIP_FEE),
+		(sum, t) => sum + Number(t.trip_fee || 20),
 		0
 	);
 
@@ -360,7 +359,7 @@ const StaffTripSummary = () => {
 													{trip.notes || "—"}
 												</td>
 												<td className="text-right font-black text-sm text-success whitespace-nowrap">
-													฿{Number(trip.trip_fee || DEFAULT_TRIP_FEE).toFixed(2)}
+													฿{Number(trip.trip_fee || 20).toFixed(2)}
 												</td>
 											</tr>
 										);

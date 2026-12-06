@@ -93,8 +93,8 @@ export const Dashboard = () => {
 			// 1. Fetch orders using exact UTC window (completed, cancelled, refunded)
 			const { data: orders, error: ordersError } = await supabase
 				.from("orders")
-				.select("id, created_at, total_amount, delivery_fee, payment_method, payment_status, pos_order_status, order_items")
-				.in("pos_order_status", ["completed", "cancelled"])
+				.select("id, created_at, total_amount, delivery_fee, payment_method, pos_order_status, order_items")
+				.in("pos_order_status", ["completed", "cancelled", "refunded"])
 				.gte("created_at", start)
 				.lte("created_at", end);
 

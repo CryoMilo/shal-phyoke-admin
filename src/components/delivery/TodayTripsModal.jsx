@@ -2,7 +2,6 @@ import React, { useEffect, useMemo } from "react";
 import { X, Bike } from "lucide-react";
 import useDeliveryTripStore from "../../stores/deliveryTripStore";
 import { format } from "date-fns";
-import { DEFAULT_TRIP_FEE } from "../../constants";
 
 const TodayTripsModal = ({ isOpen, onClose }) => {
 	const { todayTrips, fetchTodayTrips } = useDeliveryTripStore();
@@ -117,7 +116,7 @@ const TodayTripsModal = ({ isOpen, onClose }) => {
 												{personTripCount} {personTripCount === 1 ? "trip" : "trips"}
 											</span>
 											<span className="badge badge-success badge-sm font-black">
-												฿{Number(trip.trip_fee || DEFAULT_TRIP_FEE).toFixed(2)}
+												฿{Number(trip.trip_fee || 20).toFixed(2)}
 											</span>
 										</div>
 									</div>
