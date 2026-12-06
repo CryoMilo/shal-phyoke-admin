@@ -3,6 +3,7 @@ import { supabase } from "../services/supabase";
 import { showToast } from "../utils/toastUtils";
 import { startOfMonth, endOfMonth } from "date-fns";
 import { getBangkokDayRange } from "../utils/dateUtils";
+import { DEFAULT_TRIP_FEE } from "../constants";
 
 const useDeliveryTripStore = create((set, get) => ({
 	todayTrips: [],
@@ -87,7 +88,7 @@ const useDeliveryTripStore = create((set, get) => ({
 		}
 	},
 
-	recordStaffTrip: async ({ employeeId, orderIds, tripFee = 20, notes = null }) => {
+	recordStaffTrip: async ({ employeeId, orderIds, tripFee = DEFAULT_TRIP_FEE, notes = null }) => {
 		if (!employeeId || !orderIds || orderIds.length === 0) {
 			showToast.error("Please select a staff member and at least one order");
 			return { success: false };
@@ -101,7 +102,7 @@ const useDeliveryTripStore = create((set, get) => ({
 				.insert([
 					{
 						employee_id: employeeId,
-						trip_fee: Number(tripFee) || 20,
+						trip_fee: Number(tripFee) || DEFAULT_TRIP_FEE,
 						order_count: orderIds.length,
 						notes: notes || null,
 					},
@@ -124,7 +125,7 @@ const useDeliveryTripStore = create((set, get) => ({
 
 			if (ordersError) throw ordersError;
 
-			showToast.success(`Trip recorded for staff (฿${Number(tripFee || 20).toFixed(2)})`);
+			showToast.success(`Trip recorded for staff (฿${Number(tripFee || DEFAULT_TRIP_FEE).toFixed(2)})`);
 			await get().fetchTodayTrips();
 			set({ loading: false });
 			return { success: true, trip: tripData };

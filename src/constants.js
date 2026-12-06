@@ -43,3 +43,18 @@ export const MENU_TAG_DISPLAY_NAMES = {
 	"must-try": "Must-Try 🍴",
 	new: "New 🆕",
 };
+
+export const ORDER_STATUS = {
+	PENDING: "pending",
+	OUT_FOR_DELIVERY: "out_for_delivery",
+	COMPLETED: "completed",
+	CANCELLED: "cancelled",
+};
+
+export const PAYMENT_STATUS = { UNPAID: "unpaid", PAID: "paid", REFUNDED: "refunded" };
+
+export const PAYMENT_METHODS = ["cash", "qr"];
+
+export const DEFAULT_TRIP_FEE = 20;
+
+export const DEFAULT_OPENING_DAYS = [1, 2, 3, 4, 5, 6]; // Monday to Saturday (0 is Sunday)

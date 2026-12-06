@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import useStaffAccessStore, { DEFAULT_PERMISSIONS } from "../stores/staffAccessStore";
 import DeviceAccounts from "../components/accounts/DeviceAccounts";
+import { DEFAULT_OPENING_DAYS } from "../constants";
 
 const ALL_TABS = [
 	{ name: "Dashboard", path: "/dashboard", icon: Home, category: "Operations" },
@@ -40,7 +41,7 @@ const StaffAccessSettings = () => {
 	const { permissions, autoPrintKitchenTicket, openingDays, savePermissions, fetchPermissions, loading } = useStaffAccessStore();
 	const [tempPermissions, setTempPermissions] = useState(permissions);
 	const [tempAutoPrint, setTempAutoPrint] = useState(autoPrintKitchenTicket);
-	const [tempOpeningDays, setTempOpeningDays] = useState(openingDays || [1, 2, 3, 4, 5, 6]);
+	const [tempOpeningDays, setTempOpeningDays] = useState(openingDays || DEFAULT_OPENING_DAYS);
 
 	useEffect(() => {
 		fetchPermissions();
@@ -49,7 +50,7 @@ const StaffAccessSettings = () => {
 	useEffect(() => {
 		setTempPermissions(permissions);
 		setTempAutoPrint(autoPrintKitchenTicket);
-		setTempOpeningDays(openingDays || [1, 2, 3, 4, 5, 6]);
+		setTempOpeningDays(openingDays || DEFAULT_OPENING_DAYS);
 	}, [permissions, autoPrintKitchenTicket, openingDays]);
 
 	const togglePermission = (role, path) => {
@@ -74,7 +75,7 @@ const StaffAccessSettings = () => {
 		if (window.confirm("Are you sure you want to reset all settings to default?")) {
 			setTempPermissions(DEFAULT_PERMISSIONS);
 			setTempAutoPrint(false);
-			setTempOpeningDays([1, 2, 3, 4, 5, 6]);
+			setTempOpeningDays(DEFAULT_OPENING_DAYS);
 		}
 	};
 

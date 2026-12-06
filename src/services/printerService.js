@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { tableLabel } from "../utils/orderMath";
 
 /**
  * Sends an order to the kitchen printer by creating a print job in Supabase
@@ -31,14 +32,7 @@ export const sendToKitchenPrinter = async (order) => {
 			};
 		});
 
-		const tableNo =
-			order.order_type === "dine_in"
-				? `T-${order.table_number}`
-				: order.order_type === "takeaway" && order.table_number
-				? `TA-T${order.table_number}`
-				: order.order_type === "takeaway"
-				? "Takeaway"
-				: "Delivery";
+		const tableNo = tableLabel(order.order_type, order.table_number);
 
 		const { data, error } = await supabase.from("print_jobs").insert({
 			order_no: order.order_number ?? (order.id ? order.id.slice(0, 8) : `NEW-${Date.now().toString().slice(-4)}`),

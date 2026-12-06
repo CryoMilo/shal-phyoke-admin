@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { X, Bike, User, ArrowRight, Check } from "lucide-react";
 import useEmployeeStore from "../../stores/employeeStore";
+import { DEFAULT_TRIP_FEE } from "../../constants";
 
 const DeliveryTripSelectModal = ({ isOpen, onClose, onStartSelection }) => {
 	const { employees, fetchEmployees, loading } = useEmployeeStore();
 	const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
-	const [tripFee, setTripFee] = useState(20);
+	const [tripFee, setTripFee] = useState(DEFAULT_TRIP_FEE);
 
 	useEffect(() => {
 		if (isOpen) {
@@ -25,7 +26,7 @@ const DeliveryTripSelectModal = ({ isOpen, onClose, onStartSelection }) => {
 		onStartSelection({
 			type: "staff",
 			employee: emp,
-			tripFee: Number(tripFee) || 20,
+			tripFee: Number(tripFee) || DEFAULT_TRIP_FEE,
 		});
 		onClose();
 	};

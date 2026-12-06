@@ -19,6 +19,7 @@ import ResetTripsModal from "../components/delivery/ResetTripsModal";
 import TransferTripModal from "../components/delivery/TransferTripModal";
 import DeleteTripModal from "../components/delivery/DeleteTripModal";
 import { format, addMonths, subMonths } from "date-fns";
+import { DEFAULT_TRIP_FEE } from "../constants";
 
 const DeliveryTripTracker = () => {
 	const [selectedDate, setSelectedDate] = useState(new Date());
@@ -73,7 +74,7 @@ const DeliveryTripTracker = () => {
 
 			map[empId].tripCount += 1;
 			map[empId].orderCount += trip.order_count || 1;
-			map[empId].totalPayout += Number(trip.trip_fee || 20);
+			map[empId].totalPayout += Number(trip.trip_fee || DEFAULT_TRIP_FEE);
 		});
 
 		return Object.values(map).sort((a, b) => b.totalPayout - a.totalPayout);
@@ -86,7 +87,7 @@ const DeliveryTripTracker = () => {
 		0
 	);
 	const totalPayout = monthlyTrips.reduce(
-		(sum, t) => sum + Number(t.trip_fee || 20),
+		(sum, t) => sum + Number(t.trip_fee || DEFAULT_TRIP_FEE),
 		0
 	);
 	// Money saved: if staff was paid ฿20 per order vs ฿20 per trip
@@ -354,7 +355,7 @@ const DeliveryTripTracker = () => {
 												{orderNumbers}
 											</td>
 											<td className="font-bold text-success">
-												฿{Number(trip.trip_fee || 20).toFixed(2)}
+												฿{Number(trip.trip_fee || DEFAULT_TRIP_FEE).toFixed(2)}
 											</td>
 											<td className="text-right">
 												<div className="flex items-center justify-end gap-1">
