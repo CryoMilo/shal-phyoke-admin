@@ -430,3 +430,19 @@ Damian said "GO" on Sunday afternoon, with the shop closed.
 Damian said `oak` was a test account. I deleted it with its test employee.
 
 He'll keep the shared staff email account working for about a week (until around 2026-12-13) while each staff member gets their own sign-in, then retire it.
+
+## 2026-12-06: handoff to a normal Claude Code session
+
+Damian is moving from the project thread to a normal Claude Code session. Where things stand:
+
+**Merged and live:** Step 2, via PR #5.
+
+**Docs PR #6** (this log) is open.
+
+**Next steps**
+1. **Ticket print test**, before opening on 2026-12-07.
+2. **Phase 2**, removing the dead features, with two realtime quick wins riding along. It waits on Damian's answer: remove bonus now, keeping its 65 log rows as a CSV?
+3. **Retire the shared staff email account** around 2026-12-13.
+4. **Impeccable pass** on the Step 2 screens, folded into Phase 4.
+
+**Ponytail** is on at level full.
