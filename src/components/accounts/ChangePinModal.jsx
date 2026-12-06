@@ -6,7 +6,7 @@ import { PIN_RE } from "../../utils/roles";
 
 // For staff and device accounts: change your own PIN (the current PIN is checked on the server).
 // forced: shown after signing in with a PIN an admin chose; it can't be dismissed.
-const ChangePinModal = ({ onClose, forced = false }) => {
+const ChangePinModal = ({ onClose, onChanged, forced = false }) => {
 	const [oldPin, setOldPin] = useState("");
 	const [newPin, setNewPin] = useState("");
 	const [confirm, setConfirm] = useState("");
@@ -23,6 +23,7 @@ const ChangePinModal = ({ onClose, forced = false }) => {
 		setSaving(false);
 		if (err) return setError(err.message);
 		showToast.success("PIN changed");
+		await onChanged?.();
 		onClose();
 	};
 

@@ -87,9 +87,8 @@ Deno.serve(async (req) => {
 				if (!isPin(body.pin)) fail(400, "The PIN must be 6 digits.");
 				const account = await getAccount(db, body.id);
 				await setPassword(db, account.id, body.pin);
-				await db.from("shop_accounts")
-					.update({ failed_attempts: 0, locked_until: null, must_change_pin: account.kind === "staff" })
-					.eq("id", account.id);
+				await db.from("shop_accounts").update({ failed_attempts: 0, locked_until: null }).eq("id", account.id);
+				if (account.kind === "staff") await setMetadata(db, account.id, { must_change_pin: true });
 				await revokeSessions(db, account.id);
 				return json({ ok: true });
 			}
@@ -176,7 +175,7 @@ async function createAccount(
 	await assertUsernameFree(db, username);
 
 	const app_metadata = a.kind === "staff"
-		? { role: "staff", employee_id: a.employee_id }
+		? { role: "staff", employee_id: a.employee_id, must_change_pin: true } // the admin knows the starting PIN
 		: { role: "device", allowed_modules: a.allowed_modules };
 	// The derived password needs the user id, so create with a throwaway password first.
 	const { data, error } = await db.auth.admin.createUser({
@@ -191,7 +190,6 @@ async function createAccount(
 		await setPassword(db, id, a.pin as string);
 		const { error: rowError } = await db.from("shop_accounts").insert({
 			id, username, kind: a.kind, employee_id: a.employee_id ?? null, allowed_modules: a.allowed_modules ?? [],
-			must_change_pin: a.kind === "staff", // the admin knows the starting PIN (often the birthday)
 		});
 		if (rowError) fail(rowError.code === "23505" ? 409 : 400, rowError.message);
 	} catch (e) {
@@ -210,12 +208,13 @@ async function changeOwnPin(db: Db, id: string, oldPin: unknown, newPin: unknown
 	if (error) throw error;
 	if (attempt == null) fail(423, "Too many wrong PINs. Ask an admin to unlock.");
 	const check = await pinSignIn(id, account!.username, oldPin as string);
-	if (check.failure === "unavailable") fail(503, "Busy. Wait a minute and try again."); // attempt stays counted
-	if (check.failure === "wrong") {
-		if (attempt >= 5) await db.rpc("shop_account_lock", { account_id: id });
+	if (check.failure) {
+		if (attempt >= 5) await db.rpc("shop_account_lock", { account_id: id }); // never leave the count stuck at 5
+		if (check.failure === "unavailable") fail(503, "Busy. Wait a minute and try again.");
 		fail(401, "Your current PIN is wrong.");
 	}
 	await setPassword(db, id, newPin as string);
-	await db.from("shop_accounts").update({ failed_attempts: 0, must_change_pin: false }).eq("id", id);
+	await db.from("shop_accounts").update({ failed_attempts: 0 }).eq("id", id);
+	await setMetadata(db, id, { must_change_pin: false }); // the client refreshes its session to pick this up
 	return { ok: true };
 }

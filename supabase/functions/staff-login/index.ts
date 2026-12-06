@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
 		const db = serviceClient();
 		const { data: account, error } = await db
 			.from("shop_accounts")
-			.select("id, locked_until, must_change_pin")
+			.select("id")
 			.eq("username", username)
 			.maybeSingle();
 		if (error) throw error;
@@ -37,16 +37,14 @@ Deno.serve(async (req) => {
 		}
 
 		const result = await pinSignIn(account.id, username, pin);
-		if (result.failure === "unavailable") {
-			// The attempt stays counted: refunding it here could overwrite concurrent counts.
-			return json({ error: "Sign-in is busy. Wait a minute and try again." }, 503);
-		}
-		if (result.failure === "wrong") {
+		if (result.failure) {
+			// The 5th attempt always ends in an expiring lock, so the counter can't stay stuck at 5.
 			if (attempt >= 5) {
 				const { data: lockedUntil, error: lockError } = await db.rpc("shop_account_lock", { account_id: account.id });
 				if (lockError) throw lockError;
 				return json({ error: lockedMessage(lockedUntil), locked_until: lockedUntil }, 423);
 			}
+			if (result.failure === "unavailable") return json({ error: "Sign-in is busy. Wait a minute and try again." }, 503);
 			return json({ error: WRONG }, 401);
 		}
 
@@ -54,11 +52,7 @@ Deno.serve(async (req) => {
 			.from("shop_accounts")
 			.update({ failed_attempts: 0, last_login_at: new Date().toISOString() })
 			.eq("id", account.id);
-		return json({
-			access_token: result.session!.access_token,
-			refresh_token: result.session!.refresh_token,
-			must_change_pin: account.must_change_pin,
-		});
+		return json({ access_token: result.session!.access_token, refresh_token: result.session!.refresh_token });
 	} catch (e) {
 		console.error("staff-login failed", e);
 		return json({ error: "Sign-in failed. Please try again." }, 500);

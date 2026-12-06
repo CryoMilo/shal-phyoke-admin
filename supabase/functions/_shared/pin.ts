@@ -43,10 +43,15 @@ export const json = (body: unknown, status = 200) =>
 
 // Signs in with the derived password. Returns the session, or "wrong" / "unavailable" (e.g. Auth rate limit).
 export async function pinSignIn(userId: string, username: string, pin: string) {
-	const { data, error } = await anonClient().auth.signInWithPassword({
-		email: emailFor(username),
-		password: await derivePassword(userId, pin),
-	});
-	if (data?.session) return { session: data.session };
-	return { failure: error?.status === 400 ? "wrong" : "unavailable" } as const;
+	try {
+		const { data, error } = await anonClient().auth.signInWithPassword({
+			email: emailFor(username),
+			password: await derivePassword(userId, pin),
+		});
+		if (data?.session) return { session: data.session };
+		return { failure: error?.status === 400 ? "wrong" : "unavailable" } as const;
+	} catch (e) {
+		console.error("pin sign-in error", e);
+		return { failure: "unavailable" } as const;
+	}
 }

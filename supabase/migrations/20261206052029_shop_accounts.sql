@@ -12,8 +12,6 @@ create table public.shop_accounts (
   failed_attempts integer not null default 0,
   locked_until timestamptz,
   last_login_at timestamptz,
-  -- Set when an admin sets the PIN (e.g. the birthday): the staff member must pick their own at next sign-in.
-  must_change_pin boolean not null default false,
   created_at timestamptz not null default now(),
   constraint shop_accounts_device_modules check (
     kind = 'staff' or (allowed_modules <@ array['pos', 'menu'] and cardinality(allowed_modules) > 0)
@@ -63,3 +61,14 @@ revoke execute on function public.shop_account_attempt(uuid), public.shop_accoun
   from public, anon, authenticated;
 grant execute on function public.shop_account_attempt(uuid), public.shop_account_lock(uuid), public.revoke_user_sessions(uuid)
   to service_role;
+
+-- A staff PIN set by an admin (e.g. the birthday) must be replaced before the account can do anything.
+-- staff-accounts sets app_metadata.must_change_pin; until change_own_pin clears it, the account has no role,
+-- so RLS returns nothing. Enforced here, not in the browser.
+create or replace function public.jwt_role() returns text
+language sql stable security invoker set search_path = '' as $$
+  select case
+    when coalesce((auth.jwt() -> 'app_metadata' ->> 'must_change_pin')::boolean, false) then ''
+    else coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '')
+  end
+$$;

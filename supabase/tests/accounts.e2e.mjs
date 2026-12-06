@@ -113,12 +113,14 @@ await step("admin creates an employee with a sign-in; the starting PIN is the bi
 	employeeId = r.json.employee.id;
 	const login = await pinLogin("mya", "070399");
 	assert.equal(login.status, 200, JSON.stringify(login.json));
-	assert.equal(login.json.must_change_pin, true, "staff must replace the birthday PIN");
 	assert.ok(!("birth_date" in r.json.employee), "the birthday is not stored");
 	staff = login.json.access_token;
 	const me = await call("/auth/v1/user", { method: "GET", token: staff });
 	assert.equal(me.json.app_metadata.role, "staff");
 	assert.equal(me.json.app_metadata.employee_id, employeeId);
+	assert.equal(me.json.app_metadata.must_change_pin, true, "staff must replace the birthday PIN");
+	const menu = await call("/rest/v1/menu_items?select=id", { method: "GET", token: staff });
+	assert.deepEqual(menu.json, [], "the database gives nothing until the PIN is changed");
 });
 
 await step("a failed sign-in step rolls the employee back", async () => {
@@ -138,7 +140,11 @@ await step("staff change their own PIN; the old PIN stops working", async () => 
 	assert.equal((await pinLogin("mya", "070399")).status, 401);
 	const again = await pinLogin("mya", "246810");
 	assert.equal(again.status, 200);
-	assert.equal(again.json.must_change_pin, false);
+	const me = await call("/auth/v1/user", { method: "GET", token: again.json.access_token });
+	assert.equal(me.json.app_metadata.must_change_pin, false);
+	assert.equal(me.json.app_metadata.role, "staff", "clearing the flag keeps the role");
+	const menu = await call("/rest/v1/menu_items?select=id", { method: "GET", token: again.json.access_token });
+	assert.ok(menu.json.length > 0, "data is visible after the change");
 });
 
 await step("admin resets a PIN; the staff member's old sessions end", async () => {
@@ -148,7 +154,9 @@ await step("admin resets a PIN; the staff member's old sessions end", async () =
 	assert.notEqual(refresh.status, 200, "refresh token revoked");
 	const after = await pinLogin("mya", "111111");
 	assert.equal(after.status, 200);
-	assert.equal(after.json.must_change_pin, true);
+	const me = await call("/auth/v1/user", { method: "GET", token: after.json.access_token });
+	assert.equal(me.json.app_metadata.must_change_pin, true);
+	assert.equal(me.json.app_metadata.role, "staff");
 });
 
 await step("10 parallel wrong PINs get at most 4 plain refusals, then the account is locked", async () => {
