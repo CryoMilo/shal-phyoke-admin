@@ -402,3 +402,31 @@ Damian asked what the runbook is, whether I'd touched the frontend, where the PI
 **The impeccable pass** on the new screens is still to do. It can ship after the security deploy.
 
 **Production** is waiting on Damian's "go".
+
+## 2026-12-06: Step 2 is live
+
+Damian said "GO" on Sunday afternoon, with the shop closed.
+
+**Database**
+- I backed production up and checked it hadn't drifted.
+- Production's history held 6 old migration entries from the previous setup. They were already in the baseline, so I added empty placeholder files instead of editing production's history.
+- I pushed the four migrations and checked the result: roles copied, no public access, cron as planned.
+
+**Dashboard (Damian)**
+- Damian set PIN_PEPPER and turned sign-up off. I confirmed sign-up is off with a probe that creates no account.
+- He couldn't find the password-requirements setting, so I made the hidden PIN password always meet any rule. The setting no longer matters.
+
+**Functions and frontend**
+- I deployed the two functions and opened PR #5. Damian tested on his side, then merged.
+- Netlify is live on the new code.
+- His real staff sign-in `oak` went all the way through: created → PIN sign-in → forced PIN change. The logs are clean.
+
+**Still to do**
+- The ticket print test tomorrow morning before opening.
+- Sign-ins for the other staff.
+- Retire the shared staff email account once everyone has switched.
+- The impeccable pass on the new screens.
+
+Damian said `oak` was a test account. I deleted it with its test employee.
+
+He'll keep the shared staff email account working for about a week (until around 2026-12-13) while each staff member gets their own sign-in, then retire it.
