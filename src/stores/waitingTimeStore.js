@@ -52,20 +52,27 @@ const useWaitingTimeStore = create((set, get) => ({
 		// Initial fetch
 		get().fetchWaitingTime();
 
-		// Realtime subscription to auto-update whenever orders change
-		const channel = supabase
-			.channel("waiting-time-orders-channel")
-			.on(
-				"postgres_changes",
-				{ event: "*", schema: "public", table: "orders" },
-				() => {
-					get().fetchWaitingTime();
-				}
-			)
-			.subscribe();
+		// Realtime subscription to auto-update whenever orders change. The token is attached first:
+		// a channel that joins without it is stored as anon, and anon can't read orders.
+		let channel = null;
+		let cancelled = false;
+		supabase.realtime.setAuth().catch(() => {}).then(() => {
+			if (cancelled) return;
+			channel = supabase
+				.channel("waiting-time-orders-channel")
+				.on(
+					"postgres_changes",
+					{ event: "*", schema: "public", table: "orders" },
+					() => {
+						get().fetchWaitingTime();
+					}
+				)
+				.subscribe();
+		});
 
 		return () => {
-			supabase.removeChannel(channel);
+			cancelled = true;
+			if (channel) supabase.removeChannel(channel);
 		};
 	},
 }));
