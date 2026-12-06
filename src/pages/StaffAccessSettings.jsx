@@ -24,6 +24,7 @@ import {
 	Bike,
 } from "lucide-react";
 import useStaffAccessStore, { DEFAULT_PERMISSIONS } from "../stores/staffAccessStore";
+import DeviceAccounts from "../components/accounts/DeviceAccounts";
 
 const ALL_TABS = [
 	{ name: "Dashboard", path: "/dashboard", icon: Home, category: "Operations" },
@@ -298,6 +299,7 @@ const StaffAccessSettings = () => {
 					</div>
 				</div>
 			</div>
+			<DeviceAccounts />
 		</div>
 	);
 };

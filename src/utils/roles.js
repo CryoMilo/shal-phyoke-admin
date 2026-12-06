@@ -22,3 +22,8 @@ export const homePathFor = (role, modules = []) => {
 	if (role === "device") return allowedPathsFor(role, modules)[0] ?? "/login";
 	return "/orders";
 };
+
+// PIN sign-in rules (the staff-accounts / staff-login functions enforce the same ones).
+export const USERNAME_RE = /^[a-z0-9._-]{3,20}$/;
+export const PIN_RE = /^\d{6}$/;
+export const MODULE_LABELS = { pos: "POS (orders)", menu: "Menu management" };

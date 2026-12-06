@@ -11,6 +11,12 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
 	const [user, setUser] = useState(null);
 	const [loading, setLoading] = useState(true);
+	// Set by staff-login when an admin chose the PIN (e.g. the birthday); cleared after the user changes it.
+	const [mustChangePin, setMustChangePinState] = useState(() => localStorage.getItem("mustChangePin") === "1");
+	const setMustChangePin = (value) => {
+		localStorage.setItem("mustChangePin", value ? "1" : "0");
+		setMustChangePinState(value);
+	};
 
 	useEffect(() => {
 		supabase.auth.getSession().then(({ data: { session } }) => {
@@ -52,7 +58,10 @@ export const AuthProvider = ({ children }) => {
 			access_token: data.access_token,
 			refresh_token: data.refresh_token,
 		});
-		if (sessionData?.user) setUser(sessionData.user);
+		if (sessionData?.user) {
+			setUser(sessionData.user);
+			setMustChangePin(!!data.must_change_pin);
+		}
 		return { data: sessionData, error: sessionError };
 	};
 
@@ -60,6 +69,7 @@ export const AuthProvider = ({ children }) => {
 		const { error } = await supabase.auth.signOut();
 		if (!error) {
 			setUser(null);
+			setMustChangePin(false);
 		}
 		return { error };
 	};
@@ -87,6 +97,8 @@ export const AuthProvider = ({ children }) => {
 		isAdmin: role === "admin",
 		isStaff: role === "staff",
 		isDevice: role === "device",
+		mustChangePin,
+		setMustChangePin,
 	};
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

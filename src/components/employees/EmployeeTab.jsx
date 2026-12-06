@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
-import { Plus, Edit2, Trash2, X } from "lucide-react";
+import { Plus, Edit2, Trash2, X, KeyRound, Unlock, UserPlus } from "lucide-react";
 import { format } from "date-fns";
 import useEmployeeStore from "../../stores/employeeStore";
 import DeleteConfirmationModal from "../common/DeleteConfirmationModal";
 import { showToast } from "../../utils/toastUtils";
 import ShalPhyokeDatePicker from "../common/ShalPhyokeDatePicker";
+import useAccountStore, { isLocked } from "../../stores/accountStore";
+import PinAccountModal from "../accounts/PinAccountModal";
+import { USERNAME_RE } from "../../utils/roles";
 
 const EmployeeTab = () => {
 	const { employees, loading, fetchEmployees, addEmployee, updateEmployee, deleteEmployee } =
@@ -23,10 +26,16 @@ const EmployeeTab = () => {
 	const [salary, setSalary] = useState("");
 	const [hireDate, setHireDate] = useState(format(new Date(), "yyyy-MM-dd"));
 	const [isActive, setIsActive] = useState(true);
+	// Sign-in (new employees only). The birthday only makes the starting PIN (DDMMYY); it is not stored.
+	const [username, setUsername] = useState("");
+	const [birthDate, setBirthDate] = useState("");
+	const [pinModal, setPinModal] = useState(null); // { type: "link" | "reset", employee, account }
+	const { fetchAccounts, accountForEmployee, run: runAccount } = useAccountStore();
 
 	useEffect(() => {
 		fetchEmployees();
-	}, [fetchEmployees]);
+		fetchAccounts();
+	}, [fetchEmployees, fetchAccounts]);
 
 	useEffect(() => {
 		if (editingEmployee) {
@@ -48,6 +57,8 @@ const EmployeeTab = () => {
 			setHireDate(format(new Date(), "yyyy-MM-dd"));
 			setIsActive(true);
 		}
+		setUsername("");
+		setBirthDate("");
 	}, [editingEmployee, showModal]);
 
 	const resetModal = () => {
@@ -77,16 +88,33 @@ const EmployeeTab = () => {
 			is_active: isActive,
 		};
 
+		const wantsSignIn = !editingEmployee && username.trim() !== "";
+		if (wantsSignIn && !USERNAME_RE.test(username.trim().toLowerCase())) {
+			showToast.error("Username: 3–20 lowercase letters, numbers, dot, dash or underscore");
+			return;
+		}
+		if (wantsSignIn && !birthDate) {
+			showToast.error("Enter the birthday: it becomes the starting PIN (DDMMYY)");
+			return;
+		}
+
 		const result = editingEmployee
 			? await updateEmployee(editingEmployee.id, payload)
-			: await addEmployee(payload);
+			: await addEmployee(
+					wantsSignIn ? { ...payload, birth_date: birthDate } : payload,
+					wantsSignIn ? username.trim().toLowerCase() : undefined
+			  );
 
-		if (result.success) resetModal();
+		if (result.success) {
+			if (wantsSignIn) fetchAccounts();
+			resetModal();
+		}
 	};
 
 	const handleDelete = async () => {
 		if (!deleteId) return;
-		await deleteEmployee(deleteId);
+		const result = await deleteEmployee(deleteId);
+		if (result.success) fetchAccounts();
 		setDeleteId(null);
 	};
 
@@ -99,6 +127,31 @@ const EmployeeTab = () => {
 		if (emp.daily_rate) parts.push(`Daily: ${Number(emp.daily_rate).toLocaleString()}`);
 		if (emp.salary) parts.push(`Salary: ${Number(emp.salary).toLocaleString()}`);
 		return parts.join(" · ") || "—";
+	};
+
+	const signInCell = (emp) => {
+		const account = accountForEmployee(emp.id);
+		if (!account) {
+			return (
+				<button className="btn btn-ghost btn-xs" onClick={() => setPinModal({ type: "link", employee: emp })}>
+					<UserPlus className="w-3.5 h-3.5" /> Create
+				</button>
+			);
+		}
+		return (
+			<div className="flex flex-wrap items-center gap-1">
+				<span className="font-mono text-sm">{account.username}</span>
+				{isLocked(account) && <span className="badge badge-error badge-sm">Locked</span>}
+				{isLocked(account) && (
+					<button className="btn btn-ghost btn-xs" onClick={() => runAccount("unlock", { id: account.id }, `${account.username} unlocked`)}>
+						<Unlock className="w-3.5 h-3.5" /> Unlock
+					</button>
+				)}
+				<button className="btn btn-ghost btn-xs" aria-label={`Reset PIN for ${account.username}`} onClick={() => setPinModal({ type: "reset", account })}>
+					<KeyRound className="w-3.5 h-3.5" />
+				</button>
+			</div>
+		);
 	};
 
 	return (
@@ -137,6 +190,7 @@ const EmployeeTab = () => {
 								<th>Position</th>
 								<th>Phone</th>
 								<th>Pay</th>
+								<th>Sign-in</th>
 								<th>Status</th>
 								<th></th>
 							</tr>
@@ -148,6 +202,7 @@ const EmployeeTab = () => {
 									<td>{emp.position || "—"}</td>
 									<td>{emp.phone}</td>
 									<td className="text-sm">{formatPay(emp)}</td>
+									<td>{signInCell(emp)}</td>
 									<td>
 										<span
 											className={`badge badge-sm ${
@@ -322,6 +377,37 @@ const EmployeeTab = () => {
 								</div>
 							</div>
 
+							{!editingEmployee && (
+								<div className="space-y-4 pt-2">
+									<h4 className="text-xs font-bold text-primary tracking-wider uppercase border-b border-base-200 pb-1">Sign-in (optional)</h4>
+									<p className="text-[11px] text-base-content/50 mt-1">
+										They sign in with this username and a 6-digit PIN. The starting PIN is their birthday as DDMMYY; they must change it at first sign-in. The birthday is not saved.
+									</p>
+									<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+										<label className="form-control">
+											<span className="label-text font-bold text-sm text-base-content/80 py-1">Username</span>
+											<input
+												type="text"
+												autoCapitalize="none"
+												className="input input-bordered w-full focus:input-primary transition-all"
+												value={username}
+												onChange={(e) => setUsername(e.target.value)}
+												placeholder="e.g. mya"
+											/>
+										</label>
+										<label className="form-control">
+											<span className="label-text font-bold text-sm text-base-content/80 py-1">Birthday</span>
+											<input
+												type="date"
+												className="input input-bordered w-full focus:input-primary transition-all"
+												value={birthDate}
+												onChange={(e) => setBirthDate(e.target.value)}
+											/>
+										</label>
+									</div>
+								</div>
+							)}
+
 							{/* Active Status */}
 							<label className="label cursor-pointer justify-start gap-3 bg-base-200/50 p-4 rounded-xl border border-base-200 mt-2">
 								<input
@@ -356,8 +442,28 @@ const EmployeeTab = () => {
 				onClose={() => setDeleteId(null)}
 				onConfirm={handleDelete}
 				title="Delete Employee?"
-				message="This will permanently remove the employee and all related absence and bonus records."
+				message="This permanently removes the employee, their sign-in, and their absence and bonus records. Employees with delivery trips can't be deleted; mark them inactive instead."
 			/>
+
+			{pinModal?.type === "link" && (
+				<PinAccountModal
+					title={`Sign-in for ${pinModal.employee.name}`}
+					askUsername
+					onClose={() => setPinModal(null)}
+					onSubmit={({ username: u, pin }) =>
+						runAccount("link_employee", { employee_id: pinModal.employee.id, username: u, pin }, `Sign-in created: ${u}. They must change the PIN at first sign-in.`)
+					}
+				/>
+			)}
+			{pinModal?.type === "reset" && (
+				<PinAccountModal
+					title={`New PIN for ${pinModal.account.username}`}
+					onClose={() => setPinModal(null)}
+					onSubmit={({ pin }) =>
+						runAccount("set_pin", { id: pinModal.account.id, pin }, "PIN reset. They must change it at next sign-in.")
+					}
+				/>
+			)}
 		</>
 	);
 };

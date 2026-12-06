@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { supabase } from "../services/supabase";
 import { showToast } from "../utils/toastUtils";
+import { invokeAccounts } from "./accountStore";
 
 const useEmployeeStore = create((set, get) => ({
 	employees: [],
@@ -26,37 +27,28 @@ const useEmployeeStore = create((set, get) => ({
 		}
 	},
 
-	addEmployee: async (employeeData) => {
+	// Goes through the staff-accounts function so the employee and their PIN sign-in are created together.
+	addEmployee: async (employeeData, username) => {
 		set({ loading: true });
-		try {
-			const { data, error } = await supabase
-				.from("employees")
-				.insert([
-					{
-						...employeeData,
-						updated_at: new Date().toISOString(),
-					},
-				])
-				.select()
-				.single();
-
-			if (error) throw error;
-
-			set((state) => ({
-				employees: [...state.employees, data].sort((a, b) =>
-					a.name.localeCompare(b.name)
-				),
-				loading: false,
-			}));
-
-			showToast.success(`Employee added: ${data.name}`);
-			return { success: true, data };
-		} catch (error) {
-			console.error("Error adding employee:", error);
-			showToast.error(error.message || "Failed to add employee");
+		const { data, error } = await invokeAccounts("create_employee", {
+			employee: employeeData,
+			username: username || undefined,
+		});
+		if (error) {
+			showToast.error(error.message);
 			set({ loading: false });
 			return { success: false, error };
 		}
+		set((state) => ({
+			employees: [...state.employees, data.employee].sort((a, b) => a.name.localeCompare(b.name)),
+			loading: false,
+		}));
+		showToast.success(
+			data.account
+				? `Employee added: ${data.employee.name}. Sign-in: ${data.account.username}`
+				: `Employee added: ${data.employee.name}`
+		);
+		return { success: true, data: data.employee };
 	},
 
 	updateEmployee: async (id, updates) => {
@@ -91,30 +83,22 @@ const useEmployeeStore = create((set, get) => ({
 		}
 	},
 
+	// Deletes the employee and their sign-in. Refused (with a reason) if they have delivery trips.
 	deleteEmployee: async (id) => {
 		const employee = get().employees.find((e) => e.id === id);
 		set({ loading: true });
-		try {
-			const { error } = await supabase
-				.from("employees")
-				.delete()
-				.eq("id", id);
-
-			if (error) throw error;
-
-			set((state) => ({
-				employees: state.employees.filter((e) => e.id !== id),
-				loading: false,
-			}));
-
-			showToast.success(`Employee removed: ${employee?.name || "Employee"}`);
-			return { success: true };
-		} catch (error) {
-			console.error("Error deleting employee:", error);
-			showToast.error("Failed to delete employee");
+		const { error } = await invokeAccounts("delete_employee", { employee_id: id });
+		if (error) {
+			showToast.error(error.message);
 			set({ loading: false });
 			return { success: false, error };
 		}
+		set((state) => ({
+			employees: state.employees.filter((e) => e.id !== id),
+			loading: false,
+		}));
+		showToast.success(`Employee removed: ${employee?.name || "Employee"}`);
+		return { success: true };
 	},
 }));
 
