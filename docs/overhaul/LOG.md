@@ -424,3 +424,25 @@ Damian: "Start Phase 2 along with Housekeeping. Also if dist folder is not requi
   - smoke test: one order with ticket, one absence, the dashboard
   - reload any device that was left open, so it picks up the new frontend
 - **Rollback from now on:** restore from `exports/2026-12-06-phase2/`. `step2-rollback.sql` no longer applies.
+
+## 2026-12-06 (evening, Bangkok): full database review (read-only)
+
+Damian ran `/supabase-postgres-best-practices` "see and judge the whole database". The full write-up is `2026-12-06-database-review.md`. Nothing was changed.
+
+**Bug found: order numbers have been broken since 2026-06-01.**
+- `set_order_number()` reads `substring(order_number from 16)`, which is only the last digit. So every order after the 9th of the day becomes `…-010`.
+- 12,492 orders share a number; 94 on 2026-12-05 alone.
+- There is no unique constraint, and the counter isn't safe when two orders are saved at once.
+- Staff see the number on kitchen tickets, order cards and history.
+
+**Other findings**
+- `monthly_sales.order_id` has no foreign key: 1,617 orphan rows worth 106,683 THB, and 5 completed orders have no sales rows.
+- **Correction:** only 8 sales rows are real retry duplicates, not the 519 groups estimated earlier.
+- Realtime row-change polling is the largest database workload: about 130k seconds, against about 5.9k for the heaviest app query.
+- Each order write runs the customer sync, a full customer recalculation and an unused broadcast. Inserts average about 400 ms.
+- The bridges' pending checks have caused 2.96M and 2.28M sequential scans. They're cheap, and a partial index fixes them.
+- **Advisors:** an unused SECURITY DEFINER view `menu_items_with_extras`, 6 functions with no `search_path`, 3 trigger functions executable over the API, `pg_trgm` in `public`, and leaked-password protection off.
+- **Tidy-ups:** `orders.updated_at` is never maintained; bare `numeric` money columns; 3 unindexed foreign keys; 1 duplicate and 4 unused indexes.
+- **Good:** RLS everywhere, with every policy checking once per query; UUID primary keys, `timestamptz` everywhere; 64 MB, 19 of 60 connections.
+
+**Proposed:** fix the order numbers now, in a small migration that can also carry the zero-risk clean-ups (needs Damian's go). Findings 2–4 go into Phase 3.

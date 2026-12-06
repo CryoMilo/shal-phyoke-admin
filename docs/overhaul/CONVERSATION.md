@@ -488,3 +488,20 @@ Damian asked for Phase 2 plus the housekeeping, and to delete `dist/` if the app
 **What's next**
 - Phase 3 is the order core: atomic order functions, the shared line-price math, the status slimming and the order-data brainstorm.
 - The realtime fix that disconnects hidden tabs can ride along with it.
+
+## 2026-12-06 (evening): database review
+
+While the Phase 3 question about the order data was still open, Damian asked for a full review of the database against Supabase's Postgres best practices. I did it read-only and wrote it up in `2026-12-06-database-review.md`.
+
+**The order number bug.** It's the headline. Since 1 June, every order after the 9th of the day has been numbered `…-010`, on tickets and on screen. The generator reads only the last digit of the previous number. I proposed fixing it on its own, before Phase 3, with a safe per-day counter and a unique index.
+
+**For Phase 3:**
+- `monthly_sales` has no link to `orders`, which is where the 106,683 THB of sales from deleted orders comes from. It also feeds the "order data feels off" discussion.
+- Realtime row-change polling is the database's biggest workload.
+- Every order write recalculates the whole customer.
+
+**Small clean-ups.** The rest are small security and index tidy-ups that can ride along with the order-number fix.
+
+**Waiting on Damian:**
+- an answer to the open Phase 3 question
+- a go for the order-number fix
