@@ -19,7 +19,6 @@ export const ALL_CATEGORIES = [
 	"Combo",
 	"Other",
 	"Snack",
-	"Discontinued",
 ];
 
 export const MENU_TAGS = [

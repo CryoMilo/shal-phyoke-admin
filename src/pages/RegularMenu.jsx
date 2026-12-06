@@ -12,8 +12,11 @@ import { getSafeImageUrl } from "../utils/imageUtils";
 const RegularMenuPage = () => {
 	const {
 		allMenuItems,
+		archivedMenuItems,
 		loading,
-		fetchRegularMenuItems,
+		fetchAllMenuItems,
+		archiveMenuItem,
+		unarchiveMenuItem,
 		createMenuItem,
 		updateMenuItemById,
 		deleteMenuItemById,
@@ -31,18 +34,22 @@ const RegularMenuPage = () => {
 	const [showUnavailableModal, setShowUnavailableModal] = useState(false);
 
 	useEffect(() => {
-		fetchRegularMenuItems();
-	}, [fetchRegularMenuItems]);
+		fetchAllMenuItems();
+	}, [fetchAllMenuItems]);
 
 	// Get regular items only
 	const regularItems = allMenuItems.filter((item) => item.is_regular);
 	const unavailableItems = regularItems.filter((item) => !item.is_active);
 
+	const archivedItems = archivedMenuItems.filter((item) => item.is_regular);
+	const showingArchived = activeCategory === "archived";
+
 	// Filter menus based on active category
-	const filteredMenus =
-		activeCategory === "all"
-			? regularItems
-			: getRegularItemsByCategory(activeCategory);
+	const filteredMenus = showingArchived
+		? archivedItems
+		: activeCategory === "all"
+		? regularItems
+		: getRegularItemsByCategory(activeCategory);
 
 	// Get all regular categories
 	const regularCategories = getRegularCategories();
@@ -77,7 +84,7 @@ const RegularMenuPage = () => {
 
 			setShowModal(false);
 			setEditingMenu(null);
-			await fetchRegularMenuItems();
+			await fetchAllMenuItems();
 		} catch (error) {
 			console.error("Error saving menu:", error);
 			showToast.error("Error saving menu item: " + error.message);
@@ -98,14 +105,21 @@ const RegularMenuPage = () => {
 				throw result.error;
 			}
 			showToast.success("Menu item deleted successfully");
-			await fetchRegularMenuItems();
+			await fetchAllMenuItems();
 		} catch (error) {
 			console.error("Error deleting menu:", error);
-			showToast.error("Error deleting menu item");
+			showToast.error(error.message || "Error deleting menu item");
 		} finally {
 			setShowDeleteConfirm(false);
 			setDeleteTargetId(null);
 		}
+	};
+
+	// Archived items leave the order screen but keep their sales history.
+	const handleArchive = async (id, archive) => {
+		const { error } = archive ? await archiveMenuItem(id) : await unarchiveMenuItem(id);
+		if (error) showToast.error(error.message);
+		else showToast.success(archive ? "Item archived" : "Item restored");
 	};
 
 	const handleToggleStatus = async (id) => {
@@ -113,7 +127,7 @@ const RegularMenuPage = () => {
 		if (!result.success) {
 			showToast.error("Error updating menu status");
 		}
-		await fetchRegularMenuItems();
+		await fetchAllMenuItems();
 	};
 
 	if (loading && allMenuItems.length === 0) {
@@ -173,6 +187,13 @@ const RegularMenuPage = () => {
 							{getRegularItemsByCategory(category).length})
 						</button>
 					))}
+					{archivedItems.length > 0 && (
+						<button
+							className={`btn btn-sm ${showingArchived ? "btn-primary" : "btn-outline btn-ghost"}`}
+							onClick={() => setActiveCategory("archived")}>
+							Archived ({archivedItems.length})
+						</button>
+					)}
 				</div>
 				<p className="text-sm text-gray-500">
 					Showing {filteredMenus.length} of {regularItems.length} items
@@ -189,6 +210,7 @@ const RegularMenuPage = () => {
 							onEdit={openEditModal}
 							onDelete={handleDelete}
 							onToggleStatus={handleToggleStatus}
+							onArchive={handleArchive}
 						/>
 					))}
 				</div>

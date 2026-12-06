@@ -41,7 +41,8 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 		[applicableSettings]
 	);
 
-	const availableExtras = useMemo(() => item?.available_extras || [], [item]);
+	// The item's extra choices; item.extras holds the ones already chosen for this line.
+	const availableExtras = useMemo(() => item?.extra_options || [], [item]);
 
 	// Parse existing notes when modal opens
 	useEffect(() => {
@@ -55,7 +56,6 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 			setIsTakeaway(parts.includes("Takeaway"));
 
 			const common = [];
-			const toppings = [];
 			const tastes = {};
 
 			// Initialize tastes from settings - default to null
@@ -82,15 +82,6 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 				});
 				if (matchedTaste) return;
 
-				// 2. Parse Toppings
-				const matchingExtra = availableExtras.find(
-					(extra) => extra.name_burmese === part || extra.name_english === part
-				);
-				if (matchingExtra) {
-					toppings.push(part);
-					return;
-				}
-
 				// 3. Parse Frequent Notes (Multi-select options)
 				let matchedFreq = false;
 				frequentNotes.forEach((note) => {
@@ -107,11 +98,11 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 			});
 
 			setSelectedCommonNotes(common);
-			setSelectedToppings(toppings);
+			setSelectedToppings((item.extras || []).map((e) => e.menu_item_id));
 			setTasteProfiles(tastes);
 			setCustomNote(custom.join(", "));
 		}
-	}, [show, item, frequentNotes, tasteCategories, availableExtras]);
+	}, [show, item, frequentNotes, tasteCategories]);
 
 	const toggleCommonNote = (noteOption) => {
 		setSelectedCommonNotes((prev) =>
@@ -121,11 +112,9 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 		);
 	};
 
-	const toggleTopping = (toppingName) => {
+	const toggleTopping = (extraId) => {
 		setSelectedToppings((prev) =>
-			prev.includes(toppingName)
-				? prev.filter((t) => t !== toppingName)
-				: [...prev, toppingName]
+			prev.includes(extraId) ? prev.filter((t) => t !== extraId) : [...prev, extraId]
 		);
 	};
 
@@ -141,7 +130,6 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 
 	const handleSave = () => {
 		const combinedNotes = [];
-		let totalExtraPrice = 0;
 
 		if (isTakeaway) combinedNotes.push("Takeaway");
 
@@ -153,15 +141,6 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 			}
 		});
 
-		selectedToppings.forEach((t) => {
-			combinedNotes.push(t);
-			const extra = availableExtras.find(
-				(e) => e.name_burmese === t || e.name_english === t
-			);
-			if (extra) {
-				totalExtraPrice += Number(extra.additional_price || 0);
-			}
-		});
 
 		selectedCommonNotes.forEach((n) => {
 			combinedNotes.push(n);
@@ -171,7 +150,16 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 			combinedNotes.push(customNote.trim());
 		}
 
-		onSave(combinedNotes.join(", "), totalExtraPrice);
+		// Extras are sent as lines, so their names never go into the note.
+		const extras = availableExtras
+			.filter((e) => selectedToppings.includes(e.id))
+			.map((e) => ({
+				menu_item_id: e.id,
+				name_burmese: e.name_burmese,
+				unit_price: e.unit_price,
+				quantity: item.extras?.find((x) => x.menu_item_id === e.id)?.quantity || 1,
+			}));
+		onSave({ note: combinedNotes.join(", "), extras });
 	};
 
 	const hasChanges =
@@ -183,7 +171,7 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 
 	if (!show) return null;
 
-	const isCombo = item?.category === "Combo";
+	const isCombo = Boolean(item?.is_combo);
 	const hasNoQuickNotes = applicableSettings.length === 0;
 	const hasNoExtras = availableExtras.length === 0;
 
@@ -238,16 +226,16 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 												<button
 													type="button"
 													key={extra.id}
-													onClick={() => toggleTopping(toppingName)}
+													onClick={() => toggleTopping(extra.id)}
 													className={`px-4 py-2 rounded-full border text-sm font-medium transition-all ${
-														selectedToppings.includes(toppingName)
+														selectedToppings.includes(extra.id)
 															? "bg-primary text-primary-content border-primary"
 															: "border-base-300 text-base-content/70 hover:border-primary"
 													}`}>
 													{toppingName}
-													{extra.additional_price > 0 && (
+													{extra.unit_price > 0 && (
 														<span className="ml-1 text-xs opacity-75">
-															+{extra.additional_price}฿
+															+{extra.unit_price}฿
 														</span>
 													)}
 												</button>

@@ -1,22 +1,94 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { supabase } from "../services/supabase";
+import { showToast } from "../utils/toastUtils";
+import { cartSubtotal, orderTotal } from "../utils/orderMath";
+
+const newCartId = () => `cart_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+
+const emptyCustomer = { name: "", phone: "", address: "", buildingInfo: "", customerId: null };
+
+// A cart line: { cart_id, menu_item_id, name_burmese, name_english, category, is_combo, unit_price,
+// quantity, note, extras: [{ menu_item_id, name_burmese, unit_price, quantity }] }. Prices are a preview;
+// the server prices the order.
+const lineFromMenuItem = (item, { note = null, extras = [], quantity = 1 } = {}) => ({
+	cart_id: newCartId(),
+	menu_item_id: item.id,
+	name_burmese: item.name_burmese,
+	name_english: item.name_english,
+	category: item.category,
+	is_combo: Boolean(item.is_combo || item.isCombo),
+	unit_price: Number(item.price),
+	quantity,
+	note: note || null,
+	extras,
+});
+
+// Carts saved before order_lines (drafts, a persisted cart) carried the menu item itself plus
+// itemNotes / itemExtraPrices maps. Their extras were only a price, so they can't be rebuilt.
+const convertLegacyCart = (cart = [], itemNotes = {}, itemExtraPrices = {}) => {
+	let droppedExtras = false;
+	const lines = cart.map((l) => {
+		if (l.menu_item_id) return l;
+		if (Number(itemExtraPrices[l.cart_id] || l.extra_price || 0) > 0) droppedExtras = true;
+		return {
+			cart_id: l.cart_id || newCartId(),
+			menu_item_id: l.id,
+			name_burmese: l.name_burmese,
+			name_english: l.name_english,
+			category: l.category,
+			is_combo: Boolean(l.is_combo || l.isCombo),
+			unit_price: Number(l.price),
+			quantity: l.quantity,
+			note: itemNotes[l.cart_id] || l.note || null,
+			extras: [],
+		};
+	});
+	if (droppedExtras) showToast.info("Re-add extras for this draft");
+	return lines;
+};
+
+// The create_order / update_order_lines payload (design 5.3). No prices: the server prices it.
+export const buildOrderPayload = (state) => ({
+	client_request_id: state.clientRequestId,
+	order_type: state.orderType,
+	table_number: state.tableNumber ?? null,
+	customer: {
+		id: state.customerInfo.customerId || null,
+		name: state.customerInfo.name || "",
+		phone: state.customerInfo.phone || "",
+		delivery_address: state.customerInfo.address || "",
+	},
+	delivery_provider: state.deliveryProvider ?? null,
+	delivery_fee: Number(state.deliveryFee || 0),
+	discount_amount: Number(state.discountAmount || 0),
+	payment_method: state.paymentMethod === "cash" || state.paymentMethod === "qr" ? state.paymentMethod : null,
+	notes: state.notes || "",
+	lines: state.cart.map((l) => ({
+		menu_item_id: l.menu_item_id,
+		quantity: l.quantity,
+		note: l.note || null,
+		extras: (l.extras || []).map((e) => ({ menu_item_id: e.menu_item_id, quantity: e.quantity })),
+	})),
+});
+
+const rpc = (fn, args) => supabase.rpc(fn, args);
 
 const useOrderStore = create(
 	persist(
 		(set, get) => ({
 			cart: [],
 			orderType: "dine_in",
-			customerInfo: { name: "", phone: "", address: "", buildingInfo: "", customerId: null },
+			customerInfo: emptyCustomer,
 			tableNumber: null,
 			deliveryFee: 0,
 			paymentMethod: "unpaid",
 			discountAmount: 0,
 			editingOrderId: null,
 			editingDraftId: null,
+			clientRequestId: null,
 			drafts: [],
 			notes: "",
-			itemNotes: {}, // { cartId: "note" }
-			itemExtraPrices: {}, // { cartId: extraPrice }
 			isNightMode: false,
 
 			// Setters
@@ -32,52 +104,56 @@ const useOrderStore = create(
 			setNotes: (notes) => set({ notes }),
 			setIsNightMode: (isNight) =>
 				set((state) => ({
-					isNightMode:
-						typeof isNight === "function"
-							? isNight(state.isNightMode)
-							: Boolean(isNight),
+					isNightMode: typeof isNight === "function" ? isNight(state.isNightMode) : Boolean(isNight),
 				})),
-			toggleNightMode: () =>
-				set((state) => ({ isNightMode: !state.isNightMode })),
+			toggleNightMode: () => set((state) => ({ isNightMode: !state.isNightMode })),
+
+			// Edit an order: its item lines become cart lines, with their extras. Combo members are
+			// left out; the server expands the combo again.
 			loadOrder: (order) => {
+				const lines = order.order_lines || [];
+				const items = lines.filter((l) => l.kind === "item").sort((a, b) => a.position - b.position);
 				set({
 					editingOrderId: order.id,
-					cart: order.order_items.map((item) => ({
-						...item,
-						cart_id: item.cart_id || `cart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+					clientRequestId: null,
+					cart: items.map((l) => ({
+						cart_id: newCartId(),
+						menu_item_id: l.menu_item_id,
+						name_burmese: l.name_burmese,
+						name_english: l.name_english ?? undefined,
+						category: l.menu_items?.category,
+						is_combo: Boolean(l.menu_items?.is_combo),
+						unit_price: Number(l.unit_price),
+						quantity: l.quantity,
+						note: l.note || null,
+						extras: lines
+							.filter((x) => x.parent_line_id === l.id && x.kind === "extra")
+							.sort((a, b) => a.position - b.position)
+							.map((x) => ({
+								menu_item_id: x.menu_item_id,
+								name_burmese: x.name_burmese,
+								unit_price: Number(x.unit_price),
+								quantity: x.quantity,
+							})),
 					})),
 					orderType: order.order_type || "dine_in",
 					customerInfo: {
 						name: order.customer_name || "",
 						phone: order.customer_phone || "",
 						address: order.delivery_address || "",
-						buildingInfo: order.building_info || "",
+						buildingInfo: order.building_info || order.customers?.building_info || "",
 						customerId: order.customer_id || null,
 					},
 					tableNumber: order.table_number || null,
-					deliveryFee: order.delivery_fee || 0,
+					deliveryFee: Number(order.delivery_fee || 0),
 					paymentMethod: order.payment_method || "unpaid",
-					discountAmount: order.discount_amount || 0,
+					discountAmount: Number(order.discount_amount || 0),
 					notes: order.notes || "",
-					itemNotes: order.item_notes || {},
-					itemExtraPrices: order.item_extra_prices || {},
 				});
 			},
-			saveCurrentToDraft: () => {
-				const {
-					cart,
-					orderType,
-					customerInfo,
-					tableNumber,
-					deliveryFee,
-					discountAmount,
-					notes,
-					itemNotes,
-					itemExtraPrices,
-					drafts,
-					editingDraftId,
-				} = get();
 
+			saveCurrentToDraft: () => {
+				const { cart, orderType, customerInfo, tableNumber, deliveryFee, discountAmount, notes, drafts, editingDraftId } = get();
 				if (cart.length === 0) return;
 
 				const draftData = {
@@ -88,184 +164,117 @@ const useOrderStore = create(
 					deliveryFee,
 					discountAmount,
 					notes,
-					itemNotes,
-					itemExtraPrices,
 					updated_at: new Date().toISOString(),
 				};
 
 				if (editingDraftId) {
-					set({
-						drafts: drafts.map((d) =>
-							d.id === editingDraftId ? { ...d, ...draftData } : d
-						),
-					});
+					set({ drafts: drafts.map((d) => (d.id === editingDraftId ? { ...d, ...draftData } : d)) });
 				} else {
-					const newDraft = {
-						id: `draft_${Date.now()}`,
-						created_at: new Date().toISOString(),
-						...draftData,
-					};
-					set({
-						drafts: [newDraft, ...drafts],
-					});
+					set({ drafts: [{ id: `draft_${Date.now()}`, created_at: new Date().toISOString(), ...draftData }, ...drafts] });
 				}
 				get().clearCart();
 			},
 			loadDraft: (draft) => {
 				set({
 					editingDraftId: draft.id,
-					cart: draft.cart,
+					cart: convertLegacyCart(draft.cart, draft.itemNotes, draft.itemExtraPrices),
 					orderType: draft.orderType,
-					customerInfo: draft.customerInfo,
+					customerInfo: { ...emptyCustomer, ...draft.customerInfo },
 					tableNumber: draft.tableNumber,
 					deliveryFee: draft.deliveryFee,
 					discountAmount: draft.discountAmount,
 					notes: draft.notes,
-					itemNotes: draft.itemNotes,
-					itemExtraPrices: draft.itemExtraPrices,
 				});
 			},
 			deleteDraft: (draftId) => {
-				set({
-					drafts: get().drafts.filter((d) => d.id !== draftId),
-				});
+				set({ drafts: get().drafts.filter((d) => d.id !== draftId) });
 			},
 
-			addToCart: (menuItem, initialNote = null, initialExtraPrice = 0, initialQuantity = 1) => {
-				const { cart, itemNotes } = get();
-				
-				// Find if there's an entry with the same menu ID AND NO NOTES yet
-				const existingIndex = cart.findIndex(
-					(item) => item.id === menuItem.id && !itemNotes[item.cart_id]
-				);
-
-				if (existingIndex !== -1) {
-					const newCart = [...cart];
-					newCart[existingIndex] = {
-						...newCart[existingIndex],
-						quantity: newCart[existingIndex].quantity + initialQuantity,
-					};
-					set({ cart: newCart });
+			// A plain item (no note, no extras) joins an existing plain line of the same item.
+			addToCart: (menuItem, { note = null, extras = [], quantity = 1 } = {}) => {
+				const { cart } = get();
+				const plain = !note && extras.length === 0;
+				const i = plain
+					? cart.findIndex((l) => l.menu_item_id === menuItem.id && !l.note && l.extras.length === 0)
+					: -1;
+				if (i !== -1) {
+					set({ cart: cart.map((l, j) => (j === i ? { ...l, quantity: l.quantity + quantity } : l)) });
 				} else {
-					const cart_id = `cart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-					
-					const newItemNotes = initialNote
-						? { ...itemNotes, [cart_id]: initialNote }
-						: itemNotes
-
-					const newItemExtraPrices = initialExtraPrice
-						? { ...get().itemExtraPrices, [cart_id]: initialExtraPrice }
-						: get().itemExtraPrices
-
-					set({
-						cart: [...cart, { ...menuItem, quantity: initialQuantity, cart_id }],
-						itemNotes: newItemNotes,
-						itemExtraPrices: newItemExtraPrices
-					})
+					set({ cart: [...cart, lineFromMenuItem(menuItem, { note, extras, quantity })] });
 				}
 			},
 
 			updateQuantity: (cartId, change) => {
-				const { cart, itemNotes, itemExtraPrices } = get();
-				
-				const item = cart.find(i => i.cart_id === cartId);
-				if (!item) return;
-
-				let newQuantity = Math.max(0, item.quantity + change);
-
-
-				const updated = cart.map((c) =>
-					c.cart_id === cartId
-						? { ...c, quantity: newQuantity }
-						: c
-				);
-				const filtered = updated.filter((item) => item.quantity > 0);
-				
-				// Clean up notes and extra prices if removed
-				if (filtered.length < updated.length) {
-					const remainingCartIds = filtered.map(item => item.cart_id);
-					const newItemNotes = { ...itemNotes };
-					const newItemExtraPrices = { ...itemExtraPrices };
-					
-					Object.keys(newItemNotes).forEach(id => {
-						if (!remainingCartIds.includes(id)) delete newItemNotes[id];
-					});
-					Object.keys(newItemExtraPrices).forEach(id => {
-						if (!remainingCartIds.includes(id)) delete newItemExtraPrices[id];
-					});
-					
-					set({ itemNotes: newItemNotes, itemExtraPrices: newItemExtraPrices });
-				}
-				
-				set({ cart: filtered });
+				set({
+					cart: get()
+						.cart.map((l) => (l.cart_id === cartId ? { ...l, quantity: Math.max(0, l.quantity + change) } : l))
+						.filter((l) => l.quantity > 0),
+				});
 			},
 
 			splitItem: (cartId) => {
-				const { cart, itemNotes, itemExtraPrices } = get();
-				const itemToSplit = cart.find((item) => item.cart_id === cartId);
-				if (!itemToSplit || itemToSplit.quantity <= 1) return;
-
-				const otherItems = cart.filter((item) => item.cart_id !== cartId);
-				const newItems = [];
-				const originalNote = itemNotes[cartId] || "";
-				const originalExtraPrice = itemExtraPrices[cartId] || 0;
-
-				const newItemNotes = { ...itemNotes };
-				const newItemExtraPrices = { ...itemExtraPrices };
-				delete newItemNotes[cartId];
-				delete newItemExtraPrices[cartId];
-
-				for (let i = 0; i < itemToSplit.quantity; i++) {
-					const newCartId = `cart_${Date.now()}_split_${i}_${Math.random().toString(36).substr(2, 5)}`;
-					newItems.push({ ...itemToSplit, quantity: 1, cart_id: newCartId });
-					if (originalNote) newItemNotes[newCartId] = originalNote;
-					if (originalExtraPrice) newItemExtraPrices[newCartId] = originalExtraPrice;
-				}
-
-				set({ cart: [...otherItems, ...newItems], itemNotes: newItemNotes, itemExtraPrices: newItemExtraPrices });
+				const { cart } = get();
+				const line = cart.find((l) => l.cart_id === cartId);
+				if (!line || line.quantity <= 1) return;
+				const singles = Array.from({ length: line.quantity }, () => ({ ...line, quantity: 1, cart_id: newCartId() }));
+				set({ cart: [...cart.filter((l) => l.cart_id !== cartId), ...singles] });
 			},
 
-			updateItemNote: (cartId, note, extraPrice = 0) => {
-				set((state) => ({
-					itemNotes: { ...state.itemNotes, [cartId]: note },
-					itemExtraPrices: { ...state.itemExtraPrices, [cartId]: extraPrice },
-				}));
+			updateItemNote: (cartId, { note, extras }) => {
+				set({
+					cart: get().cart.map((l) =>
+						l.cart_id === cartId ? { ...l, note: note || null, extras: extras ?? l.extras } : l
+					),
+				});
 			},
 
 			clearCart: () => {
 				set({
 					cart: [],
-					customerInfo: { name: "", phone: "", address: "", buildingInfo: "", customerId: null },
+					customerInfo: emptyCustomer,
 					tableNumber: null,
 					deliveryFee: 0,
 					discountAmount: 0,
 					notes: "",
-					itemNotes: {},
-					itemExtraPrices: {},
 					paymentMethod: "unpaid",
 					editingOrderId: null,
 					editingDraftId: null,
+					clientRequestId: null,
 				});
 			},
 
-
-			// Computed values
-			getSubtotal: () => {
-				const { cart, itemExtraPrices } = get();
-				return cart.reduce((sum, item) => {
-					const extraPrice = itemExtraPrices[item.cart_id] || 0;
-					return sum + (item.price + extraPrice) * item.quantity;
-				}, 0);
+			// Creates the order, or replaces the lines of the order being edited. The same
+			// client_request_id is kept until clearCart, so a retry never makes a second order.
+			submitOrder: async () => {
+				if (!get().clientRequestId) set({ clientRequestId: crypto.randomUUID() });
+				const p = buildOrderPayload(get());
+				const { editingOrderId } = get();
+				return editingOrderId
+					? rpc("update_order_lines", { p_order_id: editingOrderId, p })
+					: rpc("create_order", { p });
 			},
-			
+			payOrder: (id, method) => rpc("pay_order", { p_order_id: id, p_method: method }),
+			completeOrder: (id) => rpc("complete_order", { p_order_id: id }),
+			setOutForDelivery: (id, tripId = null) => rpc("set_out_for_delivery", { p_order_id: id, p_trip_id: tripId }),
+			cancelOrder: (id, reason = null) => rpc("cancel_order", { p_order_id: id, p_reason: reason }),
+			reprintTicket: (id) => rpc("reprint_kitchen_ticket", { p_order_id: id }),
+
+			// Live preview only (orderMath mirrors the server's money rules).
+			getSubtotal: () => cartSubtotal(get().cart),
 			getTotalAmount: () => {
 				const { deliveryFee, discountAmount } = get();
-				const subtotal = get().getSubtotal();
-				return Math.max(0, subtotal + (deliveryFee || 0) - (discountAmount || 0));
-			}
+				return orderTotal({ subtotal: get().getSubtotal(), discount: discountAmount, deliveryFee });
+			},
 		}),
 		{
 			name: "pos-order-storage",
+			version: 1,
+			// v0 carts held menu items plus itemNotes / itemExtraPrices maps.
+			migrate: (persisted, version) => {
+				if (version >= 1 || !persisted) return persisted;
+				const { itemNotes, itemExtraPrices, ...rest } = persisted;
+				return { ...rest, cart: convertLegacyCart(rest.cart, itemNotes, itemExtraPrices) };
+			},
 			partialize: (state) => ({
 				cart: state.cart,
 				orderType: state.orderType,
@@ -276,10 +285,9 @@ const useOrderStore = create(
 				discountAmount: state.discountAmount,
 				editingOrderId: state.editingOrderId,
 				editingDraftId: state.editingDraftId,
+				clientRequestId: state.clientRequestId,
 				drafts: state.drafts,
 				notes: state.notes,
-				itemNotes: state.itemNotes,
-				itemExtraPrices: state.itemExtraPrices,
 				isNightMode: state.isNightMode,
 			}),
 		}

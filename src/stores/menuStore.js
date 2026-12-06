@@ -4,11 +4,21 @@ import { persist } from "zustand/middleware";
 import { supabase } from "../services/supabase";
 import { showToast } from "../utils/toastUtils";
 
+// Fields the store adds for screens; not menu_items columns (combo_members is written via saveComboMembers).
+const withoutUiFields = (menuData) => {
+	const clean = { ...menuData };
+	delete clean.available_extras;
+	delete clean.extras;
+	delete clean.combo_members;
+	return clean;
+};
+
 const useMenuStore = create(
 	persist(
 		(set, get) => ({
 			// State
 			allMenuItems: [],
+			archivedMenuItems: [],
 			loading: false,
 			searchQuery: "",
 			activeCategory: "all",
@@ -159,64 +169,65 @@ const useMenuStore = create(
 				}));
 			},
 
-			// In menuStore.js
+			// Archived items stay out of allMenuItems (every screen that sells or edits the menu);
+			// RegularMenu shows them under its "Archived" filter.
 			fetchAllMenuItems: async () => {
 				set({ loading: true });
 				try {
-					// First, fetch all menu items
-					const { data: menuItems, error: menuError } = await supabase
-						.from("menu_items")
-						.select("*")
-						.order("is_regular", { ascending: false })
-						.order("category")
-						.order("name_burmese");
+					const [items, links, members] = await Promise.all([
+						supabase
+							.from("menu_items")
+							.select("*")
+							.order("is_regular", { ascending: false })
+							.order("category")
+							.order("name_burmese"),
+						supabase
+							.from("menu_item_extras")
+							.select("*, extra_item:extra_item_id(id, name_burmese, name_english, is_active, archived_at)")
+							.eq("is_active", true)
+							.order("sort_order"),
+						supabase
+							.from("combo_members")
+							.select("combo_id, member_item_id, quantity, position")
+							.order("position"),
+					]);
+					const error = items.error || links.error || members.error;
+					if (error) throw error;
 
-					if (menuError) throw menuError;
+					const byId = Object.fromEntries((items.data || []).map((i) => [i.id, i]));
+					const extrasOf = {};
+					for (const l of links.data || []) {
+						const x = l.extra_item;
+						if (!x || !x.is_active || x.archived_at) continue;
+						(extrasOf[l.menu_item_id] ||= []).push({
+							id: x.id,
+							name_burmese: x.name_burmese,
+							name_english: x.name_english,
+							unit_price: Number(l.additional_price || 0),
+							max_quantity: l.max_quantity,
+							is_active: x.is_active,
+						});
+					}
+					const membersOf = {};
+					for (const m of members.data || []) {
+						(membersOf[m.combo_id] ||= []).push({
+							menu_item_id: m.member_item_id,
+							name_burmese: byId[m.member_item_id]?.name_burmese,
+							quantity: m.quantity,
+							position: m.position,
+						});
+					}
 
-					// Then, fetch all menu item extras
-					const { data: extras, error: extrasError } = await supabase
-						.from("menu_item_extras")
-						.select(
-							`
-        *,
-        extra_item:extra_item_id(
-          id,
-          name_burmese,
-          name_english,
-          price,
-          category,
-          is_active
-        )
-      `
-						)
-						.eq("is_active", true);
-
-					if (extrasError) throw extrasError;
-
-					// Group extras by menu_item_id, filtering out extras where the item itself is inactive
-					const extrasByMenuItem = (extras || []).reduce((acc, extra) => {
-						if (extra.extra_item && extra.extra_item.is_active) {
-							if (!acc[extra.menu_item_id]) {
-								acc[extra.menu_item_id] = [];
-							}
-							acc[extra.menu_item_id].push({
-								...extra,
-								// Flatten for easier access in UI if needed, but keeping original structure too
-								name_burmese: extra.extra_item.name_burmese,
-								name_english: extra.extra_item.name_english,
-							});
-						}
-						return acc;
-					}, {});
-
-					const menuItemsWithExtras = (menuItems || []).map((item) => ({
+					const all = (items.data || []).map((item) => ({
 						...item,
-						available_extras: extrasByMenuItem[item.id] || [],
+						extras: extrasOf[item.id] || [],
+						combo_members: membersOf[item.id] || [],
 					}));
-
+					const live = all.filter((i) => !i.archived_at);
 					set({
-						allMenuItems: menuItemsWithExtras,
-						filteredMenus: menuItemsWithExtras,
+						allMenuItems: live,
+						archivedMenuItems: all.filter((i) => i.archived_at),
+						filteredMenus: live,
 						loading: false,
 					});
 				} catch (error) {
@@ -226,34 +237,9 @@ const useMenuStore = create(
 				}
 			},
 
-			fetchRegularMenuItems: async () => {
-				set({ loading: true });
-				try {
-					const { data, error } = await supabase
-						.from("menu_items")
-						.select("*")
-						.eq("is_regular", true)
-						.order("category")
-						.order("name_burmese");
-
-					if (error) throw error;
-
-					set({
-						allMenuItems: data || [],
-						filteredMenus: data || [],
-						loading: false,
-					});
-				} catch (error) {
-					console.error("Error fetching regular menus:", error);
-					showToast.error("Failed to load regular menu items");
-					set({ loading: false });
-				}
-			},
-
 			createMenuItem: async (menuData) => {
 				try {
-					const cleanData = { ...menuData };
-					delete cleanData.available_extras;
+					const cleanData = withoutUiFields(menuData);
 					const { data, error } = await supabase
 						.from("menu_items")
 						.insert([cleanData])
@@ -290,9 +276,7 @@ const useMenuStore = create(
 						return { data: null, error: new Error("Menu item not found") };
 					}
 
-					// Strip UI-only fields like available_extras that aren't database columns
-					const cleanData = { ...menuData };
-					delete cleanData.available_extras;
+					const cleanData = withoutUiFields(menuData);
 
 					// Perform the update
 					const { data, error } = await supabase
@@ -344,8 +328,51 @@ const useMenuStore = create(
 					return { error: null };
 				} catch (error) {
 					console.error("Error deleting menu:", error);
+					// 23503: order lines point at it (order_lines.menu_item_id is on delete restrict)
+					if (error.code === "23503") {
+						return { error: { ...error, message: "This item has sales history. Archive it instead." } };
+					}
 					return { error };
 				}
+			},
+
+			archiveMenuItem: async (id) => {
+				const { error } = await supabase
+					.from("menu_items")
+					.update({ archived_at: new Date().toISOString(), is_active: false })
+					.eq("id", id);
+				if (error) {
+					console.error("Error archiving menu item:", error);
+					return { error };
+				}
+				await get().fetchAllMenuItems();
+				return { error: null };
+			},
+
+			unarchiveMenuItem: async (id) => {
+				const { error } = await supabase.from("menu_items").update({ archived_at: null }).eq("id", id);
+				if (error) {
+					console.error("Error restoring menu item:", error);
+					return { error };
+				}
+				await get().fetchAllMenuItems();
+				return { error: null };
+			},
+
+			// Replaces a combo's members: [{ menu_item_id, quantity? }] in order.
+			saveComboMembers: async (comboId, members) => {
+				const { error: delError } = await supabase.from("combo_members").delete().eq("combo_id", comboId);
+				if (delError) return { error: delError };
+				if (members.length === 0) return { error: null };
+				const { error } = await supabase.from("combo_members").insert(
+					members.map((m, i) => ({
+						combo_id: comboId,
+						member_item_id: m.menu_item_id,
+						quantity: m.quantity || 1,
+						position: i + 1,
+					}))
+				);
+				return { error };
 			},
 
 			toggleMenuStatus: async (id) => {

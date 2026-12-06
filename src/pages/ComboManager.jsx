@@ -23,6 +23,7 @@ const ComboManager = () => {
 		updateMenuItemById,
 		createMenuItem,
 		toggleMenuStatus,
+		saveComboMembers,
 	} = useMenuStore();
 
 	const [showModal, setShowModal] = useState(false);
@@ -52,7 +53,7 @@ const ComboManager = () => {
 				showToast.success("Combo deleted");
 				await fetchAllMenuItems();
 			} else {
-				showToast.error("Failed to delete combo");
+				showToast.error(result.error.message || "Failed to delete combo");
 			}
 		}
 	};
@@ -156,7 +157,7 @@ const ComboManager = () => {
 						setShowModal(false);
 						setEditingItem(null);
 					}}
-					onSave={async (payload) => {
+					onSave={async (payload, members) => {
 						let result;
 						if (editingItem) {
 							result = await updateMenuItemById(editingItem.id, payload);
@@ -166,6 +167,11 @@ const ComboManager = () => {
 
 						if (result.error) {
 							showToast.error(result.error.message || "Failed to save");
+							return;
+						}
+						const { error: membersError } = await saveComboMembers(result.data.id, members);
+						if (membersError) {
+							showToast.error(membersError.message || "Failed to save combo items");
 							return;
 						}
 
@@ -232,16 +238,17 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 		setSaving(true);
 		const note_summary = members.map((m) => m.name_burmese).join(" + ");
 
+		// A combo sits in its first item's category; the order screen groups combos by is_combo.
+		const firstMember = regularMenuItems.find((i) => i.id === members[0]?.menu_item_id);
 		const payload = {
 			name_burmese: nameBurmese.trim(),
 			name_english: nameEnglish.trim() || "",
 			price: parseFloat(price) || 0,
-			category: "Combo",
+			category: firstMember?.category || editingItem?.category || "Rice",
 			is_regular: true,
 			is_active: isActive,
 			is_combo: true,
 			combo_type: "fixed",
-			combo_members: members,
 			combo_slots: null,
 			combo_note_summary: note_summary,
 			quick_note_ids: quickNoteIds,
@@ -252,7 +259,7 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 			name_thai: "",
 		};
 
-		await onSave(payload);
+		await onSave(payload, members);
 		setSaving(false);
 	};
 
