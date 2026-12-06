@@ -34,3 +34,29 @@ Plan: `phase3-plan.md`. Design: `phase3-design.md`.
 - Frontend: Netlify → publish the previous deploy.
 - Database: each migration is small. Reverse in this order: re-create the old triggers (definitions in `20261205000000_remote_baseline.sql`), drop `orders_normalize_status`, drop the two CHECKs, restore the old `set_order_number()` body. Keep the data mapping: an old frontend shows a refunded order as cancelled, and nothing is lost.
 - Not tested live: the print-bridge itself (no bridge dependencies on the dev Mac). Stage 1 doesn't change any `print_jobs` column or value apart from the order number, so step 6's real ticket is the check.
+
+## Stage 2: lines, functions, new frontend
+
+### Damian to confirm before the push: categories for archived and combo items
+
+The 15 `Discontinued` items are archived and get back the category they sold most under, else `Rice` (read from production 2026-12-06):
+
+| Item | New category | Times sold |
+|---|---|---|
+| Beef fried | Extra | 118 |
+| Dumplings in thick gravy | Noodles | 19 |
+| Fatty (Omelette) | Rice (never sold) | 0 |
+| Fatty Rice (Pork Intestines Curry) | Rice | 22 |
+| Fired beans | Extra | 1 |
+| Fired snack | Extra | 1 |
+| Fried rice + pork innards | Rice | 82 |
+| Fried spring rolls | Snack | 48 |
+| Fried vermicelli | Noodles | 81 |
+| Giant chicken | Extra | 26 |
+| Peanut (Topping) | Rice (never sold; probably should be Extra) | 0 |
+| Phat Tee Beef | Rice | 922 |
+| Pork | Extra | 12 |
+| Rice vermicelli + pork innards | Noodles | 107 |
+| Thick chicken noodle soup | Noodles | 92 |
+
+The 4 combos leave the `Combo` category for their first member's category, and the menu shows them in their own combo group: SET A → Noodles, SET B → Rice, SET C → Rice, set D → Noodles.

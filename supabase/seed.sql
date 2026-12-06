@@ -252,3 +252,22 @@ INSERT INTO "public"."quick_notes" ("id", "label", "type", "options", "is_active
 RESET ALL;
 
 RESET session_replication_role;
+
+-- Phase 3 stage 2: the menu above is a pre-Phase-3 snapshot and loads after the migrations, so give it
+-- the shape 20261206110000_stage2_menu.sql gives production data. (Regenerate this seed in stage 3,
+-- when the combo JSON columns are dropped.)
+insert into public.combo_members (combo_id, member_item_id, quantity, position)
+select m.id, (e.value ->> 'menu_item_id')::uuid, 1, e.ordinality::smallint
+from public.menu_items m
+cross join lateral jsonb_array_elements(m.combo_members) with ordinality e
+where m.is_combo and jsonb_typeof(m.combo_members) = 'array'
+  and exists (select 1 from public.menu_items x where x.id = (e.value ->> 'menu_item_id')::uuid)
+on conflict do nothing;
+update public.menu_items set archived_at = now(), is_active = false, category = 'Rice'
+where category = 'Discontinued';
+update public.menu_items m
+set category = coalesce((
+      select x.category from public.combo_members cm join public.menu_items x on x.id = cm.member_item_id
+      where cm.combo_id = m.id and x.category not in ('Combo', 'Discontinued', 'Other')
+      order by cm.position limit 1), 'Rice')
+where m.category = 'Combo';
