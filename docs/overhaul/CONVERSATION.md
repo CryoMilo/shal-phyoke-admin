@@ -565,3 +565,16 @@ I wrote the design in `phase3-design.md`, and a fresh reviewer read it as the bu
 - **Completing:** requires paid, and a delivery order must be on a staff trip or with Bolt. The two code copies check that differently today; the builder writes one check.
 
 **Waiting on Damian:** approve the design doc (my calls are in its section 7). Then I write the implementation plan.
+
+## 2026-12-06 (evening): design approved, plan written
+
+**Damian:** "Approved, plan it."
+
+I wrote `phase3-plan.md`: 23 tasks in three parts, one per shipping stage, each ending with a PR and Damian's go before production. Reading the code for it turned up a few things the design left open, which I decided in the plan's "Plan calls" section. The ones worth knowing:
+- `print_jobs.payment_method` uses the same enum as `orders.payment_method`, so the enum isn't replaced: orders get a CHECK instead, and unpaid tickets keep printing "unpaid" (167 do today).
+- The 4 combos sit in a `Combo` category that's going away; they take their first member's category and the menu shows combos as their own group.
+- The unused broadcast trigger and the unique order-number index ship in stage 1, as they're safe earlier.
+- `orders` stays in the realtime publication until stage 3, because old pages still listen to it in stage 2.
+- `recalculate_customer_metrics` reads the order JSON, so it's rewritten to read the lines in stage 2.
+
+**Waiting on Damian:** review the plan and pick how it's executed.

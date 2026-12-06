@@ -456,3 +456,9 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
   - `refund_order()` dropped: `cancel_order()` turns a paid open order into cancelled + refunded, for any POS account, as today's "Refund Bill" (193 times). No refund after completion.
   - `complete_order()` requires paid, plus a trip or Bolt for delivery orders; the builder unifies the two frontend checks.
 - **Waiting on Damian:** approval of the design doc.
+
+## 2026-12-06 (evening, Bangkok): Phase 3 plan
+
+- Damian approved `phase3-design.md`.
+- Wrote `phase3-plan.md` (writing-plans skill): stage 1 = tasks 1–5, stage 2 = tasks 6–21, stage 3 = tasks 22–23. 11 plan calls are listed at its top.
+- Production facts read for it (read-only): `autoPrintKitchenTicket` lives in `app_settings.sidebar_permissions`; cron `activate-menu-items-daily` re-activates every inactive item; combo JSON is `[{menu_item_id, name_burmese}]`; categories: Combo 4, Discontinued 15, no `Other` rows.
