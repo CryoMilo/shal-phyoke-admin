@@ -505,3 +505,30 @@ While the Phase 3 question about the order data was still open, Damian asked for
 **Waiting on Damian:**
 - an answer to the open Phase 3 question
 - a go for the order-number fix
+
+## 2026-12-06 (evening): what feels off about the order data
+
+**Damian's answer to the Phase 3 question:** each order row holds a lot of JSON (`order_items`, `item_notes`, `item_extra_prices`) instead of using foreign keys. He feels this makes every API call for orders heavier, and asked me to say if it's fine and explain if not.
+
+**Measured on production:**
+- The average order row is 1.4 KB, and `order_items` is 1.2 KB of it.
+- Orders made in the last 30 days average 0.9 KB.
+- An order has 2 lines on average and 11 at most.
+- `item_notes` and `item_extra_prices` add about 80 bytes together.
+
+**My answer:**
+- **Saving a copy of what was sold inside the order is a normal pattern.** It keeps history true when prices or names change later.
+- **Size isn't the real cost.** The cost is the shape:
+  - one line is split across three structures, joined by a random `cart_id`
+  - which extra was chosen is never recorded
+  - there is no link to the menu item a report could use
+  - so a second copy, `monthly_sales`, exists only for reports, and it drifts: no discounts, orphans, duplicates
+- **The "heavy" reads come from somewhere else:**
+  - `select *` with no paging on history (avg 274 ms)
+  - realtime sending the whole row to every device
+  - the customer recalculation on every write
+
+**Direction (my proposal):**
+- An `order_lines` table with a foreign key to the order and the menu item. Each line stores a snapshot of the name and price, its note, and its extras as a small list of extra ids, names and prices.
+- `monthly_sales` gets replaced by reports over those lines.
+- List screens fetch only the columns they show.
