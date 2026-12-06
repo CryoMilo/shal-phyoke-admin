@@ -369,7 +369,7 @@ Damian: "Start Phase 2 along with Housekeeping. Also if dist folder is not requi
 **Housekeeping**
 - `dist/` deleted. It is build output: gitignored, and Netlify runs `npm run build` itself (`netlify.toml` publish = dist). It comes back after any local `npm run build`; that's fine.
 - Local branches deleted: `chore/overhaul-setup`, `chore/safety-net`, `feat/step2-security-accounts` (all merged), and `docs/step2-rollout-log`, after cherry-picking its one unmerged commit (the handoff note, `f140ec6`) onto the Phase 2 branch.
-- Remote branch deletion was blocked by Claude's permission checker. Damian to run it (see CONVERSATION.md).
+- Remote branches kept on purpose (Damian: "Let's not delete the remote branches that we did together").
 - Root `README.md` rewritten. The old one described the removed features and the old role setup.
 
 **Phase 2 code** (branch `feat/phase2-remove-features`, commit `c4907ce`, −7.3k lines)

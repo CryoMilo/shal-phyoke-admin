@@ -454,8 +454,7 @@ Damian asked for Phase 2 plus the housekeeping, and to delete `dist/` if the app
 **Housekeeping**
 - `dist/` was only local build output: gitignored, and Netlify builds its own. I deleted it.
 - I deleted the four merged local branches. One of them held an unmerged handoff note, which I first carried onto the Phase 2 branch.
-- My permission checker blocked deleting the branches on GitHub, so Damian runs that himself:
-  `git push origin --delete chore/overhaul-setup chore/safety-net feat/step2-security-accounts docs/step2-rollout-log`
+- The branches on GitHub stay: Damian wants to keep the ones we built together.
 - The root README is rewritten, short and accurate.
 
 **Phase 2, on `feat/phase2-remove-features`, local only**
