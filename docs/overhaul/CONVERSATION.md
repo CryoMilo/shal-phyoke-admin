@@ -467,3 +467,24 @@ Damian asked for Phase 2 plus the housekeeping, and to delete `dist/` if the app
   - Every test passes on the local stack.
 - **Records:** each removed-features file now says what was removed and where.
 - **Production:** waits for Damian's go, inside the shop-closed window. The order is in `phase2-runbook.md`: merge (frontend) first, then the migration, then Damian deletes the `payment-slips` bucket in the dashboard.
+
+## 2026-12-06 (afternoon): Phase 2 is live
+
+**Frontend**
+- Damian merged PR #7.
+- I checked that the live site serves the new code.
+
+**Database**
+- I backed production up and confirmed it matched the local stack.
+- Then, on Damian's "Go, push it", I applied the drop migration (Sunday 15:22, shop closed).
+- Everything the migration targeted is gone, and every kept table has the same row counts as before.
+- No device has queried a removed table since.
+
+**Left for Damian**
+- Delete the `payment-slips` bucket in the dashboard.
+- Run a quick smoke test: one order with a printed ticket, one absence, and the dashboard.
+- Reload any shop device left open.
+
+**What's next**
+- Phase 3 is the order core: atomic order functions, the shared line-price math, the status slimming and the order-data brainstorm.
+- The realtime fix that disconnects hidden tabs can ride along with it.

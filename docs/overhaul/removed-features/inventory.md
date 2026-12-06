@@ -66,4 +66,4 @@ Exported to CSV on 2026-12-06 in `exports/2026-12-06/` (gitignored, outside the 
 
 Removed: `/inventory-items`, `src/components/inventory/`, `inventoryStore` (and its realtime channel). `ImageUpload` now defaults to the `menu_items` bucket. Dropped: `inventory_items`, `inventory_stock_audits`, `item_unit_conversions`, `kitchen_prep_logs`, `recipes`, `recipe_components`, `measurement_units`, `vendors`, `explode_recipe_bom(uuid)`, `check_recipe_cycle()`, enum `ingredient_category`. The `inventory-images` bucket no longer exists on production.
 
-Code removed in commit `c4907ce` (branch `feat/phase2-remove-features`). Database: migration `20261206075558_remove_dead_features.sql`, tested on the local stack; **not yet applied to production** (see `../phase2-runbook.md`).
+Code removed in commit `c4907ce` (branch `feat/phase2-remove-features`). Database: migration `20261206075558_remove_dead_features.sql`, applied to production 2026-12-06 15:22 Bangkok (see `../phase2-runbook.md`).

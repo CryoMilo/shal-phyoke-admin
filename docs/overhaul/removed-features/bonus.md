@@ -49,4 +49,4 @@ Exported to CSV on 2026-12-06 in `exports/2026-12-06/` (gitignored, outside the 
 
 Removed: `/bonus-tracker`, the Bonus Config tab, `bonusStore` and its test, BonusTracker, BonusConfigTab, EmployeeBonusCard, PiggyBank and ResetConfirmationModal. Absences stay as plain records: the `points` column now shows as "Full day"/"Half day", and the point totals with the closed-day free pass are gone. Dropped: `employee_bonus_log`, `bonus_config`, `calculate_monthly_employee_bonuses(date)`, and the `app_settings` key `bonus_tracker_reset`.
 
-Code removed in commit `c4907ce` (branch `feat/phase2-remove-features`). Database: migration `20261206075558_remove_dead_features.sql`, tested on the local stack; **not yet applied to production** (see `../phase2-runbook.md`).
+Code removed in commit `c4907ce` (branch `feat/phase2-remove-features`). Database: migration `20261206075558_remove_dead_features.sql`, applied to production 2026-12-06 15:22 Bangkok (see `../phase2-runbook.md`).
