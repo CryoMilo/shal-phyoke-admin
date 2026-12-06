@@ -29,9 +29,14 @@ const step = async (name, fn) => {
 	console.log(`ok ${passed} - ${name}`);
 };
 
-const admin = (await call("/auth/v1/token?grant_type=password", {
-	body: { email: "admin@local.test", password: "local-admin-123" },
-})).json.access_token;
+// Auth restarts after `supabase db reset`; give it up to ~20 s.
+let admin;
+for (let i = 0; i < 20 && !admin; i++) {
+	admin = (await call("/auth/v1/token?grant_type=password", {
+		body: { email: "admin@local.test", password: "local-admin-123" },
+	}).catch(() => ({ json: {} }))).json.access_token;
+	if (!admin) await new Promise((r) => setTimeout(r, 1000));
+}
 assert.ok(admin, "admin email login works");
 
 let deviceId;

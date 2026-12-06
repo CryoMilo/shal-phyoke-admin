@@ -11,7 +11,8 @@
 		"test:watch": "vitest",
 		"types:gen": "npx supabase gen types typescript --project-id wazdjgkqktpujssfnsht --schema public > src/types/database.types.ts",
 		"preview": "vite preview",
-		"prepare": "husky"
+		"prepare": "husky",
+		"test:db": "supabase db reset && docker restart supabase_edge_runtime_shal-phyoke-admin supabase_kong_shal-phyoke-admin && supabase test db && node supabase/tests/accounts.e2e.mjs"
 	},
 	"dependencies": {
 		"@google/genai": "^1.13.0",
