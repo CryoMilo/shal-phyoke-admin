@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ArrowRightLeft, ArrowRight, User } from "lucide-react";
 import useDeliveryTripStore from "../../stores/deliveryTripStore";
+import { DEFAULT_TRIP_FEE } from "../../constants";
 
 const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess }) => {
 	const { transferTrip } = useDeliveryTripStore();
@@ -83,7 +84,7 @@ const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess })
 							Trip Fee / Payout:
 						</span>
 						<span className="font-black text-success">
-							฿{Number(trip.trip_fee || 20).toFixed(2)}
+							฿{Number(trip.trip_fee || DEFAULT_TRIP_FEE).toFixed(2)}
 						</span>
 					</div>
 				</div>

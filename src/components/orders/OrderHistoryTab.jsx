@@ -52,13 +52,18 @@ const OrderHistoryTab = () => {
 			const { data, error } = await supabase
 				.from("orders")
 				.select("*, customers(building_info)")
-				.in("pos_order_status", ["completed", "cancelled", "refunded"])
+				.in("pos_order_status", ["completed", "cancelled"])
 				.gte("created_at", start)
 				.lte("created_at", end)
 				.order("created_at", { ascending: false });
 
 			if (error) throw error;
-			setOrders(data || []);
+			// Screen label only: a refund is stored as cancelled + payment_status refunded (Phase 3).
+			setOrders(
+				(data || []).map((o) =>
+					o.payment_status === "refunded" ? { ...o, pos_order_status: "refunded" } : o
+				)
+			);
 		} catch (error) {
 			console.error("Error fetching history:", error);
 			showToast.error("Failed to load order history");
