@@ -6,6 +6,13 @@ import { Loading } from "./components/common/Loading";
 import useOrderStore from "./stores/orderStore";
 import POSCrashBoundary from "./components/common/POSCrashBoundary";
 import { useVersionCheck } from "./hooks/useVersionCheck";
+import { useShopRealtime } from "./queries/realtime";
+
+// Live order and menu refreshes, only while signed in.
+const ShopRealtime = () => {
+	useShopRealtime();
+	return null;
+};
 
 function App() {
 	const { user, loading } = useAuth();
@@ -43,6 +50,7 @@ function App() {
 			)}
 			<POSCrashBoundary title="Application Screen Issue">
 				{user ? <Sidebar /> : <Outlet />}
+				{user && <ShopRealtime />}
 			</POSCrashBoundary>
 		</div>
 	);
