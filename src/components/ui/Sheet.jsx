@@ -41,10 +41,15 @@ export const Sheet = ({ open, onOpenChange, title, description, footer, children
 const Panel = ({ open, onOpenChange, title, description, footer, children }) => {
 	const id = useId();
 	const ref = useRef(null);
+	// Latest callback without re-running the effect: a re-run would pull focus out of a field being typed in.
+	const changeRef = useRef(onOpenChange);
+	useEffect(() => {
+		changeRef.current = onOpenChange;
+	});
 
 	useEffect(() => {
 		if (!open) return;
-		const onKey = (e) => e.key === "Escape" && onOpenChange(false);
+		const onKey = (e) => e.key === "Escape" && changeRef.current(false);
 		document.addEventListener("keydown", onKey);
 		const overflow = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
@@ -53,7 +58,7 @@ const Panel = ({ open, onOpenChange, title, description, footer, children }) => 
 			document.removeEventListener("keydown", onKey);
 			document.body.style.overflow = overflow;
 		};
-	}, [open, onOpenChange]);
+	}, [open]);
 
 	if (!open) return null;
 	return createPortal(

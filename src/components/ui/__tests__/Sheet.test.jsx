@@ -80,3 +80,19 @@ describe("Sheet", () => {
 		expect(screen.getByText("Calendar").closest("[data-sheet-body]").className).toMatch(/safe-area-inset-bottom/);
 	});
 });
+
+describe("Sheet panel focus", () => {
+	it("keeps focus in a field when the parent re-renders with a new onOpenChange", () => {
+		setWide(true);
+		const ui = (n) => (
+			<Sheet open onOpenChange={() => n} title="Discount">
+				<input aria-label="Amount" />
+			</Sheet>
+		);
+		const { rerender } = render(ui(1));
+		const input = screen.getByLabelText("Amount");
+		input.focus();
+		rerender(ui(2));
+		expect(document.activeElement).toBe(input);
+	});
+});
