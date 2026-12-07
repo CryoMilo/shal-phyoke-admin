@@ -3,6 +3,7 @@ import { Copy, Check } from "lucide-react";
 import useOrderStore from "../../../stores/orderStore";
 import { generateOrderDetailsText } from "../../../utils/orderUtils";
 import { showToast } from "../../../utils/toastUtils";
+import { copyText } from "../../../utils/clipboard";
 import { Segmented } from "../../ui/Segmented";
 import { Field } from "../../ui/Field";
 import { fieldBox } from "../../ui/fieldStyles";
@@ -40,11 +41,13 @@ const OrderPanel = ({ onEditNote, onPay }) => {
 			totalAmount: total,
 			notes: s.notes,
 		});
-		navigator.clipboard.writeText(text).then(() => {
-			setCopied(true);
-			showToast.success("Order copied to clipboard!");
-			setTimeout(() => setCopied(false), 2000);
-		});
+		copyText(text)
+			.then(() => {
+				setCopied(true);
+				showToast.success("Order copied to clipboard!");
+				setTimeout(() => setCopied(false), 2000);
+			})
+			.catch(() => showToast.error("Couldn't copy the order"));
 	};
 
 	return (

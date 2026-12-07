@@ -594,3 +594,7 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Damian's iPhone: with the keyboard open (Discount amount), the order sheet was cut off at the top with a blank gap above the keyboard. Cause: vaul's `repositionInputs` sizes the sheet from `innerHeight - visualViewport.height` and ignores iOS scrolling the page (`visualViewport.offsetTop`).
 - Fix in `src/components/ui/Sheet.jsx` (all bottom sheets): vaul's handling off; `useKeyboardFit` pins the sheet's bottom to the top of the keyboard and caps its height to the visible area, so the body scrolls and the footer stays just above the keys. Under 80px of change is ignored (browser bars). Test-first; needs a hand check on iPhone and Android.
 - PR #17 into develop opened (https://github.com/CryoMilo/shal-phyoke-admin/pull/17). Branch and the two legacy tags pushed.
+
+## 2026-12-08: Dine-in reset and Copy fixed (PR #17)
+- New Order no longer forces Dine in every time it opens. Only a type the user may not use (Delivery for staff) falls back to Dine in. A takeaway now survives switching to Active and back.
+- Copy in Current order failed on phones over plain http: `navigator.clipboard` only exists on secure pages. New `src/utils/clipboard.js` `copyText` falls back to a hidden read-only textarea + `execCommand("copy")` (with `setSelectionRange` for iOS) and rejects if that fails; Copy shows "Couldn't copy the order" then. `CopyableText` and `DeliveryPagerModal` use the same helper instead of their own copies. 227 tests.

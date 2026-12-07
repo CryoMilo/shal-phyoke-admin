@@ -42,9 +42,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   const [addonItem, setAddonItem] = useState(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
 
-  useEffect(() => {
-    setOrderType("dine_in");
-  }, [setOrderType]);
   // Staff can't take delivery; a stored delivery order from an admin falls back.
   useEffect(() => {
     if (!orderTypesFor(isAdmin).some((t) => t.value === orderType))

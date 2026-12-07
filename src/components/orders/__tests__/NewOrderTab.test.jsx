@@ -126,6 +126,16 @@ describe("NewOrderTab", () => {
     expect(useOrderStore.getState().orderType).toBe("dine_in");
   });
 
+  it("keeps a takeaway order's type when the screen opens again", () => {
+    useOrderStore.setState({ orderType: "takeaway" });
+    const { unmount } = render(
+      <NewOrderTab processOrder={vi.fn()} isProcessing={false} />,
+    );
+    unmount();
+    render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
+    expect(useOrderStore.getState().orderType).toBe("takeaway");
+  });
+
   it("a preloaded edit renders and Process calls processOrder", () => {
     setScreen(true);
     useOrderStore.setState({

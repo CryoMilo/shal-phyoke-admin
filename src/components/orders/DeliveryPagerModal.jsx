@@ -18,6 +18,7 @@ import {
 import { getCustomer, updateBuildingInfo } from "../../api/customers";
 import { queueDeliveryPager } from "../../api/delivery";
 import { showToast } from "../../utils/toastUtils";
+import { copyText } from "../../utils/clipboard";
 
 const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
 	const [instructionMode, setInstructionMode] = useState("drop"); // "call" | "drop"
@@ -167,16 +168,7 @@ const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
 	const handleCopyInstruction = async () => {
 		const textToCopy = getCopyableInstruction();
 		try {
-			if (navigator?.clipboard?.writeText) {
-				await navigator.clipboard.writeText(textToCopy);
-			} else {
-				const textarea = document.createElement("textarea");
-				textarea.value = textToCopy;
-				document.body.appendChild(textarea);
-				textarea.select();
-				document.execCommand("copy");
-				document.body.removeChild(textarea);
-			}
+			await copyText(textToCopy);
 			setIsCopied(true);
 			showToast.success("Thai instruction copied to clipboard!");
 			setTimeout(() => setIsCopied(false), 2000);
