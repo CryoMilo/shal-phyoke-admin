@@ -568,3 +568,10 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Damian tried the keypad login on his phone and found it laggy. Every screen size now uses the plain card login (Username, PIN, Sign in, plus the email link for the admin).
 - Removed: `LoginKeypad`, `PinPad`, `src/utils/lastUsername.js` (no remembered username), the shake animation and their tests. The design doc marks "B" as dropped. 187 tests pass.
 - Login header back to the original look (round logo, yellow "Shal Phyoke", "Admin & Staff Portal"). Cause of the oversized title: the global `h1 { font-size: 3.2em }` in `src/index.css` overrides Tailwind size classes, so the new `h1` rendered about 51px. The login uses `h2` again and the phone top-bar title is a `<p>`. The global rule stays (old pages may rely on it); new code should avoid bare `h1`.
+
+## 2026-12-08: Project 4 page 1 (POS New Order) brainstorm
+- PR #16 (app shell) merged into develop. Project 4 (page redesigns) started with the New Order screen.
+- Legacy record: `docs/overhaul/legacy-ui.md` describes every page's current layout. Tags `legacy-shell-2026-12-08` (4175eb9, old sidebar and login) and `legacy-ui-2026-12-08` (bd9a42c, all pages) let any page be walked back.
+- Agreed (mockups `pos-phone-v2`, `pos-popups`): desktop split kept. Phones get a menu, a yellow cart bar and an order sheet. One order-type control, with Delivery admin-only. Deliver-to (Name, Phone, Building, Address) moves into the order panel. Discount and Delivery fee become big rows that open in place, and the table grid opens in place (no table for Delivery). Note and payment take over the order sheet ("‹ Back to order"); add-on and drafts are sheets over the menu.
+- Pre-orders discussed (no-database version: a Burmese first line in the order notes, admin-only). Damian dropped them for now.
+- Approach A (split into parts) chosen. Design `docs/overhaul/phase4-pos-order-screen-design.md`, plan `docs/overhaul/phase4-pos-order-screen-plan.md`. Damian said to start building.
