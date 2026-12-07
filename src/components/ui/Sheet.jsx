@@ -1,0 +1,89 @@
+import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
+import { Drawer } from "vaul";
+import { useMediaQuery, WIDE } from "../../hooks/useMediaQuery";
+
+const bodyClass = "flex-1 min-h-0 overflow-y-auto overscroll-contain px-5";
+const footerClass = "flex gap-2 px-5 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))] [&>*]:flex-1";
+
+// One pop-up look: a bottom sheet on phones, a centred panel on wide screens. Never open one on top of another.
+export const Sheet = ({ open, onOpenChange, title, description, footer, children }) => {
+	const wide = useMediaQuery(WIDE);
+	if (wide) return <Panel {...{ open, onOpenChange, title, description, footer, children }} />;
+	return (
+		<Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs>
+			<Drawer.Portal>
+				<Drawer.Overlay className="fixed inset-0 z-50 bg-black/30" />
+				<Drawer.Content
+					{...(description ? {} : { "aria-describedby": undefined })}
+					className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-[20px] bg-base-100 shadow-overlay outline-none">
+					<Drawer.Handle className="!mt-2 !mb-3 !h-[5px] !w-9 !bg-base-300" />
+					<div className="px-5 pb-3 text-center">
+						<Drawer.Title className="text-[17px] font-semibold">{title}</Drawer.Title>
+						{description && (
+							<Drawer.Description className="text-[13px] text-muted mt-0.5">{description}</Drawer.Description>
+						)}
+					</div>
+					<div data-sheet-body className={bodyClass}>
+						{children}
+					</div>
+					{footer && (
+						<div data-sheet-footer className={footerClass}>
+							{footer}
+						</div>
+					)}
+				</Drawer.Content>
+			</Drawer.Portal>
+		</Drawer.Root>
+	);
+};
+
+const Panel = ({ open, onOpenChange, title, description, footer, children }) => {
+	const id = useId();
+	const ref = useRef(null);
+
+	useEffect(() => {
+		if (!open) return;
+		const onKey = (e) => e.key === "Escape" && onOpenChange(false);
+		document.addEventListener("keydown", onKey);
+		const overflow = document.body.style.overflow;
+		document.body.style.overflow = "hidden";
+		ref.current?.focus();
+		return () => {
+			document.removeEventListener("keydown", onKey);
+			document.body.style.overflow = overflow;
+		};
+	}, [open, onOpenChange]);
+
+	if (!open) return null;
+	return createPortal(
+		<div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+			<div className="absolute inset-0 bg-black/30 animate-fade-in" onClick={() => onOpenChange(false)} />
+			<div
+				ref={ref}
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby={`${id}-title`}
+				tabIndex={-1}
+				className="relative flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-[14px] bg-base-100 pt-5 shadow-overlay outline-none animate-fade-in">
+				<div className="px-5 pb-3 text-center">
+					<h2 id={`${id}-title`} className="text-[17px] font-semibold">
+						{title}
+					</h2>
+					{description && <p className="text-[13px] text-muted mt-0.5">{description}</p>}
+				</div>
+				<div data-sheet-body className={bodyClass}>
+					{children}
+				</div>
+				{footer ? (
+					<div data-sheet-footer className={footerClass}>
+						{footer}
+					</div>
+				) : (
+					<div className="h-5" />
+				)}
+			</div>
+		</div>,
+		document.body,
+	);
+};
