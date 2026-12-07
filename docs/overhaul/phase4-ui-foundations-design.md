@@ -16,6 +16,7 @@ This project builds the theme and the shared pieces. Projects 3 (sidebar, login)
 - **Building blocks agreed from the kit mockup:** 48 px buttons (primary yellow, secondary grey, danger soft red, outline), choice tiles for extras/notes, form fields with a yellow focus ring and inline error, the Dine in / Takeaway / Delivery switcher, list rows instead of tables, skeleton loading, an inline "couldn't load" state with Try again, dark short toasts.
 - **Proposals Damian agreed to:** wider screens (tablet/desktop) show the same sheet as a centred panel; the phone's system font (SF on iPhone, Roboto on Android) plus Myanmar Moe; moderate corners around 12 px.
 - **Approach A** (below).
+- **Revision (Damian, 2026-12-07, after the first build):** match his POS reference screenshot: warm cream page, white cards, yellow actions and selected segments, brown for selected categories and totals, teal for table/info accents. **No red text anywhere** (danger and error use a pink tint with dark text, or deep rust). **No coloured dots inside buttons.** Myanmar Moe font removed. Smaller, varied corners instead of 12 px everywhere.
 
 ## Approaches
 
@@ -59,19 +60,21 @@ One theme, `shal`, defined in `src/index.css`; `index.html` and `App.jsx` set `d
 
 | Token | Value | Used for |
 |---|---|---|
-| primary | `#f5c518` | main button, selected tile, focus ring |
-| primary-content | `#2b1f00` | text on yellow |
-| base-100 | `#ffffff` | cards, sheets |
-| base-200 | `#f5f5f7` | page background, grouped rows, secondary button |
-| base-300 | `#e3e3e8` | borders, dividers |
-| base-content | `#1d1d1f` | text |
-| neutral | `#1d1d1f` | toasts |
-| success / error / warning | `#1a7f3c` / `#e5484d` / `#7a5a00`, each with a soft tint background | badges, field errors, danger button |
-| muted text | `#86868b` | captions, subtitles |
+| primary | `#f2c12e` | main button, selected segment, focus ring |
+| primary-content | `#3b2a05` | text on yellow |
+| base-100 | `#fffdf9` | cards, sheets |
+| base-200 | `#f3eee6` | warm cream page background, segmented track |
+| base-300 | `#e8e0d4` | borders, dividers, secondary button |
+| base-content | `#2b2118` | text (warm near-black) |
+| secondary | `#a4521c` | brown: selected category, totals, field error text |
+| accent / info | `#2c8073` | teal: table row, night-menu outline |
+| neutral | `#2b2118` | toasts |
+| success / warning / error | `#3b7d3e` / `#b8661d` / `#8f3d1e` (deep rust, not red) | badges, tints, borders |
+| muted text | `#8b7f71` | captions, subtitles |
 
-- **Radius:** fields and buttons 12 px; cards and sheets 14 px (sheet top corners 20 px); small controls 10 px. DaisyUI `--radius-field`, `--radius-box`, `--radius-selector`.
+- **Radius:** buttons and fields 8 px; chips, badges, segments and calendar days 6 px; cards and the wide panel 12 px; phone sheet top corners 16 px. DaisyUI `--radius-field`, `--radius-box`, `--radius-selector`.
 - **Shadow** (three steps only, as CSS variables): `card` `0 1px 2px rgb(0 0 0/.05), 0 4px 14px rgb(0 0 0/.05)`; `raised` (segmented active, tiles) `0 1px 3px rgb(0 0 0/.10)`; `overlay` (sheets, toasts) `0 -8px 30px rgb(0 0 0/.12)` / `0 8px 24px rgb(0 0 0/.18)`. DaisyUI `--depth` 0 and `--noise` 0.
-- **Font:** `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Myanmar Moe", sans-serif`. Amounts use `tabular-nums`.
+- **Font:** `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif` (Myanmar Moe removed, 2026-12-07; Burmese uses the phone's own font). Amounts use `tabular-nums`.
 - **Motion:** press `scale(.97)` over 120 ms; fades 200 ms; sheets use `vaul`'s spring. All motion off under `prefers-reduced-motion`.
 - **Dark theme removed, night menu kept:** `dim` leaves the plugin list and the theme effect in `App.jsx` goes, so the app is always `shal`. `isNightMode` in `orderStore`, the night filter in `NewOrderTab.jsx` and both 🌙 switches (POS and `Sidebar.jsx`) stay and only filter the menu. The switches lose their dark slate/indigo styling and take the theme's look (selected = yellow tint); where they live is decided in projects 3–4.
 

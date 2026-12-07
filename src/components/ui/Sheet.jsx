@@ -16,7 +16,7 @@ export const Sheet = ({ open, onOpenChange, title, description, footer, children
 				<Drawer.Overlay className="fixed inset-0 z-50 bg-black/30" />
 				<Drawer.Content
 					{...(description ? {} : { "aria-describedby": undefined })}
-					className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-[20px] bg-base-100 shadow-overlay outline-none">
+					className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-2xl bg-base-100 shadow-overlay outline-none">
 					<Drawer.Handle className="!mt-2 !mb-3 !h-[5px] !w-9 !bg-base-300" />
 					<div className="px-5 pb-3 text-center">
 						<Drawer.Title className="text-[17px] font-semibold">{title}</Drawer.Title>
@@ -65,7 +65,7 @@ const Panel = ({ open, onOpenChange, title, description, footer, children }) => 
 				aria-modal="true"
 				aria-labelledby={`${id}-title`}
 				tabIndex={-1}
-				className="relative flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-[14px] bg-base-100 pt-5 shadow-overlay outline-none animate-fade-in">
+				className="relative flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-box bg-base-100 pt-5 shadow-overlay outline-none animate-fade-in">
 				<div className="px-5 pb-3 text-center">
 					<h2 id={`${id}-title`} className="text-[17px] font-semibold">
 						{title}

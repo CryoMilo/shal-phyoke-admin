@@ -62,7 +62,7 @@ export const DatePicker = ({
 					<span className={key ? "" : "text-muted"}>{key ? labelOf(key, mode) : placeholder}</span>
 					<Calendar size={18} className="text-muted" aria-hidden />
 				</button>
-				{open && <div className="mt-2 rounded-[14px] bg-base-100 border border-base-300 p-3">{calendar}</div>}
+				{open && <div className="mt-2 rounded-box bg-base-100 border border-base-300 p-3">{calendar}</div>}
 			</div>
 		);
 	}
@@ -70,7 +70,7 @@ export const DatePicker = ({
 	const step = (n) => key && allowed(shiftKey(key, mode, n)) && pick(shiftKey(key, mode, n));
 	const word = mode === "month" ? "month" : "day";
 	return (
-		<div className={`flex items-center gap-1 bg-base-200 rounded-xl p-1 ${className}`}>
+		<div className={`flex items-center gap-1 bg-base-200 rounded-field p-1 ${className}`}>
 			<button
 				type="button"
 				aria-label={`Previous ${word}`}
@@ -79,7 +79,7 @@ export const DatePicker = ({
 				className="btn btn-ghost btn-square h-11 w-11 min-h-11 press">
 				<ChevronLeft size={18} />
 			</button>
-			<button type="button" onClick={() => setOpen(true)} className="flex-1 h-11 rounded-[10px] text-[15px] font-medium tabular-nums press">
+			<button type="button" onClick={() => setOpen(true)} className="flex-1 h-11 rounded-selector text-[15px] font-medium tabular-nums press">
 				{key ? labelOf(key, mode) : placeholder}
 			</button>
 			<button
@@ -128,7 +128,7 @@ const Calendar_ = ({ selected, mode, allowed, onPick }) => {
 								disabled={!allowed(k)}
 								aria-current={on || undefined}
 								onClick={() => onPick(k)}
-								className={`h-11 rounded-[10px] text-sm press disabled:opacity-30 ${on ? "bg-primary text-primary-content font-semibold" : "hover:bg-base-200"}`}>
+								className={`h-11 rounded-selector text-sm press disabled:opacity-30 ${on ? "bg-primary text-primary-content font-semibold" : "hover:bg-base-200"}`}>
 								{format(new Date(year, m, 1), "MMM")}
 							</button>
 						);
@@ -170,7 +170,7 @@ const Calendar_ = ({ selected, mode, allowed, onPick }) => {
 							disabled={!allowed(k)}
 							aria-current={on || undefined}
 							onClick={() => onPick(k)}
-							className={`h-10 rounded-[10px] text-sm tabular-nums press disabled:opacity-30 ${
+							className={`h-10 rounded-selector text-sm tabular-nums press disabled:opacity-30 ${
 								on ? "bg-primary text-primary-content font-semibold" : k === today ? "ring-1 ring-inset ring-primary" : "hover:bg-base-200"
 							} ${inMonth ? "" : "text-muted"}`}>
 							{d.getDate()}

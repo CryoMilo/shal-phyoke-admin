@@ -3,36 +3,36 @@
 	themes: false;
 }
 
-/* The one theme: calm greys, Bumblebee yellow only on actions. */
+/* The one theme: warm cream pages, white cards, yellow actions, brown and teal accents. Never red text. */
 @plugin "daisyui/theme" {
 	name: "shal";
 	default: true;
 	prefersdark: false;
 	color-scheme: light;
-	--color-base-100: #ffffff;
-	--color-base-200: #f5f5f7;
-	--color-base-300: #e3e3e8;
-	--color-base-content: #1d1d1f;
-	--color-primary: #f5c518;
-	--color-primary-content: #2b1f00;
-	/* Older screens use text-secondary / text-accent on white: keep them dark and readable. */
-	--color-secondary: #1d1d1f;
+	--color-base-100: #fffdf9;
+	--color-base-200: #f3eee6;
+	--color-base-300: #e8e0d4;
+	--color-base-content: #2b2118;
+	--color-primary: #f2c12e;
+	--color-primary-content: #3b2a05;
+	--color-secondary: #a4521c;
 	--color-secondary-content: #ffffff;
-	--color-accent: #1d1d1f;
+	--color-accent: #2c8073;
 	--color-accent-content: #ffffff;
-	--color-neutral: #1d1d1f;
-	--color-neutral-content: #ffffff;
-	--color-info: #0a84ff;
+	--color-neutral: #2b2118;
+	--color-neutral-content: #fffdf9;
+	--color-info: #2c8073;
 	--color-info-content: #ffffff;
-	--color-success: #1a7f3c;
+	--color-success: #3b7d3e;
 	--color-success-content: #ffffff;
-	--color-warning: #7a5a00;
+	--color-warning: #b8661d;
 	--color-warning-content: #ffffff;
-	--color-error: #e5484d;
+	/* A deep rust, not red: errors read as serious without red text. */
+	--color-error: #8f3d1e;
 	--color-error-content: #ffffff;
-	--radius-selector: 10px;
-	--radius-field: 12px;
-	--radius-box: 14px;
+	--radius-selector: 6px;
+	--radius-field: 8px;
+	--radius-box: 12px;
 	--size-selector: 0.25rem;
 	--size-field: 0.25rem;
 	--border: 1px;
@@ -41,13 +41,13 @@
 }
 
 :root {
-	--color-muted: #86868b;
-	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 14px rgb(0 0 0 / 0.05);
-	--shadow-raised: 0 1px 3px rgb(0 0 0 / 0.1);
-	--shadow-overlay: 0 -8px 30px rgb(0 0 0 / 0.12);
-	--shadow-toast: 0 8px 24px rgb(0 0 0 / 0.18);
+	--color-muted: #8b7f71;
+	--shadow-card: 0 1px 2px rgb(60 40 10 / 0.04), 0 2px 10px rgb(60 40 10 / 0.04);
+	--shadow-raised: 0 1px 2px rgb(60 40 10 / 0.1);
+	--shadow-overlay: 0 -8px 30px rgb(60 40 10 / 0.12);
+	--shadow-toast: 0 8px 24px rgb(60 40 10 / 0.18);
 	--ease-press: cubic-bezier(0.2, 0, 0, 1);
-	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Myanmar Moe", sans-serif;
+	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 	line-height: 1.5;
 	font-weight: 400;
 
@@ -55,14 +55,6 @@
 	text-rendering: optimizeLegibility;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
-}
-
-@font-face {
-	font-family: "Myanmar Moe";
-	src: url("/fonts/u_moe.ttf") format("truetype");
-	font-weight: normal;
-	font-style: normal;
-	font-display: swap;
 }
 
 html,
@@ -159,8 +151,8 @@ input[type="number"] {
 
 /* Toasts in the agreed style (react-toastify reads these variables; set on :root so load order doesn't matter). */
 html:root {
-	--toastify-color-dark: #1d1d1f;
-	--toastify-text-color-dark: #ffffff;
+	--toastify-color-dark: #2b2118;
+	--toastify-text-color-dark: #fffdf9;
 	--toastify-toast-bd-radius: 14px;
 	--toastify-toast-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 	--toastify-font-family: inherit;

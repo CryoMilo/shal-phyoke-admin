@@ -29,7 +29,7 @@ export const Field = forwardRef(function Field({ label, hint, error, id, prefix,
 				</div>
 			)}
 			{msg && (
-				<p id={msgId} className={`text-xs mt-1 ${error ? "text-error" : "text-muted"}`}>
+				<p id={msgId} className={`text-xs mt-1 ${error ? "text-secondary font-medium" : "text-muted"}`}>
 					{msg}
 				</p>
 			)}

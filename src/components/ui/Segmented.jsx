@@ -1,5 +1,5 @@
 export const Segmented = ({ options, value, onChange, className = "" }) => (
-	<div role="radiogroup" className={`flex bg-base-200 rounded-[11px] p-[3px] ${className}`}>
+	<div role="radiogroup" className={`flex bg-base-200 rounded-field p-1 ${className}`}>
 		{options.map((o) => {
 			const on = o.value === value;
 			return (
@@ -9,8 +9,8 @@ export const Segmented = ({ options, value, onChange, className = "" }) => (
 					role="radio"
 					aria-checked={on}
 					onClick={() => onChange(o.value)}
-					className={`flex-1 min-h-10 rounded-[9px] text-[13px] font-medium press transition-colors ${
-						on ? "bg-base-100 text-base-content shadow-raised" : "text-muted"
+					className={`flex-1 min-h-10 rounded-selector text-sm font-medium press transition-colors ${
+						on ? "bg-primary text-primary-content font-semibold shadow-raised" : "text-base-content/80"
 					}`}>
 					{o.label}
 				</button>

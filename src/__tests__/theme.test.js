@@ -8,7 +8,7 @@ describe("theme", () => {
 	it("ships only the shal theme, as the default", () => {
 		expect(css).toMatch(/@plugin "daisyui\/theme"\s*{[^}]*name:\s*"shal"[^}]*default:\s*true/s);
 		expect(css).not.toMatch(/\bdim\b/);
-		expect(css).toContain("--color-primary: #f5c518");
+		expect(css).toContain("--color-primary: #f2c12e");
 		expect(html).toContain('data-theme="shal"');
 	});
 
@@ -17,10 +17,20 @@ describe("theme", () => {
 		expect(css).toMatch(/prefers-reduced-motion/);
 	});
 
-	it("secondary and accent stay readable on white (old screens use text-secondary and text-accent)", () => {
-		expect(css).toContain("--color-secondary: #1d1d1f");
-		expect(css).toContain("--color-secondary-content: #ffffff");
-		expect(css).toContain("--color-accent: #1d1d1f");
-		expect(css).toContain("--color-accent-content: #ffffff");
+	it("uses the warm reference palette: cream page, brown and teal accents", () => {
+		expect(css).toContain("--color-base-100: #fffdf9");
+		expect(css).toContain("--color-base-200: #f3eee6");
+		expect(css).toContain("--color-secondary: #a4521c");
+		expect(css).toContain("--color-accent: #2c8073");
+	});
+
+	it("keeps buttons and fields gently rounded, cards a little more", () => {
+		expect(css).toContain("--radius-selector: 6px");
+		expect(css).toContain("--radius-field: 8px");
+		expect(css).toContain("--radius-box: 12px");
+	});
+
+	it("no longer loads the Myanmar Moe font", () => {
+		expect(css).not.toMatch(/Myanmar Moe|u_moe/);
 	});
 });

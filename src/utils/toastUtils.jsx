@@ -12,8 +12,8 @@ const dot = (bg, mark) => (
 );
 
 export const showToast = {
-	success: (message, options = {}) => toast.success(message, { icon: dot("#30d158", "✓"), ...options }),
-	error: (message, options = {}) => toast.error(message, { icon: dot("#ff453a", "!"), ...options }),
-	info: (message, options = {}) => toast.info(message, { icon: dot("#0a84ff", "i"), ...options }),
-	warning: (message, options = {}) => toast.warning(message, { icon: dot("#ff9f0a", "!"), ...options }),
+	success: (message, options = {}) => toast.success(message, { icon: dot("#3b7d3e", "✓"), ...options }),
+	error: (message, options = {}) => toast.error(message, { icon: dot("#8f3d1e", "!"), ...options }),
+	info: (message, options = {}) => toast.info(message, { icon: dot("#2c8073", "i"), ...options }),
+	warning: (message, options = {}) => toast.warning(message, { icon: dot("#b8661d", "!"), ...options }),
 };
