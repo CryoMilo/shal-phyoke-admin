@@ -513,4 +513,13 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Damian (2026-12-07): skip browser/Playwright checks from Task 6 on, he checks manually; never use Fable; no whole-branch review until he approves. Task 5's browser check was done before that (menu list, toggle, edit, archive, restore, combo save, POS).
 - Found on the way: `npm test` is vitest only (lint is separate); Tasks 7–12 were gated on `npm run lint && npm test`.
 - Final run: pgTAP + e2e 232 passed, vitest 119 passed, lint and build green.
-- Not done: the whole-branch review (waiting on Damian), the PR into `develop`, any production change.
+- Not done then: the whole-branch review (waiting on Damian), the PR into `develop`, any production change.
+
+## 2026-12-07: data layer review and fix pass
+- The 22 takeaway orders on the local POS were e2e test leftovers from `npm run test:db`; Damian ran `supabase db reset`.
+- Damian approved the whole-branch review. Opus reviewer: 1 Critical, 2 Important (after re-grading), 5 Minor.
+- Fixed in 32fb69b, each with a test that failed first: persisted queries (menu, quickNotes, settings) get gcTime = the 7-day persist maxAge, so the 5-minute cleanup can't drop the menu and persist a blank POS; RESYNC (back from hidden) refreshes the topic's lists whatever their age; `notesByIds` back to label order (reverses the Task 6 ruling).
+- Found: vitest runs in Node, where TanStack never garbage-collects, so the gcTime test checks the query defaults rather than advancing timers.
+- Deferred minors: customer suggestions flicker between keystrokes (keepPreviousData); an expired-session sign-out doesn't clear the cache; Staff Access can save defaults before the first load; `['menu','extras',id]` gets persisted; reordering N extras sends N writes.
+- Ruled out of scope (pre-existing): cart and drafts survive sign-out; offline sign-out fails; ComboManager retry can duplicate; combo double toast; silent failed reads (spec §6, project 2); pay after a saved edit can fail on its own.
+- Suites: lint, vitest 120, build green. PR into `develop`; no production change.
