@@ -69,4 +69,14 @@ describe("Sheet", () => {
 		const footer = screen.getByText("Paid").closest("[data-sheet-footer]");
 		expect(footer.className).toMatch(/safe-area-inset-bottom/);
 	});
+
+	it("with no footer the body itself clears the home bar", () => {
+		setWide(false);
+		render(
+			<Sheet open onOpenChange={() => {}} title="Pick a date">
+				<p>Calendar</p>
+			</Sheet>,
+		);
+		expect(screen.getByText("Calendar").closest("[data-sheet-body]").className).toMatch(/safe-area-inset-bottom/);
+	});
 });

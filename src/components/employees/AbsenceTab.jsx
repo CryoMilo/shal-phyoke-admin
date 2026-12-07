@@ -176,7 +176,7 @@ const AbsenceTab = () => {
 								</select>
 							</div>
 
-							<div className="grid grid-cols-2 gap-4">
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 								<div className="form-control">
 									<label className="label py-1">
 										<span className="label-text font-bold text-sm text-base-content/80">Date *</span>

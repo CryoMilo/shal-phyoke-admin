@@ -91,7 +91,7 @@ export const DatePicker = ({
 				<ChevronRight size={18} />
 			</button>
 			<Sheet open={open} onOpenChange={setOpen} title={mode === "month" ? "Pick a month" : "Pick a date"}>
-				<div className="pb-6">{calendar}</div>
+				<div className="pb-2">{calendar}</div>
 			</Sheet>
 		</div>
 	);

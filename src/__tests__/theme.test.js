@@ -16,4 +16,11 @@ describe("theme", () => {
 		for (const v of ["--shadow-card", "--shadow-raised", "--shadow-overlay"]) expect(css).toContain(v);
 		expect(css).toMatch(/prefers-reduced-motion/);
 	});
+
+	it("secondary and accent stay readable on white (old screens use text-secondary and text-accent)", () => {
+		expect(css).toContain("--color-secondary: #1d1d1f");
+		expect(css).toContain("--color-secondary-content: #ffffff");
+		expect(css).toContain("--color-accent: #1d1d1f");
+		expect(css).toContain("--color-accent-content: #ffffff");
+	});
 });

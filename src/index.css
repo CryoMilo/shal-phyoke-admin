@@ -15,10 +15,11 @@
 	--color-base-content: #1d1d1f;
 	--color-primary: #f5c518;
 	--color-primary-content: #2b1f00;
-	--color-secondary: #f5f5f7;
-	--color-secondary-content: #1d1d1f;
-	--color-accent: #f5c518;
-	--color-accent-content: #2b1f00;
+	/* Older screens use text-secondary / text-accent on white: keep them dark and readable. */
+	--color-secondary: #1d1d1f;
+	--color-secondary-content: #ffffff;
+	--color-accent: #1d1d1f;
+	--color-accent-content: #ffffff;
 	--color-neutral: #1d1d1f;
 	--color-neutral-content: #ffffff;
 	--color-info: #0a84ff;

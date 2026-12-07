@@ -24,7 +24,7 @@ export const Sheet = ({ open, onOpenChange, title, description, footer, children
 							<Drawer.Description className="text-[13px] text-muted mt-0.5">{description}</Drawer.Description>
 						)}
 					</div>
-					<div data-sheet-body className={bodyClass}>
+					<div data-sheet-body className={`${bodyClass} ${footer ? "" : "pb-[calc(16px+env(safe-area-inset-bottom))]"}`}>
 						{children}
 					</div>
 					{footer && (

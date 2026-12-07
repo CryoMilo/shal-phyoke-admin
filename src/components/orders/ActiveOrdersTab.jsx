@@ -659,7 +659,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 									type="button"
 									disabled={isBoltProcessing}
 									onClick={handleAssignBolt}
-									className="btn btn-sm btn-warning text-black font-bold gap-1 shadow-sm">
+									className="btn btn-sm btn-warning font-bold gap-1 shadow-sm">
 									{isBoltProcessing ? (
 										<span className="loading loading-spinner loading-xs text-black"></span>
 									) : (
