@@ -582,3 +582,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Old modals deleted (`ItemNoteModal`, `AddonSelectionModal`, `TableSelectionModal`, `MenuItemCard`). `Orders.jsx` tabs are a `Segmented`.
 - Unchanged: `processOrder`, the store, the note string format, Copy, Split, Sync, the version guard, Clear, drafts.
 - Rulings: drafts load by object; the table grid only sets a table; the NoteForm test mock keeps a stable notes array like the real query; the "dine in on mount" reset stays as before. 221 tests pass.
+- Final review (Opus): no Critical. Fixed the tablet focus steal in the Sheet panel (typing in Discount lost focus each key). 222 tests. Deferred minors listed in CONVERSATION.md.
