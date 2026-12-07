@@ -1,16 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { format } from "date-fns";
-import useEmployeeStore from "../../stores/employeeStore";
-import useEmployeeAbsenceStore from "../../stores/employeeAbsenceStore";
+import { useEmployees, useAbsences, useAddAbsence, useDeleteAbsence } from "../../queries/employees";
 import DeleteConfirmationModal from "../common/DeleteConfirmationModal";
 import { showToast } from "../../utils/toastUtils";
 import ShalPhyokeDatePicker from "../common/ShalPhyokeDatePicker";
 
+const NONE = [];
+
 const AbsenceTab = () => {
-	const { employees, fetchEmployees } = useEmployeeStore();
-	const { absences, loading, fetchAbsences, addAbsence, deleteAbsence } =
-		useEmployeeAbsenceStore();
+	const { data: employees = NONE } = useEmployees();
+	const addAbsence = useAddAbsence();
+	const deleteAbsence = useDeleteAbsence();
 
 	const [selectedMonth, setSelectedMonth] = useState(format(new Date(), "yyyy-MM"));
 	const [showModal, setShowModal] = useState(false);
@@ -21,13 +22,9 @@ const AbsenceTab = () => {
 	const [points, setPoints] = useState("1.0");
 	const [reason, setReason] = useState("");
 
-	useEffect(() => {
-		fetchEmployees();
-	}, [fetchEmployees]);
-
-	useEffect(() => {
-		fetchAbsences(selectedMonth);
-	}, [selectedMonth, fetchAbsences]);
+	const absenceQuery = useAbsences(selectedMonth);
+	const absences = absenceQuery.data ?? NONE;
+	const loading = absenceQuery.isPending;
 
 	const activeEmployees = employees.filter((e) => e.is_active);
 
@@ -46,22 +43,22 @@ const AbsenceTab = () => {
 			return;
 		}
 
-		const result = await addAbsence({
-			employee_id: employeeId,
-			absence_date: absenceDate,
-			points: parseFloat(points),
-			reason: reason.trim() || null,
-		});
-
-		if (result.success) {
+		try {
+			await addAbsence.mutateAsync({
+				employee_id: employeeId,
+				absence_date: absenceDate,
+				points: parseFloat(points),
+				reason: reason.trim() || null,
+			});
 			resetModal();
-			fetchAbsences(selectedMonth);
+		} catch {
+			// the shared mutation error toast already told the user
 		}
 	};
 
 	const handleDelete = async () => {
 		if (!deleteId) return;
-		await deleteAbsence(deleteId);
+		deleteAbsence.mutate(deleteId);
 		setDeleteId(null);
 	};
 

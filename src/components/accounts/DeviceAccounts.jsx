@@ -1,19 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus, KeyRound, Unlock, Trash2, Tablet } from "lucide-react";
-import useAccountStore, { isLocked } from "../../stores/accountStore";
+import { useAccounts, useRunAccount, isLocked } from "../../queries/accounts";
 import PinAccountModal from "./PinAccountModal";
 import DeleteConfirmationModal from "../common/DeleteConfirmationModal";
 import { MODULE_LABELS } from "../../utils/roles";
 
 // Shared shop devices (tablets, the counter PC): username + PIN, limited to POS and/or Menu.
 const DeviceAccounts = () => {
-	const { accounts, loading, fetchAccounts, run } = useAccountStore();
+	const { data: accounts = [], isPending: loading } = useAccounts();
+	const run = useRunAccount();
 	const [modal, setModal] = useState(null); // { type: "create" } | { type: "pin", account }
 	const [deleting, setDeleting] = useState(null);
 
-	useEffect(() => {
-		fetchAccounts();
-	}, [fetchAccounts]);
 
 	const devices = accounts.filter((a) => a.kind === "device");
 

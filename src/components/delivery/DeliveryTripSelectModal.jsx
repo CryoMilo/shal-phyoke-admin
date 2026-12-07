@@ -1,20 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { X, Bike, User, ArrowRight, Check } from "lucide-react";
-import useEmployeeStore from "../../stores/employeeStore";
+import { useEmployees } from "../../queries/employees";
 import { DEFAULT_TRIP_FEE } from "../../constants";
 
 const DeliveryTripSelectModal = ({ isOpen, onClose, onStartSelection }) => {
-	const { employees, fetchEmployees, loading } = useEmployeeStore();
+	const { data: employees = [], isPending: loading } = useEmployees();
 	const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
 	const [tripFee, setTripFee] = useState(DEFAULT_TRIP_FEE);
 
 	useEffect(() => {
 		if (isOpen) {
-			fetchEmployees();
 			setSelectedEmployeeId("");
 			setTripFee(20);
 		}
-	}, [isOpen, fetchEmployees]);
+	}, [isOpen]);
 
 	if (!isOpen) return null;
 

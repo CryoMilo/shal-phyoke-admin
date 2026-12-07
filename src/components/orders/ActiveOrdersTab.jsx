@@ -25,7 +25,7 @@ import { needsTrip } from "../../utils/orderMath";
 import { itemLines } from "../../utils/orderLines";
 import PaymentModal from "../common/PaymentModal";
 import { useAuth } from "../../contexts/AuthContext";
-import useDeliveryTripStore from "../../stores/deliveryTripStore";
+import { useRecordStaffTrip, useRecordBolt, useUnmarkBolt } from "../../queries/trips";
 import CopyableText from "../common/CopyableText";
 
 // Synchronous guard to prevent duplicate order completions across re-renders
@@ -34,7 +34,8 @@ const NO_ORDERS = [];
 
 const ActiveOrdersTab = () => {
 	const { isAdmin } = useAuth();
-	const { recordStaffTrip, recordBoltDelivery } = useDeliveryTripStore();
+	const recordStaffTrip = useRecordStaffTrip();
+	const recordBoltDelivery = useRecordBolt();
 
 	// Kept fresh by the shop:orders broadcast; no per-message fetch here.
 	const { data: activeOrders = NO_ORDERS, refetch } = useActiveOrders();
@@ -118,26 +119,22 @@ const ActiveOrdersTab = () => {
 		setIsSubmittingTrip(true);
 		try {
 			if (tripSelectionConfig.type === "staff") {
-				const res = await recordStaffTrip({
+				await recordStaffTrip.mutateAsync({
 					employeeId: tripSelectionConfig.employee.id,
 					orderIds: selectedDeliveryOrderIds,
 					tripFee: tripSelectionConfig.tripFee,
 				});
-				if (res.success) {
-					setTripSelectionConfig(null);
-					setSelectedDeliveryOrderIds([]);
-					await fetchActiveOrders();
-				}
+				setTripSelectionConfig(null);
+				setSelectedDeliveryOrderIds([]);
 			} else if (tripSelectionConfig.type === "bolt") {
-				const res = await recordBoltDelivery({
+				await recordBoltDelivery.mutateAsync({
 					orderIds: selectedDeliveryOrderIds,
 				});
-				if (res.success) {
-					setTripSelectionConfig(null);
-					setSelectedDeliveryOrderIds([]);
-					await fetchActiveOrders();
-				}
+				setTripSelectionConfig(null);
+				setSelectedDeliveryOrderIds([]);
 			}
+		} catch {
+			// the shared mutation error toast already told the user
 		} finally {
 			setIsSubmittingTrip(false);
 		}
@@ -508,7 +505,8 @@ const ActiveOrdersTab = () => {
 };
 
 const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
-	const { recordBoltDelivery, unmarkBoltDelivery } = useDeliveryTripStore();
+	const recordBoltDelivery = useRecordBolt();
+	const unmarkBoltDelivery = useUnmarkBolt();
 	const [isProcessing, setIsProcessing] = useState(false);
 	const [isBoltProcessing, setIsBoltProcessing] = useState(false);
 	const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -526,10 +524,9 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 		if (isBoltProcessing) return;
 		setIsBoltProcessing(true);
 		try {
-			const res = await recordBoltDelivery({ orderIds: [order.id] });
-			if (res.success) {
-				await onUpdate();
-			}
+			await recordBoltDelivery.mutateAsync({ orderIds: [order.id] });
+		} catch {
+			// the shared mutation error toast already told the user
 		} finally {
 			setIsBoltProcessing(false);
 		}
@@ -539,10 +536,9 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 		if (isBoltProcessing) return;
 		setIsBoltProcessing(true);
 		try {
-			const res = await unmarkBoltDelivery(order.id);
-			if (res.success) {
-				await onUpdate();
-			}
+			await unmarkBoltDelivery.mutateAsync(order.id);
+		} catch {
+			// the shared mutation error toast already told the user
 		} finally {
 			setIsBoltProcessing(false);
 		}

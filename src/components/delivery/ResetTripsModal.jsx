@@ -1,20 +1,23 @@
 import React, { useState } from "react";
 import { Trash2, AlertTriangle } from "lucide-react";
-import useDeliveryTripStore from "../../stores/deliveryTripStore";
+import { useResetTrips } from "../../queries/trips";
 
 const ResetTripsModal = ({ isOpen, onClose, onSuccess }) => {
-	const { resetAllTrips } = useDeliveryTripStore();
+	const resetAllTrips = useResetTrips();
 	const [isResetting, setIsResetting] = useState(false);
 
 	if (!isOpen) return null;
 
 	const handleConfirm = async () => {
 		setIsResetting(true);
-		const res = await resetAllTrips();
-		setIsResetting(false);
-		if (res.success) {
+		try {
+			await resetAllTrips.mutateAsync();
 			if (onSuccess) onSuccess();
 			onClose();
+		} catch {
+			// the shared mutation error toast already told the user
+		} finally {
+			setIsResetting(false);
 		}
 	};
 
