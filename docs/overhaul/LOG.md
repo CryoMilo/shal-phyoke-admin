@@ -542,3 +542,15 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Look change to know: DaisyUI `warning` is now dark brown, so old yellow-orange warning buttons and badges (menu active toggle, overhead buttons) turn brown until their pages are redesigned.
 - Suites: lint, vitest 159, build green. PR into `develop`; no database or production change.
 - Damian (2026-12-07) sent a POS reference screenshot: match its style exactly, but no red text, no coloured dots inside buttons, remove the Myanmar Moe font, and buttons less rounded (not 12 px everywhere). Done on the same branch (PR #15): warm cream `shal` palette (yellow primary, brown secondary, teal accent, rust error), radii 6/8/12 px, kit restyled (yellow selected segment, pink-tint danger with dark text, field errors in brown), toast icons in theme colours, `fonts/u_moe.ttf` deleted. New tests pin the palette, radii, font removal and the kit's no-red-text and no-pill-rounding rules. Lint, vitest 163, build green.
+
+## 2026-12-07: PR #15 merged; plan for project 4
+- Damian merged PR #15 (UI foundations) into `develop`.
+- Damian: project 4 (page redesigns) is not just a restyle. Each page gets its own brainstorming session, one at a time, reconsidering the layout against modern UI/UX practice, with editable Figma-style mockups covering every component on the page. Claude reminds him at the start of project 4.
+
+## 2026-12-08: Phase 4 project 3 (app shell) brainstorm
+- Phones/tablets (below 1024 px): slim top bar, page name left, ☰ right; sidebar slides in from the right (`vaul`), swipe or tap outside to close, no edge-swipe to open (clashes with Android/iOS edge gestures). Computers: sidebar always visible on the left.
+- New page grouping (Damian didn't want the old one): Orders, Dashboard; Service (Customers, Delivery trips); Menu (Menu items, Combos, Quick notes); Money (Daily expenses, Monthly overheads); Team (Employees, Trip summary). Staff access, Change PIN, Sign out fixed at the bottom; the rest scrolls. Same lucide icons, no emoji. Visibility exactly as Staff Access decides today, pinned by tests.
+- Night switch moves into Menu items, stays per-phone. Only people who can open Menu items can switch it (today every admin and staff); a POS-only device can't, which Damian accepted for now.
+- Login: below 1024 px "B" (remembers the last username, big keypad, no system keyboard for the PIN, signs in on the 6th digit); from 1024 px "A" (two fields).
+- Claude's calls, accepted: 5-pages-or-fewer counts only the scrolling pages; "Not you?" forgets the remembered name, sign-out keeps it; the desktop collapse button goes.
+- Design: `docs/overhaul/phase4-app-shell-design.md` (awaiting approval).
