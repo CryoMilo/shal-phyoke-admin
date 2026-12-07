@@ -1,6 +1,6 @@
 # Phase 4 project 3: app shell (sidebar and login) — design
 
-Status: draft for Damian's approval (2026-12-08). Branch `feat/phase4-app-shell` from `develop`.
+Status: approved by Damian (2026-12-08). Branch `feat/phase4-app-shell` from `develop`.
 
 ## Why
 
