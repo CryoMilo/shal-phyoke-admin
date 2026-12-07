@@ -155,3 +155,31 @@ input[type="number"] {
 @utility animate-fade-in {
 	animation: fade-in 200ms var(--ease-press);
 }
+
+/* Toasts in the agreed style (react-toastify reads these variables; set on :root so load order doesn't matter). */
+html:root {
+	--toastify-color-dark: #1d1d1f;
+	--toastify-text-color-dark: #ffffff;
+	--toastify-toast-bd-radius: 14px;
+	--toastify-toast-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+	--toastify-font-family: inherit;
+}
+:root .Toastify__toast {
+	font-size: 14px;
+	min-height: 48px;
+	padding: 12px 14px;
+}
+:root .Toastify__toast-container--top-center {
+	top: calc(8px + env(safe-area-inset-top));
+}
+@media (max-width: 480px) {
+	:root .Toastify__toast-container--top-center {
+		left: 12px;
+		right: 12px;
+		width: auto;
+		transform: none;
+	}
+	:root .Toastify__toast {
+		margin-bottom: 8px;
+	}
+}
