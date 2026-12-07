@@ -120,3 +120,11 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 - **Rules:** one sheet at a time (multi-step flows switch the sheet's content); failed loads show `ErrorState`, not a toast; toasts are short, dark, top-centre on phones (`src/components/common/ToastContainer.jsx`, `showToast` in `src/utils/toastUtils.jsx`).
 - **Preview:** `/ui-preview` (admin-only, not in the sidebar) shows every component and a sample payment sheet.
 - Not yet applied: the 29 pop-up files, tables and pages keep their old markup until projects 3–4.
+
+## POS New Order screen (Phase 4 project 4, page 1, 2026-12-08, on `feat/phase4-pos-order-screen`)
+
+- `src/components/orders/NewOrderTab.jsx` is now only the composer. From 1024 px: `MenuPanel` (3/5) beside a sticky card with `OrderPanel` and `OrderActions`; note and payment open in a `Sheet`. Below that: the menu, a yellow cart bar ("{count} View order · ฿total") and one order `Sheet` whose view is cart, note or payment ("‹ Back to order"). `AddonSheet` and `DraftsSheet` open over the menu in both. Same props (`processOrder`, `isProcessing`); `processOrder` in `src/pages/Orders.jsx` is unchanged. Staff never see Delivery; a stored delivery falls back to dine in.
+- Parts in `src/components/orders/new/`: `newOrderLogic.js` (order types per role, categories, cart count, change due), `MenuPanel`, `MenuCard`, `OrderPanel`, `CartLine`, `AmountRow` (discount, delivery fee), `TablePicker` (1–20 in place), `DeliverTo` (customer search; Name, Phone, Building, Address), `OrderActions`, `NoteForm` (same note format as the old modal), `PaymentForm` (cash received and change, or the QR), `AddonSheet`, `DraftsSheet`.
+- Gone: `ItemNoteModal`, `AddonSelectionModal`, `TableSelectionModal`, `MenuItemCard`. `common/PaymentModal.jsx` stays for Active orders.
+- `Orders.jsx`: the New / Active / History tabs are a `Segmented`; Sound alerts kept.
+- Old layouts: `docs/overhaul/legacy-ui.md`, tags `legacy-shell-2026-12-08` and `legacy-ui-2026-12-08`.

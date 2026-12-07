@@ -575,3 +575,10 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Agreed (mockups `pos-phone-v2`, `pos-popups`): desktop split kept. Phones get a menu, a yellow cart bar and an order sheet. One order-type control, with Delivery admin-only. Deliver-to (Name, Phone, Building, Address) moves into the order panel. Discount and Delivery fee become big rows that open in place, and the table grid opens in place (no table for Delivery). Note and payment take over the order sheet ("‹ Back to order"); add-on and drafts are sheets over the menu.
 - Pre-orders discussed (no-database version: a Burmese first line in the order notes, admin-only). Damian dropped them for now.
 - Approach A (split into parts) chosen. Design `docs/overhaul/phase4-pos-order-screen-design.md`, plan `docs/overhaul/phase4-pos-order-screen-plan.md`. Damian said to start building.
+
+## 2026-12-08: POS New Order screen built
+- Native execution on `feat/phase4-pos-order-screen`, six tasks, each test-first: helpers, menu panel, order panel, note/payment/add-on/drafts views, the composer, docs.
+- `NewOrderTab.jsx` went from 973 lines to a small composer over `src/components/orders/new/`. Phones: cart bar plus one order sheet that switches between the order, a dish note and payment. Desktop: same split as before, with note and payment in a centred panel.
+- Old modals deleted (`ItemNoteModal`, `AddonSelectionModal`, `TableSelectionModal`, `MenuItemCard`). `Orders.jsx` tabs are a `Segmented`.
+- Unchanged: `processOrder`, the store, the note string format, Copy, Split, Sync, the version guard, Clear, drafts.
+- Rulings: drafts load by object; the table grid only sets a table; the NoteForm test mock keeps a stable notes array like the real query; the "dine in on mount" reset stays as before. 221 tests pass.
