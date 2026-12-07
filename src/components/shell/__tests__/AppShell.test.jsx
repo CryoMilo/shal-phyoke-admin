@@ -116,6 +116,15 @@ describe("AppShell", () => {
 		await waitFor(() => expect(document.querySelector("[data-vaul-drawer]").getAttribute("data-state")).toBe("closed"));
 	});
 
+	it("keeps the menu button and drawer clear of a sideways notch", () => {
+		setWide(false);
+		auth = authFor("admin");
+		render(<AppShell />);
+		expect(screen.getByRole("button", { name: "Open menu" }).parentElement.className).toMatch(/safe-area-inset-right/);
+		fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+		expect(document.querySelector("[data-vaul-drawer]").className).toMatch(/safe-area-inset-right/);
+	});
+
 	it("the forced PIN change opens without a tap", () => {
 		setWide(true);
 		auth = authFor("staff", { mustChangePin: true });

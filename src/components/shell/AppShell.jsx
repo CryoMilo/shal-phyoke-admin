@@ -32,7 +32,7 @@ const AppShell = () => {
 			) : (
 				<div className="flex min-h-dvh flex-col">
 					<header className="sticky top-0 z-30 border-b border-base-300 bg-base-100 pt-[env(safe-area-inset-top)]">
-						<div className="flex h-14 items-center justify-between pl-4 pr-2">
+						<div className="flex h-14 items-center justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
 							<h1 className="text-[17px] font-semibold truncate">{pageTitle(pathname)}</h1>
 							<button
 								type="button"
@@ -51,7 +51,7 @@ const AppShell = () => {
 							<Drawer.Overlay className="fixed inset-0 z-50 bg-black/30" />
 							<Drawer.Content
 								aria-describedby={undefined}
-								className="fixed inset-y-0 right-0 z-50 flex w-[min(320px,85vw)] flex-col bg-base-100 shadow-overlay outline-none pt-[env(safe-area-inset-top)]">
+								className="fixed inset-y-0 right-0 z-50 flex w-[min(320px,85vw)] flex-col bg-base-100 shadow-overlay outline-none pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]">
 								<Drawer.Title className="sr-only">Menu</Drawer.Title>
 								<SidebarNav onNavigate={() => setOpen(false)} onChangePin={openChangePin} />
 							</Drawer.Content>

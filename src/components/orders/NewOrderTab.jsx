@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import NightMenuBadge from "../menu/NightMenuBadge";
 import {
 	Split,
 	Copy,
@@ -518,7 +519,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 							</button>
 						))}
 					</div>
-
+					<NightMenuBadge />
 				</div>
 
 				{/* Menu Items Grid */}
