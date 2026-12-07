@@ -26,7 +26,7 @@ import {
 import { processDashboardData } from "../utils/processData"; // Import the refactored function
 import { useStaffAccess } from "../queries/settings";
 import { DEFAULT_OPENING_DAYS } from "../constants";
-import ShalPhyokeDatePicker from "../components/common/ShalPhyokeDatePicker";
+import { DatePicker } from "../components/ui/DatePicker";
 
 // Shown before the first answer and when the day can't be read.
 const EMPTY_SALES = {
@@ -208,12 +208,7 @@ export const Dashboard = () => {
 							onClick={() => handleDateChange(-1)}>
 							<ChevronLeft size={16} />
 						</button>
-						<ShalPhyokeDatePicker
-							value={selectedDate}
-							maxDate={today}
-							onChange={setSelectedDate}
-							className="w-44"
-						/>
+						<DatePicker value={selectedDate} maxDate={today} onChange={setSelectedDate} className="w-64" />
 						<button
 							className="btn btn-circle btn-sm"
 							onClick={() => handleDateChange(1)}

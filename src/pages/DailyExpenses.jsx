@@ -6,7 +6,7 @@ import { useExpensesForDay, useTopExpenseCategories, useAddExpense, useUpdateExp
 import { expensesShown } from "../utils/expenseTotals";
 import { PageHeader } from "../components/common/PageHeader";
 import DeleteConfirmationModal from "../components/common/DeleteConfirmationModal";
-import BangkokDatePicker from "../components/common/BangkokDatePicker";
+import { DatePicker } from "../components/ui/DatePicker";
 import { toBangkokDateString } from "../utils/dateUtils";
 import Numpad from "../components/common/Numpad";
 
@@ -207,11 +207,7 @@ const DailyExpenses = () => {
 				<div className="card-body">
 					<div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
 						<div className="form-control">
-							<BangkokDatePicker
-								value={selectedDate}
-								onChange={setSelectedDate}
-								className="w-full"
-							/>
+							<DatePicker value={selectedDate} onChange={setSelectedDate} className="w-full" />
 						</div>
 						<div className="form-control">
 							<select

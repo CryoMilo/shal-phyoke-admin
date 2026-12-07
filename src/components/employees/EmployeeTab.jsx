@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee } from "../../queries/employees";
 import DeleteConfirmationModal from "../common/DeleteConfirmationModal";
 import { showToast } from "../../utils/toastUtils";
-import ShalPhyokeDatePicker from "../common/ShalPhyokeDatePicker";
+import { DatePicker } from "../ui/DatePicker";
 import { useAccounts, useRunAccount, isLocked } from "../../queries/accounts";
 import PinAccountModal from "../accounts/PinAccountModal";
 import { USERNAME_RE } from "../../utils/roles";
@@ -311,11 +311,10 @@ const EmployeeTab = () => {
 										<label className="label py-1">
 											<span className="label-text font-bold text-sm text-base-content/80">Hire Date</span>
 										</label>
-										<ShalPhyokeDatePicker
-											mode="date"
+										<DatePicker
+											variant="field"
 											value={new Date(hireDate + "T12:00:00")}
 											onChange={(date) => setHireDate(format(date, "yyyy-MM-dd"))}
-											className="w-full"
 										/>
 									</div>
 								</div>

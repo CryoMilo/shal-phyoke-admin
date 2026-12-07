@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { useEmployees, useAbsences, useAddAbsence, useDeleteAbsence } from "../../queries/employees";
 import DeleteConfirmationModal from "../common/DeleteConfirmationModal";
 import { showToast } from "../../utils/toastUtils";
-import ShalPhyokeDatePicker from "../common/ShalPhyokeDatePicker";
+import { DatePicker } from "../ui/DatePicker";
 
 const NONE = [];
 
@@ -72,11 +72,12 @@ const AbsenceTab = () => {
 	return (
 		<>
 			<div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-				<ShalPhyokeDatePicker
+				<DatePicker
 					mode="month"
-					value={new Date(selectedMonth + "-02")}
+					maxDate={null}
+					value={new Date(selectedMonth + "-02T12:00:00")}
 					onChange={(date) => setSelectedMonth(format(date, "yyyy-MM"))}
-					className="w-48"
+					className="w-64"
 				/>
 				<button
 					className="btn btn-primary btn-sm"
@@ -180,11 +181,10 @@ const AbsenceTab = () => {
 									<label className="label py-1">
 										<span className="label-text font-bold text-sm text-base-content/80">Date *</span>
 									</label>
-									<ShalPhyokeDatePicker
-										mode="date"
+									<DatePicker
+										variant="field"
 										value={new Date(absenceDate + "T12:00:00")}
 										onChange={(date) => setAbsenceDate(format(date, "yyyy-MM-dd"))}
-										className="w-full"
 									/>
 								</div>
 
