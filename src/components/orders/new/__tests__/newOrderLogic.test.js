@@ -1,0 +1,53 @@
+import { describe, it, expect } from "vitest";
+import { orderTypesFor, menuCategories, itemsInCategory, cartCount, qtyByMenuItem, changeDue } from "../newOrderLogic";
+
+const items = [
+	{ id: "a", category: "Rice", is_regular: true, is_combo: false, tags: ["day"] },
+	{ id: "b", category: "Noodles", is_regular: true, is_combo: false, tags: ["night"] },
+	{ id: "c", category: "Rice", is_regular: true, is_combo: false, tags: ["night", "day"] },
+	{ id: "x", category: "Extra", is_regular: false, is_combo: false, tags: [] },
+	{ id: "k", category: "Combos", is_regular: true, is_combo: true, tags: ["day"] },
+];
+
+describe("orderTypesFor", () => {
+	it("gives staff Dine in and Takeaway", () => {
+		expect(orderTypesFor(false).map((t) => t.value)).toEqual(["dine_in", "takeaway"]);
+	});
+	it("adds Delivery for admins", () => {
+		expect(orderTypesFor(true)).toEqual([
+			{ value: "dine_in", label: "Dine in" },
+			{ value: "takeaway", label: "Takeaway" },
+			{ value: "delivery", label: "Delivery" },
+		]);
+	});
+});
+
+describe("menu", () => {
+	it("puts Combos first, then regular categories in order", () => {
+		expect(menuCategories(items, false)).toEqual(["Combos", "Rice", "Noodles"]);
+	});
+	it("night mode hides day-only dishes and combos", () => {
+		expect(menuCategories(items, true)).toEqual(["Noodles", "Rice"]);
+		expect(itemsInCategory(items, "Rice", true).map((i) => i.id)).toEqual(["c"]);
+	});
+	it("lists a category's items and marks combos", () => {
+		expect(itemsInCategory(items, "Rice", false).map((i) => i.id)).toEqual(["a", "c"]);
+		expect(itemsInCategory(items, "Combos", false)).toEqual([{ ...items[4], isCombo: true }]);
+	});
+});
+
+describe("cart", () => {
+	const cart = [
+		{ menu_item_id: "a", quantity: 2 },
+		{ menu_item_id: "a", quantity: 1 },
+		{ menu_item_id: "b", quantity: 1 },
+	];
+	it("counts every portion", () => expect(cartCount(cart)).toBe(4));
+	it("adds up lines of the same dish", () => expect(qtyByMenuItem(cart)).toEqual({ a: 3, b: 1 }));
+});
+
+describe("changeDue", () => {
+	it("is nothing before cash is typed", () => expect(changeDue(198, "")).toBeNull());
+	it("gives the change", () => expect(changeDue(198, "500")).toEqual({ enough: true, amount: 302 }));
+	it("gives what is still owed", () => expect(changeDue(198, "100")).toEqual({ enough: false, amount: 98 }));
+});

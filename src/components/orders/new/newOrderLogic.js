@@ -1,0 +1,39 @@
+// Pure helpers for the New Order screen (moved out of NewOrderTab so they can be tested).
+
+const ORDER_TYPES = [
+	{ value: "dine_in", label: "Dine in" },
+	{ value: "takeaway", label: "Takeaway" },
+	{ value: "delivery", label: "Delivery" },
+];
+
+// Delivery is handled by admins; staff only take dine-in and takeaway orders.
+export const orderTypesFor = (isAdmin) => (isAdmin ? ORDER_TYPES : ORDER_TYPES.slice(0, 2));
+
+const isNight = (item) => Array.isArray(item.tags) && item.tags.includes("night");
+const regulars = (all) => all.filter((i) => i.is_regular && !i.is_combo);
+const combos = (all) => all.filter((i) => i.is_combo === true);
+const night = (list, on) => (on ? list.filter(isNight) : list);
+
+export const menuCategories = (allMenuItems, isNightMode) => {
+	const cats = [...new Set(night(regulars(allMenuItems), isNightMode).map((i) => i.category))];
+	return night(combos(allMenuItems), isNightMode).length > 0 ? ["Combos", ...cats] : cats;
+};
+
+export const itemsInCategory = (allMenuItems, category, isNightMode) => {
+	const list =
+		category === "Combos"
+			? combos(allMenuItems).map((c) => ({ ...c, isCombo: true }))
+			: regulars(allMenuItems).filter((i) => i.category === category);
+	return night(list, isNightMode);
+};
+
+export const cartCount = (cart) => cart.reduce((n, l) => n + l.quantity, 0);
+
+export const qtyByMenuItem = (cart) =>
+	cart.reduce((acc, l) => ({ ...acc, [l.menu_item_id]: (acc[l.menu_item_id] ?? 0) + l.quantity }), {});
+
+export const changeDue = (total, received) => {
+	if (received === "") return null;
+	const diff = (parseFloat(received) || 0) - total;
+	return { enough: diff >= 0, amount: Math.round(Math.abs(diff) * 100) / 100 };
+};
