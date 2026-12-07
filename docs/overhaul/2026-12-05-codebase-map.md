@@ -74,3 +74,39 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 - **Realtime:** private broadcast topic `shop:orders` (POS accounts only); `orders` left the `supabase_realtime` publication. Frontend: `src/hooks/useShopOrdersChannel.js`.
 - **Printing:** `create_order` writes the `print_jobs` row in the same shape as before (print-bridge unchanged); `src/services/printerService.js` is gone.
 - **Frontend:** `src/utils/orderMath.js` (preview money, the server decides), `src/utils/orderLines.js`, a "new version" banner (`useVersionCheck`, `dist/version.json`).
+
+## After the data layer (Phase 4 project 1, built 2026-12-07 on `feat/phase4-data-layer`, not yet in `develop`)
+
+**Rule:** only `src/api/` imports the Supabase client. ESLint (`no-restricted-imports` in `eslint.config.js`) fails any other file that does. Screens read and write through the hooks in `src/queries/`.
+
+**`src/api/`**: plain async functions that return data or throw an `ApiError` (`client.js`: `run()` unwraps `{data, error}`; a thrown network error becomes "Network problem, try again"). No toasts, no React.
+
+| Module | What it covers |
+|---|---|
+| `auth` | session, sign-in (email and PIN), sign-out, `getUserId` |
+| `realtime` | `subscribeShop(topic, fn)` (one private channel per topic, leaves while hidden, `RESYNC` on return), sound-alert channel |
+| `menu`, `storage` | menu items, extras, combo members, archive; image upload and removal |
+| `quickNotes`, `settings` | quick notes; the `sidebar_permissions` row (permissions, auto-print, opening days) |
+| `orders` | `create_order`, `update_order_lines`, `pay_order`, `complete_order`, `set_out_for_delivery`, `cancel_order`, `reprint_kitchen_ticket`; active orders, one Bangkok day of history (≤1000), kitchen load |
+| `customers`, `delivery` | autocomplete RPC, paged list (50, offset, id tiebreak), overview, a customer's orders, building info; delivery pager jobs |
+| `trips`, `employees`, `accounts` | trip functions; employees and absences; `shop_accounts` and the `staff-accounts` Edge Function |
+| `expenses`, `dashboard` | daily expenses, top categories, monthly overheads (and copy-recurring); the dashboard's four reads in parallel |
+
+**Query keys** (`src/queries/`): `['menu']` and `['quickNotes']` (persisted, refreshed by `shop:menu`), `['settings','staffAccess']` (persisted, 5 min), `['orders','active']`, `['orders','history',day]` and `['kitchenLoad']` (refreshed by `shop:orders`), `['customers',…]` (infinite list), `['trips','today']`, `['trips','month',yyyy-MM]`, `['employees']`, `['absences',yyyy-MM]`, `['accounts']`, `['expenses',day]`, `['expenses','topCategories']`, `['overheads',yyyy-MM]` (all 5 min), `['dashboard',day]` (1 min). `queries/client.js` holds the one `QueryClient` (60 s fresh, read retry 2, write retry 0, one error toast per failed write unless `meta.silentError`) and the localStorage persister (`sp-query-cache`, build-id buster, 7 days, cleared on sign-out). `queries/realtime.js` merges broadcast bursts into one refetch per key per second.
+
+**Store audit** (what happened to each zustand store):
+
+| Store | Fate | Where its pieces went |
+|---|---|---|
+| orderStore | kept, shrunk | Cart, drafts, order type, customer and table being typed, fee, discount, payment choice, notes, editing ids, `clientRequestId`, persistence and migration. `submitOrder` stays (it owns the idempotency key) and calls `api/orders`. Pay, complete, cancel and reprint are mutation hooks in `queries/orders`. |
+| menuStore | removed | Its filter state had no readers. The menu is `useMenu()`; derived lists are `utils/menuSelectors.js`. |
+| quickNoteStore | removed | `queries/quickNotes.js` |
+| staffAccessStore | removed | `queries/settings.js` (persisted) |
+| customerStore | removed | `queries/customers.js`; search, sort and filter are Customers page state |
+| deliveryTripStore | removed | `queries/trips.js` |
+| employeeStore | removed | `queries/employees.js`; `activeTab` is EmployeeManagement page state |
+| employeeAbsenceStore | removed | `queries/employees.js` |
+| accountStore | removed | `queries/accounts.js` |
+| waitingTimeStore | removed | `useKitchenLoad()` in `queries/orders.js` |
+
+**Database:** one migration, `20261207100000_phase4_menu_broadcast.sql` (statement-level triggers on `menu_items`, `menu_item_extras`, `combo_members`, `quick_notes` broadcast `shop:menu`; receive policy `can_use('pos') or can_use('menu')`). Not in production.

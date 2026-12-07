@@ -26,4 +26,22 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  // Every Supabase call lives in src/api (Phase 4 data layer); screens use src/queries.
+  {
+    files: ['src/**/*.{js,jsx}'],
+    ignores: ['src/api/**', 'src/services/supabase.js'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/services/supabase', './supabase', '@supabase/supabase-js'],
+              message: 'Only src/api may talk to Supabase. Add a function there and call it through src/queries.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ])

@@ -505,3 +505,12 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Added by Damian: audit the zustand stores; put every API call in one modular place.
 - Proposed (Claude), accepted with those additions: four projects in a row: (1) data layer (`src/api/` modules, stores, request limits), (2) UI foundations, (3) app shell (sidebar, login), (4) page redesigns one by one, POS order screen first. Recon: react-hook-form + zod installed but used in 4 files; 122 toast calls; 73 hard-coded colours; 114 big-radius classes; 10 files with tables; manifest icons are SVG only.
 - Phase 4 project 1 (data layer): Damian chose TanStack Query over plain modules, chose live menu updates over polling, and approved `phase4-data-layer-design.md`. Production read-only counts used for paging: busiest day 159 orders, ≤7 expenses a day, 94 overheads, 973 customers, 7 employees.
+
+## 2026-12-07: Phase 4 data layer built (`feat/phase4-data-layer`)
+- Damian chose Native execution of `phase4-data-layer-plan.md`. Tasks 1–12 done; ledger in `.superpowers/sdd/phase4-data-layer-plan/progress.md` (every ruling with its cost).
+- Commits: 5af2a1e api helper + QueryClient + persistence; fbbbc32 shared realtime; 3198646 `shop:menu` broadcast migration; e01ac95 auth; 81b41eb menu; 64849b4 quick notes + staff access; 881a669 orders api + store; ddb3024 order screens; f8e81e8 customers (paged list); b12c4a5 trips, employees, accounts; d9ed769 expenses, overheads, dashboard; then the ESLint lock and docs.
+- Nine stores removed, `orderStore` shrunk; 26 files no longer import Supabase; only `src/api/` may (ESLint rule, checked with a probe import).
+- Damian (2026-12-07): skip browser/Playwright checks from Task 6 on, he checks manually; never use Fable; no whole-branch review until he approves. Task 5's browser check was done before that (menu list, toggle, edit, archive, restore, combo save, POS).
+- Found on the way: `npm test` is vitest only (lint is separate); Tasks 7–12 were gated on `npm run lint && npm test`.
+- Final run: pgTAP + e2e 232 passed, vitest 119 passed, lint and build green.
+- Not done: the whole-branch review (waiting on Damian), the PR into `develop`, any production change.
