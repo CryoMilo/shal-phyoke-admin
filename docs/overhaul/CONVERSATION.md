@@ -653,3 +653,7 @@ For the login he picked the keypad style on phones and tablets: the last usernam
 ## 2026-12-08: App shell built
 
 Damian picked Native, so Claude built the plan in this session. The new sidebar sits open on the left on computers. On phones and tablets there's a slim bar with the page name and a ☰ on the right, and the menu slides in from the right and closes when you pick a page. Pages come in the new groups. Staff access, Change PIN and Sign out are fixed at the bottom. Who sees what still comes from Staff Access, and tests now pin it for the admin, staff and the devices. The night-menu switch is now a proper switch with a moon icon on the Menu items page, and the emoji button on the order screen is gone. The login on phones remembers the last username and shows a big keypad that never brings up the phone's keyboard; it signs in on the 6th digit and shakes and clears on a wrong PIN. On computers it's a plain card. Claude kept the "Written and Maintained by Oak" line at the bottom of the login. Next is a fresh review of the whole branch.
+
+## 2026-12-08: Keypad login dropped
+
+Damian checked the build by hand and found the keypad login laggy on his phone. He asked to drop it and use the same card as on computers. Claude removed the keypad, the remembered username and the shake, so every screen now shows Username, PIN and Sign in, with the email link for the admin. Sign-in itself didn't change.

@@ -32,14 +32,14 @@ Every page sits inside the sidebar and behind the login. Damian wants both in th
 **Night menu**
 - The switch leaves the top bar and the POS order screen and moves into **Menu items** (`RegularMenu.jsx`), as a switch with the lucide `Moon` icon, no emoji. It stays a **per-phone** setting (`isNightMode` in `orderStore`) and still only filters the POS menu. Only people who can open Menu items can switch it; today that is every admin and staff account. A POS-only device account couldn't, which Damian accepted for now (2026-12-08) and may revisit.
 
-**Login on phones and tablets (below 1024 px): "B"**
+**Login on phones and tablets (below 1024 px): "B"** — *dropped 2026-12-08 after Damian tried it: it felt laggy. Every screen size now uses "A" below.*
 - No photo, no blurred glass card: cream page, round logo, "Shal Phyoke".
 - **Returning person:** the phone remembers the last username. Shows a name card ("Not you?"), a clear gap, six PIN dots, and a big 3×4 keypad (1–9, Admin, 0, ⌫). **The phone's keyboard never appears for the PIN**: digits only come from the keypad (or a hardware keyboard's digit keys). It signs in by itself on the 6th digit. A wrong PIN shakes the dots, clears them and shows the server's message under them (not in red).
 - **"Not you?"** forgets the remembered username on this phone; **signing out keeps it**, so the same person comes back to the name card (Claude's call).
 - **First time on this phone, or after "Not you?":** a username field (the phone's keyboard shows on this step only, letters are needed), Next, then the keypad. A successful sign-in remembers the username.
 - "Admin" on the keypad (and a small link on the username step) switches to the email sign-in.
 
-**Login on computers (1024 px and wider): "A"**
+**Login on every screen size: "A"** (was computers only until 2026-12-08)
 - A plain white card on the cream page: Username, PIN (typed), Sign in; "Admin? Sign in with email" link. Email mode: Email, Password, Sign in.
 
 ## Goals

@@ -149,21 +149,6 @@ input[type="number"] {
 	animation: fade-in 200ms var(--ease-press);
 }
 
-/* Wrong PIN: the dots shake once. */
-@keyframes shake {
-	20%,
-	60% {
-		transform: translateX(-8px);
-	}
-	40%,
-	80% {
-		transform: translateX(8px);
-	}
-}
-@utility animate-shake {
-	animation: shake 300ms ease-in-out;
-}
-
 /* Toasts in the agreed style (react-toastify reads these variables; set on :root so load order doesn't matter). */
 html:root {
 	--toastify-color-dark: #2b2118;

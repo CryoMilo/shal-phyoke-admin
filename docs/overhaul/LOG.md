@@ -563,3 +563,7 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Login rebuilt: keypad below 1024 px (`LoginKeypad`, `PinPad`, remembered username), card from 1024 px (`LoginForm`). The sign-in calls are unchanged, and the old background photo is no longer used.
 - Rulings: the drawer test checks vaul's `data-state="closed"` (jsdom never ends the exit animation); the menu-tag labels "Night 🌙"/"Day ☀️" in `src/constants.js` stay until project 4; the login keeps the "Written and Maintained by Oak" credit.
 - Final review (Opus): no Critical. Fixed: a read-only "Night menu" badge on the POS category row so staff can see why items are missing (switching stays on Menu items); the top bar and drawer now pad for a sideways notch. Deferred minors: PinPad clearing relies on Login resetting the error first; Admin and "Not you?" stay tappable while signing in; Change PIN from the drawer may ignore taps for about half a second (hand check); the keypad login may need a scroll on an iPhone SE (hand check); a few missing edge tests; Ctrl/Cmd+digit counts as a PIN digit.
+
+## 2026-12-08: keypad login dropped
+- Damian tried the keypad login on his phone and found it laggy. Every screen size now uses the plain card login (Username, PIN, Sign in, plus the email link for the admin).
+- Removed: `LoginKeypad`, `PinPad`, `src/utils/lastUsername.js` (no remembered username), the shake animation and their tests. The design doc marks "B" as dropped. 187 tests pass.
