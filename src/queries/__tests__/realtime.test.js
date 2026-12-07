@@ -55,9 +55,13 @@ describe("useShopRealtime", () => {
 		expect(calls(spy, ["quickNotes"])).toBe(1);
 	});
 
-	it("RESYNC refreshes everything stale", () => {
+	it("RESYNC refreshes the topic's lists at once, even ones fetched seconds ago", () => {
 		const spy = setup();
 		handlers["shop:orders"]({ op: "RESYNC" });
-		expect(spy).toHaveBeenCalledWith({ stale: true });
+		// messages may have been missed while hidden, so freshness doesn't matter here
+		expect(calls(spy, ["orders"])).toBe(1);
+		expect(calls(spy, ["kitchenLoad"])).toBe(1);
+		expect(calls(spy, ["menu"])).toBe(0);
+		expect(spy.mock.calls.some(([f]) => f?.stale)).toBe(false);
 	});
 });

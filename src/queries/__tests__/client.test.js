@@ -9,6 +9,14 @@ import { ApiError } from "../../api/client";
 describe("queryClient", () => {
 	beforeEach(() => vi.clearAllMocks());
 
+	// Tests run in Node, where TanStack never garbage-collects, so this checks the setting a browser obeys.
+	it("a persisted query with no screen open outlives the default 5-minute cleanup", () => {
+		const week = 7 * 24 * 3600 * 1000;
+		for (const key of [["menu"], ["menu", "extras", 1], ["quickNotes"], ["settings", "staffAccess"]])
+			expect(queryClient.getQueryDefaults(key).gcTime).toBeGreaterThanOrEqual(week);
+		expect(queryClient.getQueryDefaults(["orders", "active"]).gcTime).toBeUndefined(); // not persisted: normal cleanup
+	});
+
 	it("uses the agreed defaults", () => {
 		const d = queryClient.getDefaultOptions();
 		expect(d.queries.staleTime).toBe(60_000);

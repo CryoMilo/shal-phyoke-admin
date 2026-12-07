@@ -8,11 +8,10 @@ export const quickNoteKeys = { all: ["quickNotes"] };
 export const activeNotes = (notes = []) =>
 	notes.filter((n) => n.is_active).sort((a, b) => a.label.localeCompare(b.label));
 
-// The notes an item offers, in the order the item lists them.
+// The active notes an item offers, A–Z as the POS has always shown them (staff tap by position).
 export const notesByIds = (notes = [], ids) => {
 	if (!Array.isArray(ids)) return [];
-	const byId = new Map(activeNotes(notes).map((n) => [n.id, n]));
-	return ids.map((id) => byId.get(id)).filter(Boolean);
+	return activeNotes(notes).filter((n) => ids.includes(n.id));
 };
 
 const EMPTY = [];
