@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useMediaQuery, WIDE } from "../useMediaQuery";
+import { useMediaQuery, WIDE, DESKTOP } from "../useMediaQuery";
 
 const original = window.matchMedia;
 afterEach(() => (window.matchMedia = original));
@@ -25,4 +25,8 @@ describe("useMediaQuery", () => {
 		const { result } = renderHook(() => useMediaQuery(WIDE));
 		expect(result.current).toBe(false);
 	});
+});
+
+describe("DESKTOP", () => {
+	it("starts at 1024px", () => expect(DESKTOP).toBe("(min-width: 1024px)"));
 });
