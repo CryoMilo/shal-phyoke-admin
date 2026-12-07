@@ -675,3 +675,5 @@ Damian found that the order sheet broke on his iPhone when the keyboard opened f
 Damian confirmed the keyboard fix on his phone and asked for the PR. Claude pushed the branch and the two legacy tags and opened PR #17 into develop.
 
 Damian asked for the Dine in reset to be fixed and reported that Copy in Current order did nothing. The screen now keeps the order type when you come back to it; only staff holding a Delivery order still fall back to Dine in. Copy was failing for the same reason as order submit on the phone: over plain http the browser hides the clipboard. Claude made one copy helper with a fallback that works on iPhone, and the other two copy buttons in the app now use it too.
+
+Damian asked for the same fallback for order submit. Its request ID now comes from a small helper that makes a proper UUID even over plain http, so ordering from the phone on the shop Wi-Fi works in testing. The live https site behaves exactly as before.
