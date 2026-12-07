@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import NightMenuBadge from "../menu/NightMenuBadge";
 import {
 	Split,
 	Copy,
@@ -147,17 +148,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 		}));
 
 		showToast.info("Customer details auto-filled");
-	};
-
-	const toggleNightMode = () => {
-		const store = useOrderStore.getState();
-		if (typeof store.toggleNightMode === "function") {
-			store.toggleNightMode();
-		} else if (typeof store.setIsNightMode === "function") {
-			store.setIsNightMode(!store.isNightMode);
-		} else {
-			useOrderStore.setState({ isNightMode: !store.isNightMode });
-		}
 	};
 
 	const handleItemClick = (item) => {
@@ -515,7 +505,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 					</div>
 				)}
 
-				{/* Menu Categories & Night Mode Toggle */}
+				{/* Menu Categories */}
 				<div className="flex justify-between items-center gap-2 mb-4">
 					<div className="flex gap-2 overflow-x-auto pb-2 flex-grow">
 						{categories.map((category) => (
@@ -529,18 +519,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 							</button>
 						))}
 					</div>
-
-					{/* Night Menu Mode Toggle */}
-					<button
-						type="button"
-						onClick={toggleNightMode}
-						aria-pressed={isNightMode}
-						className={`btn btn-sm flex-shrink-0 gap-1.5 px-3 sm:px-4 inline-flex press ${
-							isNightMode ? "bg-primary/15 text-base-content ring-1 ring-primary" : "btn-ghost"
-						}`}
-						title="Toggle Night Menu Mode">
-						<span>{isNightMode ? "🌙" : "☀️"}</span>
-					</button>
+					<NightMenuBadge />
 				</div>
 
 				{/* Menu Items Grid */}

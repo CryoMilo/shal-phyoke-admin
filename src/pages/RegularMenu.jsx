@@ -10,6 +10,7 @@ import {
 } from "../queries/menu";
 import { regularCategories, regularItemsByCategory } from "../utils/menuSelectors";
 import { PageHeader } from "../components/common/PageHeader";
+import NightMenuSwitch from "../components/menu/NightMenuSwitch";
 import RegularMenuCard from "../components/menu/RegularMenuCard";
 import MenuFormModal from "../components/menu/MenuFormModal";
 import { CATEGORY_DISPLAY_NAMES } from "../constants";
@@ -152,6 +153,8 @@ const RegularMenuPage = () => {
 					},
 				]}
 			/>
+
+			<NightMenuSwitch />
 
 			{/* Category Filter Tabs - Mobile optimized */}
 			<div className="mb-6">

@@ -1,6 +1,6 @@
 import React from "react";
 import { Outlet, useLocation } from "@tanstack/react-router";
-import Sidebar from "./components/Sidebar";
+import AppShell from "./components/shell/AppShell";
 import { useAuth } from "./contexts/AuthContext";
 import { Loading } from "./components/common/Loading";
 import POSCrashBoundary from "./components/common/POSCrashBoundary";
@@ -42,7 +42,7 @@ function App() {
 				</div>
 			)}
 			<POSCrashBoundary title="Application Screen Issue">
-				{user ? <Sidebar /> : <Outlet />}
+				{user ? <AppShell /> : <Outlet />}
 				{user && <ShopRealtime />}
 			</POSCrashBoundary>
 		</div>

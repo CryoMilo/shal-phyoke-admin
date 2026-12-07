@@ -542,3 +542,29 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Look change to know: DaisyUI `warning` is now dark brown, so old yellow-orange warning buttons and badges (menu active toggle, overhead buttons) turn brown until their pages are redesigned.
 - Suites: lint, vitest 159, build green. PR into `develop`; no database or production change.
 - Damian (2026-12-07) sent a POS reference screenshot: match its style exactly, but no red text, no coloured dots inside buttons, remove the Myanmar Moe font, and buttons less rounded (not 12 px everywhere). Done on the same branch (PR #15): warm cream `shal` palette (yellow primary, brown secondary, teal accent, rust error), radii 6/8/12 px, kit restyled (yellow selected segment, pink-tint danger with dark text, field errors in brown), toast icons in theme colours, `fonts/u_moe.ttf` deleted. New tests pin the palette, radii, font removal and the kit's no-red-text and no-pill-rounding rules. Lint, vitest 163, build green.
+
+## 2026-12-07: PR #15 merged; plan for project 4
+- Damian merged PR #15 (UI foundations) into `develop`.
+- Damian: project 4 (page redesigns) is not just a restyle. Each page gets its own brainstorming session, one at a time, reconsidering the layout against modern UI/UX practice, with editable Figma-style mockups covering every component on the page. Claude reminds him at the start of project 4.
+
+## 2026-12-08: Phase 4 project 3 (app shell) brainstorm
+- Phones/tablets (below 1024 px): slim top bar, page name left, ☰ right; sidebar slides in from the right (`vaul`), swipe or tap outside to close, no edge-swipe to open (clashes with Android/iOS edge gestures). Computers: sidebar always visible on the left.
+- New page grouping (Damian didn't want the old one): Orders, Dashboard; Service (Customers, Delivery trips); Menu (Menu items, Combos, Quick notes); Money (Daily expenses, Monthly overheads); Team (Employees, Trip summary). Staff access, Change PIN, Sign out fixed at the bottom; the rest scrolls. Same lucide icons, no emoji. Visibility exactly as Staff Access decides today, pinned by tests.
+- Night switch moves into Menu items, stays per-phone. Only people who can open Menu items can switch it (today every admin and staff); a POS-only device can't, which Damian accepted for now.
+- Login: below 1024 px "B" (remembers the last username, big keypad, no system keyboard for the PIN, signs in on the 6th digit); from 1024 px "A" (two fields).
+- Claude's calls, accepted: 5-pages-or-fewer counts only the scrolling pages; "Not you?" forgets the remembered name, sign-out keeps it; the desktop collapse button goes.
+- Design: `docs/overhaul/phase4-app-shell-design.md`, approved by Damian on 2026-12-08.
+- Plan: `docs/overhaul/phase4-app-shell-plan.md`, 6 tasks: nav rules, shell, night switch, keypad, login, docs. Waiting for Damian to review it and pick how it gets built.
+
+## 2026-12-08: Phase 4 project 3 (app shell) built
+- Damian chose Native execution. Six tasks done on `feat/phase4-app-shell`, each test-first.
+- `src/components/shell/`: nav groups and rules (`nav.js`), `SidebarNav`, `AppShell`. The old `Sidebar.jsx` (DaisyUI drawer, collapse button, emoji night toggle) is removed.
+- Night menu switch is now on Menu items (`NightMenuSwitch`); the order screen's 🌙 button is gone. The night filter in POS is unchanged.
+- Login rebuilt: keypad below 1024 px (`LoginKeypad`, `PinPad`, remembered username), card from 1024 px (`LoginForm`). The sign-in calls are unchanged, and the old background photo is no longer used.
+- Rulings: the drawer test checks vaul's `data-state="closed"` (jsdom never ends the exit animation); the menu-tag labels "Night 🌙"/"Day ☀️" in `src/constants.js` stay until project 4; the login keeps the "Written and Maintained by Oak" credit.
+- Final review (Opus): no Critical. Fixed: a read-only "Night menu" badge on the POS category row so staff can see why items are missing (switching stays on Menu items); the top bar and drawer now pad for a sideways notch. Deferred minors: PinPad clearing relies on Login resetting the error first; Admin and "Not you?" stay tappable while signing in; Change PIN from the drawer may ignore taps for about half a second (hand check); the keypad login may need a scroll on an iPhone SE (hand check); a few missing edge tests; Ctrl/Cmd+digit counts as a PIN digit.
+
+## 2026-12-08: keypad login dropped
+- Damian tried the keypad login on his phone and found it laggy. Every screen size now uses the plain card login (Username, PIN, Sign in, plus the email link for the admin).
+- Removed: `LoginKeypad`, `PinPad`, `src/utils/lastUsername.js` (no remembered username), the shake animation and their tests. The design doc marks "B" as dropped. 187 tests pass.
+- Login header back to the original look (round logo, yellow "Shal Phyoke", "Admin & Staff Portal"). Cause of the oversized title: the global `h1 { font-size: 3.2em }` in `src/index.css` overrides Tailwind size classes, so the new `h1` rendered about 51px. The login uses `h2` again and the phone top-bar title is a `<p>`. The global rule stays (old pages may rely on it); new code should avoid bare `h1`.
