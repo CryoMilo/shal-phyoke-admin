@@ -7,14 +7,47 @@ const bodyClass = "flex-1 min-h-0 overflow-y-auto overscroll-contain px-5";
 const footerClass = "flex gap-2 px-5 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))] [&>*]:flex-1";
 
 // One pop-up look: a bottom sheet on phones, a centred panel on wide screens. Never open one on top of another.
+// iOS keeps fixed elements on the layout viewport when the keyboard opens, so vaul's own fix
+// (repositionInputs) misplaces the sheet. Pin it to the top of the keyboard and fit the visible height.
+const useKeyboardFit = (ref, active) => {
+	useEffect(() => {
+		const vv = window.visualViewport;
+		if (!active || !vv) return;
+		const fit = () => {
+			const el = ref.current;
+			if (!el) return;
+			const keyboard = Math.round(window.innerHeight - vv.height - vv.offsetTop);
+			// Under ~80px is browser chrome moving, not a keyboard.
+			if (keyboard > 80) {
+				el.style.bottom = `${keyboard}px`;
+				el.style.maxHeight = `${Math.round(vv.height - 12)}px`;
+				const focused = document.activeElement;
+				if (el.contains(focused)) focused.scrollIntoView?.({ block: "nearest" });
+			} else {
+				el.style.bottom = "";
+				el.style.maxHeight = "";
+			}
+		};
+		vv.addEventListener("resize", fit);
+		vv.addEventListener("scroll", fit);
+		return () => {
+			vv.removeEventListener("resize", fit);
+			vv.removeEventListener("scroll", fit);
+		};
+	}, [ref, active]);
+};
+
 export const Sheet = ({ open, onOpenChange, title, description, footer, children }) => {
 	const wide = useMediaQuery(WIDE);
+	const drawerRef = useRef(null);
+	useKeyboardFit(drawerRef, open && !wide);
 	if (wide) return <Panel {...{ open, onOpenChange, title, description, footer, children }} />;
 	return (
-		<Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs>
+		<Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
 			<Drawer.Portal>
 				<Drawer.Overlay className="fixed inset-0 z-50 bg-black/30" />
 				<Drawer.Content
+					ref={drawerRef}
 					{...(description ? {} : { "aria-describedby": undefined })}
 					className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-2xl bg-base-100 shadow-overlay outline-none">
 					<Drawer.Handle className="!mt-2 !mb-3 !h-[5px] !w-9 !bg-base-300" />
@@ -41,10 +74,15 @@ export const Sheet = ({ open, onOpenChange, title, description, footer, children
 const Panel = ({ open, onOpenChange, title, description, footer, children }) => {
 	const id = useId();
 	const ref = useRef(null);
+	// Latest callback without re-running the effect: a re-run would pull focus out of a field being typed in.
+	const changeRef = useRef(onOpenChange);
+	useEffect(() => {
+		changeRef.current = onOpenChange;
+	});
 
 	useEffect(() => {
 		if (!open) return;
-		const onKey = (e) => e.key === "Escape" && onOpenChange(false);
+		const onKey = (e) => e.key === "Escape" && changeRef.current(false);
 		document.addEventListener("keydown", onKey);
 		const overflow = document.body.style.overflow;
 		document.body.style.overflow = "hidden";
@@ -53,7 +91,7 @@ const Panel = ({ open, onOpenChange, title, description, footer, children }) => 
 			document.removeEventListener("keydown", onKey);
 			document.body.style.overflow = overflow;
 		};
-	}, [open, onOpenChange]);
+	}, [open]);
 
 	if (!open) return null;
 	return createPortal(

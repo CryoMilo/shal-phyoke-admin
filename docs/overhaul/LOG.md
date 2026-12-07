@@ -568,3 +568,34 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Damian tried the keypad login on his phone and found it laggy. Every screen size now uses the plain card login (Username, PIN, Sign in, plus the email link for the admin).
 - Removed: `LoginKeypad`, `PinPad`, `src/utils/lastUsername.js` (no remembered username), the shake animation and their tests. The design doc marks "B" as dropped. 187 tests pass.
 - Login header back to the original look (round logo, yellow "Shal Phyoke", "Admin & Staff Portal"). Cause of the oversized title: the global `h1 { font-size: 3.2em }` in `src/index.css` overrides Tailwind size classes, so the new `h1` rendered about 51px. The login uses `h2` again and the phone top-bar title is a `<p>`. The global rule stays (old pages may rely on it); new code should avoid bare `h1`.
+
+## 2026-12-08: Project 4 page 1 (POS New Order) brainstorm
+- PR #16 (app shell) merged into develop. Project 4 (page redesigns) started with the New Order screen.
+- Legacy record: `docs/overhaul/legacy-ui.md` describes every page's current layout. Tags `legacy-shell-2026-12-08` (4175eb9, old sidebar and login) and `legacy-ui-2026-12-08` (bd9a42c, all pages) let any page be walked back.
+- Agreed (mockups `pos-phone-v2`, `pos-popups`): desktop split kept. Phones get a menu, a yellow cart bar and an order sheet. One order-type control, with Delivery admin-only. Deliver-to (Name, Phone, Building, Address) moves into the order panel. Discount and Delivery fee become big rows that open in place, and the table grid opens in place (no table for Delivery). Note and payment take over the order sheet ("‹ Back to order"); add-on and drafts are sheets over the menu.
+- Pre-orders discussed (no-database version: a Burmese first line in the order notes, admin-only). Damian dropped them for now.
+- Approach A (split into parts) chosen. Design `docs/overhaul/phase4-pos-order-screen-design.md`, plan `docs/overhaul/phase4-pos-order-screen-plan.md`. Damian said to start building.
+
+## 2026-12-08: POS New Order screen built
+- Native execution on `feat/phase4-pos-order-screen`, six tasks, each test-first: helpers, menu panel, order panel, note/payment/add-on/drafts views, the composer, docs.
+- `NewOrderTab.jsx` went from 973 lines to a small composer over `src/components/orders/new/`. Phones: cart bar plus one order sheet that switches between the order, a dish note and payment. Desktop: same split as before, with note and payment in a centred panel.
+- Old modals deleted (`ItemNoteModal`, `AddonSelectionModal`, `TableSelectionModal`, `MenuItemCard`). `Orders.jsx` tabs are a `Segmented`.
+- Unchanged: `processOrder`, the store, the note string format, Copy, Split, Sync, the version guard, Clear, drafts.
+- Rulings: drafts load by object; the table grid only sets a table; the NoteForm test mock keeps a stable notes array like the real query; the "dine in on mount" reset stays as before. 221 tests pass.
+- Final review (Opus): no Critical. Fixed the tablet focus steal in the Sheet panel (typing in Discount lost focus each key). 222 tests. Deferred minors listed in CONVERSATION.md.
+
+## 2026-12-08: POS hand-check fixes (Damian)
+- Phone sidebar drawer narrowed from min(320px, 85vw) to 256px, the same as the desktop sidebar.
+- Sync menu button removed from New Order; Drafts is now a 48px icon button with the count as a corner badge (frees room so "Dine in" no longer wraps).
+- Discount / Delivery fee: Done now lines up with the input (Field's bottom margin was pushing it down).
+- Restoring a draft shows "Draft restored"; deleting shows no toast.
+
+## 2026-12-08: Sheet and the phone keyboard
+- Damian's iPhone: with the keyboard open (Discount amount), the order sheet was cut off at the top with a blank gap above the keyboard. Cause: vaul's `repositionInputs` sizes the sheet from `innerHeight - visualViewport.height` and ignores iOS scrolling the page (`visualViewport.offsetTop`).
+- Fix in `src/components/ui/Sheet.jsx` (all bottom sheets): vaul's handling off; `useKeyboardFit` pins the sheet's bottom to the top of the keyboard and caps its height to the visible area, so the body scrolls and the footer stays just above the keys. Under 80px of change is ignored (browser bars). Test-first; needs a hand check on iPhone and Android.
+- PR #17 into develop opened (https://github.com/CryoMilo/shal-phyoke-admin/pull/17). Branch and the two legacy tags pushed.
+
+## 2026-12-08: Dine-in reset and Copy fixed (PR #17)
+- New Order no longer forces Dine in every time it opens. Only a type the user may not use (Delivery for staff) falls back to Dine in. A takeaway now survives switching to Active and back.
+- Copy in Current order failed on phones over plain http: `navigator.clipboard` only exists on secure pages. New `src/utils/clipboard.js` `copyText` falls back to a hidden read-only textarea + `execCommand("copy")` (with `setSelectionRange` for iOS) and rejects if that fails; Copy shows "Couldn't copy the order" then. `CopyableText` and `DeliveryPagerModal` use the same helper instead of their own copies. 227 tests.
+- Order submit over plain http (phone on the LAN) failed: `crypto.randomUUID` only exists on secure pages. New `src/utils/uuid.js` builds the same v4 UUID from `crypto.getRandomValues` when it's missing; `orderStore.submitOrder` uses it for `client_request_id` (still cast to `uuid` by `create_order`). Production on https keeps using `randomUUID`. 229 tests.

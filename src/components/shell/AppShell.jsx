@@ -51,7 +51,7 @@ const AppShell = () => {
 							<Drawer.Overlay className="fixed inset-0 z-50 bg-black/30" />
 							<Drawer.Content
 								aria-describedby={undefined}
-								className="fixed inset-y-0 right-0 z-50 flex w-[min(320px,85vw)] flex-col bg-base-100 shadow-overlay outline-none pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]">
+								className="fixed inset-y-0 right-0 z-50 flex w-64 flex-col bg-base-100 shadow-overlay outline-none pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]">
 								<Drawer.Title className="sr-only">Menu</Drawer.Title>
 								<SidebarNav onNavigate={() => setOpen(false)} onChangePin={openChangePin} />
 							</Drawer.Content>

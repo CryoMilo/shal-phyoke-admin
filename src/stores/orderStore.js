@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import * as api from "../api/orders";
 import { showToast } from "../utils/toastUtils";
 import { cartSubtotal, orderTotal } from "../utils/orderMath";
+import { uuid } from "../utils/uuid";
 
 const newCartId = () => `cart_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 
@@ -258,7 +259,7 @@ const useOrderStore = create(
 			// Creates the order, or replaces the lines of the order being edited. The same
 			// client_request_id is kept until clearCart, so a retry never makes a second order.
 			submitOrder: async () => {
-				if (!get().clientRequestId) set({ clientRequestId: crypto.randomUUID() });
+				if (!get().clientRequestId) set({ clientRequestId: uuid() });
 				const p = buildOrderPayload(get());
 				const { editingOrderId } = get();
 				return settle(editingOrderId ? api.updateOrderLines(editingOrderId, p) : api.createOrder(p));

@@ -80,3 +80,46 @@ describe("Sheet", () => {
 		expect(screen.getByText("Calendar").closest("[data-sheet-body]").className).toMatch(/safe-area-inset-bottom/);
 	});
 });
+
+describe("Sheet panel focus", () => {
+	it("keeps focus in a field when the parent re-renders with a new onOpenChange", () => {
+		setWide(true);
+		const ui = (n) => (
+			<Sheet open onOpenChange={() => n} title="Discount">
+				<input aria-label="Amount" />
+			</Sheet>
+		);
+		const { rerender } = render(ui(1));
+		const input = screen.getByLabelText("Amount");
+		input.focus();
+		rerender(ui(2));
+		expect(document.activeElement).toBe(input);
+	});
+});
+
+describe("Sheet drawer and the phone keyboard", () => {
+	it("sits on top of the keyboard and fits the visible height", () => {
+		setWide(false);
+		const vv = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
+		const prev = window.visualViewport;
+		Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+		window.innerHeight = 800;
+		render(
+			<Sheet open onOpenChange={() => {}} title="Order">
+				<input aria-label="Amount" />
+			</Sheet>,
+		);
+		const drawer = document.querySelector("[data-vaul-drawer]");
+		vv.height = 420;
+		vv.offsetTop = 30; // iOS also scrolls the page a little
+		vv.dispatchEvent(new Event("resize"));
+		expect(drawer.style.bottom).toBe("350px");
+		expect(drawer.style.maxHeight).toBe("408px");
+		vv.height = 800;
+		vv.offsetTop = 0;
+		vv.dispatchEvent(new Event("resize"));
+		expect(drawer.style.bottom).toBe("");
+		expect(drawer.style.maxHeight).toBe("");
+		Object.defineProperty(window, "visualViewport", { value: prev, configurable: true });
+	});
+});
