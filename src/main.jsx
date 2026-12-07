@@ -48,8 +48,9 @@ if ("serviceWorker" in navigator) {
 	});
 }
 
-// The menu used to be persisted by menuStore; the query cache holds it now.
+// Old zustand persistence keys; the query cache holds the menu and settings now.
 localStorage.removeItem("menu-store");
+localStorage.removeItem("staff-access-storage");
 
 ReactDOM.createRoot(document.getElementById("root")).render(
 	<React.StrictMode>

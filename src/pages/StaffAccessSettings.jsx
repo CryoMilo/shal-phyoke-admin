@@ -19,7 +19,7 @@ import {
 	UserCheck,
 	Bike,
 } from "lucide-react";
-import useStaffAccessStore, { DEFAULT_PERMISSIONS } from "../stores/staffAccessStore";
+import { useStaffAccess, useSaveStaffAccess, DEFAULT_PERMISSIONS } from "../queries/settings";
 import DeviceAccounts from "../components/accounts/DeviceAccounts";
 import { DEFAULT_OPENING_DAYS } from "../constants";
 
@@ -38,14 +38,15 @@ const ALL_TABS = [
 ];
 
 const StaffAccessSettings = () => {
-	const { permissions, autoPrintKitchenTicket, openingDays, savePermissions, fetchPermissions, loading } = useStaffAccessStore();
+	const { data } = useStaffAccess();
+	const permissions = data?.permissions ?? DEFAULT_PERMISSIONS;
+	const autoPrintKitchenTicket = data?.autoPrintKitchenTicket ?? false;
+	const openingDays = data?.openingDays;
+	const save = useSaveStaffAccess();
+	const loading = save.isPending;
 	const [tempPermissions, setTempPermissions] = useState(permissions);
 	const [tempAutoPrint, setTempAutoPrint] = useState(autoPrintKitchenTicket);
 	const [tempOpeningDays, setTempOpeningDays] = useState(openingDays || DEFAULT_OPENING_DAYS);
-
-	useEffect(() => {
-		fetchPermissions();
-	}, [fetchPermissions]);
 
 	useEffect(() => {
 		setTempPermissions(permissions);
@@ -68,7 +69,11 @@ const StaffAccessSettings = () => {
 	};
 
 	const handleSave = async () => {
-		await savePermissions(tempPermissions, tempAutoPrint, tempOpeningDays);
+		try {
+			await save.mutateAsync({ permissions: tempPermissions, autoPrintKitchenTicket: tempAutoPrint, openingDays: tempOpeningDays });
+		} catch {
+			// the shared mutation error toast already told the user
+		}
 	};
 
 	const handleReset = () => {

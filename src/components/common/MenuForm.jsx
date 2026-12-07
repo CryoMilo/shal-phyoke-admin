@@ -1,10 +1,10 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { menuSchema } from "../../validations/menuSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ALL_CATEGORIES, CATEGORY_DISPLAY_NAMES, MENU_TAGS, MENU_TAG_DISPLAY_NAMES } from "../../constants";
 import ImageUploadField from "./ImageUploadField";
-import useQuickNoteStore from "../../stores/quickNoteStore";
+import { useQuickNotes, activeNotes as pickActive } from "../../queries/quickNotes";
 
 const MenuForm = ({
 	editingMenu,
@@ -13,7 +13,8 @@ const MenuForm = ({
 	loading = false,
 	activeTab = "basic",
 }) => {
-	const { activeNotes, fetchActiveNotes } = useQuickNoteStore();
+	const { notes } = useQuickNotes();
+	const activeNotes = useMemo(() => pickActive(notes), [notes]);
 
 	const {
 		register,
@@ -62,10 +63,6 @@ const MenuForm = ({
 					tags: [],
 			  },
 	});
-
-	useEffect(() => {
-		fetchActiveNotes();
-	}, [fetchActiveNotes]);
 
 	useEffect(() => {
 		if (editingMenu) {

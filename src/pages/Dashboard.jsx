@@ -26,11 +26,12 @@ import {
 } from "../utils/dateUtils";
 import { processDashboardData } from "../utils/processData"; // Import the refactored function
 import { showToast } from "../utils/toastUtils";
-import useStaffAccessStore from "../stores/staffAccessStore";
+import { useStaffAccess } from "../queries/settings";
+import { DEFAULT_OPENING_DAYS } from "../constants";
 import ShalPhyokeDatePicker from "../components/common/ShalPhyokeDatePicker";
 
 export const Dashboard = () => {
-	const { openingDays, fetchPermissions: fetchStaffSettings } = useStaffAccessStore();
+	const openingDays = useStaffAccess().data?.openingDays ?? DEFAULT_OPENING_DAYS;
 	const [salesData, setSalesData] = useState({
 		dailySales: [],
 		totalIncome: 0,
@@ -73,10 +74,6 @@ export const Dashboard = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[selectedDate]
 	);
-
-	useEffect(() => {
-		fetchStaffSettings();
-	}, [fetchStaffSettings]);
 
 	useEffect(() => {
 		fetchDashboardData();

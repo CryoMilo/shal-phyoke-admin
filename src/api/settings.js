@@ -1,0 +1,49 @@
+import { supabase } from "../services/supabase";
+import { run } from "./client";
+import { DEFAULT_OPENING_DAYS } from "../constants";
+
+export const DEFAULT_PERMISSIONS = {
+	admin: [
+		"/dashboard",
+		"/orders",
+		"/customers",
+		"/combo-manager",
+		"/regular-menu",
+		"/daily-expenses",
+		"/monthly-overheads",
+		"/employee-management",
+		"/delivery-trips",
+		"/trip-summary",
+		"/quick-note-settings",
+	],
+	staff: [
+		"/orders",
+		"/customers",
+		"/combo-manager",
+		"/regular-menu",
+		"/daily-expenses",
+		"/trip-summary",
+		"/quick-note-settings",
+	],
+};
+
+const KEY = "sidebar_permissions";
+
+// The app_settings row holds sidebar permissions plus two shop settings; missing parts fall back to defaults.
+export const getStaffAccess = async () => {
+	const row = await run(supabase.from("app_settings").select("value").eq("key", KEY).maybeSingle());
+	const v = row?.value ?? {};
+	return {
+		permissions: v.permissions ?? DEFAULT_PERMISSIONS,
+		autoPrintKitchenTicket: v.autoPrintKitchenTicket ?? false,
+		openingDays: v.openingDays ?? DEFAULT_OPENING_DAYS,
+	};
+};
+
+export const saveStaffAccess = async ({ permissions, autoPrintKitchenTicket, openingDays }) => {
+	const value = { permissions, autoPrintKitchenTicket, openingDays };
+	await run(
+		supabase.from("app_settings").upsert({ key: KEY, value, updated_at: new Date().toISOString() }, { onConflict: "key" })
+	);
+	return value;
+};

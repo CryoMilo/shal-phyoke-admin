@@ -1,5 +1,5 @@
 // src/pages/ComboManager.jsx
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import {
 	useMenuItems,
 	useCreateMenuItem,
@@ -8,7 +8,7 @@ import {
 	useToggleMenuActive,
 	useSaveComboMembers,
 } from "../queries/menu";
-import useQuickNoteStore from "../stores/quickNoteStore";
+import { useQuickNotes, activeNotes as pickActive } from "../queries/quickNotes";
 import { PageHeader } from "../components/common/PageHeader";
 import {
 	Plus,
@@ -175,7 +175,8 @@ const ComboManager = () => {
 };
 
 const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => {
-	const { activeNotes, fetchActiveNotes } = useQuickNoteStore();
+	const { notes } = useQuickNotes();
+	const activeNotes = useMemo(() => pickActive(notes), [notes]);
 	const [nameBurmese, setNameBurmese] = useState(
 		editingItem?.name_burmese || ""
 	);
@@ -190,10 +191,6 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 	);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [saving, setSaving] = useState(false);
-
-	useEffect(() => {
-		fetchActiveNotes();
-	}, [fetchActiveNotes]);
 
 	const filteredRegularItems = useMemo(() => {
 		return regularMenuItems.filter(

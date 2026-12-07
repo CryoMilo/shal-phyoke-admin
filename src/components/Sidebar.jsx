@@ -1,10 +1,10 @@
 // src/components/Sidebar.jsx
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useLocation, Outlet } from "@tanstack/react-router";
 import { useAuth } from "../contexts/AuthContext";
 import { allowedPathsFor } from "../utils/roles";
 import ChangePinModal from "./accounts/ChangePinModal";
-import useStaffAccessStore from "../stores/staffAccessStore";
+import { useStaffAccess, DEFAULT_PERMISSIONS } from "../queries/settings";
 import useOrderStore from "../stores/orderStore";
 import {
 	Home,
@@ -30,12 +30,8 @@ const Sidebar = ({ children }) => {
 	const { profile, signOut, isAdmin, role, modules, mustChangePin, adoptSession } = useAuth();
 	const [showChangePin, setShowChangePin] = useState(false);
 	const hasPin = role === "staff" || role === "device";
-	const { permissions, fetchPermissions } = useStaffAccessStore();
+	const permissions = useStaffAccess().data?.permissions ?? DEFAULT_PERMISSIONS;
 	const isNightMode = useOrderStore((state) => state.isNightMode);
-
-	useEffect(() => {
-		fetchPermissions();
-	}, [fetchPermissions]);
 
 	const isActiveRoute = (path) => location.pathname === path;
 	const toggleSidebar = () => setIsCollapsed(!isCollapsed);

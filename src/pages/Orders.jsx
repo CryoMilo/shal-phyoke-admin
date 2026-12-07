@@ -1,20 +1,17 @@
 // pages/Orders.jsx
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import NewOrderTab from "../components/orders/NewOrderTab";
 import ActiveOrdersTab from "../components/orders/ActiveOrdersTab";
 import { supabase } from "../services/supabase";
 import OrderHistoryTab from "../components/orders/OrderHistoryTab";
 import { showToast } from "../utils/toastUtils";
-import useQuickNoteStore from "../stores/quickNoteStore";
 import useOrderStore from "../stores/orderStore";
-import useStaffAccessStore from "../stores/staffAccessStore";
 
 import { Volume2 } from "lucide-react";
 import SoundAlertsModal from "../components/orders/SoundAlertsModal";
 import POSCrashBoundary from "../components/common/POSCrashBoundary";
 
 export const Orders = () => {
-	const fetchActiveNotes = useQuickNoteStore((state) => state.fetchActiveNotes);
 	const {
 		cart,
 		orderType,
@@ -31,12 +28,6 @@ export const Orders = () => {
 	const [activeTab, setActiveTab] = useState("new-order");
 	const [isProcessing, setIsProcessing] = useState(false);
 	const [isSoundModalOpen, setIsSoundModalOpen] = useState(false);
-	const { fetchPermissions } = useStaffAccessStore();
-
-	useEffect(() => {
-		fetchActiveNotes();
-		fetchPermissions();
-	}, [fetchActiveNotes, fetchPermissions]);
 
 	// The server prices the order, numbers it and prints the kitchen ticket (create_order).
 	const processOrder = async () => {
