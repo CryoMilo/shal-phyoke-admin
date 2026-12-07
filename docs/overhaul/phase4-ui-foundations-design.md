@@ -1,6 +1,6 @@
 # Phase 4 project 2: UI foundations — design
 
-Status: draft for Damian's approval (2026-12-07). Branch `feat/phase4-ui-foundations` from `develop`.
+Status: approved by Damian (2026-12-07). Branch `feat/phase4-ui-foundations` from `develop`.
 
 ## Why
 
