@@ -1,0 +1,34 @@
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import * as api from "../api/customers";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
+
+export const customerKeys = {
+	all: ["customers"],
+	search: (q) => ["customers", "search", q],
+	list: (filters) => ["customers", "list", filters],
+	overview: ["customers", "overview"],
+	orders: (id) => ["customers", "orders", id],
+};
+
+// POS autocomplete, 300 ms after typing stops.
+export const useCustomerSearch = (query) => {
+	const q = useDebouncedValue(query?.trim() ?? "", 300);
+	return useQuery({ queryKey: customerKeys.search(q), queryFn: () => api.searchCustomers(q), enabled: q.length >= 1 });
+};
+
+export const nextCustomerOffset = (lastPage, pages) =>
+	lastPage.length === api.CUSTOMER_PAGE ? pages.length * api.CUSTOMER_PAGE : undefined;
+
+// filters: { search, sortBy, onlyRepeat }; 50 a page.
+export const useCustomers = (filters) =>
+	useInfiniteQuery({
+		queryKey: customerKeys.list(filters),
+		queryFn: ({ pageParam }) => api.listCustomers({ ...filters, offset: pageParam }),
+		initialPageParam: 0,
+		getNextPageParam: nextCustomerOffset,
+	});
+
+export const useCustomerOverview = () => useQuery({ queryKey: customerKeys.overview, queryFn: api.getCustomerOverview });
+
+export const useCustomerOrders = (id) =>
+	useQuery({ queryKey: customerKeys.orders(id), queryFn: () => api.listCustomerOrders(id), enabled: !!id });

@@ -15,7 +15,7 @@ import ItemNoteModal from "./ItemNoteModal";
 import AddonSelectionModal from "./AddonSelectionModal";
 import TableSelectionModal from "./TableSelectionModal";
 import { useMenuItems } from "../../queries/menu";
-import useCustomerStore from "../../stores/customerStore";
+import { useCustomerSearch } from "../../queries/customers";
 import { useAuth } from "../../contexts/AuthContext";
 import useOrderStore from "../../stores/orderStore";
 import PaymentModal from "../common/PaymentModal";
@@ -27,6 +27,8 @@ import { PAYMENT_METHODS } from "../../constants";
 import { isBaseItemAvailable } from "../../utils/menuAvailabilityUtils";
 import MenuItemCard from "./MenuItemCard";
 import { useVersionCheck } from "../../hooks/useVersionCheck";
+
+const NO_CUSTOMERS = [];
 
 const NewOrderTab = ({ processOrder, isProcessing }) => {
 	// An old page after a deploy may send what the new server rejects: reload first.
@@ -89,10 +91,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 	const [itemForAddon, setItemForAddon] = useState(null);
 
 	// Customer Autocomplete State for Delivery Orders
-	const { searchCustomers } = useCustomerStore();
-	const [customerSuggestions, setCustomerSuggestions] = useState([]);
 	const [showCustomerSuggestions, setShowCustomerSuggestions] = useState(false);
-	const [isSearchingCustomer, setIsSearchingCustomer] = useState(false);
 	const customerDropdownRef = useRef(null);
 	const justSelectedCustomerRef = useRef(false);
 
@@ -112,10 +111,11 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 		};
 	}, []);
 
-	// Debounced customer search when typing customer name
+	// Customer search while typing the name (debounced in useCustomerSearch).
+	const [customerSearchTerm, setCustomerSearchTerm] = useState("");
 	useEffect(() => {
 		if (orderType !== "delivery") {
-			setCustomerSuggestions([]);
+			setCustomerSearchTerm("");
 			setShowCustomerSuggestions(false);
 			return;
 		}
@@ -123,33 +123,20 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 			justSelectedCustomerRef.current = false;
 			return;
 		}
-		const query = customerInfo?.name?.trim();
-		if (!query || query.length < 1) {
-			setCustomerSuggestions([]);
-			setShowCustomerSuggestions(false);
-			return;
-		}
+		setCustomerSearchTerm(customerInfo?.name?.trim() ?? "");
+	}, [customerInfo?.name, orderType]);
 
-		const timer = setTimeout(async () => {
-			setIsSearchingCustomer(true);
-			try {
-				const results = await searchCustomers(query);
-				setCustomerSuggestions(results || []);
-				setShowCustomerSuggestions((results || []).length > 0);
-			} catch (err) {
-				console.error("Error searching customers:", err);
-			} finally {
-				setIsSearchingCustomer(false);
-			}
-		}, 250);
-
-		return () => clearTimeout(timer);
-	}, [customerInfo?.name, orderType, searchCustomers]);
+	const customerSearch = useCustomerSearch(customerSearchTerm);
+	const customerSuggestions = (customerSearchTerm && customerSearch.data) || NO_CUSTOMERS;
+	const isSearchingCustomer = customerSearch.isFetching;
+	useEffect(() => {
+		setShowCustomerSuggestions(customerSuggestions.length > 0);
+	}, [customerSuggestions]);
 
 	const handleSelectCustomer = (cust) => {
 		justSelectedCustomerRef.current = true;
 		setShowCustomerSuggestions(false);
-		setCustomerSuggestions([]);
+		setCustomerSearchTerm("");
 		setCustomerInfo((prev) => ({
 			...prev,
 			name: cust.name || "",
