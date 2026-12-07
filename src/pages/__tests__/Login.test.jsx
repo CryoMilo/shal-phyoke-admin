@@ -62,7 +62,7 @@ describe("Login on a phone", () => {
 		render(<Login />);
 		typePin("123456");
 		const msg = await screen.findByText("Wrong username or PIN");
-		expect(dots()).toBe("0 of 6 digits entered");
+		await waitFor(() => expect(dots()).toBe("0 of 6 digits entered"));
 		expect(msg.className).not.toMatch(/text-error/);
 		expect(navigate).not.toHaveBeenCalled();
 	});

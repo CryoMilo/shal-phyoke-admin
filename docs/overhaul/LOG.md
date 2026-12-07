@@ -555,3 +555,10 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Claude's calls, accepted: 5-pages-or-fewer counts only the scrolling pages; "Not you?" forgets the remembered name, sign-out keeps it; the desktop collapse button goes.
 - Design: `docs/overhaul/phase4-app-shell-design.md`, approved by Damian on 2026-12-08.
 - Plan: `docs/overhaul/phase4-app-shell-plan.md`, 6 tasks: nav rules, shell, night switch, keypad, login, docs. Waiting for Damian to review it and pick how it gets built.
+
+## 2026-12-08: Phase 4 project 3 (app shell) built
+- Damian chose Native execution. Six tasks done on `feat/phase4-app-shell`, each test-first.
+- `src/components/shell/`: nav groups and rules (`nav.js`), `SidebarNav`, `AppShell`. The old `Sidebar.jsx` (DaisyUI drawer, collapse button, emoji night toggle) is removed.
+- Night menu switch is now on Menu items (`NightMenuSwitch`); the order screen's 🌙 button is gone. The night filter in POS is unchanged.
+- Login rebuilt: keypad below 1024 px (`LoginKeypad`, `PinPad`, remembered username), card from 1024 px (`LoginForm`). The sign-in calls are unchanged, and the old background photo is no longer used.
+- Rulings: the drawer test checks vaul's `data-state="closed"` (jsdom never ends the exit animation); the menu-tag labels "Night 🌙"/"Day ☀️" in `src/constants.js` stay until project 4; the login keeps the "Written and Maintained by Oak" credit.
