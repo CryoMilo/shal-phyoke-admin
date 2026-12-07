@@ -509,7 +509,7 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 ## 2026-12-07: Phase 4 data layer built (`feat/phase4-data-layer`)
 - Damian chose Native execution of `phase4-data-layer-plan.md`. Tasks 1–12 done; ledger in `.superpowers/sdd/phase4-data-layer-plan/progress.md` (every ruling with its cost).
 - Commits: 5af2a1e api helper + QueryClient + persistence; fbbbc32 shared realtime; 3198646 `shop:menu` broadcast migration; e01ac95 auth; 81b41eb menu; 64849b4 quick notes + staff access; 881a669 orders api + store; ddb3024 order screens; f8e81e8 customers (paged list); b12c4a5 trips, employees, accounts; d9ed769 expenses, overheads, dashboard; then the ESLint lock and docs.
-- Nine stores removed, `orderStore` shrunk; 26 files no longer import Supabase; only `src/api/` may (ESLint rule, checked with a probe import).
+- Nine stores removed, `orderStore` shrunk; no file outside `src/api/` imports Supabase, and an ESLint rule keeps it so (checked with a probe import).
 - Damian (2026-12-07): skip browser/Playwright checks from Task 6 on, he checks manually; never use Fable; no whole-branch review until he approves. Task 5's browser check was done before that (menu list, toggle, edit, archive, restore, combo save, POS).
 - Found on the way: `npm test` is vitest only (lint is separate); Tasks 7–12 were gated on `npm run lint && npm test`.
 - Final run: pgTAP + e2e 232 passed, vitest 119 passed, lint and build green.
