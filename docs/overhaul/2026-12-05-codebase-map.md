@@ -110,3 +110,11 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 | waitingTimeStore | removed | `useKitchenLoad()` in `queries/orders.js` |
 
 **Database:** one migration, `20261207100000_phase4_menu_broadcast.sql` (statement-level triggers on `menu_items`, `menu_item_extras`, `combo_members`, `quick_notes` broadcast `shop:menu`; receive policy `can_use('pos') or can_use('menu')`). Not in production.
+
+## UI kit (Phase 4 project 2, 2026-12-07)
+
+- **Theme:** one DaisyUI theme, `shal`, in `src/index.css` (`data-theme="shal"` in `index.html`). Greys and near-black, Bumblebee yellow (`#f5c518`) only on actions. Radii 10/12/14 px, `--depth`/`--noise` 0. Utilities: `shadow-card`, `shadow-raised`, `shadow-overlay`, `press` (tap feedback), `text-muted`, `animate-fade-in`; all motion off under `prefers-reduced-motion`. The `dim` theme is gone; the 🌙 night **menu** switch stays (`isNightMode` in `orderStore`).
+- **Components** (`src/components/ui/`): `Button`, `Segmented`, `ChoiceTile`, `ListRow`, `Badge`, `Money` (`formatBaht` in `src/utils/money.js`), `Field`/`MoneyInput` (react-hook-form `register()` works; box style in `fieldStyles.js`), `Sheet` (vaul bottom drawer below 768 px, centred panel above; `WIDE` and `useMediaQuery` in `src/hooks/useMediaQuery.js`), `Skeleton`/`SkeletonRows`, `ErrorState`, `DatePicker` (`variant` stepper | field, `mode` date | month, Bangkok days).
+- **Rules:** one sheet at a time (multi-step flows switch the sheet's content); failed loads show `ErrorState`, not a toast; toasts are short, dark, top-centre on phones (`src/components/common/ToastContainer.jsx`, `showToast` in `src/utils/toastUtils.jsx`).
+- **Preview:** `/ui-preview` (admin-only, not in the sidebar) shows every component and a sample payment sheet.
+- Not yet applied: the 29 pop-up files, tables and pages keep their old markup until projects 3–4.

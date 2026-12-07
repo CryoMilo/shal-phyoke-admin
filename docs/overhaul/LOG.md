@@ -531,3 +531,9 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Approach A chosen: keep DaisyUI 5 with a custom `shal` theme, own components in `src/components/ui/`, `vaul` for sheets, restyle react-toastify.
 - Builder check (Opus) found the 🌙 switch is both the dark theme and a night menu filter. Damian: remove the theme only; the night menu stays.
 - Design written: `docs/overhaul/phase4-ui-foundations-design.md` (draft, awaiting approval).
+
+## 2026-12-07: UI foundations built (`feat/phase4-ui-foundations`)
+- Damian approved `phase4-ui-foundations-design.md` and chose Native execution of `phase4-ui-foundations-plan.md`. Tasks 1–9 done; rulings in `.superpowers/sdd/phase4-ui-foundations-plan/progress.md`.
+- `shal` theme replaces Bumblebee/`dim`; night menu kept. New `src/components/ui/` kit; `vaul` 1.1.2 added for sheets. One `DatePicker` replaced `BangkokDatePicker` and `ShalPhyokeDatePicker` at six call sites. Toasts restyled (dark, dot icons, top-centre on phones). `/ui-preview` page added.
+- Found on the way: the react-refresh lint rule refuses helper exports next to components, so `WIDE` lives in `hooks/useMediaQuery.js` and the field box style in `ui/fieldStyles.js`. DatePicker hands back noon Bangkok time of the picked day, so the day can't shift on a phone set to another time zone.
+- No browser checks (Damian checks by hand on his iPhone and a staff Android via `/ui-preview`). No database change.
