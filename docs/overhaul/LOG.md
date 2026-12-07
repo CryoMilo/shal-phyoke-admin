@@ -523,3 +523,11 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Deferred minors: customer suggestions flicker between keystrokes (keepPreviousData); an expired-session sign-out doesn't clear the cache; Staff Access can save defaults before the first load; `['menu','extras',id]` gets persisted; reordering N extras sends N writes.
 - Ruled out of scope (pre-existing): cart and drafts survive sign-out; offline sign-out fails; ComboManager retry can duplicate; combo double toast; silent failed reads (spec §6, project 2); pay after a saved edit can fail on its own.
 - Suites: lint, vitest 120, build green. PR into `develop`; no production change.
+
+## 2026-12-07: Phase 4 project 2 (UI foundations) brainstorm
+- PR #14 (data layer) merged into `develop` by Damian.
+- Damian's direction: clean, minimal, macOS-like (not glass), consistent shadows, smooth animation; POS pop-ups on phones become bottom sheets (reference image of an iOS confirm sheet), responsive and clear of the iPhone home bar and Android buttons.
+- From two mockups Damian picked "calm layout, yellow actions": neutral greys and near-black, Bumblebee yellow only on actions. He agreed the component kit (buttons, tiles, fields, switcher, list rows, skeleton, inline error, toasts) and Claude's proposals: centred panel on wide screens, system font + Myanmar Moe, ~12 px corners.
+- Approach A chosen: keep DaisyUI 5 with a custom `shal` theme, own components in `src/components/ui/`, `vaul` for sheets, restyle react-toastify.
+- Builder check (Opus) found the 🌙 switch is both the dark theme and a night menu filter. Damian: remove the theme only; the night menu stays.
+- Design written: `docs/overhaul/phase4-ui-foundations-design.md` (draft, awaiting approval).
