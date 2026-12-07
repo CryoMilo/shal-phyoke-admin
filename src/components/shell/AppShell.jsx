@@ -1,0 +1,69 @@
+import { useState } from "react";
+import { Outlet, useLocation } from "@tanstack/react-router";
+import { Drawer } from "vaul";
+import { Menu } from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
+import { useMediaQuery, DESKTOP } from "../../hooks/useMediaQuery";
+import ChangePinModal from "../accounts/ChangePinModal";
+import SidebarNav from "./SidebarNav";
+import { pageTitle } from "./nav";
+
+// Computers: the sidebar stays open on the left. Phones and tablets: a top bar and a drawer from the right (thumb side).
+const AppShell = () => {
+	const desktop = useMediaQuery(DESKTOP);
+	const { pathname } = useLocation();
+	const { role, mustChangePin, adoptSession } = useAuth();
+	const [open, setOpen] = useState(false);
+	const [showChangePin, setShowChangePin] = useState(false);
+	const hasPin = role === "staff" || role === "device";
+	const openChangePin = () => setShowChangePin(true);
+
+	return (
+		<>
+			{desktop ? (
+				<div className="flex min-h-dvh">
+					<aside className="sticky top-0 h-dvh w-64 shrink-0 border-r border-base-300 bg-base-100">
+						<SidebarNav onChangePin={openChangePin} />
+					</aside>
+					<main className="flex-1 min-w-0 p-4 overflow-x-hidden">
+						<Outlet />
+					</main>
+				</div>
+			) : (
+				<div className="flex min-h-dvh flex-col">
+					<header className="sticky top-0 z-30 border-b border-base-300 bg-base-100 pt-[env(safe-area-inset-top)]">
+						<div className="flex h-14 items-center justify-between pl-4 pr-2">
+							<h1 className="text-[17px] font-semibold truncate">{pageTitle(pathname)}</h1>
+							<button
+								type="button"
+								aria-label="Open menu"
+								onClick={() => setOpen(true)}
+								className="press btn btn-ghost btn-square">
+								<Menu className="size-6" aria-hidden />
+							</button>
+						</div>
+					</header>
+					<main className="flex-1 min-w-0 p-4 overflow-x-hidden">
+						<Outlet />
+					</main>
+					<Drawer.Root open={open} onOpenChange={setOpen} direction="right">
+						<Drawer.Portal>
+							<Drawer.Overlay className="fixed inset-0 z-50 bg-black/30" />
+							<Drawer.Content
+								aria-describedby={undefined}
+								className="fixed inset-y-0 right-0 z-50 flex w-[min(320px,85vw)] flex-col bg-base-100 shadow-overlay outline-none pt-[env(safe-area-inset-top)]">
+								<Drawer.Title className="sr-only">Menu</Drawer.Title>
+								<SidebarNav onNavigate={() => setOpen(false)} onChangePin={openChangePin} />
+							</Drawer.Content>
+						</Drawer.Portal>
+					</Drawer.Root>
+				</div>
+			)}
+			{hasPin && (showChangePin || mustChangePin) && (
+				<ChangePinModal forced={mustChangePin} onClose={() => setShowChangePin(false)} onChanged={adoptSession} />
+			)}
+		</>
+	);
+};
+
+export default AppShell;
