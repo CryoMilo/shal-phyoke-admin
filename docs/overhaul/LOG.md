@@ -567,3 +567,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 ## 2026-12-08: keypad login dropped
 - Damian tried the keypad login on his phone and found it laggy. Every screen size now uses the plain card login (Username, PIN, Sign in, plus the email link for the admin).
 - Removed: `LoginKeypad`, `PinPad`, `src/utils/lastUsername.js` (no remembered username), the shake animation and their tests. The design doc marks "B" as dropped. 187 tests pass.
+- Login header back to the original look (round logo, yellow "Shal Phyoke", "Admin & Staff Portal"). Cause of the oversized title: the global `h1 { font-size: 3.2em }` in `src/index.css` overrides Tailwind size classes, so the new `h1` rendered about 51px. The login uses `h2` again and the phone top-bar title is a `<p>`. The global rule stays (old pages may rely on it); new code should avoid bare `h1`.

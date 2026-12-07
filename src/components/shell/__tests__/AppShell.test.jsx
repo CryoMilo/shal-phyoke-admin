@@ -109,7 +109,7 @@ describe("AppShell", () => {
 		setWide(false);
 		auth = authFor("admin");
 		render(<AppShell />);
-		expect(screen.getByRole("heading", { name: "Orders" })).toBeTruthy();
+		expect(screen.getByText("Orders", { selector: "header p" })).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
 		expect(document.querySelector('[data-vaul-drawer-direction="right"]')).not.toBeNull();
 		fireEvent.click(screen.getByRole("link", { name: "Orders" }));

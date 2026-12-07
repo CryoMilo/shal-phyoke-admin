@@ -33,7 +33,7 @@ const AppShell = () => {
 				<div className="flex min-h-dvh flex-col">
 					<header className="sticky top-0 z-30 border-b border-base-300 bg-base-100 pt-[env(safe-area-inset-top)]">
 						<div className="flex h-14 items-center justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
-							<h1 className="text-[17px] font-semibold truncate">{pageTitle(pathname)}</h1>
+							<p className="text-[17px] font-semibold truncate">{pageTitle(pathname)}</p>
 							<button
 								type="button"
 								aria-label="Open menu"

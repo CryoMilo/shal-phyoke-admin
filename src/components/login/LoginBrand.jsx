@@ -1,9 +1,13 @@
 import logo from "../../assets/logo.png";
 
+// The original login header: round logo, yellow name, "Admin & Staff Portal".
 const LoginBrand = () => (
 	<div className="flex flex-col items-center">
-		<img src={logo} alt="" className="size-20 rounded-full bg-base-100 p-2 shadow-card" />
-		<h1 className="mt-3 text-2xl font-bold text-secondary">Shal Phyoke</h1>
+		<div className="w-24 rounded-full bg-base-200 p-2 shadow-lg">
+			<img src={logo} alt="Shal Phyoke Logo" />
+		</div>
+		<h2 className="mt-4 text-center text-3xl font-extrabold text-primary">Shal Phyoke</h2>
+		<p className="mt-1 text-sm text-muted">Admin &amp; Staff Portal</p>
 	</div>
 );
 
