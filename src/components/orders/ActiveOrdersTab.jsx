@@ -1,6 +1,5 @@
 // components/ActiveOrdersTab.jsx
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import { supabase } from "../../services/supabase";
+import React, { useState, useMemo } from "react";
 import {
 	Users,
 	CheckCircle2,
@@ -21,10 +20,9 @@ import DeliveryPagerModal from "./DeliveryPagerModal";
 import DeliveryTripSelectModal from "../delivery/DeliveryTripSelectModal";
 import TodayTripsModal from "../delivery/TodayTripsModal";
 import { showToast } from "../../utils/toastUtils";
-import useOrderStore from "../../stores/orderStore";
-import { useShopOrdersChannel } from "../../hooks/useShopOrdersChannel";
+import { useActiveOrders, usePayOrder, useCompleteOrder, useCancelOrder } from "../../queries/orders";
 import { needsTrip } from "../../utils/orderMath";
-import { ORDER_SELECT, itemLines } from "../../utils/orderLines";
+import { itemLines } from "../../utils/orderLines";
 import PaymentModal from "../common/PaymentModal";
 import { useAuth } from "../../contexts/AuthContext";
 import useDeliveryTripStore from "../../stores/deliveryTripStore";
@@ -32,19 +30,18 @@ import CopyableText from "../common/CopyableText";
 
 // Synchronous guard to prevent duplicate order completions across re-renders
 const inProgressOrders = new Set();
-
-const OPEN_STATUSES = ["pending", "out_for_delivery"];
+const NO_ORDERS = [];
 
 const ActiveOrdersTab = () => {
 	const { isAdmin } = useAuth();
 	const { recordStaffTrip, recordBoltDelivery } = useDeliveryTripStore();
 
-	const [activeOrders, setActiveOrders] = useState([]);
+	// Kept fresh by the shop:orders broadcast; no per-message fetch here.
+	const { data: activeOrders = NO_ORDERS, refetch } = useActiveOrders();
 	const [selectedTableId, setSelectedTableId] = useState(null);
 	const [pagerOrder, setPagerOrder] = useState(null);
 	const [isPagerOpen, setIsPagerOpen] = useState(false);
 	const [isRefreshing, setIsRefreshing] = useState(false);
-	const debounceTimerRef = useRef(null);
 
 	// In-house delivery trip selection states
 	const [isTripModalOpen, setIsTripModalOpen] = useState(false);
@@ -54,51 +51,10 @@ const ActiveOrdersTab = () => {
 	const [isSubmittingTrip, setIsSubmittingTrip] = useState(false);
 
 	const fetchActiveOrders = async (isManual = false) => {
-		try {
-			if (isManual) setIsRefreshing(true);
-			const { data, error } = await supabase
-				.from("orders")
-				.select(ORDER_SELECT)
-				.in("pos_order_status", OPEN_STATUSES)
-				.order("created_at", { ascending: true });
-
-			if (error) throw error;
-			setActiveOrders(data || []);
-		} catch (error) {
-			console.error("Error fetching active orders:", error);
-			showToast.error("Failed to load active orders");
-		} finally {
-			if (isManual) setIsRefreshing(false);
-		}
+		if (isManual) setIsRefreshing(true);
+		await refetch();
+		if (isManual) setIsRefreshing(false);
 	};
-
-	useEffect(() => {
-		fetchActiveOrders();
-		return () => clearTimeout(debounceTimerRef.current);
-	}, []);
-
-	// Fetch only the order a message names; it leaves the list once it's no longer open.
-	const refreshOrder = async (id) => {
-		const { data, error } = await supabase.from("orders").select(ORDER_SELECT).eq("id", id).maybeSingle();
-		if (error) {
-			console.error("Error refreshing order:", error);
-			return;
-		}
-		setActiveOrders((prev) => {
-			const rest = prev.filter((o) => o.id !== id);
-			if (!data || !OPEN_STATUSES.includes(data.pos_order_status)) return rest;
-			return [...rest, data].sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
-		});
-	};
-
-	useShopOrdersChannel((msg) => {
-		if (msg.op === "RESYNC") {
-			clearTimeout(debounceTimerRef.current);
-			debounceTimerRef.current = setTimeout(() => fetchActiveOrders(), 350);
-		} else if (msg.id) {
-			refreshOrder(msg.id);
-		}
-	});
 
 	const { tableGroups, singularOrders } = useMemo(() => {
 		const hubs = {};
@@ -558,7 +514,9 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 	const [showPaymentModal, setShowPaymentModal] = useState(false);
 	const [pendingPaymentData, setPendingPaymentData] = useState(null);
 	const [confirmAction, setConfirmAction] = useState(null);
-	const { payOrder, completeOrder, cancelOrder } = useOrderStore();
+	const payOrder = usePayOrder();
+	const completeOrder = useCompleteOrder();
+	const cancelOrder = useCancelOrder();
 
 	if (!order) return null;
 
@@ -603,8 +561,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 
 		try {
 			// complete_order checks paid and the trip/Bolt rule again; sales are read from the lines.
-			const { error } = await completeOrder(order.id);
-			if (error) throw error;
+			await completeOrder.mutateAsync(order.id);
 
 			showToast.success("Order completed");
 			onUpdate();
@@ -632,8 +589,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 		if (!pendingPaymentData) return;
 		setIsProcessing(true);
 		try {
-			const { error } = await payOrder(order.id, pendingPaymentData.method);
-			if (error) throw error;
+			await payOrder.mutateAsync({ id: order.id, method: pendingPaymentData.method });
 			showToast.success("Payment recorded");
 			onUpdate();
 			setShowPaymentModal(false);
@@ -648,8 +604,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 	// "Refund Bill" and "Cancel Order" are one function: a paid order's payment becomes refunded.
 	const handleCancelRefund = async (status) => {
 		try {
-			const { error } = await cancelOrder(order.id);
-			if (error) throw error;
+			await cancelOrder.mutateAsync({ id: order.id });
 
 			showToast.success(`Order ${status}`);
 			onUpdate();
@@ -971,7 +926,9 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 	// Payment Confirmation Modal State
 	const [showPaymentModal, setShowPaymentModal] = useState(false);
 	const [pendingPaymentData, setPendingPaymentData] = useState(null);
-	const { payOrder, completeOrder, cancelOrder } = useOrderStore();
+	const payOrder = usePayOrder();
+	const completeOrder = useCompleteOrder();
+	const cancelOrder = useCancelOrder();
 
 	const handleCompleteOrder = async (orderId) => {
 		// Synchronous check using module-level Set (not affected by React render cycle)
@@ -983,8 +940,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 
 		try {
 			// complete_order checks paid and the trip/Bolt rule; sales are read from the lines.
-			const { error } = await completeOrder(orderId);
-			if (error) throw error;
+			await completeOrder.mutateAsync(orderId);
 
 			showToast.success("Order completed and recorded successfully");
 			onUpdate();
@@ -1036,13 +992,11 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 	const handleAction = async (orderId, updates) => {
 		try {
 			if (updates.payment_status === "paid") {
-				const { error } = await payOrder(orderId, updates.payment_method);
-				if (error) throw error;
+				await payOrder.mutateAsync({ id: orderId, method: updates.payment_method });
 				showToast.success("Payment recorded successfully");
 			} else if (updates.pos_order_status === "cancelled" || updates.pos_order_status === "refunded") {
 				// cancel_order turns a paid order's payment into refunded.
-				const { error } = await cancelOrder(orderId);
-				if (error) throw error;
+				await cancelOrder.mutateAsync({ id: orderId });
 				showToast.success(`Order ${updates.pos_order_status === "cancelled" ? "cancelled" : "refunded"} successfully`);
 			}
 			onUpdate();

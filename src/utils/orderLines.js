@@ -22,3 +22,19 @@ export const itemLines = (order) => {
 			};
 		});
 };
+
+// A refund is stored as cancelled + payment_status refunded; screens label it "refunded".
+export const labelRefunds = (orders) =>
+	orders.map((o) => (o.payment_status === "refunded" ? { ...o, pos_order_status: "refunded" } : o));
+
+// Order history search and status filter, over the whole loaded day.
+export const filterHistory = (orders, { search = "", status = "all" }) => {
+	const q = search.toLowerCase();
+	return orders.filter(
+		(o) =>
+			(status === "all" || o.pos_order_status === status) &&
+			(o.order_number?.toLowerCase().includes(q) ||
+				o.customer_name?.toLowerCase().includes(q) ||
+				o.table_number?.toString().includes(search))
+	);
+};

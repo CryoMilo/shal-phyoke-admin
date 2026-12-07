@@ -166,19 +166,6 @@ describe("orderStore - talking to the order functions", () => {
 		expect(api.updateOrderLines).toHaveBeenLastCalledWith("o9", expect.any(Object));
 	});
 
-	it("the lifecycle actions call their functions", async () => {
-		expect(await store().payOrder("o1", "qr")).toEqual({ data: { id: "o1" }, error: null });
-		expect(api.payOrder).toHaveBeenLastCalledWith("o1", "qr");
-		await store().completeOrder("o1");
-		expect(api.completeOrder).toHaveBeenLastCalledWith("o1");
-		await store().setOutForDelivery("o1", "t1");
-		expect(api.setOutForDelivery).toHaveBeenLastCalledWith("o1", "t1");
-		await store().cancelOrder("o1", "left");
-		expect(api.cancelOrder).toHaveBeenLastCalledWith("o1", "left");
-		await store().reprintTicket("o1");
-		expect(api.reprintKitchenTicket).toHaveBeenLastCalledWith("o1");
-	});
-
 	it("loadOrder rebuilds the cart from order_lines, extras under their item", () => {
 		store().loadOrder({
 			id: "o1", order_type: "dine_in", table_number: 4, payment_method: null, customer_building_info: null,

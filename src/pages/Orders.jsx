@@ -2,7 +2,9 @@
 import { useState } from "react";
 import NewOrderTab from "../components/orders/NewOrderTab";
 import ActiveOrdersTab from "../components/orders/ActiveOrdersTab";
-import { supabase } from "../services/supabase";
+import { useQueryClient } from "@tanstack/react-query";
+import { updateBuildingInfo } from "../api/customers";
+import { usePayOrder, orderKeys } from "../queries/orders";
 import OrderHistoryTab from "../components/orders/OrderHistoryTab";
 import { showToast } from "../utils/toastUtils";
 import useOrderStore from "../stores/orderStore";
@@ -22,8 +24,9 @@ export const Orders = () => {
 		deleteDraft,
 		clearCart,
 		submitOrder,
-		payOrder,
 	} = useOrderStore();
+	const payOrder = usePayOrder();
+	const queryClient = useQueryClient();
 
 	const [activeTab, setActiveTab] = useState("new-order");
 	const [isProcessing, setIsProcessing] = useState(false);
@@ -39,21 +42,14 @@ export const Orders = () => {
 			if (error) throw error;
 			// update_order_lines leaves payment alone; a payment picked while editing goes through pay_order.
 			if (editingOrderId && (paymentMethod === "cash" || paymentMethod === "qr") && order.payment_status !== "paid") {
-				const { error: payError } = await payOrder(order.id, paymentMethod);
-				if (payError) throw payError;
+				await payOrder.mutateAsync({ id: order.id, method: paymentMethod });
 			}
 
 			// If building info was specified or modified, persist to customers table
 			const targetCustomerId = customerInfo.customerId || order?.customer_id;
 			if (orderType === "delivery" && targetCustomerId && customerInfo.buildingInfo !== undefined) {
 				try {
-					await supabase
-						.from("customers")
-						.update({
-							building_info: customerInfo.buildingInfo?.trim() || null,
-							updated_at: new Date().toISOString(),
-						})
-						.eq("id", targetCustomerId);
+					await updateBuildingInfo(targetCustomerId, customerInfo.buildingInfo?.trim() || null);
 				} catch (custErr) {
 					console.error("Failed to update customer building_info:", custErr);
 				}
@@ -65,6 +61,9 @@ export const Orders = () => {
 
 			showToast.success("Order processed successfully!");
 			clearCart();
+			// This phone sees its own order at once, without waiting for the broadcast.
+			queryClient.invalidateQueries({ queryKey: orderKeys.all });
+			queryClient.invalidateQueries({ queryKey: orderKeys.kitchenLoad });
 			setActiveTab("active-orders");
 		} catch (error) {
 			// The cart and its client_request_id are kept, so pressing again can't make a second order.

@@ -15,7 +15,8 @@ import {
 	PhoneCall,
 	PackageCheck,
 } from "lucide-react";
-import { supabase } from "../../services/supabase";
+import { getCustomer, updateBuildingInfo } from "../../api/customers";
+import { queueDeliveryPager } from "../../api/delivery";
 import { showToast } from "../../utils/toastUtils";
 
 const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
@@ -64,14 +65,10 @@ const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
 
 			// Fallback: fetch building_info directly from customers table if customer_id is present
 			if (!prefilledBuilding && order.customer_id) {
-				supabase
-					.from("customers")
-					.select("building_info")
-					.eq("id", order.customer_id)
-					.single()
-					.then(({ data, error }) => {
-						if (!error && data?.building_info) {
-							setValue("buildingInfo", data.building_info);
+				getCustomer(order.customer_id)
+					.then((customer) => {
+						if (customer?.building_info) {
+							setValue("buildingInfo", customer.building_info);
 						}
 					})
 					.catch((err) => {
@@ -233,22 +230,12 @@ const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
 				status: "pending",
 			};
 
-			const { error } = await supabase
-				.from("delivery_pager_jobs")
-				.insert([jobData]);
-
-			if (error) throw error;
+			await queueDeliveryPager(jobData);
 
 			// Sync building_info back to customers table if order has a linked customer
 			if (order.customer_id && data.buildingInfo?.trim()) {
 				try {
-					await supabase
-						.from("customers")
-						.update({
-							building_info: data.buildingInfo.trim(),
-							updated_at: new Date().toISOString(),
-						})
-						.eq("id", order.customer_id);
+					await updateBuildingInfo(order.customer_id, data.buildingInfo.trim());
 				} catch (custErr) {
 					console.error("Failed to sync customer building_info from pager:", custErr);
 				}

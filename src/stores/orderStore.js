@@ -77,7 +77,7 @@ export const buildOrderPayload = (state) => {
 	};
 };
 
-// Keeps the old { data, error } shape for screens Task 8 has not moved to the order hooks yet.
+// submitOrder keeps its { data, error } result; the cart survives a failure for a safe retry.
 const settle = async (promise) => {
 	try {
 		return { data: await promise, error: null };
@@ -263,11 +263,6 @@ const useOrderStore = create(
 				const { editingOrderId } = get();
 				return settle(editingOrderId ? api.updateOrderLines(editingOrderId, p) : api.createOrder(p));
 			},
-			payOrder: (id, method) => settle(api.payOrder(id, method)),
-			completeOrder: (id) => settle(api.completeOrder(id)),
-			setOutForDelivery: (id, tripId = null) => settle(api.setOutForDelivery(id, tripId)),
-			cancelOrder: (id, reason = null) => settle(api.cancelOrder(id, reason)),
-			reprintTicket: (id) => settle(api.reprintKitchenTicket(id)),
 
 			// Live preview only (orderMath mirrors the server's money rules).
 			getSubtotal: () => cartSubtotal(get().cart),
