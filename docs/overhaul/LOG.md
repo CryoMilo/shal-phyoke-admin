@@ -553,4 +553,5 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Night switch moves into Menu items, stays per-phone. Only people who can open Menu items can switch it (today every admin and staff); a POS-only device can't, which Damian accepted for now.
 - Login: below 1024 px "B" (remembers the last username, big keypad, no system keyboard for the PIN, signs in on the 6th digit); from 1024 px "A" (two fields).
 - Claude's calls, accepted: 5-pages-or-fewer counts only the scrolling pages; "Not you?" forgets the remembered name, sign-out keeps it; the desktop collapse button goes.
-- Design: `docs/overhaul/phase4-app-shell-design.md` (awaiting approval).
+- Design: `docs/overhaul/phase4-app-shell-design.md`, approved by Damian on 2026-12-08.
+- Plan: `docs/overhaul/phase4-app-shell-plan.md`, 6 tasks: nav rules, shell, night switch, keypad, login, docs. Waiting for Damian to review it and pick how it gets built.
