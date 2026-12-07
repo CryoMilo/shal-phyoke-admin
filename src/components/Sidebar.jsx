@@ -199,10 +199,9 @@ const Sidebar = ({ children }) => {
 									useOrderStore.setState({ isNightMode: !store.isNightMode });
 								}
 							}}
-							className={`btn btn-sm btn-circle transition-all duration-300 ${
-								isNightMode
-									? "bg-slate-900 text-yellow-300 border-indigo-500 shadow-md shadow-indigo-500/30"
-									: "btn-ghost border border-base-content/10 text-base-content/75 hover:bg-base-200"
+							aria-pressed={isNightMode}
+							className={`btn btn-sm btn-circle press ${
+								isNightMode ? "bg-primary/15 text-base-content ring-1 ring-primary" : "btn-ghost"
 							}`}
 							title="Toggle Night Menu Mode">
 							{isNightMode ? "🌙" : "☀️"}

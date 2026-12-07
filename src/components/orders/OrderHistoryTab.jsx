@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import PrintKitchenTicketButton from "./PrintKitchenTicketButton";
 import { toBangkokDateString } from "../../utils/dateUtils";
-import BangkokDatePicker from "../common/BangkokDatePicker";
+import { DatePicker } from "../ui/DatePicker";
 import CopyableText from "../common/CopyableText";
 import { itemLines, filterHistory } from "../../utils/orderLines";
 
@@ -81,11 +81,7 @@ const OrderHistoryTab = () => {
 						/>
 					</div>
 
-					<BangkokDatePicker
-						value={selectedDate}
-						onChange={setSelectedDate}
-						className="!p-1 !rounded-lg"
-					/>
+					<DatePicker value={selectedDate} onChange={setSelectedDate} />
 
 					<button
 						type="button"

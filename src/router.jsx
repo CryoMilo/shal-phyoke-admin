@@ -20,6 +20,7 @@ import Customers from "./pages/Customers";
 import ProtectedRoute from "./components/ProtectedRoute";
 import DeliveryTripTracker from "./pages/DeliveryTripTracker";
 import StaffTripSummary from "./pages/StaffTripSummary";
+import UiPreview from "./pages/UiPreview";
 
 const rootRoute = createRootRoute({
 	component: () => <App />,
@@ -160,7 +161,19 @@ const comboManagerRoute = createRoute({
 	),
 });
 
+// Admin-only UI kit, not in the sidebar.
+const uiPreviewRoute = createRoute({
+	path: "/ui-preview",
+	getParentRoute: () => rootRoute,
+	component: () => (
+		<ProtectedRoute requiredRole="admin">
+			<UiPreview />
+		</ProtectedRoute>
+	),
+});
+
 const routeTree = rootRoute.addChildren([
+	uiPreviewRoute,
 	loginRoute,
 	rootIndexRoute,
 	dashboardRoute,

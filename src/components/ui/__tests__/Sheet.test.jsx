@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { Sheet } from "../Sheet";
+
+const setWide = (wide) => {
+	window.matchMedia = (q) => ({
+		matches: q.includes("min-width") ? wide : false,
+		media: q,
+		addEventListener() {},
+		removeEventListener() {},
+		addListener() {},
+		removeListener() {},
+	});
+};
+
+beforeAll(() => {
+	globalThis.ResizeObserver ??= class {
+		observe() {}
+		unobserve() {}
+		disconnect() {}
+	};
+});
+afterEach(cleanup);
+
+const renderSheet = (props = {}) =>
+	render(
+		<Sheet open onOpenChange={props.onOpenChange ?? (() => {})} title="Take payment" footer={<button>Paid</button>}>
+			<p>Order #142</p>
+		</Sheet>,
+	);
+
+describe("Sheet", () => {
+	it("on a phone it is a bottom drawer with a grab handle", () => {
+		setWide(false);
+		renderSheet();
+		expect(screen.getByText("Take payment")).toBeTruthy();
+		expect(document.querySelector("[data-vaul-drawer]")).not.toBeNull();
+		expect(document.querySelector("[data-vaul-handle]")).not.toBeNull();
+	});
+
+	it("on a wide screen it is a centred panel", () => {
+		setWide(true);
+		renderSheet();
+		expect(screen.getByRole("dialog")).toBeTruthy();
+		expect(document.querySelector("[data-vaul-drawer]")).toBeNull();
+	});
+
+	it.each([false, true])("Escape asks to close (wide=%s)", (wide) => {
+		setWide(wide);
+		const onOpenChange = vi.fn();
+		renderSheet({ onOpenChange });
+		fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	it.each([false, true])("long content scrolls while title and footer stay (wide=%s)", (wide) => {
+		setWide(wide);
+		renderSheet();
+		const body = screen.getByText("Order #142").closest("[data-sheet-body]");
+		expect(body.className).toMatch(/overflow-y-auto/);
+		expect(body.contains(screen.getByText("Paid"))).toBe(false);
+		expect(body.contains(screen.getByText("Take payment"))).toBe(false);
+	});
+
+	it("the footer clears the home bar", () => {
+		setWide(false);
+		renderSheet();
+		const footer = screen.getByText("Paid").closest("[data-sheet-footer]");
+		expect(footer.className).toMatch(/safe-area-inset-bottom/);
+	});
+
+	it("with no footer the body itself clears the home bar", () => {
+		setWide(false);
+		render(
+			<Sheet open onOpenChange={() => {}} title="Pick a date">
+				<p>Calendar</p>
+			</Sheet>,
+		);
+		expect(screen.getByText("Calendar").closest("[data-sheet-body]").className).toMatch(/safe-area-inset-bottom/);
+	});
+});

@@ -534,17 +534,12 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 					<button
 						type="button"
 						onClick={toggleNightMode}
-						className={`btn btn-sm flex-shrink-0 gap-1.5 transition-all duration-300 rounded-full px-3 sm:px-4 border inline-flex ${
-							isNightMode
-								? "bg-slate-900 hover:bg-slate-800 text-yellow-300 border-indigo-500 shadow-md shadow-indigo-500/30"
-								: "btn-outline border-base-300 text-base-content/75 hover:bg-base-200"
+						aria-pressed={isNightMode}
+						className={`btn btn-sm flex-shrink-0 gap-1.5 px-3 sm:px-4 inline-flex press ${
+							isNightMode ? "bg-primary/15 text-base-content ring-1 ring-primary" : "btn-ghost"
 						}`}
 						title="Toggle Night Menu Mode">
-						{isNightMode ? (
-							<span className="animate-pulse">🌙</span>
-						) : (
-							<span>☀️</span>
-						)}
+						<span>{isNightMode ? "🌙" : "☀️"}</span>
 					</button>
 				</div>
 

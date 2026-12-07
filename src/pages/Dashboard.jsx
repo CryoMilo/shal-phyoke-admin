@@ -3,8 +3,6 @@ import { useDashboardData } from "../queries/dashboard";
 import {
 	Download,
 	RefreshCw,
-	ChevronLeft,
-	ChevronRight,
 } from "lucide-react";
 
 // Components
@@ -26,7 +24,7 @@ import {
 import { processDashboardData } from "../utils/processData"; // Import the refactored function
 import { useStaffAccess } from "../queries/settings";
 import { DEFAULT_OPENING_DAYS } from "../constants";
-import ShalPhyokeDatePicker from "../components/common/ShalPhyokeDatePicker";
+import { DatePicker } from "../components/ui/DatePicker";
 
 // Shown before the first answer and when the day can't be read.
 const EMPTY_SALES = {
@@ -159,13 +157,6 @@ export const Dashboard = () => {
 		link.click();
 	};
 
-	const handleDateChange = (offset) => {
-		const newDate = new Date(selectedDate);
-		newDate.setDate(newDate.getDate() + offset);
-		if (newDate > today) return;
-		setSelectedDate(newDate);
-	};
-
 	if (loading) return <Loading message="Syncing with Bangkok data..." />;
 
 	return (
@@ -202,25 +193,7 @@ export const Dashboard = () => {
 
 				{/* Date Navigation */}
 				<div className="mb-6 flex items-center justify-center md:justify-between bg-base-200 rounded-lg p-3">
-					<div className="flex items-center gap-2">
-						<button
-							className="btn btn-circle btn-sm"
-							onClick={() => handleDateChange(-1)}>
-							<ChevronLeft size={16} />
-						</button>
-						<ShalPhyokeDatePicker
-							value={selectedDate}
-							maxDate={today}
-							onChange={setSelectedDate}
-							className="w-44"
-						/>
-						<button
-							className="btn btn-circle btn-sm"
-							onClick={() => handleDateChange(1)}
-							disabled={isTodaySelected}>
-							<ChevronRight size={16} />
-						</button>
-					</div>
+					<DatePicker value={selectedDate} maxDate={today} onChange={setSelectedDate} className="w-full md:w-72" />
 					<div className="hidden md:flex gap-2">
 						<button
 							className={`btn btn-sm ${

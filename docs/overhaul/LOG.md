@@ -523,3 +523,22 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Deferred minors: customer suggestions flicker between keystrokes (keepPreviousData); an expired-session sign-out doesn't clear the cache; Staff Access can save defaults before the first load; `['menu','extras',id]` gets persisted; reordering N extras sends N writes.
 - Ruled out of scope (pre-existing): cart and drafts survive sign-out; offline sign-out fails; ComboManager retry can duplicate; combo double toast; silent failed reads (spec §6, project 2); pay after a saved edit can fail on its own.
 - Suites: lint, vitest 120, build green. PR into `develop`; no production change.
+
+## 2026-12-07: Phase 4 project 2 (UI foundations) brainstorm
+- PR #14 (data layer) merged into `develop` by Damian.
+- Damian's direction: clean, minimal, macOS-like (not glass), consistent shadows, smooth animation; POS pop-ups on phones become bottom sheets (reference image of an iOS confirm sheet), responsive and clear of the iPhone home bar and Android buttons.
+- From two mockups Damian picked "calm layout, yellow actions": neutral greys and near-black, Bumblebee yellow only on actions. He agreed the component kit (buttons, tiles, fields, switcher, list rows, skeleton, inline error, toasts) and Claude's proposals: centred panel on wide screens, system font + Myanmar Moe, ~12 px corners.
+- Approach A chosen: keep DaisyUI 5 with a custom `shal` theme, own components in `src/components/ui/`, `vaul` for sheets, restyle react-toastify.
+- Builder check (Opus) found the 🌙 switch is both the dark theme and a night menu filter. Damian: remove the theme only; the night menu stays.
+- Design written: `docs/overhaul/phase4-ui-foundations-design.md` (draft, awaiting approval).
+
+## 2026-12-07: UI foundations built (`feat/phase4-ui-foundations`)
+- Damian approved `phase4-ui-foundations-design.md` and chose Native execution of `phase4-ui-foundations-plan.md`. Tasks 1–9 done; rulings in `.superpowers/sdd/phase4-ui-foundations-plan/progress.md`.
+- `shal` theme replaces Bumblebee/`dim`; night menu kept. New `src/components/ui/` kit; `vaul` 1.1.2 added for sheets. One `DatePicker` replaced `BangkokDatePicker` and `ShalPhyokeDatePicker` at six call sites. Toasts restyled (dark, dot icons, top-centre on phones). `/ui-preview` page added.
+- Found on the way: the react-refresh lint rule refuses helper exports next to components, so `WIDE` lives in `hooks/useMediaQuery.js` and the field box style in `ui/fieldStyles.js`. DatePicker hands back noon Bangkok time of the picked day, so the day can't shift on a phone set to another time zone.
+- No browser checks (Damian checks by hand on his iPhone and a staff Android via `/ui-preview`). No database change.
+- Final whole-branch review (Opus): 1 Critical, 4 Important after re-grading, 4 Minor. Fixed in 54cadcc, each with a test that failed first: `secondary` and `accent` were near-white and yellow, so old screens' Select Table and Drafts labels and kitchen notes went unreadable (now near-black); the Dashboard date bar had two pairs of arrows and overflowed phones; the absence-date calendar was squeezed into half a phone's width; the Bolt button had black text on the new brown; a calendar sheet sat under the iPhone home bar.
+- Deferred minors: the wide panel re-focuses with an inline `onOpenChange`; `useMediaQuery` re-subscribes each render; `data-theme` only in `index.html`; absence/hire dates on a phone far west of Bangkok.
+- Look change to know: DaisyUI `warning` is now dark brown, so old yellow-orange warning buttons and badges (menu active toggle, overhead buttons) turn brown until their pages are redesigned.
+- Suites: lint, vitest 159, build green. PR into `develop`; no database or production change.
+- Damian (2026-12-07) sent a POS reference screenshot: match its style exactly, but no red text, no coloured dots inside buttons, remove the Myanmar Moe font, and buttons less rounded (not 12 px everywhere). Done on the same branch (PR #15): warm cream `shal` palette (yellow primary, brown secondary, teal accent, rust error), radii 6/8/12 px, kit restyled (yellow selected segment, pink-tint danger with dark text, field errors in brown), toast icons in theme colours, `fonts/u_moe.ttf` deleted. New tests pin the palette, radii, font removal and the kit's no-red-text and no-pill-rounding rules. Lint, vitest 163, build green.
