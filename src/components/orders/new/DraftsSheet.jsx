@@ -5,6 +5,7 @@ import { lineTotal } from "../../../utils/orderMath";
 import { Sheet } from "../../ui/Sheet";
 import { Button } from "../../ui/Button";
 import { Money } from "../../ui/Money";
+import { showToast } from "../../../utils/toastUtils";
 
 const TYPE = { takeaway: "Takeaway", delivery: "Delivery" };
 
@@ -58,6 +59,7 @@ const DraftsSheet = ({ open, onClose }) => {
               className="press flex min-w-0 flex-1 items-center justify-between gap-3 py-3 text-left"
               onClick={() => {
                 loadDraft(d);
+                showToast.success("Draft restored");
                 onClose();
               }}
             >

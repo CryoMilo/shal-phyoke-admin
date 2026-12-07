@@ -583,3 +583,9 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Unchanged: `processOrder`, the store, the note string format, Copy, Split, Sync, the version guard, Clear, drafts.
 - Rulings: drafts load by object; the table grid only sets a table; the NoteForm test mock keeps a stable notes array like the real query; the "dine in on mount" reset stays as before. 221 tests pass.
 - Final review (Opus): no Critical. Fixed the tablet focus steal in the Sheet panel (typing in Discount lost focus each key). 222 tests. Deferred minors listed in CONVERSATION.md.
+
+## 2026-12-08: POS hand-check fixes (Damian)
+- Phone sidebar drawer narrowed from min(320px, 85vw) to 256px, the same as the desktop sidebar.
+- Sync menu button removed from New Order; Drafts is now a 48px icon button with the count as a corner badge (frees room so "Dine in" no longer wraps).
+- Discount / Delivery fee: Done now lines up with the input (Field's bottom margin was pushing it down).
+- Restoring a draft shows "Draft restored"; deleting shows no toast.

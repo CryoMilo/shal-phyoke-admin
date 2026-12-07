@@ -24,6 +24,8 @@ vi.mock("../../../../queries/quickNotes", () => {
   };
 });
 vi.mock("../../../common/WaitingTimeClock", () => ({ default: () => null }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), info: vi.fn(), error: vi.fn() }));
+vi.mock("../../../../utils/toastUtils", () => ({ showToast: toast }));
 
 beforeAll(() => {
   window.matchMedia = (q) => ({
@@ -178,6 +180,7 @@ describe("DraftsSheet", () => {
     expect(deleteDraft).toHaveBeenCalledWith("d1");
     fireEvent.click(screen.getByRole("button", { name: /Table 6/ }));
     expect(loadDraft).toHaveBeenCalledWith(draft);
+    expect(toast.success).toHaveBeenCalledWith("Draft restored");
     expect(onClose).toHaveBeenCalled();
   });
 });

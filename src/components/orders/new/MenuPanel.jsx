@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { FolderOpen, RefreshCw } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 import useOrderStore from "../../../stores/orderStore";
 import { isBaseItemAvailable } from "../../../utils/menuAvailabilityUtils";
 import { Segmented } from "../../ui/Segmented";
@@ -10,7 +10,7 @@ import { orderTypesFor, menuCategories, itemsInCategory, qtyByMenuItem } from ".
 const chip = "press flex-none h-10 rounded-selector px-4 text-sm font-medium transition-colors";
 
 // The left side of New Order: order type, categories and the dishes.
-const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, onSync }) => {
+const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts }) => {
 	const orderType = useOrderStore((s) => s.orderType);
 	const setOrderType = useOrderStore((s) => s.setOrderType);
 	const cart = useOrderStore((s) => s.cart);
@@ -40,22 +40,15 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, onSync }) => {
 				/>
 				<button
 					type="button"
+					aria-label="Drafts"
 					onClick={onDrafts}
-					className="press flex h-12 items-center gap-1.5 rounded-field border border-base-300 bg-base-100 px-3 text-sm">
-					<FolderOpen className="size-4" aria-hidden />
-					Drafts
+					className="press relative flex size-12 flex-none items-center justify-center rounded-field border border-base-300 bg-base-100">
+					<FolderOpen className="size-5" aria-hidden />
 					{drafts.length > 0 && (
-						<span className="rounded-full bg-secondary px-1.5 text-xs font-semibold text-secondary-content">
+						<span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-secondary px-1 text-center text-xs font-semibold leading-5 text-secondary-content">
 							{drafts.length}
 						</span>
 					)}
-				</button>
-				<button
-					type="button"
-					aria-label="Sync menu"
-					onClick={onSync}
-					className="press flex size-12 items-center justify-center rounded-field border border-base-300 bg-base-100">
-					<RefreshCw className="size-4" aria-hidden />
 				</button>
 			</div>
 

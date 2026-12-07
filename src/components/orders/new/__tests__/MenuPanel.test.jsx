@@ -12,9 +12,8 @@ const menu = [
 const setup = (props = {}) => {
 	const onItem = vi.fn();
 	const onDrafts = vi.fn();
-	const onSync = vi.fn();
-	render(<MenuPanel allMenuItems={menu} isAdmin={false} onItem={onItem} onDrafts={onDrafts} onSync={onSync} {...props} />);
-	return { onItem, onDrafts, onSync };
+	render(<MenuPanel allMenuItems={menu} isAdmin={false} onItem={onItem} onDrafts={onDrafts} {...props} />);
+	return { onItem, onDrafts };
 };
 
 beforeEach(() =>
@@ -54,13 +53,12 @@ describe("MenuPanel", () => {
 		expect(screen.getByText("Sold out")).toBeTruthy();
 	});
 
-	it("Drafts shows the count, Sync refreshes the menu", () => {
+	it("Drafts shows the count; there is no Sync button", () => {
 		useOrderStore.setState({ drafts: [{ id: "d1" }, { id: "d2" }] });
-		const { onDrafts, onSync } = setup();
+		const { onDrafts } = setup();
 		fireEvent.click(screen.getByRole("button", { name: /Drafts/ }));
 		expect(screen.getByRole("button", { name: /Drafts/ }).textContent).toMatch("2");
 		expect(onDrafts).toHaveBeenCalled();
-		fireEvent.click(screen.getByRole("button", { name: "Sync menu" }));
-		expect(onSync).toHaveBeenCalled();
+		expect(screen.queryByRole("button", { name: "Sync menu" })).toBeNull();
 	});
 });

@@ -23,7 +23,7 @@ const AmountRow = ({ label, value, onChange, tone = "neutral" }) => {
 		<div className="flex items-end gap-2">
 			<MoneyInput
 				label={`${label} amount`}
-				className="mb-0 flex-1"
+				className="flex-1"
 				autoFocus
 				value={value === 0 ? "" : String(value)}
 				onChange={(e) => {
@@ -31,7 +31,8 @@ const AmountRow = ({ label, value, onChange, tone = "neutral" }) => {
 					onChange(Number.isFinite(n) ? n : 0);
 				}}
 			/>
-			<Button variant="secondary" onClick={() => setOpen(false)}>
+			{/* Field keeps mb-3 under its box: match it so Done lines up with the input. */}
+			<Button variant="secondary" className="mb-3 h-[46px]" onClick={() => setOpen(false)}>
 				Done
 			</Button>
 		</div>

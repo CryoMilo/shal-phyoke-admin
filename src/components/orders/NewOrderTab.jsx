@@ -23,7 +23,7 @@ const PAY_TITLE = { cash: "Cash payment", qr: "QR payment" };
 const NewOrderTab = ({ processOrder, isProcessing }) => {
   // An old page after a deploy may send what the new server rejects: reload first.
   const newVersion = useVersionCheck();
-  const { items: allMenuItems, refetch: refetchMenu } = useMenuItems();
+  const { items: allMenuItems } = useMenuItems();
   const { isAdmin } = useAuth();
   const desktop = useMediaQuery(DESKTOP);
 
@@ -123,7 +123,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
       isAdmin={isAdmin}
       onItem={onItem}
       onDrafts={() => setDraftsOpen(true)}
-      onSync={() => refetchMenu()}
     />
   );
   const actions = (
