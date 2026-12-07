@@ -12,6 +12,14 @@ import useOrderStore from "../stores/orderStore";
 import { Volume2 } from "lucide-react";
 import SoundAlertsModal from "../components/orders/SoundAlertsModal";
 import POSCrashBoundary from "../components/common/POSCrashBoundary";
+import { Segmented } from "../components/ui/Segmented";
+import { Button } from "../components/ui/Button";
+
+const TABS = [
+	{ value: "new-order", label: "New" },
+	{ value: "active-orders", label: "Active" },
+	{ value: "order-history", label: "History" },
+];
 
 export const Orders = () => {
 	const {
@@ -75,42 +83,14 @@ export const Orders = () => {
 	};
 
 	return (
-		<div className="p-4 bg-base-100 min-h-screen">
-			{/* Tabs Navigation & Action Row */}
-			<div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-				<div className="tabs tabs-boxed bg-base-200 p-1 w-fit rounded-lg flex items-center gap-1">
-					<button
-						className={`tab tab-lg ${
-							activeTab === "new-order" ? "tab-active font-bold" : ""
-						}`}
-						onClick={() => setActiveTab("new-order")}>
-						New
-					</button>
-					<button
-						className={`tab tab-lg ${
-							activeTab === "active-orders" ? "tab-active font-bold" : ""
-						}`}
-						onClick={() => setActiveTab("active-orders")}>
-						Active
-					</button>
-					<button
-						className={`tab tab-lg ${
-							activeTab === "order-history" ? "tab-active font-bold" : ""
-						}`}
-						onClick={() => setActiveTab("order-history")}>
-						History
-					</button>
-				</div>
-
-				{/* Sound Alerts Trigger Button (Right corner on same row as tabs for Active Orders) */}
+		<div>
+			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+				<Segmented className="w-full max-w-sm" options={TABS} value={activeTab} onChange={setActiveTab} />
 				{activeTab === "active-orders" && (
-					<button
-						onClick={() => setIsSoundModalOpen(true)}
-						className="btn btn-sm md:btn-md btn-outline btn-primary gap-2 shadow-xs font-bold transition-all hover:scale-[1.02]"
-						title="Sound Announcements">
-						<Volume2 className="w-4 h-4 md:w-5 md:h-5 text-primary" />
-						<span>Sound Alerts</span>
-					</button>
+					<Button variant="outline" onClick={() => setIsSoundModalOpen(true)}>
+						<Volume2 className="size-4" aria-hidden />
+						Sound alerts
+					</Button>
 				)}
 			</div>
 
