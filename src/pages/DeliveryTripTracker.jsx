@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { PageHeader } from "../components/common/PageHeader";
 import {
 	Bike,
@@ -13,36 +13,28 @@ import {
 	ArrowRightLeft,
 	Trash2,
 } from "lucide-react";
-import useDeliveryTripStore from "../stores/deliveryTripStore";
-import useEmployeeStore from "../stores/employeeStore";
+import { useMonthTrips } from "../queries/trips";
+import { useEmployees } from "../queries/employees";
 import ResetTripsModal from "../components/delivery/ResetTripsModal";
 import TransferTripModal from "../components/delivery/TransferTripModal";
 import DeleteTripModal from "../components/delivery/DeleteTripModal";
 import { format, addMonths, subMonths } from "date-fns";
 import { DEFAULT_TRIP_FEE } from "../constants";
 
+const NONE = [];
+
 const DeliveryTripTracker = () => {
 	const [selectedDate, setSelectedDate] = useState(new Date());
-	const {
-		monthlyTrips,
-		boltMonthlyOrders,
-		fetchMonthlyTrips,
-		loading,
-	} = useDeliveryTripStore();
+	const month = useMonthTrips(selectedDate);
+	const monthlyTrips = month.data?.trips ?? NONE;
+	const boltMonthlyOrders = month.data?.boltOrders ?? NONE;
+	const loading = month.isFetching;
 
-	const { employees, fetchEmployees } = useEmployeeStore();
+	const { data: employees = NONE } = useEmployees();
 
 	const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 	const [transferTripTarget, setTransferTripTarget] = useState(null);
 	const [tripToDelete, setTripToDelete] = useState(null);
-
-	useEffect(() => {
-		fetchEmployees();
-	}, [fetchEmployees]);
-
-	useEffect(() => {
-		fetchMonthlyTrips(selectedDate);
-	}, [selectedDate, fetchMonthlyTrips]);
 
 	const activeEmployees = useMemo(
 		() => employees.filter((e) => e.is_active),
@@ -390,7 +382,6 @@ const DeliveryTripTracker = () => {
 			<ResetTripsModal
 				isOpen={isResetModalOpen}
 				onClose={() => setIsResetModalOpen(false)}
-				onSuccess={() => fetchMonthlyTrips(selectedDate)}
 			/>
 
 			{/* Transfer Trip Modal */}
@@ -399,7 +390,6 @@ const DeliveryTripTracker = () => {
 				trip={transferTripTarget}
 				employees={activeEmployees}
 				onClose={() => setTransferTripTarget(null)}
-				onSuccess={() => fetchMonthlyTrips(selectedDate)}
 			/>
 
 			{/* Delete Trip Confirmation Modal */}
@@ -407,7 +397,6 @@ const DeliveryTripTracker = () => {
 				isOpen={!!tripToDelete}
 				trip={tripToDelete}
 				onClose={() => setTripToDelete(null)}
-				onSuccess={() => fetchMonthlyTrips(selectedDate)}
 			/>
 		</div>
 	);

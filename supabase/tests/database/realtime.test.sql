@@ -12,7 +12,7 @@ select results_eq(
   $$values (array['id', 'op', 'payment_status', 'status', 'updated_at'])$$,
   'insert broadcasts exactly the 5 keys');
 select is((select bool_and(private) from realtime.messages where topic = 'shop:orders'), true, 'the topic is private');
-select policies_are('realtime', 'messages', array['shop orders: pos receive'], 'only the pos receive policy');
+select policies_are('realtime', 'messages', array['shop orders: pos receive', 'shop menu: receive'], 'only the shop receive policies');
 
 select * from finish();
 rollback;

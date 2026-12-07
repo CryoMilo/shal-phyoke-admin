@@ -1,5 +1,5 @@
 // src/pages/Customers.jsx
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import {
 	Users,
 	UserCheck,
@@ -23,58 +23,35 @@ import {
 } from "lucide-react";
 import { PageHeader } from "../components/common/PageHeader";
 import { Loading } from "../components/common/Loading";
-import useCustomerStore from "../stores/customerStore";
+import { useCustomers, useCustomerOverview, useCustomerOrders } from "../queries/customers";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
 
 const Customers = () => {
-	const {
-		customers,
-		overview,
-		loading,
-		overviewLoading,
-		selectedCustomer,
-		customerOrders,
-		ordersLoading,
-		searchQuery,
-		sortBy,
-		filterOnlyRepeat,
-		setSearchQuery,
-		setSortBy,
-		setFilterOnlyRepeat,
-		setSelectedCustomer,
-		fetchOverview,
-		fetchCustomers,
-	} = useCustomerStore();
+	const [searchInput, setSearchInput] = useState("");
+	const [sortBy, setSortBy] = useState("total_orders"); // 'total_orders' | 'total_spent' | 'last_order_at' | 'name'
+	const [filterOnlyRepeat, setFilterOnlyRepeat] = useState(false);
+	const [selectedCustomer, setSelectedCustomer] = useState(null);
 
-	const [searchInput, setSearchInput] = useState(searchQuery);
-
-	useEffect(() => {
-		fetchOverview();
-		fetchCustomers();
-	}, [fetchOverview, fetchCustomers]);
-
-	// Debounce search query input to store
-	useEffect(() => {
-		const timer = setTimeout(() => {
-			setSearchQuery(searchInput);
-			fetchCustomers();
-		}, 300);
-		return () => clearTimeout(timer);
-	}, [searchInput, setSearchQuery, fetchCustomers]);
+	// Search runs on the server, 300 ms after typing stops; 50 customers a page.
+	const searchQuery = useDebouncedValue(searchInput.trim(), 300);
+	const list = useCustomers({ search: searchQuery, sortBy, onlyRepeat: filterOnlyRepeat });
+	const customers = useMemo(() => list.data?.pages.flat() ?? [], [list.data]);
+	const loading = list.isPending;
+	const overviewQuery = useCustomerOverview();
+	const overview = overviewQuery.data ?? null;
+	const overviewLoading = overviewQuery.isFetching;
+	const ordersQuery = useCustomerOrders(selectedCustomer?.id);
+	const customerOrders = ordersQuery.data ?? [];
+	const ordersLoading = ordersQuery.isPending && !!selectedCustomer;
 
 	const handleRefresh = () => {
-		fetchOverview();
-		fetchCustomers();
+		overviewQuery.refetch();
+		list.refetch();
 	};
 
-	const handleSortChange = (e) => {
-		setSortBy(e.target.value);
-		setTimeout(() => fetchCustomers(), 50);
-	};
+	const handleSortChange = (e) => setSortBy(e.target.value);
 
-	const handleFilterRepeatToggle = () => {
-		setFilterOnlyRepeat(!filterOnlyRepeat);
-		setTimeout(() => fetchCustomers(), 50);
-	};
+	const handleFilterRepeatToggle = () => setFilterOnlyRepeat(!filterOnlyRepeat);
 
 	// Calculated Repeat Rate
 	const repeatRate = useMemo(() => {
@@ -116,7 +93,7 @@ const Customers = () => {
 						icon: RotateCcw,
 						variant: "ghost",
 						onClick: handleRefresh,
-						loading: loading || overviewLoading,
+						loading: list.isFetching || overviewLoading,
 					},
 				]}
 			/>
@@ -228,8 +205,6 @@ const Customers = () => {
 						<button
 							onClick={() => {
 								setSearchInput("");
-								setSearchQuery("");
-								setTimeout(() => fetchCustomers(), 50);
 							}}
 							className="absolute right-2.5 top-1/2 -translate-y-1/2 btn btn-ghost btn-circle btn-xs opacity-60 hover:opacity-100">
 							<X className="w-3.5 h-3.5" />
@@ -286,9 +261,7 @@ const Customers = () => {
 						<button
 							onClick={() => {
 								setSearchInput("");
-								setSearchQuery("");
 								setFilterOnlyRepeat(false);
-								setTimeout(() => fetchCustomers(), 50);
 							}}
 							className="btn btn-sm btn-outline btn-primary mt-4">
 							Reset Filters
@@ -441,6 +414,18 @@ const Customers = () => {
 							</div>
 						);
 					})}
+				</div>
+			)}
+
+			{list.hasNextPage && (
+				<div className="text-center">
+					<button
+						type="button"
+						className="btn btn-sm btn-ghost"
+						onClick={() => list.fetchNextPage()}
+						disabled={list.isFetchingNextPage}>
+						{list.isFetchingNextPage ? "Loading…" : "Load more"}
+					</button>
 				</div>
 			)}
 

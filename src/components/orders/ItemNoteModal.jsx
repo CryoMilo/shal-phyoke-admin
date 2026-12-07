@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Package, X } from "lucide-react";
-import useQuickNoteStore from "../../stores/quickNoteStore";
+import { useQuickNotes, notesByIds } from "../../queries/quickNotes";
 
 const ItemNoteModal = ({ show, onClose, onSave, item }) => {
-	const { getNotesByIds, fetchActiveNotes } = useQuickNoteStore();
+	const { notes } = useQuickNotes();
 
 	const [customNote, setCustomNote] = useState("");
 	const [selectedCommonNotes, setSelectedCommonNotes] = useState([]);
@@ -22,14 +22,10 @@ const ItemNoteModal = ({ show, onClose, onSave, item }) => {
 			: `${level} ${label}`;
 	};
 
-	useEffect(() => {
-		fetchActiveNotes();
-	}, [fetchActiveNotes]);
-
 	const applicableSettings = useMemo(() => {
 		if (!item || !item.quick_note_ids) return [];
-		return getNotesByIds(item.quick_note_ids);
-	}, [item, getNotesByIds]);
+		return notesByIds(notes, item.quick_note_ids);
+	}, [item, notes]);
 
 	const tasteCategories = useMemo(
 		() => applicableSettings.filter((s) => s.type === "radio"),

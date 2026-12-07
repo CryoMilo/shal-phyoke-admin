@@ -1,0 +1,43 @@
+import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { subscribeShop } from "../api/realtime";
+
+const MERGE_MS = 1000;
+const REFRESH = {
+	"shop:orders": [["orders"], ["kitchenLoad"]],
+	"shop:menu": [["menu"], ["quickNotes"]],
+};
+
+// Mounted once while signed in. Turns shop broadcasts into query refreshes; every message for a
+// key within MERGE_MS becomes one refresh, so a burst (Reset all trips) costs one refetch.
+export const useShopRealtime = () => {
+	const client = useQueryClient();
+	const timers = useRef(new Map());
+
+	useEffect(() => {
+		const pending = timers.current;
+		const refresh = (key) => {
+			const id = JSON.stringify(key);
+			if (pending.has(id)) return;
+			pending.set(
+				id,
+				setTimeout(() => {
+					pending.delete(id);
+					client.invalidateQueries({ queryKey: key });
+				}, MERGE_MS)
+			);
+		};
+		const stops = Object.entries(REFRESH).map(([topic, keys]) =>
+			subscribeShop(topic, (msg) => {
+				// RESYNC: back from hidden, messages may have been missed, so refresh now whatever their age.
+				if (msg?.op === "RESYNC") keys.forEach((queryKey) => client.invalidateQueries({ queryKey }));
+				else keys.forEach(refresh);
+			})
+		);
+		return () => {
+			stops.forEach((stop) => stop());
+			pending.forEach(clearTimeout);
+			pending.clear();
+		};
+	}, [client]);
+};

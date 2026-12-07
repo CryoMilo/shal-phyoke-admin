@@ -1,6 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Plus, Box } from "lucide-react";
-import useMenuStore from "../stores/menuStore";
+import {
+	useMenuItems,
+	useCreateMenuItem,
+	useUpdateMenuItem,
+	useDeleteMenuItem,
+	useArchiveMenuItem,
+	useToggleMenuActive,
+} from "../queries/menu";
+import { regularCategories, regularItemsByCategory } from "../utils/menuSelectors";
 import { PageHeader } from "../components/common/PageHeader";
 import RegularMenuCard from "../components/menu/RegularMenuCard";
 import MenuFormModal from "../components/menu/MenuFormModal";
@@ -11,19 +19,16 @@ import { getSafeImageUrl } from "../utils/imageUtils";
 
 const RegularMenuPage = () => {
 	const {
-		allMenuItems,
-		archivedMenuItems,
-		loading,
-		fetchAllMenuItems,
-		archiveMenuItem,
-		unarchiveMenuItem,
-		createMenuItem,
-		updateMenuItemById,
-		deleteMenuItemById,
-		toggleMenuStatus,
-		getRegularCategories,
-		getRegularItemsByCategory,
-	} = useMenuStore();
+		items: allMenuItems,
+		archived: archivedMenuItems,
+		isPending: loading,
+	} = useMenuItems();
+	const createMenuItem = useCreateMenuItem();
+	const updateMenuItem = useUpdateMenuItem();
+	const deleteMenuItem = useDeleteMenuItem();
+	const archiveMenuItem = useArchiveMenuItem();
+	const toggleMenuActive = useToggleMenuActive();
+	const getRegularItemsByCategory = (category) => regularItemsByCategory(allMenuItems, category);
 
 	const [showModal, setShowModal] = useState(false);
 	const [editingMenu, setEditingMenu] = useState(null);
@@ -32,10 +37,6 @@ const RegularMenuPage = () => {
 	const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 	const [deleteTargetId, setDeleteTargetId] = useState(null);
 	const [showUnavailableModal, setShowUnavailableModal] = useState(false);
-
-	useEffect(() => {
-		fetchAllMenuItems();
-	}, [fetchAllMenuItems]);
 
 	// Get regular items only
 	const regularItems = allMenuItems.filter((item) => item.is_regular);
@@ -52,7 +53,7 @@ const RegularMenuPage = () => {
 		: getRegularItemsByCategory(activeCategory);
 
 	// Get all regular categories
-	const regularCategories = getRegularCategories();
+	const categories = regularCategories(allMenuItems);
 
 	const openCreateModal = () => {
 		setEditingMenu(null);
@@ -71,23 +72,16 @@ const RegularMenuPage = () => {
 			// Ensure is_regular is always true for this page
 			data.is_regular = true;
 
-			let result;
 			if (editingMenu) {
-				result = await updateMenuItemById(editingMenu.id, data);
+				await updateMenuItem.mutateAsync({ id: editingMenu.id, data });
 			} else {
-				result = await createMenuItem(data);
-			}
-
-			if (result.error) {
-				throw result.error;
+				await createMenuItem.mutateAsync(data);
 			}
 
 			setShowModal(false);
 			setEditingMenu(null);
-			await fetchAllMenuItems();
-		} catch (error) {
-			console.error("Error saving menu:", error);
-			showToast.error("Error saving menu item: " + error.message);
+		} catch {
+			// the shared handler has shown the error; keep the form open
 		} finally {
 			setFormLoading(false);
 		}
@@ -100,15 +94,10 @@ const RegularMenuPage = () => {
 
 	const confirmDelete = async () => {
 		try {
-			const result = await deleteMenuItemById(deleteTargetId);
-			if (result.error) {
-				throw result.error;
-			}
+			await deleteMenuItem.mutateAsync(deleteTargetId);
 			showToast.success("Menu item deleted successfully");
-			await fetchAllMenuItems();
-		} catch (error) {
-			console.error("Error deleting menu:", error);
-			showToast.error(error.message || "Error deleting menu item");
+		} catch {
+			// the shared handler has shown the error
 		} finally {
 			setShowDeleteConfirm(false);
 			setDeleteTargetId(null);
@@ -117,17 +106,17 @@ const RegularMenuPage = () => {
 
 	// Archived items leave the order screen but keep their sales history.
 	const handleArchive = async (id, archive) => {
-		const { error } = archive ? await archiveMenuItem(id) : await unarchiveMenuItem(id);
-		if (error) showToast.error(error.message);
-		else showToast.success(archive ? "Item archived" : "Item restored");
+		try {
+			await archiveMenuItem.mutateAsync({ id, archive });
+			showToast.success(archive ? "Item archived" : "Item restored");
+		} catch {
+			// the shared handler has shown the error
+		}
 	};
 
 	const handleToggleStatus = async (id) => {
-		const result = await toggleMenuStatus(id);
-		if (!result.success) {
-			showToast.error("Error updating menu status");
-		}
-		await fetchAllMenuItems();
+		const item = allMenuItems.find((m) => m.id === id);
+		if (item) toggleMenuActive.mutate({ id, isActive: !item.is_active });
 	};
 
 	if (loading && allMenuItems.length === 0) {
@@ -174,7 +163,7 @@ const RegularMenuPage = () => {
 						onClick={() => setActiveCategory("all")}>
 						All ({regularItems.length})
 					</button>
-					{regularCategories.map((category) => (
+					{categories.map((category) => (
 						<button
 							key={category}
 							className={`btn btn-sm ${

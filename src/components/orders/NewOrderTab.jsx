@@ -14,8 +14,8 @@ import {
 import ItemNoteModal from "./ItemNoteModal";
 import AddonSelectionModal from "./AddonSelectionModal";
 import TableSelectionModal from "./TableSelectionModal";
-import useMenuStore from "../../stores/menuStore";
-import useCustomerStore from "../../stores/customerStore";
+import { useMenuItems } from "../../queries/menu";
+import { useCustomerSearch } from "../../queries/customers";
 import { useAuth } from "../../contexts/AuthContext";
 import useOrderStore from "../../stores/orderStore";
 import PaymentModal from "../common/PaymentModal";
@@ -28,11 +28,12 @@ import { isBaseItemAvailable } from "../../utils/menuAvailabilityUtils";
 import MenuItemCard from "./MenuItemCard";
 import { useVersionCheck } from "../../hooks/useVersionCheck";
 
+const NO_CUSTOMERS = [];
+
 const NewOrderTab = ({ processOrder, isProcessing }) => {
 	// An old page after a deploy may send what the new server rejects: reload first.
 	const newVersion = useVersionCheck();
-	const { allMenuItems, fetchAllMenuItems } =
-		useMenuStore();
+	const { items: allMenuItems, refetch: refetchMenu } = useMenuItems();
 	const { role } = useAuth();
 
 	const {
@@ -90,10 +91,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 	const [itemForAddon, setItemForAddon] = useState(null);
 
 	// Customer Autocomplete State for Delivery Orders
-	const { searchCustomers } = useCustomerStore();
-	const [customerSuggestions, setCustomerSuggestions] = useState([]);
 	const [showCustomerSuggestions, setShowCustomerSuggestions] = useState(false);
-	const [isSearchingCustomer, setIsSearchingCustomer] = useState(false);
 	const customerDropdownRef = useRef(null);
 	const justSelectedCustomerRef = useRef(false);
 
@@ -113,10 +111,11 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 		};
 	}, []);
 
-	// Debounced customer search when typing customer name
+	// Customer search while typing the name (debounced in useCustomerSearch).
+	const [customerSearchTerm, setCustomerSearchTerm] = useState("");
 	useEffect(() => {
 		if (orderType !== "delivery") {
-			setCustomerSuggestions([]);
+			setCustomerSearchTerm("");
 			setShowCustomerSuggestions(false);
 			return;
 		}
@@ -124,33 +123,20 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 			justSelectedCustomerRef.current = false;
 			return;
 		}
-		const query = customerInfo?.name?.trim();
-		if (!query || query.length < 1) {
-			setCustomerSuggestions([]);
-			setShowCustomerSuggestions(false);
-			return;
-		}
+		setCustomerSearchTerm(customerInfo?.name?.trim() ?? "");
+	}, [customerInfo?.name, orderType]);
 
-		const timer = setTimeout(async () => {
-			setIsSearchingCustomer(true);
-			try {
-				const results = await searchCustomers(query);
-				setCustomerSuggestions(results || []);
-				setShowCustomerSuggestions((results || []).length > 0);
-			} catch (err) {
-				console.error("Error searching customers:", err);
-			} finally {
-				setIsSearchingCustomer(false);
-			}
-		}, 250);
-
-		return () => clearTimeout(timer);
-	}, [customerInfo?.name, orderType, searchCustomers]);
+	const customerSearch = useCustomerSearch(customerSearchTerm);
+	const customerSuggestions = (customerSearchTerm && customerSearch.data) || NO_CUSTOMERS;
+	const isSearchingCustomer = customerSearch.isFetching;
+	useEffect(() => {
+		setShowCustomerSuggestions(customerSuggestions.length > 0);
+	}, [customerSuggestions]);
 
 	const handleSelectCustomer = (cust) => {
 		justSelectedCustomerRef.current = true;
 		setShowCustomerSuggestions(false);
-		setCustomerSuggestions([]);
+		setCustomerSearchTerm("");
 		setCustomerInfo((prev) => ({
 			...prev,
 			name: cust.name || "",
@@ -213,11 +199,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 			),
 		[allMenuItems]
 	);
-
-	useEffect(() => {
-		// Always fetch to ensure we have the latest data and extras
-		fetchAllMenuItems();
-	}, [fetchAllMenuItems]);
 
 	// Dynamically get categories from the actual data
 	const categories = React.useMemo(() => {
@@ -379,7 +360,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 						<button
 							type="button"
 							className="btn btn-sm btn-ghost gap-1 active:scale-95 transition-transform duration-100 ease-out opacity-70 hover:opacity-100"
-							onClick={() => fetchAllMenuItems()}
+							onClick={() => refetchMenu()}
 							title="Refresh menu items">
 							<RefreshCw className="w-3.5 h-3.5" />
 							<span className="hidden sm:inline text-xs">Sync Menu</span>

@@ -496,3 +496,30 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Final whole-branch review (Opus; Fable needed usage credits): 0 Critical, 5 Important, 8 Minor. Fixed in 701e86b, each with a test that failed first: the waiting-time clock asked for statuses stage 3 removes (it would sit on "Quick" forever); a dine-in order with no table printed as Parcel/Takeaway (now T-null, as before); switching delivery → dine-in kept the phone/address on the ticket and customer; combo members joined with ", " instead of " + "; History search only saw the first 50 orders (production averages 95 a day, peak 159), checked in the browser on the local stack. Suites: vitest 83, pgTAP 226, e2e 22, lint and build green.
 - Runbook: shipping steps 1–3 (stage 1 push, stage 2 push, develop → main and reload) now go in one shop-closed window. The page production runs today would otherwise print unpaid orders as "Cash" and lose refunds from its dashboard once stage 1 is in.
 - Deferred minors (in the ledger and the final report): retry skips an order number; backfill loop on non-array JSON (production has none); reset_all_trips broadcast flood; reprint wording for backfilled orders; saveComboMembers not atomic; stage 3 gate tripped by new-frontend writes to old orders.
+
+## 2026-12-07: Phase 4 brainstorm started
+
+- Damian redefined Phase 4 as a full redesign of multiple pages with the Impeccable skill: the app reads as "AI slop" (button layout, tables in odd places, inconsistent cards, corners too round). It should look professional but with taste, not like a plain POS.
+- Decisions so far (Damian): Bumblebee only (remove dim, night mode and its switches); haptics are visual only, no vibration; the daily device is a phone, so mobile first; staff devices are Android; the iOS camera-bar overlap is Damian's own iPhone (kept as a small safe-area fix).
+- Wanted: distinct loaders and skeletons, better toasts shown only where needed, lazy loading in lists, API rate limits, bigger tap targets for extras and notes on the POS, react-hook-form fields and a better date picker, management CRUD without modals.
+- Added by Damian: audit the zustand stores; put every API call in one modular place.
+- Proposed (Claude), accepted with those additions: four projects in a row: (1) data layer (`src/api/` modules, stores, request limits), (2) UI foundations, (3) app shell (sidebar, login), (4) page redesigns one by one, POS order screen first. Recon: react-hook-form + zod installed but used in 4 files; 122 toast calls; 73 hard-coded colours; 114 big-radius classes; 10 files with tables; manifest icons are SVG only.
+- Phase 4 project 1 (data layer): Damian chose TanStack Query over plain modules, chose live menu updates over polling, and approved `phase4-data-layer-design.md`. Production read-only counts used for paging: busiest day 159 orders, ≤7 expenses a day, 94 overheads, 973 customers, 7 employees.
+
+## 2026-12-07: Phase 4 data layer built (`feat/phase4-data-layer`)
+- Damian chose Native execution of `phase4-data-layer-plan.md`. Tasks 1–12 done; ledger in `.superpowers/sdd/phase4-data-layer-plan/progress.md` (every ruling with its cost).
+- Commits: 5af2a1e api helper + QueryClient + persistence; fbbbc32 shared realtime; 3198646 `shop:menu` broadcast migration; e01ac95 auth; 81b41eb menu; 64849b4 quick notes + staff access; 881a669 orders api + store; ddb3024 order screens; f8e81e8 customers (paged list); b12c4a5 trips, employees, accounts; d9ed769 expenses, overheads, dashboard; then the ESLint lock and docs.
+- Nine stores removed, `orderStore` shrunk; no file outside `src/api/` imports Supabase, and an ESLint rule keeps it so (checked with a probe import).
+- Damian (2026-12-07): skip browser/Playwright checks from Task 6 on, he checks manually; never use Fable; no whole-branch review until he approves. Task 5's browser check was done before that (menu list, toggle, edit, archive, restore, combo save, POS).
+- Found on the way: `npm test` is vitest only (lint is separate); Tasks 7–12 were gated on `npm run lint && npm test`.
+- Final run: pgTAP + e2e 232 passed, vitest 119 passed, lint and build green.
+- Not done then: the whole-branch review (waiting on Damian), the PR into `develop`, any production change.
+
+## 2026-12-07: data layer review and fix pass
+- The 22 takeaway orders on the local POS were e2e test leftovers from `npm run test:db`; Damian ran `supabase db reset`.
+- Damian approved the whole-branch review. Opus reviewer: 1 Critical, 2 Important (after re-grading), 5 Minor.
+- Fixed in 32fb69b, each with a test that failed first: persisted queries (menu, quickNotes, settings) get gcTime = the 7-day persist maxAge, so the 5-minute cleanup can't drop the menu and persist a blank POS; RESYNC (back from hidden) refreshes the topic's lists whatever their age; `notesByIds` back to label order (reverses the Task 6 ruling).
+- Found: vitest runs in Node, where TanStack never garbage-collects, so the gcTime test checks the query defaults rather than advancing timers.
+- Deferred minors: customer suggestions flicker between keystrokes (keepPreviousData); an expired-session sign-out doesn't clear the cache; Staff Access can save defaults before the first load; `['menu','extras',id]` gets persisted; reordering N extras sends N writes.
+- Ruled out of scope (pre-existing): cart and drafts survive sign-out; offline sign-out fails; ComboManager retry can duplicate; combo double toast; silent failed reads (spec §6, project 2); pay after a saved edit can fail on its own.
+- Suites: lint, vitest 120, build green. PR into `develop`; no production change.

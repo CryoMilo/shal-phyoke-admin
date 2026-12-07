@@ -1,6 +1,6 @@
 // components/OrderHistoryTab.jsx
-import React, { useState, useEffect, useMemo } from "react";
-import { supabase } from "../../services/supabase";
+import React, { useState, useMemo } from "react";
+import { useOrderHistory } from "../../queries/orders";
 import {
 	Search,
 	Clock,
@@ -13,16 +13,10 @@ import {
 	RefreshCw,
 } from "lucide-react";
 import PrintKitchenTicketButton from "./PrintKitchenTicketButton";
-import { showToast } from "../../utils/toastUtils";
-import {
-	getBangkokDayRange,
-	toBangkokDateString,
-} from "../../utils/dateUtils";
+import { toBangkokDateString } from "../../utils/dateUtils";
 import BangkokDatePicker from "../common/BangkokDatePicker";
 import CopyableText from "../common/CopyableText";
-import { ORDER_SELECT, itemLines } from "../../utils/orderLines";
-
-const PAGE_SIZE = 50;
+import { itemLines, filterHistory } from "../../utils/orderLines";
 
 const STATUS_FILTERS = [
 	{ id: "all", label: "All" },
@@ -32,89 +26,21 @@ const STATUS_FILTERS = [
 ];
 
 const OrderHistoryTab = () => {
-	const [orders, setOrders] = useState([]);
-	const [loading, setLoading] = useState(true);
-	const [isRefreshing, setIsRefreshing] = useState(false);
 	const [searchTerm, setSearchTerm] = useState("");
 	const [statusFilter, setStatusFilter] = useState("all");
 	const [selectedOrder, setSelectedOrder] = useState(null);
 	const [selectedDate, setSelectedDate] = useState(new Date());
-	const [pages, setPages] = useState(1);
-	const [hasMore, setHasMore] = useState(false);
+	// The whole Bangkok day (capped at 1000), so search and the filter cover every order.
+	const { data: orders = [], isPending: loading, isFetching, refetch } = useOrderHistory(selectedDate);
+	const isRefreshing = isFetching && !loading;
 
 	const isTodaySelected =
 		toBangkokDateString(selectedDate) === toBangkokDateString(new Date());
 
-	// Loads the first `pageCount` pages of 50 for the selected Bangkok day.
-	const fetchHistory = async (isManual = false, pageCount = pages) => {
-		try {
-			if (isManual) {
-				setIsRefreshing(true);
-			} else {
-				setLoading(true);
-			}
-			const { start, end } = getBangkokDayRange(selectedDate);
-
-			const { data, error } = await supabase
-				.from("orders")
-				.select(ORDER_SELECT)
-				.in("pos_order_status", ["completed", "cancelled"])
-				.gte("created_at", start)
-				.lte("created_at", end)
-				.order("created_at", { ascending: false })
-				.range(0, pageCount * PAGE_SIZE - 1);
-
-			if (error) throw error;
-			setHasMore((data || []).length === pageCount * PAGE_SIZE);
-			// Screen label only: a refund is stored as cancelled + payment_status refunded (Phase 3).
-			setOrders(
-				(data || []).map((o) =>
-					o.payment_status === "refunded" ? { ...o, pos_order_status: "refunded" } : o
-				)
-			);
-		} catch (error) {
-			console.error("Error fetching history:", error);
-			showToast.error("Failed to load order history");
-		} finally {
-			setLoading(false);
-			setIsRefreshing(false);
-		}
-	};
-
-	useEffect(() => {
-		setPages(1);
-		fetchHistory(false, 1);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [selectedDate]);
-
-	// Search and the status filter run on loaded rows, so while either is on load the whole day
-	// (1000 rows, the old tab's limit; busiest day so far: 159 orders).
-	const filtering = searchTerm.trim() !== "" || statusFilter !== "all";
-	useEffect(() => {
-		if (!filtering || !hasMore) return;
-		const all = 1000 / PAGE_SIZE;
-		setPages(all);
-		fetchHistory(true, all);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [filtering, hasMore]);
-
-	const loadMore = () => {
-		setPages(pages + 1);
-		fetchHistory(true, pages + 1);
-	};
-
-	const filteredOrders = useMemo(() => {
-		return orders.filter((o) => {
-			const matchesStatus =
-				statusFilter === "all" || o.pos_order_status === statusFilter;
-			const matchesSearch =
-				o.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-				o.customer_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-				o.table_number?.toString().includes(searchTerm);
-
-			return matchesStatus && matchesSearch;
-		});
-	}, [orders, searchTerm, statusFilter]);
+	const filteredOrders = useMemo(
+		() => filterHistory(orders, { search: searchTerm, status: statusFilter }),
+		[orders, searchTerm, statusFilter]
+	);
 
 	return (
 		<div className="space-y-4">
@@ -163,7 +89,7 @@ const OrderHistoryTab = () => {
 
 					<button
 						type="button"
-						onClick={() => fetchHistory(true)}
+						onClick={() => refetch()}
 						disabled={isRefreshing || loading}
 						className="btn btn-ghost btn-sm btn-square border border-base-300 hover:bg-base-200"
 						title="Refresh Order History">
@@ -279,13 +205,6 @@ const OrderHistoryTab = () => {
 							)}
 						</tbody>
 					</table>
-					{hasMore && (
-						<div className="p-3 text-center border-t border-base-200">
-							<button type="button" className="btn btn-sm btn-ghost" onClick={loadMore} disabled={isRefreshing}>
-								Load {PAGE_SIZE} more
-							</button>
-						</div>
-					)}
 				</div>
 			</div>
 

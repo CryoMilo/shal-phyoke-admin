@@ -4,7 +4,7 @@ import { X, Check, Utensils, AlertTriangle } from "lucide-react";
 const AddonSelectionModal = ({ isOpen, onClose, onConfirm, item }) => {
 	const [selectedExtras, setSelectedExtras] = useState([]);
 
-	// item.extras holds only active extras (menuStore.fetchAllMenuItems).
+	// item.extras holds only active extras (api/menu listMenuItems).
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	const availableExtras = item?.extras || [];
 	// if requires_addon is true, selecting an add-on is mandatory (no "Plain" option allowed)

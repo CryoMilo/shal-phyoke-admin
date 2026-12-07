@@ -1,17 +1,13 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import { X, Bike } from "lucide-react";
-import useDeliveryTripStore from "../../stores/deliveryTripStore";
+import { useTodayTrips } from "../../queries/trips";
 import { format } from "date-fns";
 import { DEFAULT_TRIP_FEE } from "../../constants";
 
-const TodayTripsModal = ({ isOpen, onClose }) => {
-	const { todayTrips, fetchTodayTrips } = useDeliveryTripStore();
+const NO_TRIPS = [];
 
-	useEffect(() => {
-		if (isOpen) {
-			fetchTodayTrips();
-		}
-	}, [isOpen, fetchTodayTrips]);
+const TodayTripsModal = ({ isOpen, onClose }) => {
+	const { data: todayTrips = NO_TRIPS } = useTodayTrips({ enabled: isOpen });
 
 	// Calculate total trips completed today per staff member
 	const staffTripCounts = useMemo(() => {

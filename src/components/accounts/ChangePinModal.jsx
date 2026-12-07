@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { invokeAccounts } from "../../stores/accountStore";
+import { accountAction } from "../../api/accounts";
 import { showToast } from "../../utils/toastUtils";
 import { PIN_RE } from "../../utils/roles";
 
@@ -19,9 +19,14 @@ const ChangePinModal = ({ onClose, onChanged, forced = false }) => {
 		if (newPin !== confirm) return setError("The new PINs don't match.");
 		if (newPin === oldPin) return setError("Pick a PIN different from the current one.");
 		setSaving(true);
-		const { data, error: err } = await invokeAccounts("change_own_pin", { old_pin: oldPin, new_pin: newPin });
-		setSaving(false);
-		if (err) return setError(err.message);
+		let data;
+		try {
+			data = await accountAction("change_own_pin", { old_pin: oldPin, new_pin: newPin });
+		} catch (err) {
+			return setError(err.message);
+		} finally {
+			setSaving(false);
+		}
 		showToast.success("PIN changed");
 		await onChanged?.(data);
 		onClose();

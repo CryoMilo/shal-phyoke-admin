@@ -1,0 +1,47 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as api from "../api/orders";
+import { toBangkokDateString } from "../utils/dateUtils";
+import { labelRefunds } from "../utils/orderLines";
+import { calculateWaitingTime, KITCHEN_ACTIVE_WINDOW_MS } from "../utils/waitingTimeUtils";
+
+// All kept fresh by the shop:orders broadcast (queries/realtime).
+export const orderKeys = {
+	all: ["orders"],
+	active: ["orders", "active"],
+	history: (date) => ["orders", "history", toBangkokDateString(date)],
+	kitchenLoad: ["kitchenLoad"],
+};
+
+export const useActiveOrders = () => useQuery({ queryKey: orderKeys.active, queryFn: api.listActiveOrders });
+
+export const useOrderHistory = (date) =>
+	useQuery({ queryKey: orderKeys.history(date), queryFn: () => api.listOrdersForDay(date), select: labelRefunds });
+
+const QUIET = calculateWaitingTime([]);
+
+export const useKitchenLoad = () => {
+	const q = useQuery({
+		queryKey: orderKeys.kitchenLoad,
+		queryFn: () => api.listKitchenOrders(new Date(Date.now() - KITCHEN_ACTIVE_WINDOW_MS).toISOString()),
+		select: (orders) => calculateWaitingTime(orders),
+	});
+	return { ...(q.data ?? QUIET), isPending: q.isPending };
+};
+
+// The order screens show their own error toasts (with context), so these skip the shared one.
+const useOrderWrite = (mutationFn) => {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn,
+		meta: { silentError: true },
+		onSuccess: () => client.invalidateQueries({ queryKey: orderKeys.all }),
+	});
+};
+
+export const usePayOrder = () => useOrderWrite(({ id, method }) => api.payOrder(id, method));
+export const useCompleteOrder = () => useOrderWrite((id) => api.completeOrder(id));
+export const useSetOutForDelivery = () => useOrderWrite(({ id, tripId }) => api.setOutForDelivery(id, tripId));
+export const useCancelOrder = () => useOrderWrite(({ id, reason }) => api.cancelOrder(id, reason));
+// A reprint changes no order, so nothing to refresh.
+export const useReprintTicket = () =>
+	useMutation({ mutationFn: (id) => api.reprintKitchenTicket(id), meta: { silentError: true } });

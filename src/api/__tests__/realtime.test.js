@@ -16,7 +16,7 @@ vi.mock("../../services/supabase", () => ({
 }));
 
 import { supabase } from "../../services/supabase";
-import { subscribeShopOrders } from "../useShopOrdersChannel";
+import { subscribeShop } from "../realtime";
 
 // The suite runs in node: a bare EventTarget stands in for document.
 globalThis.document = new EventTarget();
@@ -26,7 +26,7 @@ const setVisibility = (state) => {
 };
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-describe("subscribeShopOrders", () => {
+describe("subscribeShop", () => {
 	beforeEach(() => {
 		channels.length = 0;
 		vi.clearAllMocks();
@@ -36,8 +36,8 @@ describe("subscribeShopOrders", () => {
 	it("joins the private shop:orders topic once for all listeners and passes broadcasts on", async () => {
 		const a = vi.fn();
 		const b = vi.fn();
-		const stopA = subscribeShopOrders(a);
-		const stopB = subscribeShopOrders(b);
+		const stopA = subscribeShop("shop:orders", a);
+		const stopB = subscribeShop("shop:orders", b);
 		await flush();
 		expect(supabase.realtime.setAuth).toHaveBeenCalled();
 		expect(channels).toHaveLength(1);
@@ -57,7 +57,7 @@ describe("subscribeShopOrders", () => {
 
 	it("leaves while the page is hidden; on return rejoins and asks listeners to RESYNC", async () => {
 		const a = vi.fn();
-		const stop = subscribeShopOrders(a);
+		const stop = subscribeShop("shop:orders", a);
 		await flush();
 		setVisibility("hidden");
 		expect(supabase.removeChannel).toHaveBeenCalledWith(channels[0]);
@@ -66,5 +66,22 @@ describe("subscribeShopOrders", () => {
 		expect(channels).toHaveLength(2);
 		expect(a).toHaveBeenCalledWith({ op: "RESYNC" });
 		stop();
+	});
+});
+
+describe("subscribeShop topics", () => {
+	beforeEach(() => {
+		channels.length = 0;
+		vi.clearAllMocks();
+		setVisibility("visible");
+	});
+
+	it("keeps one channel per topic", async () => {
+		const stopO = subscribeShop("shop:orders", vi.fn());
+		const stopM = subscribeShop("shop:menu", vi.fn());
+		await flush();
+		expect(channels.map((c) => c.topic).sort()).toEqual(["shop:menu", "shop:orders"]);
+		stopO();
+		stopM();
 	});
 });

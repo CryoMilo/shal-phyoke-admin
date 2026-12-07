@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { ArrowRightLeft, ArrowRight, User } from "lucide-react";
-import useDeliveryTripStore from "../../stores/deliveryTripStore";
+import { useTransferTrip } from "../../queries/trips";
 import { DEFAULT_TRIP_FEE } from "../../constants";
 
 const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess }) => {
-	const { transferTrip } = useDeliveryTripStore();
+	const transferTrip = useTransferTrip();
 	const [targetEmployeeId, setTargetEmployeeId] = useState("");
 	const [isTransferring, setIsTransferring] = useState(false);
 
@@ -23,11 +23,14 @@ const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess })
 	const handleConfirm = async () => {
 		if (!targetEmployeeId) return;
 		setIsTransferring(true);
-		const res = await transferTrip(trip.id, targetEmployeeId);
-		setIsTransferring(false);
-		if (res.success) {
+		try {
+			await transferTrip.mutateAsync({ id: trip.id, employeeId: targetEmployeeId });
 			if (onSuccess) onSuccess();
 			onClose();
+		} catch {
+			// the shared mutation error toast already told the user
+		} finally {
+			setIsTransferring(false);
 		}
 	};
 

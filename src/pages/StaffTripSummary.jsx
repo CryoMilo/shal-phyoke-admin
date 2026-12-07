@@ -10,33 +10,24 @@ import {
 	Clock,
 	Receipt,
 } from "lucide-react";
-import useEmployeeStore from "../stores/employeeStore";
-import useDeliveryTripStore from "../stores/deliveryTripStore";
+import { useEmployees } from "../queries/employees";
+import { useTodayTrips, useMonthTrips } from "../queries/trips";
 import { format, addMonths, subMonths } from "date-fns";
 import { DEFAULT_TRIP_FEE } from "../constants";
+
+const NONE = [];
 
 const StaffTripSummary = () => {
 	const [selectedDate, setSelectedDate] = useState(new Date());
 	const [selectedEmployeeId, setSelectedEmployeeId] = useState("");
 	const [activeViewTab, setActiveViewTab] = useState("today"); // "today" | "month"
 
-	const { employees, fetchEmployees, loading: employeesLoading } = useEmployeeStore();
-	const {
-		todayTrips,
-		monthlyTrips,
-		fetchTodayTrips,
-		fetchMonthlyTrips,
-		loading: tripsLoading,
-	} = useDeliveryTripStore();
-
-	useEffect(() => {
-		fetchEmployees();
-		fetchTodayTrips();
-	}, [fetchEmployees, fetchTodayTrips]);
-
-	useEffect(() => {
-		fetchMonthlyTrips(selectedDate);
-	}, [selectedDate, fetchMonthlyTrips]);
+	const { data: employees = NONE, isPending: employeesLoading } = useEmployees();
+	const today = useTodayTrips();
+	const month = useMonthTrips(selectedDate);
+	const todayTrips = today.data ?? NONE;
+	const monthlyTrips = month.data?.trips ?? NONE;
+	const tripsLoading = (activeViewTab === "today" ? today : month).isPending;
 
 	const activeEmployees = useMemo(
 		() => employees.filter((e) => e.is_active),

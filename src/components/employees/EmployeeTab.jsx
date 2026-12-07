@@ -1,17 +1,21 @@
 import { useState, useEffect } from "react";
 import { Plus, Edit2, Trash2, X, KeyRound, Unlock, UserPlus } from "lucide-react";
 import { format } from "date-fns";
-import useEmployeeStore from "../../stores/employeeStore";
+import { useEmployees, useCreateEmployee, useUpdateEmployee, useDeleteEmployee } from "../../queries/employees";
 import DeleteConfirmationModal from "../common/DeleteConfirmationModal";
 import { showToast } from "../../utils/toastUtils";
 import ShalPhyokeDatePicker from "../common/ShalPhyokeDatePicker";
-import useAccountStore, { isLocked } from "../../stores/accountStore";
+import { useAccounts, useRunAccount, isLocked } from "../../queries/accounts";
 import PinAccountModal from "../accounts/PinAccountModal";
 import { USERNAME_RE } from "../../utils/roles";
 
+const NO_EMPLOYEES = [];
+
 const EmployeeTab = () => {
-	const { employees, loading, fetchEmployees, addEmployee, updateEmployee, deleteEmployee } =
-		useEmployeeStore();
+	const { data: employees = NO_EMPLOYEES, isPending: loading } = useEmployees();
+	const addEmployee = useCreateEmployee();
+	const updateEmployee = useUpdateEmployee();
+	const deleteEmployee = useDeleteEmployee();
 
 	const [showModal, setShowModal] = useState(false);
 	const [editingEmployee, setEditingEmployee] = useState(null);
@@ -30,12 +34,9 @@ const EmployeeTab = () => {
 	const [username, setUsername] = useState("");
 	const [birthDate, setBirthDate] = useState("");
 	const [pinModal, setPinModal] = useState(null); // { type: "link" | "reset", employee, account }
-	const { fetchAccounts, accountForEmployee, run: runAccount } = useAccountStore();
-
-	useEffect(() => {
-		fetchEmployees();
-		fetchAccounts();
-	}, [fetchEmployees, fetchAccounts]);
+	const { data: accounts = NO_EMPLOYEES } = useAccounts();
+	const accountForEmployee = (employeeId) => accounts.find((a) => a.employee_id === employeeId);
+	const runAccount = useRunAccount();
 
 	useEffect(() => {
 		if (editingEmployee) {
@@ -98,23 +99,23 @@ const EmployeeTab = () => {
 			return;
 		}
 
-		const result = editingEmployee
-			? await updateEmployee(editingEmployee.id, payload)
-			: await addEmployee(
-					wantsSignIn ? { ...payload, birth_date: birthDate } : payload,
-					wantsSignIn ? username.trim().toLowerCase() : undefined
-			  );
-
-		if (result.success) {
-			if (wantsSignIn) fetchAccounts();
+		try {
+			if (editingEmployee) await updateEmployee.mutateAsync({ id: editingEmployee.id, updates: payload });
+			else
+				await addEmployee.mutateAsync({
+					employee: wantsSignIn ? { ...payload, birth_date: birthDate } : payload,
+					username: wantsSignIn ? username.trim().toLowerCase() : undefined,
+				});
 			resetModal();
+		} catch {
+			// the shared mutation error toast already told the user
 		}
 	};
 
 	const handleDelete = async () => {
 		if (!deleteId) return;
-		const result = await deleteEmployee(deleteId);
-		if (result.success) fetchAccounts();
+		const name = employees.find((e) => e.id === deleteId)?.name;
+		deleteEmployee.mutate({ id: deleteId, name });
 		setDeleteId(null);
 	};
 

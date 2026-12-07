@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { supabase } from "../services/supabase";
+import * as api from "../api/orders";
 import { showToast } from "../utils/toastUtils";
 import { cartSubtotal, orderTotal } from "../utils/orderMath";
 
@@ -77,7 +77,14 @@ export const buildOrderPayload = (state) => {
 	};
 };
 
-const rpc = (fn, args) => supabase.rpc(fn, args);
+// submitOrder keeps its { data, error } result; the cart survives a failure for a safe retry.
+const settle = async (promise) => {
+	try {
+		return { data: await promise, error: null };
+	} catch (error) {
+		return { data: null, error };
+	}
+};
 
 const useOrderStore = create(
 	persist(
@@ -254,15 +261,8 @@ const useOrderStore = create(
 				if (!get().clientRequestId) set({ clientRequestId: crypto.randomUUID() });
 				const p = buildOrderPayload(get());
 				const { editingOrderId } = get();
-				return editingOrderId
-					? rpc("update_order_lines", { p_order_id: editingOrderId, p })
-					: rpc("create_order", { p });
+				return settle(editingOrderId ? api.updateOrderLines(editingOrderId, p) : api.createOrder(p));
 			},
-			payOrder: (id, method) => rpc("pay_order", { p_order_id: id, p_method: method }),
-			completeOrder: (id) => rpc("complete_order", { p_order_id: id }),
-			setOutForDelivery: (id, tripId = null) => rpc("set_out_for_delivery", { p_order_id: id, p_trip_id: tripId }),
-			cancelOrder: (id, reason = null) => rpc("cancel_order", { p_order_id: id, p_reason: reason }),
-			reprintTicket: (id) => rpc("reprint_kitchen_ticket", { p_order_id: id }),
 
 			// Live preview only (orderMath mirrors the server's money rules).
 			getSubtotal: () => cartSubtotal(get().cart),

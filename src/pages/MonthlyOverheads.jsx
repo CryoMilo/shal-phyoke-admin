@@ -1,12 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
-import {
-	format,
-	startOfMonth,
-	endOfMonth,
-	addMonths,
-	subMonths,
-	parseISO,
-} from "date-fns";
+import React, { useState, useMemo } from "react";
+import { format, startOfMonth, subMonths } from "date-fns";
 import {
 	Clock,
 	CheckCircle,
@@ -16,7 +9,8 @@ import {
 	ChevronDown,
 	ChevronUp,
 } from "lucide-react";
-import { supabase } from "../services/supabase";
+import { useOverheads, useAddOverhead, useSetOverheadPaid, useDeleteOverhead, useDuplicateOverheads } from "../queries/expenses";
+import { overheadStats } from "../utils/expenseTotals";
 import { PageHeader } from "../components/common/PageHeader";
 import { useForm } from "react-hook-form";
 import { showToast } from "../utils/toastUtils";
@@ -31,18 +25,12 @@ const expenseCategories = [
 	{ value: "other", label: "Other", color: "bg-gray-500" },
 ];
 
+const NO_OVERHEADS = [];
+
 const MonthlyOverheads = () => {
-	const [overheads, setOverheads] = useState([]);
-	const [loading, setLoading] = useState(true);
 	const [selectedMonth, setSelectedMonth] = useState(
 		format(new Date(), "yyyy-MM")
 	);
-	const [stats, setStats] = useState({
-		total: 0,
-		paid: 0,
-		pending: 0,
-		overdue: 0,
-	});
 	const [showAddForm, setShowAddForm] = useState(false);
 	const [showDuplicateModal, setShowDuplicateModal] = useState(false);
 	const [expandedOverhead, setExpandedOverhead] = useState(null);
@@ -69,55 +57,14 @@ const MonthlyOverheads = () => {
 
 	const selectedCategory = watch("category");
 
-	const fetchOverheads = useCallback(async () => {
-		setLoading(true);
-		try {
-			const monthStart = startOfMonth(new Date(`${selectedMonth}-01`));
-			const monthEnd = endOfMonth(monthStart);
-
-			const { data, error } = await supabase
-				.from("monthly_overheads")
-				.select("*")
-				.gte("month", format(monthStart, "yyyy-MM-dd"))
-				.lte("month", format(monthEnd, "yyyy-MM-dd"))
-				.order("due_date", { ascending: true });
-
-			if (error) throw error;
-
-			setOverheads(data || []);
-
-			// Calculate stats
-			const now = new Date();
-			const stats = data?.reduce(
-				(acc, overhead) => {
-					acc.total += parseFloat(overhead.amount);
-
-					if (overhead.paid_date) {
-						acc.paid += parseFloat(overhead.amount);
-					} else {
-						acc.pending += parseFloat(overhead.amount);
-
-						if (overhead.due_date && new Date(overhead.due_date) < now) {
-							acc.overdue += parseFloat(overhead.amount);
-						}
-					}
-
-					return acc;
-				},
-				{ total: 0, paid: 0, pending: 0, overdue: 0 }
-			);
-
-			setStats(stats || { total: 0, paid: 0, pending: 0, overdue: 0 });
-		} catch (error) {
-			console.error("Error fetching overheads:", error);
-		} finally {
-			setLoading(false);
-		}
-	}, [selectedMonth]);
-
-	useEffect(() => {
-		fetchOverheads();
-	}, [fetchOverheads]);
+	const overheadQuery = useOverheads(selectedMonth);
+	const overheads = overheadQuery.data ?? NO_OVERHEADS;
+	const loading = overheadQuery.isPending;
+	const stats = useMemo(() => overheadStats(overheads), [overheads]);
+	const addOverhead = useAddOverhead();
+	const setPaid = useSetOverheadPaid();
+	const deleteOverhead = useDeleteOverhead();
+	const duplicateOverheads = useDuplicateOverheads();
 
 	const handleMonthChange = (months) => {
 		const newDate = new Date(`${selectedMonth}-01`);
@@ -143,17 +90,11 @@ const MonthlyOverheads = () => {
 				paid_date: null,
 			};
 
-			const { error } = await supabase
-				.from("monthly_overheads")
-				.insert([overheadData]);
-
-			if (error) throw error;
-
+			await addOverhead.mutateAsync(overheadData);
 			resetForm();
 			setShowAddForm(false);
-			fetchOverheads();
-		} catch (error) {
-			console.error("Error adding overhead:", error);
+		} catch {
+			// the shared mutation error toast already told the user
 		}
 	};
 
@@ -169,43 +110,9 @@ const MonthlyOverheads = () => {
 		});
 	};
 
-	const handleMarkAsPaid = async (id) => {
-		try {
-			const { error } = await supabase
-				.from("monthly_overheads")
-				.update({
-					paid_date: format(new Date(), "yyyy-MM-dd"),
-					updated_at: new Date().toISOString(),
-				})
-				.eq("id", id);
+	const handleMarkAsPaid = (id) => setPaid.mutate({ id, paid: true });
 
-			if (error) throw error;
-			showToast.success("Marked as paid");
-			fetchOverheads();
-		} catch (error) {
-			console.error("Error marking as paid:", error);
-			showToast.error("Failed to mark as paid");
-		}
-	};
-
-	const handleMarkAsUnpaid = async (id) => {
-		try {
-			const { error } = await supabase
-				.from("monthly_overheads")
-				.update({
-					paid_date: null,
-					updated_at: new Date().toISOString(),
-				})
-				.eq("id", id);
-
-			if (error) throw error;
-			showToast.success("Marked as unpaid");
-			fetchOverheads();
-		} catch (error) {
-			console.error("Error marking as unpaid:", error);
-			showToast.error("Failed to mark as unpaid");
-		}
-	};
+	const handleMarkAsUnpaid = (id) => setPaid.mutate({ id, paid: false });
 
 	const handleDelete = (id) => {
 		setDeleteTargetId(id);
@@ -214,17 +121,9 @@ const MonthlyOverheads = () => {
 
 	const confirmDelete = async () => {
 		try {
-			const { error } = await supabase
-				.from("monthly_overheads")
-				.delete()
-				.eq("id", deleteTargetId);
-
-			if (error) throw error;
-			showToast.success("Overhead deleted successfully");
-			fetchOverheads();
-		} catch (error) {
-			console.error("Error deleting overhead:", error);
-			showToast.error("Failed to delete overhead");
+			await deleteOverhead.mutateAsync(deleteTargetId);
+		} catch {
+			// the shared mutation error toast already told the user
 		} finally {
 			setShowDeleteConfirm(false);
 			setDeleteTargetId(null);
@@ -233,57 +132,15 @@ const MonthlyOverheads = () => {
 
 	const handleDuplicateFromPreviousMonth = async () => {
 		try {
-			// Get previous month
-			const currentMonth = new Date(`${selectedMonth}-01`);
-			const previousMonth = subMonths(currentMonth, 1);
-			const prevMonthStart = startOfMonth(previousMonth);
-			const prevMonthEnd = endOfMonth(previousMonth);
-
-			// Fetch previous month's recurring overheads
-			const { data: previousOverheads, error } = await supabase
-				.from("monthly_overheads")
-				.select("*")
-				.eq("is_recurring", true)
-				.gte("month", format(prevMonthStart, "yyyy-MM-dd"))
-				.lte("month", format(prevMonthEnd, "yyyy-MM-dd"));
-
-			if (error) throw error;
-
-			if (!previousOverheads || previousOverheads.length === 0) {
+			const count = await duplicateOverheads.mutateAsync(selectedMonth);
+			if (count === 0) {
 				showToast.warning("No recurring overheads found in previous month");
 				return;
 			}
-
-			const currentMonthStart = startOfMonth(currentMonth);
-
-			// Create new overheads for current month
-			const newOverheads = previousOverheads.map((overhead) => ({
-				month: format(currentMonthStart, "yyyy-MM-dd"),
-				category: overhead.category,
-				description: overhead.description,
-				amount: overhead.amount,
-				due_date: overhead.due_date
-					? format(addMonths(parseISO(overhead.due_date), 1), "yyyy-MM-dd")
-					: null,
-				is_recurring: true,
-				notes: overhead.notes,
-				paid_date: null,
-			}));
-
-			const { error: insertError } = await supabase
-				.from("monthly_overheads")
-				.insert(newOverheads);
-
-			if (insertError) throw insertError;
-
 			setShowDuplicateModal(false);
-			fetchOverheads();
-			showToast.success(
-				`Duplicated ${newOverheads.length} recurring overheads from previous month`
-			);
-		} catch (error) {
-			console.error("Error duplicating overheads:", error);
-			showToast.error("Error duplicating overheads: " + error.message);
+			showToast.success(`Duplicated ${count} recurring overheads from previous month`);
+		} catch {
+			// the shared mutation error toast already told the user
 		}
 	};
 

@@ -1,22 +1,25 @@
 import React, { useState } from "react";
 import { Trash2, AlertTriangle, User, Calendar, Receipt } from "lucide-react";
-import useDeliveryTripStore from "../../stores/deliveryTripStore";
+import { useDeleteTrip } from "../../queries/trips";
 import { format } from "date-fns";
 import { DEFAULT_TRIP_FEE } from "../../constants";
 
 const DeleteTripModal = ({ isOpen, trip, onClose, onSuccess }) => {
-	const { deleteTrip } = useDeliveryTripStore();
+	const deleteTrip = useDeleteTrip();
 	const [isDeleting, setIsDeleting] = useState(false);
 
 	if (!isOpen || !trip) return null;
 
 	const handleConfirm = async () => {
 		setIsDeleting(true);
-		const res = await deleteTrip(trip.id);
-		setIsDeleting(false);
-		if (res.success) {
+		try {
+			await deleteTrip.mutateAsync(trip.id);
 			if (onSuccess) onSuccess();
 			onClose();
+		} catch {
+			// the shared mutation error toast already told the user
+		} finally {
+			setIsDeleting(false);
 		}
 	};
 

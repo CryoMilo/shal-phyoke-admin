@@ -1,16 +1,11 @@
-import { useEffect } from "react";
+import { useState } from "react";
 import { Users, CalendarOff } from "lucide-react";
 import { PageHeader } from "../components/common/PageHeader";
-import useEmployeeStore from "../stores/employeeStore";
 import EmployeeTab from "../components/employees/EmployeeTab";
 import AbsenceTab from "../components/employees/AbsenceTab";
 
 const EmployeeManagement = () => {
-	const { activeTab, setActiveTab, fetchEmployees } = useEmployeeStore();
-
-	useEffect(() => {
-		fetchEmployees();
-	}, [fetchEmployees]);
+	const [activeTab, setActiveTab] = useState("employees");
 
 	const tabs = [
 		{ id: "employees", label: "Employees", icon: Users },

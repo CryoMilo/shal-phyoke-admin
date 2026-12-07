@@ -1,9 +1,17 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-vi.mock("../../services/supabase", () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock("../../api/orders", () => ({
+	createOrder: vi.fn(),
+	updateOrderLines: vi.fn(),
+	payOrder: vi.fn(),
+	completeOrder: vi.fn(),
+	setOutForDelivery: vi.fn(),
+	cancelOrder: vi.fn(),
+	reprintKitchenTicket: vi.fn(),
+}));
 vi.mock("../../utils/toastUtils", () => ({ showToast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
 
-import { supabase } from "../../services/supabase";
+import * as api from "../../api/orders";
 import { showToast } from "../../utils/toastUtils";
 import useOrderStore, { buildOrderPayload } from "../orderStore";
 
@@ -16,7 +24,7 @@ describe("orderStore - cart", () => {
 	beforeEach(() => {
 		store().clearCart();
 		useOrderStore.setState({ drafts: [], isNightMode: false });
-		supabase.rpc.mockReset();
+		vi.clearAllMocks();
 	});
 
 	it("adds items and merges a plain repeat into the same line", () => {
@@ -69,8 +77,9 @@ describe("orderStore - cart", () => {
 describe("orderStore - talking to the order functions", () => {
 	beforeEach(() => {
 		store().clearCart();
-		supabase.rpc.mockReset();
-		supabase.rpc.mockResolvedValue({ data: { id: "o1" }, error: null });
+		vi.clearAllMocks();
+		useOrderStore.setState({ drafts: [] });
+		for (const fn of Object.values(api)) fn.mockResolvedValue({ id: "o1" });
 	});
 
 	it("buildOrderPayload sends ids, quantities, notes and extras, never prices", () => {
@@ -122,35 +131,39 @@ describe("orderStore - talking to the order functions", () => {
 		store().addToCart(A);
 		await store().submitOrder();
 		await store().submitOrder();
-		const [first, second] = supabase.rpc.mock.calls.map((c) => c[1].p.client_request_id);
+		const [first, second] = api.createOrder.mock.calls.map((c) => c[0].client_request_id);
 		expect(first).toBeTruthy();
 		expect(second).toBe(first);
 		store().clearCart();
 		store().addToCart(A);
 		await store().submitOrder();
-		expect(supabase.rpc.mock.calls[2][1].p.client_request_id).not.toBe(first);
+		expect(api.createOrder.mock.calls[2][0].client_request_id).not.toBe(first);
+	});
+
+	it("a failed createOrder leaves the cart, drafts and client_request_id as they were", async () => {
+		store().addToCart(A);
+		store().saveCurrentToDraft();
+		store().addToCart(B);
+		api.createOrder.mockRejectedValueOnce(Object.assign(new Error("Network problem, try again"), { name: "ApiError" }));
+		const before = { cart: store().cart, drafts: store().drafts };
+		const { data, error } = await store().submitOrder();
+		expect(data).toBe(null);
+		expect(error.message).toBe("Network problem, try again");
+		const id = store().clientRequestId;
+		expect(id).toBeTruthy();
+		expect(store().cart).toEqual(before.cart);
+		expect(store().drafts).toEqual(before.drafts);
+		await store().submitOrder();
+		expect(api.createOrder.mock.calls[1][0].client_request_id).toBe(id);
 	});
 
 	it("submitOrder creates, or updates the order being edited", async () => {
 		store().addToCart(A);
 		expect(await store().submitOrder()).toEqual({ data: { id: "o1" }, error: null });
-		expect(supabase.rpc).toHaveBeenLastCalledWith("create_order", { p: expect.objectContaining({ lines: expect.any(Array) }) });
+		expect(api.createOrder).toHaveBeenLastCalledWith(expect.objectContaining({ lines: expect.any(Array) }));
 		useOrderStore.setState({ editingOrderId: "o9" });
 		await store().submitOrder();
-		expect(supabase.rpc).toHaveBeenLastCalledWith("update_order_lines", { p_order_id: "o9", p: expect.any(Object) });
-	});
-
-	it("the lifecycle actions call their functions", async () => {
-		await store().payOrder("o1", "qr");
-		expect(supabase.rpc).toHaveBeenLastCalledWith("pay_order", { p_order_id: "o1", p_method: "qr" });
-		await store().completeOrder("o1");
-		expect(supabase.rpc).toHaveBeenLastCalledWith("complete_order", { p_order_id: "o1" });
-		await store().setOutForDelivery("o1", "t1");
-		expect(supabase.rpc).toHaveBeenLastCalledWith("set_out_for_delivery", { p_order_id: "o1", p_trip_id: "t1" });
-		await store().cancelOrder("o1", "left");
-		expect(supabase.rpc).toHaveBeenLastCalledWith("cancel_order", { p_order_id: "o1", p_reason: "left" });
-		await store().reprintTicket("o1");
-		expect(supabase.rpc).toHaveBeenLastCalledWith("reprint_kitchen_ticket", { p_order_id: "o1" });
+		expect(api.updateOrderLines).toHaveBeenLastCalledWith("o9", expect.any(Object));
 	});
 
 	it("loadOrder rebuilds the cart from order_lines, extras under their item", () => {

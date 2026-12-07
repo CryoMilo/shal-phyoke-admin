@@ -1,21 +1,4 @@
-import { supabase } from "./supabase";
-
-let alertChannel = null;
-
-const getAlertChannel = () => {
-	if (!alertChannel) {
-		alertChannel = supabase.channel("shop-sound-alerts", {
-			config: { broadcast: { ack: true } },
-		});
-		alertChannel.subscribe((status) => {
-			if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-				console.warn("Sound alerts broadcast channel disconnected. Will recreate on next trigger.");
-				alertChannel = null;
-			}
-		});
-	}
-	return alertChannel;
-};
+import { getSoundAlertChannel as getAlertChannel } from "../api/realtime";
 
 export const AVAILABLE_SOUNDS = [
 	{

@@ -1,7 +1,7 @@
 // src/components/menu/MenuItemExtrasManager.jsx
 import React, { useState, useEffect } from "react";
 import { Plus, Trash2, Edit2, ChevronUp, ChevronDown } from "lucide-react";
-import useMenuStore from "../../stores/menuStore";
+import { useMenuItems, useMenuExtras, useAddExtra, useUpdateExtra, useRemoveExtra } from "../../queries/menu";
 import { showToast } from "../../utils/toastUtils";
 import DeleteConfirmationModal from "../common/DeleteConfirmationModal";
 
@@ -13,29 +13,11 @@ const MenuItemExtrasManager = ({ menuItemId }) => {
 	const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 	const [deleteTargetId, setDeleteTargetId] = useState(null);
 
-	const {
-		menuItemExtras = [],
-		loadingExtras = false,
-		fetchMenuItemExtras,
-		addMenuItemExtra,
-		updateMenuItemExtra,
-		removeMenuItemExtra,
-		allMenuItems = [], // Changed from menuItems to allMenuItems
-		fetchAllMenuItems, // Use this instead of fetchMenuItems
-	} = useMenuStore();
-
-	// Fetch all menu items if not loaded
-	useEffect(() => {
-		if (allMenuItems.length === 0 && fetchAllMenuItems) {
-			fetchAllMenuItems();
-		}
-	}, [allMenuItems.length, fetchAllMenuItems]);
-
-	useEffect(() => {
-		if (menuItemId) {
-			fetchMenuItemExtras(menuItemId);
-		}
-	}, [menuItemId, fetchMenuItemExtras]);
+	const { items: allMenuItems } = useMenuItems();
+	const { data: menuItemExtras = [], isPending: loadingExtras } = useMenuExtras(menuItemId);
+	const addExtra = useAddExtra();
+	const updateExtra = useUpdateExtra();
+	const removeExtra = useRemoveExtra();
 
 	// Filter available extras - only items with category "Extra"
 	useEffect(() => {
@@ -72,7 +54,7 @@ const MenuItemExtrasManager = ({ menuItemId }) => {
 		// Update sort orders
 		newExtras.forEach((extra, idx) => {
 			if (extra?.id) {
-				updateMenuItemExtra(extra.id, { sort_order: idx });
+				updateExtra.mutate({ id: extra.id, updates: { sort_order: idx } });
 			}
 		});
 
@@ -80,23 +62,28 @@ const MenuItemExtrasManager = ({ menuItemId }) => {
 	};
 
 	const handleAddExtra = async (data) => {
-		const newExtra = await addMenuItemExtra({
-			menu_item_id: menuItemId,
-			extra_item_id: data.extra_item_id,
-			additional_price: data.additional_price,
-			max_quantity: data.max_quantity,
-			is_default: data.is_default,
-			sort_order: localExtras.length,
-		});
-
-		if (newExtra) {
+		try {
+			await addExtra.mutateAsync({
+				menu_item_id: menuItemId,
+				extra_item_id: data.extra_item_id,
+				additional_price: data.additional_price,
+				max_quantity: data.max_quantity,
+				is_default: data.is_default,
+				sort_order: localExtras.length,
+			});
 			setShowAddModal(false);
+		} catch {
+			// the shared handler has shown the error; keep the form open
 		}
 	};
 
 	const handleUpdateExtra = async (id, data) => {
-		await updateMenuItemExtra(id, data);
-		setEditingExtra(null);
+		try {
+			await updateExtra.mutateAsync({ id, updates: data });
+			setEditingExtra(null);
+		} catch {
+			// the shared handler has shown the error; keep the form open
+		}
 	};
 
 	const handleRemoveExtra = (id) => {
@@ -106,11 +93,10 @@ const MenuItemExtrasManager = ({ menuItemId }) => {
 
 	const confirmDelete = async () => {
 		try {
-			await removeMenuItemExtra(deleteTargetId);
+			await removeExtra.mutateAsync(deleteTargetId);
 			showToast.success("Extra removed successfully");
-		} catch (error) {
-			console.error("Error removing extra:", error);
-			showToast.error("Failed to remove extra");
+		} catch {
+			// the shared handler has shown the error
 		} finally {
 			setShowDeleteConfirm(false);
 			setDeleteTargetId(null);

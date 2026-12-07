@@ -9,19 +9,21 @@ import {
 	Copy,
 } from "lucide-react";
 import { PageHeader } from "../components/common/PageHeader";
-import useQuickNoteStore from "../stores/quickNoteStore";
+import {
+	useQuickNotes,
+	useAddQuickNote,
+	useUpdateQuickNote,
+	useDuplicateQuickNote,
+	useDeleteQuickNote,
+} from "../queries/quickNotes";
 import DeleteConfirmationModal from "../components/common/DeleteConfirmationModal";
 
 const QuickNoteSettings = () => {
-	const {
-		notes,
-		loading,
-		fetchAllNotes,
-		addNote,
-		updateNote,
-		deleteNote,
-		duplicateNote,
-	} = useQuickNoteStore();
+	const { notes, isPending: loading } = useQuickNotes();
+	const addNote = useAddQuickNote();
+	const updateNote = useUpdateQuickNote();
+	const duplicateNote = useDuplicateQuickNote();
+	const deleteNote = useDeleteQuickNote();
 	const [showModal, setShowModal] = useState(false);
 	const [editingNote, setEditingNote] = useState(null);
 
@@ -34,10 +36,6 @@ const QuickNoteSettings = () => {
 	const [options, setOptions] = useState(["No", "Low", "Med", "High"]);
 	const [isActive, setIsActive] = useState(true);
 	const [newOptionInput, setNewOptionInput] = useState("");
-
-	useEffect(() => {
-		fetchAllNotes();
-	}, [fetchAllNotes]);
 
 	useEffect(() => {
 		if (editingNote) {
@@ -68,26 +66,24 @@ const QuickNoteSettings = () => {
 			is_active: isActive,
 		};
 
-		let result;
-		if (editingNote) {
-			result = await updateNote(editingNote.id, payload);
-		} else {
-			result = await addNote(payload);
-		}
-
-		if (result.success) {
+		try {
+			if (editingNote) await updateNote.mutateAsync({ id: editingNote.id, updates: payload });
+			else await addNote.mutateAsync(payload);
 			setShowModal(false);
 			setEditingNote(null);
+		} catch {
+			// the shared mutation error toast already told the user
 		}
 	};
 
 	const handleDuplicate = async (id) => {
-		await duplicateNote(id);
+		duplicateNote.mutate(id);
 	};
 
 	const handleDelete = async () => {
 		if (!deleteId) return;
-		await deleteNote(deleteId);
+		const label = notes.find((n) => n.id === deleteId)?.label;
+		deleteNote.mutate({ id: deleteId, label });
 		setDeleteId(null);
 	};
 

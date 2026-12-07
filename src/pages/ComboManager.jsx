@@ -1,7 +1,14 @@
 // src/pages/ComboManager.jsx
-import React, { useState, useEffect, useMemo } from "react";
-import useMenuStore from "../stores/menuStore";
-import useQuickNoteStore from "../stores/quickNoteStore";
+import React, { useState, useMemo } from "react";
+import {
+	useMenuItems,
+	useCreateMenuItem,
+	useUpdateMenuItem,
+	useDeleteMenuItem,
+	useToggleMenuActive,
+	useSaveComboMembers,
+} from "../queries/menu";
+import { useQuickNotes, activeNotes as pickActive } from "../queries/quickNotes";
 import { PageHeader } from "../components/common/PageHeader";
 import {
 	Plus,
@@ -16,24 +23,15 @@ import {
 import { showToast } from "../utils/toastUtils";
 
 const ComboManager = () => {
-	const {
-		allMenuItems,
-		fetchAllMenuItems,
-		deleteMenuItemById,
-		updateMenuItemById,
-		createMenuItem,
-		toggleMenuStatus,
-		saveComboMembers,
-	} = useMenuStore();
+	const { items: allMenuItems } = useMenuItems();
+	const createMenuItem = useCreateMenuItem();
+	const updateMenuItem = useUpdateMenuItem();
+	const deleteMenuItem = useDeleteMenuItem();
+	const toggleMenuActive = useToggleMenuActive();
+	const saveComboMembers = useSaveComboMembers();
 
 	const [showModal, setShowModal] = useState(false);
 	const [editingItem, setEditingItem] = useState(null);
-
-	useEffect(() => {
-		if (allMenuItems.length === 0) {
-			fetchAllMenuItems();
-		}
-	}, [allMenuItems.length, fetchAllMenuItems]);
 
 	// Derived data
 	const combos = useMemo(
@@ -48,19 +46,18 @@ const ComboManager = () => {
 
 	const handleDeleteCombo = async (id) => {
 		if (window.confirm("Delete this combo?")) {
-			const result = await deleteMenuItemById(id);
-			if (!result.error) {
+			try {
+				await deleteMenuItem.mutateAsync(id);
 				showToast.success("Combo deleted");
-				await fetchAllMenuItems();
-			} else {
-				showToast.error(result.error.message || "Failed to delete combo");
+			} catch {
+				// the shared handler has shown the error
 			}
 		}
 	};
 
 	const handleToggleStatus = async (id) => {
-		await toggleMenuStatus(id);
-		await fetchAllMenuItems();
+		const item = allMenuItems.find((m) => m.id === id);
+		if (item) toggleMenuActive.mutate({ id, isActive: !item.is_active });
 	};
 
 	return (
@@ -158,25 +155,16 @@ const ComboManager = () => {
 						setEditingItem(null);
 					}}
 					onSave={async (payload, members) => {
-						let result;
-						if (editingItem) {
-							result = await updateMenuItemById(editingItem.id, payload);
-						} else {
-							result = await createMenuItem(payload);
-						}
-
-						if (result.error) {
-							showToast.error(result.error.message || "Failed to save");
-							return;
-						}
-						const { error: membersError } = await saveComboMembers(result.data.id, members);
-						if (membersError) {
-							showToast.error(membersError.message || "Failed to save combo items");
-							return;
+						try {
+							const saved = editingItem
+								? await updateMenuItem.mutateAsync({ id: editingItem.id, data: payload })
+								: await createMenuItem.mutateAsync(payload);
+							await saveComboMembers.mutateAsync({ comboId: saved.id, members });
+						} catch {
+							return; // the shared handler has shown the error; keep the form open
 						}
 
 						showToast.success(editingItem ? "Combo updated" : "Combo created");
-						await fetchAllMenuItems();
 						setShowModal(false);
 						setEditingItem(null);
 					}}
@@ -187,7 +175,8 @@ const ComboManager = () => {
 };
 
 const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => {
-	const { activeNotes, fetchActiveNotes } = useQuickNoteStore();
+	const { notes } = useQuickNotes();
+	const activeNotes = useMemo(() => pickActive(notes), [notes]);
 	const [nameBurmese, setNameBurmese] = useState(
 		editingItem?.name_burmese || ""
 	);
@@ -202,10 +191,6 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 	);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [saving, setSaving] = useState(false);
-
-	useEffect(() => {
-		fetchActiveNotes();
-	}, [fetchActiveNotes]);
 
 	const filteredRegularItems = useMemo(() => {
 		return regularMenuItems.filter(
