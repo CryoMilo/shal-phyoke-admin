@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
-import { supabase } from "../services/supabase";
+import { useState, useMemo } from "react";
+import { useDashboardData } from "../queries/dashboard";
 import {
 	Download,
 	RefreshCw,
@@ -21,46 +21,43 @@ import {
 
 import {
 	formatDisplayDate,
-	getBangkokDayRange,
 	toBangkokDateString,
 } from "../utils/dateUtils";
 import { processDashboardData } from "../utils/processData"; // Import the refactored function
-import { showToast } from "../utils/toastUtils";
 import { useStaffAccess } from "../queries/settings";
 import { DEFAULT_OPENING_DAYS } from "../constants";
 import ShalPhyokeDatePicker from "../components/common/ShalPhyokeDatePicker";
 
+// Shown before the first answer and when the day can't be read.
+const EMPTY_SALES = {
+	dailySales: [],
+	totalIncome: 0,
+	totalDailyExpenses: 0,
+	totalMonthlyOverheads: 0,
+	dailyOverheadCost: 0,
+	cashSales: 0,
+	qrSales: 0,
+	totalOrders: 0,
+	totalItems: 0,
+	avgOrderValue: 0,
+	dailyExpenseByCategory: {},
+	monthlyOverheadByCategory: {},
+	expenseByPaidBy: {},
+	netProfit: 0,
+	dailyProfit: 0,
+	profitMargin: 0,
+	expenseToIncomeRatio: 0,
+	dailyExpenseToIncomeRatio: 0,
+	overheadToIncomeRatio: 0,
+	dailyExpenses: [],
+	monthlyOverheads: [],
+	date: "",
+};
+
 export const Dashboard = () => {
 	const openingDays = useStaffAccess().data?.openingDays ?? DEFAULT_OPENING_DAYS;
-	const [salesData, setSalesData] = useState({
-		dailySales: [],
-		totalIncome: 0,
-		totalDailyExpenses: 0,
-		totalMonthlyOverheads: 0,
-		dailyOverheadCost: 0,
-		cashSales: 0,
-		qrSales: 0,
-		totalOrders: 0,
-		totalItems: 0,
-		avgOrderValue: 0,
-		dailyExpenseByCategory: {},
-		monthlyOverheadByCategory: {},
-		expenseByPaidBy: {},
-		netProfit: 0,
-		dailyProfit: 0,
-		profitMargin: 0,
-		expenseToIncomeRatio: 0,
-		dailyExpenseToIncomeRatio: 0,
-		overheadToIncomeRatio: 0,
-		dailyExpenses: [],
-		monthlyOverheads: [],
-		date: "",
-	});
 
-	const [loading, setLoading] = useState(true);
-	const [refreshing, setRefreshing] = useState(false);
 	const [showItemDetails, setShowItemDetails] = useState(false);
-	const [itemDetails, setItemDetails] = useState([]);
 	const [selectedDate, setSelectedDate] = useState(new Date());
 
 	// Constants for navigation logic
@@ -75,116 +72,23 @@ export const Dashboard = () => {
 		[selectedDate]
 	);
 
-	useEffect(() => {
-		fetchDashboardData();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [selectedDate, openingDays]);
-
-	const fetchDashboardData = async (isRefresh = false) => {
-		try {
-			isRefresh ? setRefreshing(true) : setLoading(true);
-
-			const bangkokDateStr = toBangkokDateString(selectedDate);
-			const { start, end } = getBangkokDayRange(selectedDate);
-
-			// 1. Fetch orders using exact UTC window (completed, cancelled, refunded)
-			const { data: orders, error: ordersError } = await supabase
-				.from("orders")
-				.select("id, created_at, total_amount, delivery_fee, payment_method, payment_status, pos_order_status")
-				.in("pos_order_status", ["completed", "cancelled"])
-				.gte("created_at", start)
-				.lte("created_at", end);
-
-			if (ordersError) {
-				console.error("Error fetching orders:", ordersError);
-				throw ordersError;
-			}
-
-			// 2. What was sold that day, from the lines of completed orders
-			const { data: salesByItem, error: salesError } = await supabase.rpc("sales_by_item", {
-				p_from: bangkokDateStr,
-				p_to: bangkokDateStr,
-			});
-
-			if (salesError) {
-				console.error("Error fetching sales by item:", salesError);
-				throw salesError;
-			}
-
-			// 3. Fetch daily expenses for the selected date
-			const { data: dailyExpenses, error: expensesError } = await supabase
-				.from("daily_expenses")
-				.select("id, amount, category, paid_by, notes")
-				.eq("date", bangkokDateStr);
-
-			if (expensesError) {
-				console.error("Error fetching daily expenses:", expensesError);
-			}
-
-			// 4. Fetch monthly overheads for current month
-			const currentMonthStart = new Date(selectedDate);
-			currentMonthStart.setDate(1);
-			const currentMonthStr = toBangkokDateString(currentMonthStart);
-
-			const { data: monthlyOverheads, error: overheadsError } = await supabase
-				.from("monthly_overheads")
-				.select(
-					"id, amount, category, description, due_date, paid_date, is_recurring, notes"
-				)
-				.eq("month", currentMonthStr)
-				.order("due_date", { ascending: true });
-
-			if (overheadsError) {
-				console.error("Error fetching monthly overheads:", overheadsError);
-			}
-
-			// Process all data using the refactored function
-			const dashboardData = processDashboardData(
-				orders || [],
-				salesByItem || [],
-				dailyExpenses || [],
-				monthlyOverheads || [],
-				selectedDate, // Pass selectedDate for daily overhead calculation
-				bangkokDateStr,
-				openingDays
-			);
-
-			setSalesData(dashboardData);
-			setItemDetails(dashboardData.itemDetailsList);
-		} catch (error) {
-			console.error("Dashboard Fetch Error:", error);
-			showToast.error("Failed to load dashboard data. Please refresh.");
-			// Set default data on error
-			setSalesData({
-				dailySales: [],
-				totalIncome: 0,
-				totalDailyExpenses: 0,
-				totalMonthlyOverheads: 0,
-				dailyOverheadCost: 0,
-				cashSales: 0,
-				qrSales: 0,
-				totalOrders: 0,
-				totalItems: 0,
-				avgOrderValue: 0,
-				dailyExpenseByCategory: {},
-				monthlyOverheadByCategory: {},
-				expenseByPaidBy: {},
-				netProfit: 0,
-				dailyProfit: 0,
-				profitMargin: 0,
-				expenseToIncomeRatio: 0,
-				dailyExpenseToIncomeRatio: 0,
-				overheadToIncomeRatio: 0,
-				dailyExpenses: [],
-				monthlyOverheads: [],
-				date: toBangkokDateString(selectedDate),
-			});
-			setItemDetails([]);
-		} finally {
-			setLoading(false);
-			setRefreshing(false);
-		}
-	};
+	const dashboard = useDashboardData(selectedDate);
+	const loading = dashboard.isPending;
+	const refreshing = dashboard.isFetching && !dashboard.isPending;
+	const salesData = useMemo(() => {
+		const raw = dashboard.data;
+		if (!raw) return { ...EMPTY_SALES, date: toBangkokDateString(selectedDate) };
+		return processDashboardData(
+			raw.orders,
+			raw.salesByItem,
+			raw.expenses,
+			raw.overheads,
+			selectedDate, // for the day's share of the overheads
+			toBangkokDateString(selectedDate),
+			openingDays
+		);
+	}, [dashboard.data, selectedDate, openingDays]);
+	const itemDetails = salesData.itemDetailsList ?? [];
 
 	const exportToCSV = () => {
 		const headers = [
@@ -283,7 +187,7 @@ export const Dashboard = () => {
 						{
 							label: "Refresh",
 							icon: RefreshCw,
-							onClick: () => fetchDashboardData(true),
+							onClick: () => dashboard.refetch(),
 							variant: "outline",
 							loading: refreshing,
 						},

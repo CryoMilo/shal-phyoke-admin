@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { format } from "date-fns";
 import { Plus, Trash2, Edit, Save, X } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { supabase } from "../services/supabase";
+import { useExpensesForDay, useTopExpenseCategories, useAddExpense, useUpdateExpense, useDeleteExpense } from "../queries/expenses";
+import { expensesShown } from "../utils/expenseTotals";
 import { PageHeader } from "../components/common/PageHeader";
-import { showToast } from "../utils/toastUtils";
 import DeleteConfirmationModal from "../components/common/DeleteConfirmationModal";
 import BangkokDatePicker from "../components/common/BangkokDatePicker";
 import { toBangkokDateString } from "../utils/dateUtils";
@@ -19,19 +19,17 @@ const paidByOptions = [
 	{ value: "other", label: "Other", color: "badge-neutral" },
 ];
 
+const NO_CATEGORIES = [];
+
 const DailyExpenses = () => {
-	const [expenses, setExpenses] = useState([]);
-	const [loading, setLoading] = useState(true);
 	const [showForm, setShowForm] = useState(false);
 	const [editingId, setEditingId] = useState(null);
 	const [selectedDate, setSelectedDate] = useState(new Date());
 	const [selectedCategory, setSelectedCategory] = useState("all");
-	const [total, setTotal] = useState(0);
 	// eslint-disable-next-line no-unused-vars
 	const [otherCategoryInput, setOtherCategoryInput] = useState("");
 	const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 	const [deleteTargetId, setDeleteTargetId] = useState(null);
-	const [mostUsedCategories, setMostUsedCategories] = useState([]);
 
 	const {
 		register,
@@ -53,80 +51,17 @@ const DailyExpenses = () => {
 	const selectedCategoryWatch = watch("category");
 	const amountWatch = watch("amount") || "";
 
-	const fetchMostUsedCategories = async () => {
-		try {
-			const { data, error } = await supabase
-				.from("daily_expenses")
-				.select("category");
-			if (error) throw error;
-
-			const counts = {};
-			data?.forEach((item) => {
-				if (item.category) {
-					const cat = item.category.trim();
-					counts[cat] = (counts[cat] || 0) + 1;
-				}
-			});
-
-			// Sort by frequency and get top 10
-			const sorted = Object.entries(counts)
-				.sort((a, b) => b[1] - a[1])
-				.map(([category]) => category)
-				.slice(0, 10);
-
-			setMostUsedCategories(sorted);
-		} catch (error) {
-			console.error("Error fetching most used categories:", error);
-		}
-	};
-
-	const fetchExpenses = useCallback(async () => {
-		setLoading(true);
-		try {
-			let query = supabase
-				.from("daily_expenses")
-				.select("*")
-				.order("created_at", { ascending: false });
-
-			if (selectedDate) {
-				query = query.eq("date", toBangkokDateString(selectedDate));
-			}
-
-			if (selectedCategory !== "all") {
-				query = query.eq("category", selectedCategory);
-			}
-
-			const { data, error } = await query;
-
-			if (error) throw error;
-
-			setExpenses(data || []);
-
-			// Calculate total
-			const sum =
-				data?.reduce((acc, expense) => acc + parseFloat(expense.amount), 0) ||
-				0;
-			setTotal(sum);
-		} catch (error) {
-			console.error("Error fetching expenses:", error);
-		} finally {
-			setLoading(false);
-		}
-	}, [selectedDate, selectedCategory]);
-
-	useEffect(() => {
-		fetchExpenses();
-	}, [fetchExpenses]);
-
-	useEffect(() => {
-		fetchMostUsedCategories();
-	}, []);
-
-	useEffect(() => {
-		if (showForm) {
-			fetchMostUsedCategories();
-		}
-	}, [showForm]);
+	// The whole Bangkok day; the category filter and the total run on it here.
+	const dayQuery = useExpensesForDay(toBangkokDateString(selectedDate));
+	const loading = dayQuery.isPending;
+	const { list: expenses, total } = useMemo(
+		() => expensesShown(dayQuery.data ?? [], selectedCategory),
+		[dayQuery.data, selectedCategory]
+	);
+	const { data: mostUsedCategories = NO_CATEGORIES } = useTopExpenseCategories();
+	const addExpense = useAddExpense();
+	const updateExpense = useUpdateExpense();
+	const deleteExpense = useDeleteExpense();
 
 	const onSubmit = async (data) => {
 		try {
@@ -139,34 +74,19 @@ const DailyExpenses = () => {
 				amount: parseFloat(data.amount),
 				paid_by: data.paid_by,
 				notes: data.notes,
-				recorded_by: (await supabase.auth.getUser()).data.user?.id,
 			};
 
 			if (editingId) {
-				const { error } = await supabase
-					.from("daily_expenses")
-					.update(expenseData)
-					.eq("id", editingId);
-
-				if (error) throw error;
+				await updateExpense.mutateAsync({ id: editingId, expense: expenseData });
 				setEditingId(null);
-				showToast.success("Expense updated successfully");
 			} else {
-				const { error } = await supabase
-					.from("daily_expenses")
-					.insert([expenseData]);
-
-				if (error) throw error;
-				showToast.success("Expense added successfully");
+				await addExpense.mutateAsync(expenseData);
 			}
 
 			resetForm();
 			setShowForm(false);
-			fetchExpenses();
-			fetchMostUsedCategories();
-		} catch (error) {
-			console.error("Error saving expense:", error);
-			showToast.error("Failed to save expense");
+		} catch {
+			// the shared mutation error toast already told the user
 		}
 	};
 
@@ -209,18 +129,9 @@ const DailyExpenses = () => {
 
 	const confirmDelete = async () => {
 		try {
-			const { error } = await supabase
-				.from("daily_expenses")
-				.delete()
-				.eq("id", deleteTargetId);
-
-			if (error) throw error;
-			showToast.success("Expense deleted successfully");
-			fetchExpenses();
-			fetchMostUsedCategories();
-		} catch (error) {
-			console.error("Error deleting expense:", error);
-			showToast.error("Failed to delete expense");
+			await deleteExpense.mutateAsync(deleteTargetId);
+		} catch {
+			// the shared mutation error toast already told the user
 		} finally {
 			setShowDeleteConfirm(false);
 			setDeleteTargetId(null);
