@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-library/react";
+import ActiveOrdersTab from "../ActiveOrdersTab";
+
+const orders = vi.hoisted(() => ({ list: [] }));
+const pay = vi.hoisted(() => vi.fn());
+const mutation = vi.hoisted(() => () => ({ mutateAsync: vi.fn(), isPending: false }));
+vi.mock("../../../queries/orders", () => ({
+	useActiveOrders: () => ({ data: orders.list, refetch: vi.fn() }),
+	usePayOrder: () => ({ mutateAsync: pay }),
+	useCompleteOrder: mutation,
+	useCancelOrder: mutation,
+}));
+vi.mock("../../../queries/trips", () => ({ useRecordStaffTrip: mutation, useRecordBolt: mutation, useUnmarkBolt: mutation }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ isAdmin: false }) }));
+vi.mock("../PrintKitchenTicketButton", () => ({ default: () => null }));
+vi.mock("../../common/WaitingTimeClock", () => ({ default: () => null }));
+vi.mock("../DeliveryPagerModal", () => ({ default: () => null }));
+vi.mock("../../delivery/DeliveryTripSelectModal", () => ({ default: () => null }));
+vi.mock("../../delivery/TodayTripsModal", () => ({ default: () => null }));
+
+const order = (over) => ({
+	id: "o1",
+	order_number: "ORD-20261208-012",
+	order_type: "dine_in",
+	table_number: 5,
+	payment_status: "unpaid",
+	payment_method: null,
+	subtotal: 100,
+	discount_amount: 0,
+	delivery_fee: 0,
+	total_amount: 100,
+	notes: "",
+	created_at: new Date().toISOString(),
+	order_lines: [],
+	...over,
+});
+
+beforeEach(() => pay.mockReset().mockResolvedValue({}));
+afterEach(cleanup);
+
+const openTable = () => fireEvent.click(screen.getByText("Bills").closest(".cursor-pointer"));
+
+describe("Active orders pop-ups", () => {
+	it("table bills show the full order ID, the general notes and how a paid bill was paid", () => {
+		orders.list = [
+			order({ notes: "Birthday, bring candles" }),
+			order({ id: "o2", order_number: "ORD-20261208-013", payment_status: "paid", payment_method: "qr" }),
+		];
+		render(<ActiveOrdersTab />);
+		openTable();
+		expect(screen.getByText("#ORD-20261208-012")).toBeTruthy();
+		expect(screen.getByText("Birthday, bring candles")).toBeTruthy();
+		expect(screen.getByText("Paid with QR")).toBeTruthy();
+	});
+
+	it("a takeaway order's pop-up shows the full ID, notes and Cash", () => {
+		orders.list = [
+			order({ order_type: "takeaway", table_number: 3, notes: "Call when ready", payment_status: "paid", payment_method: "cash" }),
+		];
+		render(<ActiveOrdersTab />);
+		fireEvent.click(screen.getByText("Table 3").closest(".cursor-pointer"));
+		expect(screen.getByText("ORD-20261208-012")).toBeTruthy();
+		expect(screen.getByText("Call when ready")).toBeTruthy();
+		expect(screen.getByText("Paid with Cash")).toBeTruthy();
+	});
+
+	it("Pay table pays every unpaid bill of the table with the chosen method", async () => {
+		orders.list = [
+			order({ total_amount: 100 }),
+			order({ id: "o2", order_number: "ORD-20261208-013", total_amount: 50 }),
+			order({ id: "o3", order_number: "ORD-20261208-014", payment_status: "paid", payment_method: "cash" }),
+		];
+		render(<ActiveOrdersTab />);
+		openTable();
+		fireEvent.click(screen.getByRole("button", { name: /Pay table ฿150/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Pay table with Cash" }));
+		fireEvent.click(screen.getByRole("button", { name: /Confirm Received ฿150/ }));
+		await waitFor(() => expect(pay).toHaveBeenCalledTimes(2));
+		expect(pay).toHaveBeenCalledWith({ id: "o1", method: "cash" });
+		expect(pay).toHaveBeenCalledWith({ id: "o2", method: "cash" });
+	});
+
+	it("no emoji in the pop-ups", () => {
+		orders.list = [order({ payment_status: "paid", payment_method: "cash" })];
+		render(<ActiveOrdersTab />);
+		openTable();
+		const dialog = document.querySelector(".modal-open");
+		expect(within(dialog).queryByText(/[✀-➿\u{1F300}-\u{1FAFF}☀-⛿]/u)).toBeNull();
+	});
+});
