@@ -6,7 +6,7 @@ import { useMediaQuery, WIDE } from "../../hooks/useMediaQuery";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { ErrorState } from "../ui/ErrorState";
-import { HistoryRow, HistoryRowSkeleton } from "./history/HistoryRow";
+import { HistoryRow, HistoryRowSkeleton, HistoryTableHeader } from "./history/HistoryRow";
 import { HistoryFilters } from "./history/HistoryFilters";
 import { OrderDetailsSheet } from "./history/OrderDetailsSheet";
 import { activeChips, defaultFilters } from "./history/filters";
@@ -49,6 +49,8 @@ const FilterPopover = ({ open, onClose, anchorRef, children }) => {
 
 const OrderHistoryTab = () => {
 	const wide = useMediaQuery(WIDE);
+	// One-line table rows need room beside the open sidebar; narrower screens get the two-line rows.
+	const desktop = useMediaQuery("(min-width: 1280px)");
 	const [search, setSearch] = useState("");
 	const [filters, setFilters] = useState(defaultFilters);
 	const [limit, setLimit] = useState(PAGE);
@@ -77,7 +79,7 @@ const OrderHistoryTab = () => {
 	const filterControls = <HistoryFilters filters={filters} onChange={changeFilters} />;
 
 	return (
-		<div className="mx-auto max-w-3xl">
+		<div className={desktop ? "" : "mx-auto max-w-3xl"}>
 			<div className="relative flex gap-2">
 				<label className="relative flex-1">
 					<span className="sr-only">Search orders</span>
@@ -142,10 +144,11 @@ const OrderHistoryTab = () => {
 						{!isPending && (n > limit ? `Showing ${limit} of ${n} orders` : `${n} ${ordersWord}`)}
 					</p>
 					<div className="overflow-hidden rounded-box bg-base-100 shadow-card">
+						{desktop && <HistoryTableHeader />}
 						{isPending ? (
 							<div aria-busy="true">
 								{Array.from({ length: 6 }, (_, i) => (
-									<HistoryRowSkeleton key={i} />
+									<HistoryRowSkeleton key={i} table={desktop} />
 								))}
 							</div>
 						) : n === 0 ? (
@@ -153,7 +156,7 @@ const OrderHistoryTab = () => {
 								{orders.length ? "No orders match the search or filters" : "No orders on this day"}
 							</p>
 						) : (
-							filtered.slice(0, limit).map((o) => <HistoryRow key={o.id} order={o} onOpen={setSelected} />)
+							filtered.slice(0, limit).map((o) => <HistoryRow key={o.id} order={o} onOpen={setSelected} table={desktop} />)
 						)}
 					</div>
 					{!isPending && n > limit && (

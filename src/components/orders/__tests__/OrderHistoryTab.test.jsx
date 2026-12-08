@@ -112,6 +112,16 @@ describe("Order history", () => {
 		expect(screen.getByRole("group", { name: "Filters" })).toBeTruthy();
 	});
 
+	it("on a wide desktop each order is one line under column headings", () => {
+		wide = true;
+		history.data = [order(1)];
+		render(<OrderHistoryTab />);
+		expect(screen.getByText("Customer / table")).toBeTruthy();
+		const row = screen.getByRole("button", { name: /ORD-20261207-001/ });
+		expect(within(row).getByText("21:41")).toBeTruthy();
+		expect(within(row).getByText("Dine in")).toBeTruthy();
+	});
+
 	it("a row opens its details: number, items, notes, totals and the paid stamp", () => {
 		history.data = [order(7, { notes: "Less spicy", order_type: "delivery", customer_name: "Ko Aung", customer_phone: "0812345678" })];
 		render(<OrderHistoryTab />);
