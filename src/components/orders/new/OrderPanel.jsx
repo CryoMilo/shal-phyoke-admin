@@ -62,7 +62,7 @@ const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
 			</div>
 
 			<div className="space-y-2">
-				<OrderTypeToggle isAdmin={isAdmin} />
+				<OrderTypeToggle isAdmin={isAdmin} compact />
 				{s.orderType === "delivery" ? (
 					<DeliverTo />
 				) : (

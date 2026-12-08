@@ -56,6 +56,13 @@ describe("OrderPanel", () => {
 		expect(screen.queryByRole("button", { name: /Buzzer|^Table/ })).toBeNull();
 	});
 
+	it("the type buttons in the cart are the compact size", () => {
+		render(<OrderPanel onEditNote={() => {}} onPay={() => {}} />);
+		const t = screen.getByRole("button", { name: "Takeaway" });
+		expect(t.className).toContain("h-9");
+		expect(t.className).not.toContain("flex-1");
+	});
+
 	it("bare: no heading or Copy inside (the sheet shows them)", () => {
 		render(<OrderPanel onEditNote={() => {}} onPay={() => {}} bare />);
 		expect(screen.queryByText("Current order")).toBeNull();

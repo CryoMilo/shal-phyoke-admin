@@ -47,6 +47,10 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   const [topbar, setTopbar] = useState(null);
   useEffect(() => setTopbar(document.getElementById("topbar-actions")), []);
 
+  // Every new order starts as dine in; Takeaway is tapped per order (Damian, 2026-12-08).
+  useEffect(() => {
+    setOrderType("dine_in");
+  }, [setOrderType]);
   // Staff can't take delivery; a stored delivery order from an admin falls back.
   useEffect(() => {
     if (!orderTypesFor(isAdmin).some((t) => t.value === orderType))

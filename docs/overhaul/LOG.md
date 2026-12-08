@@ -608,3 +608,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - The toggle sits above Table in the order panel (desktop and phone). With Takeaway the row reads "Buzzer"; with Delivery it's replaced by Deliver-to.
 - Over the menu: computers keep the toggle and Drafts; admin phones too. Staff phones have no toggle there, and Drafts moves to the top bar left of ☰ (`#topbar-actions` slot in `AppShell`, filled with a portal).
 - Phone cart sheet: Copy is pinned in the sheet header (new `action` prop on `Sheet`); the panel's own "Current order" heading is hidden there (`OrderPanel bare`). New parts: `OrderTypeToggle`, `DraftsButton`, `CopyOrderButton`. 235 tests.
+- Reversed the earlier "keep the order type" fix at Damian's request: New Order starts at dine in every time it opens, so Takeaway is tapped again for each order. The Takeaway/Delivery buttons inside the cart are now compact (36px, auto width); over the menu they stay full size. 236 tests.
