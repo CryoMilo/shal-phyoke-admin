@@ -630,3 +630,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - History desktop: full width, and at ≥1280px one-line rows in columns with a heading row (shared grid template in HistoryRow, desktop skeleton to match). Ruling: 1280px, not the 1024px DESKTOP breakpoint, since at 1024 the sidebar leaves ~720px, too narrow for seven columns. 260 tests.
 - Shared `src/components/ui/SearchFilterBar.jsx`, `FilterGroups.jsx`, `filterChips.js` (from History; History now uses them, behaviour unchanged).
 - Quick Note Library rebuilt (`src/pages/QuickNoteSettings.jsx`, new `src/components/quickNotes/`: NoteRow, NoteSheet, noteFilters.js). Data layer unchanged. Ruling: no Load more (≈25 notes); a page title stays in the app shell, so the old PageHeader and its long description are dropped. 269 tests, lint and build clean.
+- PR #20 opened into develop (History + Quick Note Library).
