@@ -12,7 +12,7 @@ const menu = [
 const setup = (props = {}) => {
 	const onItem = vi.fn();
 	const onDrafts = vi.fn();
-	render(<MenuPanel allMenuItems={menu} isAdmin={false} onItem={onItem} onDrafts={onDrafts} {...props} />);
+	render(<MenuPanel allMenuItems={menu} isAdmin={false} showDrafts onItem={onItem} onDrafts={onDrafts} {...props} />);
 	return { onItem, onDrafts };
 };
 
@@ -22,18 +22,30 @@ beforeEach(() =>
 afterEach(cleanup);
 
 describe("MenuPanel", () => {
-	it("staff get Dine in and Takeaway, admins also Delivery", () => {
-		setup();
-		expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Dine in", "Takeaway"]);
+	it("no Dine in button: staff get Takeaway, admins also Delivery", () => {
+		setup({ showType: true });
+		expect(screen.queryByRole("button", { name: "Dine in" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Takeaway" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Delivery" })).toBeNull();
 		cleanup();
-		setup({ isAdmin: true });
-		expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["Dine in", "Takeaway", "Delivery"]);
+		setup({ isAdmin: true, showType: true });
+		expect(screen.getByRole("button", { name: "Delivery" })).toBeTruthy();
 	});
 
-	it("choosing Takeaway sets the order type", () => {
-		setup();
-		fireEvent.click(screen.getByRole("radio", { name: "Takeaway" }));
+	it("Takeaway toggles: on sets takeaway, tapping again goes back to dine in", () => {
+		setup({ showType: true });
+		const t = screen.getByRole("button", { name: "Takeaway" });
+		fireEvent.click(t);
 		expect(useOrderStore.getState().orderType).toBe("takeaway");
+		expect(t.getAttribute("aria-pressed")).toBe("true");
+		fireEvent.click(t);
+		expect(useOrderStore.getState().orderType).toBe("dine_in");
+	});
+
+	it("without showType or showDrafts the top row is gone", () => {
+		setup({ showType: false, showDrafts: false });
+		expect(screen.queryByRole("button", { name: "Takeaway" })).toBeNull();
+		expect(screen.queryByRole("button", { name: /Drafts/ })).toBeNull();
 	});
 
 	it("a card shows its price and how many are in the cart", () => {

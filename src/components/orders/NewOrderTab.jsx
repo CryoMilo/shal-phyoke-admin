@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft } from "lucide-react";
 import { useMenuItems } from "../../queries/menu";
 import { useAuth } from "../../contexts/AuthContext";
@@ -15,6 +16,8 @@ import NoteForm from "./new/NoteForm";
 import PaymentForm from "./new/PaymentForm";
 import AddonSheet from "./new/AddonSheet";
 import DraftsSheet from "./new/DraftsSheet";
+import DraftsButton from "./new/DraftsButton";
+import CopyOrderButton from "./new/CopyOrderButton";
 import { orderTypesFor, cartCount } from "./new/newOrderLogic";
 
 const PAY_TITLE = { cash: "Cash payment", qr: "QR payment" };
@@ -41,6 +44,8 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   const [pendingPay, setPendingPay] = useState(null);
   const [addonItem, setAddonItem] = useState(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
+  const [topbar, setTopbar] = useState(null);
+  useEffect(() => setTopbar(document.getElementById("topbar-actions")), []);
 
   // Staff can't take delivery; a stored delivery order from an admin falls back.
   useEffect(() => {
@@ -118,6 +123,9 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
     <MenuPanel
       allMenuItems={allMenuItems}
       isAdmin={isAdmin}
+      // Staff phones: no type buttons over the menu (they're above Table), Drafts goes to the top bar.
+      showType={desktop || isAdmin}
+      showDrafts={desktop || isAdmin}
       onItem={onItem}
       onDrafts={() => setDraftsOpen(true)}
     />
@@ -150,7 +158,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
         <div className="col-span-3 min-w-0">{menu}</div>
         <div className="col-span-2">
           <div className="sticky top-4 space-y-4 rounded-box bg-base-100 p-5 shadow-card">
-            <OrderPanel onEditNote={editNote} onPay={pay} />
+            <OrderPanel onEditNote={editNote} onPay={pay} isAdmin={isAdmin} />
             {actions}
           </div>
         </div>
@@ -170,6 +178,12 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   return (
     <div className="pb-24">
       {menu}
+      {!isAdmin &&
+        topbar &&
+        createPortal(
+          <DraftsButton plain onClick={() => setDraftsOpen(true)} />,
+          topbar,
+        )}
       {count > 0 && (
         <button
           type="button"
@@ -192,10 +206,11 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
           if (!o) back();
         }}
         title={view === "cart" ? "Current order" : formTitle}
+        action={view === "cart" ? <CopyOrderButton /> : null}
         footer={view === "cart" ? actions : formFooter}
       >
         {view === "cart" ? (
-          <OrderPanel onEditNote={editNote} onPay={pay} />
+          <OrderPanel onEditNote={editNote} onPay={pay} isAdmin={isAdmin} bare />
         ) : (
           <>
             <button

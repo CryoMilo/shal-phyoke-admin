@@ -2,8 +2,8 @@ import { useState } from "react";
 
 const TABLES = Array.from({ length: 20 }, (_, i) => i + 1);
 
-// "Table" row that opens a grid of tables in place.
-const TablePicker = ({ value, onChange }) => {
+// "Table" (or "Buzzer" for takeaway) row that opens a grid of numbers in place.
+const TablePicker = ({ value, onChange, label = "Table" }) => {
 	const [open, setOpen] = useState(false);
 	return (
 		<div>
@@ -11,8 +11,8 @@ const TablePicker = ({ value, onChange }) => {
 				type="button"
 				onClick={() => setOpen((o) => !o)}
 				className="press flex min-h-12 w-full items-center justify-between rounded-field bg-accent/10 px-3 text-[15px] font-medium text-accent">
-				<span>Table</span>
-				<span>{value ? `Table ${value}` : "Choose"} ›</span>
+				<span>{label}</span>
+				<span>{value ? `${label} ${value}` : "Choose"} ›</span>
 			</button>
 			{open && (
 				<div className="mt-2 grid grid-cols-5 gap-1.5">

@@ -599,3 +599,12 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - New Order no longer forces Dine in every time it opens. Only a type the user may not use (Delivery for staff) falls back to Dine in. A takeaway now survives switching to Active and back.
 - Copy in Current order failed on phones over plain http: `navigator.clipboard` only exists on secure pages. New `src/utils/clipboard.js` `copyText` falls back to a hidden read-only textarea + `execCommand("copy")` (with `setSelectionRange` for iOS) and rejects if that fails; Copy shows "Couldn't copy the order" then. `CopyableText` and `DeliveryPagerModal` use the same helper instead of their own copies. 227 tests.
 - Order submit over plain http (phone on the LAN) failed: `crypto.randomUUID` only exists on secure pages. New `src/utils/uuid.js` builds the same v4 UUID from `crypto.getRandomValues` when it's missing; `orderStore.submitOrder` uses it for `client_request_id` (still cast to `uuid` by `create_order`). Production on https keeps using `randomUUID`. 229 tests.
+
+## 2026-12-08: PR #17 merged
+- Damian merged the POS New Order screen into develop. Brainstorm server and local dev servers stopped. Next: the next page brainstorm in project 4 (one page at a time, with mockups).
+
+## 2026-12-08: POS order type and Copy tweaks (Damian)
+- No "Dine in" button anywhere: it's the default. `OrderTypeToggle` has Takeaway (and Delivery for admins) as on/off buttons; tapping the selected one goes back to dine in.
+- The toggle sits above Table in the order panel (desktop and phone). With Takeaway the row reads "Buzzer"; with Delivery it's replaced by Deliver-to.
+- Over the menu: computers keep the toggle and Drafts; admin phones too. Staff phones have no toggle there, and Drafts moves to the top bar left of ☰ (`#topbar-actions` slot in `AppShell`, filled with a portal).
+- Phone cart sheet: Copy is pinned in the sheet header (new `action` prop on `Sheet`); the panel's own "Current order" heading is hidden there (`OrderPanel bare`). New parts: `OrderTypeToggle`, `DraftsButton`, `CopyOrderButton`. 235 tests.
