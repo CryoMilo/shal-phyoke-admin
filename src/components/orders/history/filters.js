@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { toBangkokDateString } from "../../../utils/dateUtils";
+import { groupChips } from "../../ui/filterChips";
 
 export const FILTER_GROUPS = [
 	{
@@ -38,11 +39,7 @@ export const defaultFilters = () => ({ date: new Date(), type: "all", payment: "
 
 // The filters that differ from the defaults, as removable chips. The day counts when it isn't today.
 export const activeChips = (filters) => {
-	const chips = [];
 	const day = toBangkokDateString(filters.date);
-	if (day !== toBangkokDateString()) chips.push({ key: "date", label: format(new Date(`${day}T12:00:00`), "d MMM") });
-	for (const g of FILTER_GROUPS) {
-		if (filters[g.key] !== "all") chips.push({ key: g.key, label: g.options.find((o) => o.value === filters[g.key]).label });
-	}
-	return chips;
+	const date = day !== toBangkokDateString() ? [{ key: "date", label: format(new Date(`${day}T12:00:00`), "d MMM") }] : [];
+	return [...date, ...groupChips(FILTER_GROUPS, filters)];
 };
