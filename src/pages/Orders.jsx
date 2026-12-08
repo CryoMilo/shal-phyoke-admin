@@ -10,10 +10,10 @@ import { showToast } from "../utils/toastUtils";
 import useOrderStore from "../stores/orderStore";
 
 import { Volume2 } from "lucide-react";
-import SoundAlertsModal from "../components/orders/SoundAlertsModal";
+import SoundAlertsSheet from "../components/orders/SoundAlertsSheet";
+import { TopBarAction } from "../components/shell/TopBarAction";
 import POSCrashBoundary from "../components/common/POSCrashBoundary";
 import { Segmented } from "../components/ui/Segmented";
-import { Button } from "../components/ui/Button";
 
 const TABS = [
 	{ value: "new-order", label: "New" },
@@ -87,10 +87,15 @@ export const Orders = () => {
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 				<Segmented className="w-full max-w-sm" options={TABS} value={activeTab} onChange={setActiveTab} />
 				{activeTab === "active-orders" && (
-					<Button variant="outline" onClick={() => setIsSoundModalOpen(true)}>
-						<Volume2 className="size-4" aria-hidden />
-						Sound alerts
-					</Button>
+					<TopBarAction>
+						<button
+							type="button"
+							aria-label="Sound alerts"
+							onClick={() => setIsSoundModalOpen(true)}
+							className="press flex size-12 flex-none items-center justify-center rounded-field">
+							<Volume2 className="size-5" aria-hidden />
+						</button>
+					</TopBarAction>
 				)}
 			</div>
 
@@ -105,7 +110,7 @@ export const Orders = () => {
 					</POSCrashBoundary>
 				) : activeTab === "active-orders" ? (
 					<POSCrashBoundary title="Active Orders Screen Issue">
-						<ActiveOrdersTab onOpenSoundAlerts={() => setIsSoundModalOpen(true)} />
+						<ActiveOrdersTab />
 					</POSCrashBoundary>
 				) : (
 					<POSCrashBoundary title="Order History Screen Issue">
@@ -114,8 +119,7 @@ export const Orders = () => {
 				)}
 			</>
 
-			{/* Sound Alerts Modal */}
-			<SoundAlertsModal
+			<SoundAlertsSheet
 				isOpen={isSoundModalOpen}
 				onClose={() => setIsSoundModalOpen(false)}
 			/>

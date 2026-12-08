@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { ChevronLeft } from "lucide-react";
 import { useMenuItems } from "../../queries/menu";
 import { useAuth } from "../../contexts/AuthContext";
@@ -18,6 +17,7 @@ import AddonSheet from "./new/AddonSheet";
 import DraftsSheet from "./new/DraftsSheet";
 import DraftsButton from "./new/DraftsButton";
 import CopyOrderButton from "./new/CopyOrderButton";
+import { TopBarAction } from "../shell/TopBarAction";
 import { orderTypesFor, cartCount } from "./new/newOrderLogic";
 
 const PAY_TITLE = { cash: "Cash payment", qr: "QR payment" };
@@ -44,8 +44,6 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   const [pendingPay, setPendingPay] = useState(null);
   const [addonItem, setAddonItem] = useState(null);
   const [draftsOpen, setDraftsOpen] = useState(false);
-  const [topbar, setTopbar] = useState(null);
-  useEffect(() => setTopbar(document.getElementById("topbar-actions")), []);
 
   // Every new order starts as dine in; Takeaway is tapped per order (Damian, 2026-12-08).
   useEffect(() => {
@@ -182,12 +180,11 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   return (
     <div className="pb-24">
       {menu}
-      {!isAdmin &&
-        topbar &&
-        createPortal(
-          <DraftsButton plain onClick={() => setDraftsOpen(true)} />,
-          topbar,
-        )}
+      {!isAdmin && (
+        <TopBarAction inline={false}>
+          <DraftsButton plain onClick={() => setDraftsOpen(true)} />
+        </TopBarAction>
+      )}
       {count > 0 && (
         <button
           type="button"

@@ -14,9 +14,13 @@ import {
 	Zap,
 	ClipboardList,
 	Check,
+	X,
+	AlertTriangle,
+	StickyNote,
 } from "lucide-react";
 import PrintKitchenTicketButton from "./PrintKitchenTicketButton";
-import DeliveryPagerModal from "./DeliveryPagerModal";
+import DispatchSheet from "./DispatchSheet";
+import { PaidStamp } from "./PaidStamp";
 import DeliveryTripSelectModal from "../delivery/DeliveryTripSelectModal";
 import TodayTripsModal from "../delivery/TodayTripsModal";
 import { showToast } from "../../utils/toastUtils";
@@ -27,6 +31,19 @@ import PaymentModal from "../common/PaymentModal";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRecordStaffTrip, useRecordBolt, useUnmarkBolt } from "../../queries/trips";
 import CopyableText from "../common/CopyableText";
+import { Badge } from "../ui/Badge";
+
+
+// The order's general notes (from the POS "Order notes"), easy to spot in the pop-ups.
+const GeneralNotes = ({ notes }) =>
+	notes?.trim() ? (
+		<div className="rounded-xl bg-base-200/60 p-3">
+			<div className="mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase opacity-50">
+				<StickyNote className="size-3" aria-hidden /> General notes
+			</div>
+			<p className="whitespace-pre-wrap text-sm">{notes}</p>
+		</div>
+	) : null;
 
 // Synchronous guard to prevent duplicate order completions across re-renders
 const inProgressOrders = new Set();
@@ -275,17 +292,15 @@ const ActiveOrdersTab = () => {
 							return (
 								<div
 									key={order.id}
-									className={`card shadow-sm border-2 transition-all cursor-pointer relative
+									className={`press relative cursor-pointer rounded-box border-2 bg-base-100 shadow-card transition-colors
 										${
 											isSelectionMode
 												? isEligibleDelivery
 													? isSelected
-														? "border-primary bg-primary/10 ring-2 ring-primary ring-offset-1 scale-[1.02]"
-														: "border-primary/40 bg-base-100 hover:border-primary hover:scale-[1.02]"
-													: "opacity-30 grayscale cursor-not-allowed pointer-events-none border-base-300 bg-base-200/50"
-												: order.payment_status === "unpaid"
-												? "border-warning/30 bg-warning/5 hover:scale-[1.02] active:scale-95"
-												: "border-secondary/20 bg-base-100 hover:scale-[1.02] active:scale-95"
+														? "border-primary ring-2 ring-primary"
+														: "border-primary/30 hover:border-primary"
+													: "pointer-events-none cursor-not-allowed border-base-300 opacity-30 grayscale"
+												: "border-primary/30 hover:border-primary"
 										}`}
 									onClick={handleCardClick}>
 									<div className="card-body p-3 items-center text-center">
@@ -347,31 +362,23 @@ const ActiveOrdersTab = () => {
 										)}
 
 										<div className="flex flex-wrap gap-1 mt-1 justify-center">
-											<span
-												className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold
-												${
-													order.payment_status === "paid"
-														? "bg-success/20 text-success"
-														: "bg-error/20 text-error"
-												}`}>
-												{order.payment_status === "paid" ? "PAID" : "UNPAID"}
-											</span>
+											<Badge tone={order.payment_status === "paid" ? "success" : "warning"}>
+												{order.payment_status === "paid" ? "Paid" : "Unpaid"}
+											</Badge>
 
 											{order.order_type === "delivery" && (
-												<span
-													className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
-														!needsTrip(order)
-															? order.delivery_provider === "bolt"
-																? "bg-amber-500/20 text-amber-600"
-																: "bg-primary/20 text-primary"
-															: "bg-warning/20 text-warning"
-													}`}>
+												<Badge tone={needsTrip(order) ? "warning" : "neutral"} className="gap-1">
+													{!needsTrip(order) && order.delivery_provider === "bolt" ? (
+														<Zap className="size-3" aria-hidden />
+													) : (
+														<Bike className="size-3" aria-hidden />
+													)}
 													{!needsTrip(order)
 														? order.delivery_provider === "bolt"
-															? "⚡ Bolt"
-															: "🛵 Trip Done"
-														: "🛵 Trip Needed"}
-												</span>
+															? "Bolt"
+															: "Trip done"
+														: "Trip needed"}
+												</Badge>
 											)}
 										</div>
 									</div>
@@ -405,7 +412,7 @@ const ActiveOrdersTab = () => {
 					{tableGroups.map((group) => (
 						<div
 							key={group.id}
-							className="card bg-base-100 border-2 border-primary/20 hover:border-primary transition-all cursor-pointer shadow-sm"
+							className="press cursor-pointer rounded-box border-2 border-primary/30 bg-base-100 shadow-card transition-colors hover:border-primary"
 							onClick={() => setSelectedTableId(group.id)}>
 							<div className="card-body p-3">
 								<div className="flex justify-between items-start">
@@ -417,9 +424,7 @@ const ActiveOrdersTab = () => {
 											{getTimeElapsed(group.oldestOrder)}
 										</div>
 										{group.unpaidCount > 0 && (
-											<div className="badge badge-error badge-xs font-bold animate-pulse text-[8px]">
-												UNPAID
-											</div>
+											<Badge tone="warning">Unpaid</Badge>
 										)}
 									</div>
 								</div>
@@ -476,7 +481,7 @@ const ActiveOrdersTab = () => {
 					/>
 				) : null)}
 
-			<DeliveryPagerModal
+			<DispatchSheet
 				isOpen={isPagerOpen}
 				onClose={() => {
 					setIsPagerOpen(false);
@@ -628,6 +633,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 								order.customer_name?.substring(0, 2).toUpperCase() ||
 								"?"}
 						</div>
+						<div className="min-w-0">
 						<h3 className="font-bold">
 							{order.customer_name ||
 								(order.order_type === "takeaway" && order.table_number
@@ -637,6 +643,8 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 											order.order_type.slice(1)
 									  } Order`)}
 						</h3>
+						<p className="truncate font-mono text-xs opacity-50">{order.order_number || order.id.slice(0, 8)}</p>
+						</div>
 					</div>
 					<div className="flex items-center gap-2">
 						{order.order_type === "delivery" && (
@@ -652,7 +660,8 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 									) : (
 										<Zap className="w-3.5 h-3.5 fill-current" />
 									)}
-									<span>Bolt Trip ✓</span>
+									<span>Bolt Trip</span>
+									<Check className="w-3.5 h-3.5" aria-hidden />
 								</button>
 							) : needsTrip(order) ? (
 								<button
@@ -676,8 +685,9 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 						<button
 							className="btn btn-sm btn-circle btn-ghost"
 							onClick={onClose}
+							aria-label="Close"
 							type="button">
-							✕
+							<X className="size-4" aria-hidden />
 						</button>
 					</div>
 				</div>
@@ -686,13 +696,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 				<div className="p-6 pb-2 space-y-4 shrink-0">
 					<div className="flex justify-between items-start">
 						<div>
-							<div className="text-[10px] font-bold opacity-40 uppercase mb-1">
-								Order #
-							</div>
 							<div className="flex items-center gap-2">
-								<span className="font-mono font-bold text-lg">
-									{order.order_number?.slice(-4) || order.id.slice(0, 4)}
-								</span>
 								<PrintKitchenTicketButton order={order} size="xs" />
 								{order.order_type === "delivery" && (
 									<button
@@ -718,6 +722,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 								}`}>
 								{order.payment_status.toUpperCase()}
 							</span>
+
 						</div>
 					</div>
 
@@ -773,6 +778,12 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 					)}
 				</div>
 
+				{order.notes?.trim() && (
+					<div className="px-6 pb-3 shrink-0">
+						<GeneralNotes notes={order.notes} />
+					</div>
+				)}
+
 				{/* 3. Scrollable Order Items Section */}
 				<div className="px-6 py-2 overflow-y-auto flex-1 min-h-0 space-y-2.5 max-h-56 border-y border-base-200">
 					<h4 className="text-[10px] font-bold opacity-40 uppercase sticky top-0 bg-base-100 py-1 z-10">
@@ -820,8 +831,9 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 						)}
 						<div className="flex justify-between font-bold text-xl pt-2 border-t border-base-200">
 							<span>Total Amount</span>
-							<span className="text-primary text-2xl">
-								฿{order.total_amount}
+							<span className="flex items-center gap-2">
+								{order.payment_status === "paid" && <PaidStamp method={order.payment_method} size={60} />}
+								<span className="text-primary text-2xl">฿{order.total_amount}</span>
 							</span>
 						</div>
 					</div>
@@ -861,7 +873,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 								{isDeliveryUnassigned && (
 									<div className="col-span-2 text-center p-2 bg-warning/10 border border-warning/30 rounded-xl">
 										<span className="text-xs font-bold text-warning flex items-center justify-center gap-1.5">
-											⚠️ Assign to Staff Trip or Bolt (top right) before completing
+											<AlertTriangle className="size-4" aria-hidden /> Assign to Staff Trip or Bolt (top right) before completing
 										</span>
 									</div>
 								)}
@@ -925,6 +937,31 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 	const payOrder = usePayOrder();
 	const completeOrder = useCompleteOrder();
 	const cancelOrder = useCancelOrder();
+	const [choosingPayAll, setChoosingPayAll] = useState(false);
+	const unpaid = table.orders.filter((o) => o.payment_status === "unpaid");
+	const unpaidTotal = unpaid.reduce((n, o) => n + Number(o.total_amount), 0);
+
+	// Pay the whole table: the old payment pop-up for the sum, then each unpaid bill through pay_order.
+	const startPayAll = (method) => {
+		setChoosingPayAll(false);
+		setPendingPaymentData({ all: true, amount: unpaidTotal, method });
+		setShowPaymentModal(true);
+	};
+	const payAll = async (method) => {
+		let paid = 0;
+		try {
+			for (const o of unpaid) {
+				await payOrder.mutateAsync({ id: o.id, method });
+				paid++;
+			}
+			showToast.success(`Table paid: ${paid} bill${paid === 1 ? "" : "s"}`);
+		} catch (error) {
+			console.error("Pay table error:", error);
+			showToast.error(`Paid ${paid} of ${unpaid.length} bills: ${error.message || "Unknown error"}`);
+		} finally {
+			onUpdate();
+		}
+	};
 
 	const handleCompleteOrder = async (orderId) => {
 		// Synchronous check using module-level Set (not affected by React render cycle)
@@ -974,8 +1011,9 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 
 		setIsPaymentProcessing(true);
 		try {
-			const { orderId, updates } = pendingPaymentData;
-			await handleAction(orderId, updates);
+			const { orderId, updates, all, method } = pendingPaymentData;
+			if (all) await payAll(method);
+			else await handleAction(orderId, updates);
 			setShowPaymentModal(false);
 			setPendingPaymentData(null);
 		} catch (error) {
@@ -1018,8 +1056,8 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 							{table.orders.length} Bills • Total ฿{table.total.toFixed(2)}
 						</div>
 					</div>
-					<button className="btn btn-sm btn-circle btn-ghost" onClick={onClose}>
-						✕
+					<button className="btn btn-sm btn-circle btn-ghost" aria-label="Close" onClick={onClose}>
+						<X className="size-4" aria-hidden />
 					</button>
 				</div>
 
@@ -1033,7 +1071,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 									<div>
 										<div className="flex items-center gap-2">
 											<h4 className="font-bold text-sm font-mono">
-												#{order.order_number?.slice(-4) || order.id.slice(0, 4)}
+												#{order.order_number || order.id.slice(0, 8)}
 											</h4>
 											<PrintKitchenTicketButton order={order} size="xs" />
 										</div>
@@ -1052,6 +1090,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 											}`}>
 											{order.payment_status === "paid" ? "PAID" : "UNPAID"}
 										</span>
+
 									</div>
 								</div>
 
@@ -1082,10 +1121,16 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 									})}
 								</div>
 
+								{order.notes?.trim() && (
+									<div className="mt-3">
+										<GeneralNotes notes={order.notes} />
+									</div>
+								)}
 								<div className="flex justify-between items-center mt-3 pt-2 border-t border-base-200">
 									<span className="font-bold">Total Bill</span>
-									<span className="font-bold text-primary">
-										฿{order.total_amount}
+									<span className="flex items-center gap-2">
+										{order.payment_status === "paid" && <PaidStamp method={order.payment_method} size={48} />}
+										<span className="font-bold text-primary">฿{order.total_amount}</span>
 									</span>
 								</div>
 
@@ -1127,7 +1172,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 											{needsTrip(order) && (
 												<div className="col-span-2 text-center p-1.5 bg-warning/10 border border-warning/30 rounded-lg">
 													<span className="text-[11px] font-bold text-warning flex items-center justify-center gap-1">
-														⚠️ Assign to Staff Trip or Bolt before completing
+														<AlertTriangle className="size-3.5" aria-hidden /> Assign to Staff Trip or Bolt before completing
 													</span>
 												</div>
 											)}
@@ -1175,7 +1220,25 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 					))}
 				</div>
 
-				<div className="p-4 bg-base-100 border-t border-base-300 flex justify-end gap-2">
+				<div className="p-4 bg-base-100 border-t border-base-300 flex flex-wrap justify-end gap-2">
+					{unpaid.length > 0 &&
+						(choosingPayAll ? (
+							<>
+								<button className="btn btn-success gap-2" onClick={() => startPayAll("cash")} aria-label="Pay table with Cash">
+									<Banknote className="w-4 h-4" /> Cash
+								</button>
+								<button className="btn btn-info gap-2" onClick={() => startPayAll("qr")} aria-label="Pay table with QR">
+									<CreditCard className="w-4 h-4" /> QR
+								</button>
+								<button className="btn btn-ghost" onClick={() => setChoosingPayAll(false)}>
+									Back
+								</button>
+							</>
+						) : (
+							<button className="btn btn-primary gap-2" onClick={() => setChoosingPayAll(true)}>
+								<Banknote className="w-4 h-4" /> Pay table ฿{unpaidTotal.toFixed(0)}
+							</button>
+						))}
 					<button className="btn btn-ghost" onClick={onClose}>
 						Close
 					</button>

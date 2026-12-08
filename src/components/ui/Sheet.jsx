@@ -46,11 +46,12 @@ export const Sheet = ({ open, onOpenChange, title, description, footer, action, 
 	return (
 		<Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
 			<Drawer.Portal>
-				<Drawer.Overlay className="fixed inset-0 z-50 bg-black/30" />
+				{/* z-[1000]: above the old DaisyUI modals (z-index 999) a sheet can open from. */}
+				<Drawer.Overlay className="fixed inset-0 z-[1000] bg-black/30" />
 				<Drawer.Content
 					ref={drawerRef}
 					{...(description ? {} : { "aria-describedby": undefined })}
-					className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-2xl bg-base-100 shadow-overlay outline-none">
+					className="fixed inset-x-0 bottom-0 z-[1000] flex max-h-[90dvh] flex-col rounded-t-2xl bg-base-100 shadow-overlay outline-none">
 					<Drawer.Handle className="!mt-2 !mb-3 !h-[5px] !w-9 !bg-base-300" />
 					<div className="relative px-5 pb-3 text-center">
 					{action && <div className="absolute right-4 top-0">{action}</div>}
@@ -97,7 +98,7 @@ const Panel = ({ open, onOpenChange, title, description, footer, action, childre
 
 	if (!open) return null;
 	return createPortal(
-		<div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+		<div className="fixed inset-0 z-[1000] flex items-center justify-center p-6">
 			<div className="absolute inset-0 bg-black/30 animate-fade-in" onClick={() => onOpenChange(false)} />
 			<div
 				ref={ref}

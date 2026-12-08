@@ -123,3 +123,23 @@ describe("Sheet drawer and the phone keyboard", () => {
 		Object.defineProperty(window, "visualViewport", { value: prev, configurable: true });
 	});
 });
+
+describe("Sheet stacking", () => {
+	it("sits above the old DaisyUI modals (z-index 999) on phones and wide screens", () => {
+		setWide(false);
+		const { unmount } = render(
+			<Sheet open onOpenChange={() => {}} title="Dispatch">
+				<p>x</p>
+			</Sheet>,
+		);
+		expect(document.querySelector("[data-vaul-drawer]").className).toContain("z-[1000]");
+		unmount();
+		setWide(true);
+		render(
+			<Sheet open onOpenChange={() => {}} title="Dispatch">
+				<p>x</p>
+			</Sheet>,
+		);
+		expect(screen.getByRole("dialog").parentElement.className).toContain("z-[1000]");
+	});
+});
