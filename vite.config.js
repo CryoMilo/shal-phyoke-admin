@@ -12,9 +12,20 @@ const versionFile = {
 	},
 };
 
+// The customer's order page is its own small app: /track/<token> serves track.html (prod: public/_redirects).
+const trackPage = {
+	name: "track-page",
+	configureServer(server) {
+		server.middlewares.use((req, _res, next) => {
+			if (req.url?.startsWith("/track/")) req.url = "/track.html";
+			next();
+		});
+	},
+};
+
 // https://vite.dev/config/
 export default defineConfig({
-	plugins: [react(), tailwindcss(), versionFile],
+	plugins: [react(), tailwindcss(), versionFile, trackPage],
 	define: {
 		"import.meta.env.VITE_BUILD_ID": JSON.stringify(BUILD_ID),
 	},
@@ -22,6 +33,9 @@ export default defineConfig({
 		include: ["react-is"], // Forces Vite to pre-bundle this
 	},
 	build: {
+		rollupOptions: {
+			input: { main: "index.html", track: "track.html" },
+		},
 		commonjsOptions: {
 			include: [/react-is/, /node_modules/], // Ensures CommonJS modules are converted
 		},

@@ -1,0 +1,75 @@
+/* Customer order page: neo-brutalist cards on a dotted paper background (mockup track-link.html). */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Poppins","Noto Sans Myanmar","Noto Sans Thai",-apple-system,BlinkMacSystemFont,sans-serif;color:#1f1a14;
+ background:#efe4d1 radial-gradient(#d8c8ad 1.2px,transparent 1.3px) 0 0/14px 14px;min-height:100vh;-webkit-font-smoothing:antialiased}
+html[lang="my"] body{line-height:1.6}
+.track{max-width:440px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom));position:relative}
+.langs{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}
+.langs button{font:inherit;font-size:13px;font-weight:600;padding:4px 10px;border:2px solid #1f1a14;border-radius:8px;background:#fffaf0;box-shadow:2px 2px 0 #1f1a14;color:#1f1a14;cursor:pointer}
+.langs button.on{background:#f2c12e}
+.langs button:active{transform:translate(2px,2px);box-shadow:none}
+.brand{text-align:center;margin-bottom:14px}
+.brand img{display:block;margin:0 auto 2px;border-radius:50%;border:2.5px solid #1f1a14;box-shadow:3px 3px 0 #1f1a14;background:#fffaf0}
+.logo{font-family:"Brush Script MT","Segoe Script",cursive;font-weight:900;font-style:italic;font-size:34px;color:#e0321f;
+ -webkit-text-stroke:1.5px #1f1a14;text-shadow:2px 2px 0 #1f1a14;letter-spacing:.5px}
+.ordno{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#5d5145}
+.loading{text-align:center;padding:40px 0;color:#5d5145;animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.4}}
+.card{background:#fffaf0;border:2.5px solid #1f1a14;border-radius:16px;box-shadow:4px 4px 0 #1f1a14;padding:16px;margin-bottom:14px;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+.track>:nth-child(4){animation-delay:.06s}.track>:nth-child(5){animation-delay:.12s}.track>:nth-child(6){animation-delay:.18s}.track>:nth-child(7){animation-delay:.24s}.track>:nth-child(8){animation-delay:.3s}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.hero{text-align:center;padding:18px 16px 16px;position:relative;overflow:hidden}
+.hero.y{background:#f2c12e}.hero.g{background:#bfe3c0}.hero.b{background:#ffd9b8}
+.hero h1{font-size:26px;font-weight:800;margin:8px 0 2px;line-height:1.25}
+.hero p{font-size:14px;margin:0;color:#3b2f22}
+.eta{display:inline-block;margin-top:10px;background:#1f1a14;color:#f2c12e;border-radius:10px;padding:5px 12px;font-weight:700;font-size:15px}
+.art{height:92px;position:relative;font-size:58px}
+.road{position:absolute;left:8px;right:8px;bottom:14px;border-top:3px dashed #1f1a14}
+.bike{position:absolute;bottom:14px;font-size:44px;animation:ride 3.2s ease-in-out infinite;left:0}
+@keyframes ride{0%{left:-10%}50%{left:62%}100%{left:110%}}
+.wok{display:inline-block;animation:toss 1s ease-in-out infinite}
+@keyframes toss{50%{transform:translateY(-10px) rotate(-12deg)}}
+.bag{display:inline-block;animation:hop 1.2s cubic-bezier(.3,1.6,.5,1) infinite}
+@keyframes hop{30%{transform:translateY(-14px) rotate(6deg)}60%{transform:none}}
+.steam{position:absolute;left:50%;top:6px;width:6px;height:18px;border-radius:4px;background:#1f1a1455;animation:steam 1.6s ease-out infinite}
+@keyframes steam{from{opacity:.8;transform:translate(-12px,10px)}to{opacity:0;transform:translate(-12px,-14px)}}
+.check{width:74px;height:74px;border-radius:50%;background:#3b7d3e;border:3px solid #1f1a14;box-shadow:3px 3px 0 #1f1a14;margin:6px auto 0;display:flex;align-items:center;justify-content:center;animation:stamp .5s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes stamp{from{transform:scale(2.2) rotate(-25deg);opacity:0}}
+.conf{position:absolute;width:8px;height:12px;top:-12px;animation:fall 2.4s linear infinite}
+@keyframes fall{to{transform:translateY(260px) rotate(540deg)}}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a6c5c;margin-bottom:8px}
+.steps{list-style:none;margin:0;padding:4px 2px}
+.st{display:flex;gap:12px;align-items:flex-start;position:relative;padding-bottom:16px}
+.st:last-child{padding-bottom:0}
+.st:not(:last-child):after{content:"";position:absolute;left:13px;top:28px;bottom:2px;border-left:3px solid #1f1a14}
+.st.todo:not(:last-child):after{border-left-style:dashed;border-color:#b9ab96}
+.dot{width:29px;height:29px;flex:none;border-radius:50%;border:2.5px solid #1f1a14;background:#fffaf0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;z-index:1}
+.st.done .dot{background:#3b7d3e;color:#fff}
+.st.now .dot{background:#f2c12e;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #f2c12e55}}
+.st.todo{color:#9a8b78}.st.todo .dot{border-color:#b9ab96;color:#b9ab96}
+.st b{display:block;font-size:15px}.st small{font-size:12px;color:#7a6c5c}
+.tag{border:2px solid #1f1a14;border-radius:8px;padding:0 8px;font-weight:700;font-size:12px;box-shadow:2px 2px 0 #1f1a14;vertical-align:middle;margin-left:6px}
+.tag.g{background:#bfe3c0}
+.photo{display:block;border:2.5px solid #1f1a14;border-radius:12px;overflow:hidden;cursor:zoom-in;background:#e8e0d4}
+.photo img{display:block;width:100%;max-height:320px;object-fit:cover}
+.note{font-size:12px;color:#7a6c5c;margin-top:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border:2.5px solid #1f1a14;border-radius:12px;box-shadow:4px 4px 0 #1f1a14;
+ font:inherit;font-weight:700;font-size:15px;color:#1f1a14;text-decoration:none;cursor:pointer;transition:transform .1s,box-shadow .1s;margin:10px 0 14px;width:100%}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #1f1a14}
+.btn.y{background:#f2c12e}.btn.w{background:#fffaf0}.btn.grab{background:#00b14f;color:#fff}.btn.bolt{background:#34d186}
+.card .btn{margin-bottom:0}
+.it{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:2px dashed #e2d6c2;font-size:15px}
+.it small{display:block;font-size:12px;color:#7a6c5c}
+.tot{display:flex;justify-content:space-between;font-size:14px;color:#5d5145;padding:2px 0}
+.it+.tot{margin-top:6px}
+.tot.big{font-size:20px;font-weight:800;color:#1f1a14;border-top:2.5px solid #1f1a14;margin-top:8px;padding-top:8px}
+.addr{font-size:15px;line-height:1.45}
+.addr small{display:block;font-size:12px;color:#7a6c5c;font-weight:600}
+.addr small.gap{margin-top:6px}
+.exp{padding:36px 14px;text-align:center}
+.exp h1{font-size:24px;font-weight:800;margin:10px 0 6px;line-height:1.3}
+.exp p{color:#5d5145;margin:0}
+.big-emoji{font-size:54px}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
