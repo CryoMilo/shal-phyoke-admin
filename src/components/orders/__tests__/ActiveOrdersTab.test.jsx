@@ -17,6 +17,7 @@ vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ isAdmin: fal
 vi.mock("../PrintKitchenTicketButton", () => ({ default: () => null }));
 vi.mock("../../common/WaitingTimeClock", () => ({ default: () => null }));
 vi.mock("../DispatchSheet", () => ({ default: () => null }));
+vi.mock("../StatusLinkPanel", () => ({ StatusLinkPanel: () => null, StatusAction: () => null }));
 vi.mock("../../delivery/DeliveryTripSelectModal", () => ({ default: () => null }));
 vi.mock("../../delivery/TodayTripsModal", () => ({ default: () => null }));
 

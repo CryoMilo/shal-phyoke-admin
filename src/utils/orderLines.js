@@ -1,7 +1,7 @@
 // What the order screens read: one order with its lines (design 5.1), and how an item line is shown.
 
 export const ORDER_SELECT =
-	"id, order_number, order_type, table_number, customer_name, customer_phone, delivery_address, customer_id, pos_order_status, payment_status, payment_method, subtotal, discount_amount, delivery_fee, total_amount, notes, created_at, updated_at, delivery_trip_id, delivery_provider, delivery_fee_paid, customers(building_info), order_lines(id, parent_line_id, kind, position, quantity, unit_price, line_total, name_burmese, name_english, note, menu_items(category))";
+	"id, order_number, order_type, table_number, customer_name, customer_phone, delivery_address, customer_id, pos_order_status, payment_status, payment_method, subtotal, discount_amount, delivery_fee, total_amount, notes, created_at, updated_at, delivery_trip_id, delivery_provider, delivery_fee_paid, ready_at, out_for_delivery_at, proof_path, ride_link, customers(building_info), order_lines(id, parent_line_id, kind, position, quantity, unit_price, line_total, name_burmese, name_english, note, menu_items(category))";
 
 // An order's item lines for display: each with its extras' names and its total including them.
 export const itemLines = (order) => {

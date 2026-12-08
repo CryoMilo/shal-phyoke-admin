@@ -32,6 +32,7 @@ import { useRecordStaffTrip, useRecordBolt, useUnmarkBolt } from "../../queries/
 import CopyableText from "../common/CopyableText";
 import { Badge } from "../ui/Badge";
 import { GeneralNotes } from "./GeneralNotes";
+import { StatusAction, StatusLinkPanel } from "./StatusLinkPanel";
 
 
 
@@ -355,6 +356,8 @@ const ActiveOrdersTab = () => {
 											<Badge tone={order.payment_status === "paid" ? "success" : "warning"}>
 												{order.payment_status === "paid" ? "Paid" : "Unpaid"}
 											</Badge>
+											{order.pos_order_status === "ready" && <Badge tone="success">Ready</Badge>}
+											{order.pos_order_status === "out_for_delivery" && <Badge tone="success">On the way</Badge>}
 
 											{order.order_type === "delivery" && (
 												<Badge tone={needsTrip(order) ? "warning" : "neutral"} className="gap-1">
@@ -774,6 +777,10 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 					</div>
 				)}
 
+				<div className="px-6 pb-3 shrink-0">
+					<StatusLinkPanel order={order} />
+				</div>
+
 				{/* 3. Scrollable Order Items Section */}
 				<div className="px-6 py-2 overflow-y-auto flex-1 min-h-0 space-y-2.5 max-h-56 border-y border-base-200">
 					<h4 className="text-[10px] font-bold opacity-40 uppercase sticky top-0 bg-base-100 py-1 z-10">
@@ -829,6 +836,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 					</div>
 
 					<div className="grid grid-cols-2 gap-3 pt-1">
+						<StatusAction order={order} />
 						{order.payment_status !== "paid" ? (
 							<>
 								<button
