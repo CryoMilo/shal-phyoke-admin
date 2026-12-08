@@ -1,0 +1,97 @@
+-- Order status link: Ready, the link token, the customer's read, proof photos, ride links, the live topic.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(24);
+
+insert into public.menu_items (id, name_burmese, name_english, price, category) values
+  ('f8000000-0000-0000-0000-00000000000a', 'A-mm', 'A', 50, 'Rice');
+insert into auth.users (id, email) values
+  ('b8000000-0000-0000-0000-000000000001', 'tab8@device.local'),
+  ('b8000000-0000-0000-0000-000000000003', 'menu8@device.local');
+insert into public.shop_accounts (id, username, kind, allowed_modules) values
+  ('b8000000-0000-0000-0000-000000000001', 'tab8', 'device', '{pos}'),
+  ('b8000000-0000-0000-0000-000000000003', 'menu8', 'device', '{menu}');
+
+create function pg_temp.pos() returns void language sql as $$
+  select set_config('request.jwt.claims', '{"sub":"b8000000-0000-0000-0000-000000000001","role":"authenticated","app_metadata":{"role":"device","allowed_modules":["pos"]}}', true);
+$$;
+create function pg_temp.menu() returns void language sql as $$
+  select set_config('request.jwt.claims', '{"sub":"b8000000-0000-0000-0000-000000000003","role":"authenticated","app_metadata":{"role":"device","allowed_modules":["menu"]}}', true);
+$$;
+create function pg_temp.new_order(req text, typ text) returns uuid language sql as $$
+  select (public.create_order(jsonb_build_object('client_request_id', req, 'order_type', typ, 'table_number', 3,
+    'customer', jsonb_build_object('name', 'Ko Aung', 'delivery_address', 'Soi 24'),
+    'lines', jsonb_build_array(jsonb_build_object('menu_item_id', 'f8000000-0000-0000-0000-00000000000a', 'quantity', 2))))).id
+$$;
+grant execute on all functions in schema pg_temp to anon, authenticated;
+
+set local role authenticated;
+select pg_temp.pos();
+create temp table ids as select
+  pg_temp.new_order('c8000000-0000-0000-0000-000000000001', 'takeaway') as take,
+  pg_temp.new_order('c8000000-0000-0000-0000-000000000002', 'delivery') as deliv,
+  pg_temp.new_order('c8000000-0000-0000-0000-000000000003', 'dine_in') as dine,
+  pg_temp.new_order('c8000000-0000-0000-0000-000000000004', 'takeaway') as gone;
+grant select on ids to anon;
+create temp table tok as select public.order_link((select take from ids)) as take, public.order_link((select deliv from ids)) as deliv,
+  public.order_link((select gone from ids)) as gone;
+grant select on tok to anon;
+
+-- the link
+select is(length((select take from tok)), 32, 'link token is 32 characters');
+select is(public.order_link((select take from ids)), (select take from tok), 'copying again gives the same link');
+select throws_like($$select public.order_link((select dine from ids))$$, 'only takeaway and delivery%', 'dine-in has no link');
+select pg_temp.menu();
+select throws_like($$select public.order_link((select take from ids))$$, 'not allowed', 'a menu account cannot make links');
+select pg_temp.pos();
+
+-- Ready
+select throws_like($$select public.mark_ready((select deliv from ids))$$, 'not a takeaway order', 'Ready is for takeaway');
+select is((public.mark_ready((select take from ids))).pos_order_status::text, 'ready', 'takeaway: cooking → ready');
+reset role;
+select isnt((select ready_at from public.orders where id = (select take from ids)), null, 'ready_at is recorded');
+select ok(exists (select 1 from realtime.messages where topic = 'track:' || (select take from tok) and not private),
+  'a status change sends a public message on track:<token>');
+select is((select payload - 'id' from realtime.messages where topic = 'track:' || (select take from tok) limit 1), '{}'::jsonb,
+  'the message carries nothing about the order');
+set local role authenticated;
+select pg_temp.pos();
+
+-- proof and ride link
+select throws_like($$select public.set_order_proof((select deliv from ids), 'elsewhere/x.jpg')$$, 'proof photo must be%', 'proof outside the order folder refused');
+select is((public.set_order_proof((select deliv from ids), (select deliv from ids)::text || '/p.jpg')).proof_path,
+  (select deliv from ids)::text || '/p.jpg', 'proof photo path saved');
+select throws_like($$select public.set_order_proof((select take from ids), null)$$, 'not a delivery order', 'takeaway has no proof photo');
+select throws_like($$select public.set_ride_link((select deliv from ids), 'javascript:alert(1)')$$, 'ride link must be%', 'non-https ride link refused');
+select is((public.set_ride_link((select deliv from ids), ' https://express.grab.com/t/1 ')).ride_link, 'https://express.grab.com/t/1', 'ride link saved trimmed');
+
+-- the customer's read, as anon
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select throws_like($$select count(*) from public.order_links$$, 'permission denied%', 'anon cannot read links directly');
+select is(public.get_order_status('x'), null, 'a malformed token gives nothing');
+select is(public.get_order_status(repeat('a', 32)), null, 'an unknown token gives nothing');
+select results_eq($$select s ->> 'state', s ->> 'status', s ->> 'customer_name', jsonb_array_length(s -> 'lines')
+  from public.get_order_status((select deliv from tok)) s$$,
+  $$values ('open', 'pending', 'Ko Aung', 1)$$, 'a delivery link shows the open order and its lines');
+select ok((public.get_order_status((select deliv from tok)) -> 'kitchen') is not null, 'while cooking, the kitchen queue comes along');
+select ok((public.get_order_status((select take from tok)) -> 'kitchen') = 'null'::jsonb, 'once ready, no kitchen queue');
+
+-- closing
+reset role;
+update public.orders set payment_status = 'paid', payment_method = 'cash' where id = (select take from ids);
+set local role authenticated;
+select pg_temp.pos();
+select is((public.complete_order((select take from ids))).pos_order_status::text, 'completed', 'a ready order can be completed');
+select public.cancel_order((select gone from ids));
+reset role;
+set local role anon;
+select is(public.get_order_status((select take from tok)) ->> 'status', 'completed', 'just completed: the link still shows it');
+select is(public.get_order_status((select gone from tok)) ->> 'state', 'cancelled', 'a cancelled order says so at once');
+reset role;
+update public.orders set closed_at = now() - interval '21 minutes' where id = (select take from ids);
+set local role anon;
+select is(public.get_order_status((select take from tok)) ->> 'state', 'expired', '20 min after completion the link has expired');
+
+select * from finish();
+rollback;

@@ -420,3 +420,6 @@ verify_jwt = false
 
 [functions.staff-accounts]
 verify_jwt = false
+
+[functions.purge-proofs]
+verify_jwt = false

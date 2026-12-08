@@ -36,8 +36,8 @@ select hasnt_type('public', 'serve_type', 'serve_type dropped');
 
 -- Types.
 select col_type_is('public', 'orders', 'pos_order_status', 'order_status', 'pos_order_status is order_status');
-select enum_has_labels('public', 'order_status', array['pending', 'out_for_delivery', 'completed', 'cancelled'],
-  'order_status has exactly the four statuses');
+select enum_has_labels('public', 'order_status', array['pending', 'ready', 'out_for_delivery', 'completed', 'cancelled'],
+  'order_status has exactly the five statuses (ready: 20261208100000)');
 select enum_has_labels('public', 'menu_category', array['Salad', 'Rice', 'Noodles', 'Drink', 'Extra', 'Snack'],
   'menu_category has no Discontinued, Other or Combo');
 
