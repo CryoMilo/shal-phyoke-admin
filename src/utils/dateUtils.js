@@ -57,3 +57,7 @@ export const getBangkokISOString = (date = new Date()) => {
 
 	return `${dateStr}T${timeStr}+07:00`;
 };
+
+/** "21:41" in Bangkok time. */
+export const formatBangkokTime = (date) =>
+	new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(date));

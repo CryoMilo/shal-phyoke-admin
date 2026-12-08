@@ -16,7 +16,6 @@ import {
 	Check,
 	X,
 	AlertTriangle,
-	StickyNote,
 } from "lucide-react";
 import PrintKitchenTicketButton from "./PrintKitchenTicketButton";
 import DispatchSheet from "./DispatchSheet";
@@ -32,18 +31,9 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useRecordStaffTrip, useRecordBolt, useUnmarkBolt } from "../../queries/trips";
 import CopyableText from "../common/CopyableText";
 import { Badge } from "../ui/Badge";
+import { GeneralNotes } from "./GeneralNotes";
 
 
-// The order's general notes (from the POS "Order notes"), easy to spot in the pop-ups.
-const GeneralNotes = ({ notes }) =>
-	notes?.trim() ? (
-		<div className="rounded-xl bg-base-200/60 p-3">
-			<div className="mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase opacity-50">
-				<StickyNote className="size-3" aria-hidden /> General notes
-			</div>
-			<p className="whitespace-pre-wrap text-sm">{notes}</p>
-		</div>
-	) : null;
 
 // Synchronous guard to prevent duplicate order completions across re-renders
 const inProgressOrders = new Set();

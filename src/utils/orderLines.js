@@ -28,13 +28,33 @@ export const labelRefunds = (orders) =>
 	orders.map((o) => (o.payment_status === "refunded" ? { ...o, pos_order_status: "refunded" } : o));
 
 // Order history search and status filter, over the whole loaded day.
-export const filterHistory = (orders, { search = "", status = "all" }) => {
-	const q = search.toLowerCase();
+const PAYMENT_MATCH = {
+	cash: (o) => o.payment_status === "paid" && o.payment_method === "cash",
+	qr: (o) => o.payment_status === "paid" && o.payment_method === "qr",
+	unpaid: (o) => o.payment_status === "unpaid",
+};
+
+// History search and filters over the loaded day. Search also matches the dishes on the order.
+export const filterHistory = (orders, { search = "", status = "all", type = "all", payment = "all" }) => {
+	const q = search.trim().toLowerCase();
+	const has = (text) => text?.toLowerCase().includes(q);
 	return orders.filter(
 		(o) =>
 			(status === "all" || o.pos_order_status === status) &&
-			(o.order_number?.toLowerCase().includes(q) ||
-				o.customer_name?.toLowerCase().includes(q) ||
-				o.table_number?.toString().includes(search))
+			(type === "all" || o.order_type === type) &&
+			(payment === "all" || PAYMENT_MATCH[payment](o)) &&
+			(!q ||
+				has(o.order_number) ||
+				has(o.customer_name) ||
+				o.table_number?.toString().includes(q) ||
+				o.order_lines?.some((l) => has(l.name_burmese) || has(l.name_english)))
 	);
 };
+
+const TYPE_NAMES = { dine_in: "Dine in", takeaway: "Takeaway", delivery: "Delivery" };
+export const orderTypeName = (type) => TYPE_NAMES[type] ?? type;
+
+// What staff call an order: the customer, else its table (a takeaway's number is its buzzer).
+export const orderTitle = (o) =>
+	o.customer_name ||
+	(o.table_number ? `${o.order_type === "takeaway" ? "Buzzer" : "Table"} ${o.table_number}` : `${orderTypeName(o.order_type)} order`);
