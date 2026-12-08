@@ -27,6 +27,7 @@ import PaymentModal from "../common/PaymentModal";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRecordStaffTrip, useRecordBolt, useUnmarkBolt } from "../../queries/trips";
 import CopyableText from "../common/CopyableText";
+import { Badge } from "../ui/Badge";
 
 // Synchronous guard to prevent duplicate order completions across re-renders
 const inProgressOrders = new Set();
@@ -275,17 +276,15 @@ const ActiveOrdersTab = () => {
 							return (
 								<div
 									key={order.id}
-									className={`card shadow-sm border-2 transition-all cursor-pointer relative
+									className={`press relative cursor-pointer rounded-box bg-base-100 shadow-card transition-shadow
 										${
 											isSelectionMode
 												? isEligibleDelivery
 													? isSelected
-														? "border-primary bg-primary/10 ring-2 ring-primary ring-offset-1 scale-[1.02]"
-														: "border-primary/40 bg-base-100 hover:border-primary hover:scale-[1.02]"
-													: "opacity-30 grayscale cursor-not-allowed pointer-events-none border-base-300 bg-base-200/50"
-												: order.payment_status === "unpaid"
-												? "border-warning/30 bg-warning/5 hover:scale-[1.02] active:scale-95"
-												: "border-secondary/20 bg-base-100 hover:scale-[1.02] active:scale-95"
+														? "ring-2 ring-primary"
+														: "hover:shadow-raised"
+													: "pointer-events-none cursor-not-allowed opacity-30 grayscale"
+												: "hover:shadow-raised"
 										}`}
 									onClick={handleCardClick}>
 									<div className="card-body p-3 items-center text-center">
@@ -347,31 +346,23 @@ const ActiveOrdersTab = () => {
 										)}
 
 										<div className="flex flex-wrap gap-1 mt-1 justify-center">
-											<span
-												className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold
-												${
-													order.payment_status === "paid"
-														? "bg-success/20 text-success"
-														: "bg-error/20 text-error"
-												}`}>
-												{order.payment_status === "paid" ? "PAID" : "UNPAID"}
-											</span>
+											<Badge tone={order.payment_status === "paid" ? "success" : "warning"}>
+												{order.payment_status === "paid" ? "Paid" : "Unpaid"}
+											</Badge>
 
 											{order.order_type === "delivery" && (
-												<span
-													className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold ${
-														!needsTrip(order)
-															? order.delivery_provider === "bolt"
-																? "bg-amber-500/20 text-amber-600"
-																: "bg-primary/20 text-primary"
-															: "bg-warning/20 text-warning"
-													}`}>
+												<Badge tone={needsTrip(order) ? "warning" : "neutral"} className="gap-1">
+													{!needsTrip(order) && order.delivery_provider === "bolt" ? (
+														<Zap className="size-3" aria-hidden />
+													) : (
+														<Bike className="size-3" aria-hidden />
+													)}
 													{!needsTrip(order)
 														? order.delivery_provider === "bolt"
-															? "⚡ Bolt"
-															: "🛵 Trip Done"
-														: "🛵 Trip Needed"}
-												</span>
+															? "Bolt"
+															: "Trip done"
+														: "Trip needed"}
+												</Badge>
 											)}
 										</div>
 									</div>
@@ -405,7 +396,7 @@ const ActiveOrdersTab = () => {
 					{tableGroups.map((group) => (
 						<div
 							key={group.id}
-							className="card bg-base-100 border-2 border-primary/20 hover:border-primary transition-all cursor-pointer shadow-sm"
+							className="press cursor-pointer rounded-box bg-base-100 shadow-card transition-shadow hover:shadow-raised"
 							onClick={() => setSelectedTableId(group.id)}>
 							<div className="card-body p-3">
 								<div className="flex justify-between items-start">
@@ -417,9 +408,7 @@ const ActiveOrdersTab = () => {
 											{getTimeElapsed(group.oldestOrder)}
 										</div>
 										{group.unpaidCount > 0 && (
-											<div className="badge badge-error badge-xs font-bold animate-pulse text-[8px]">
-												UNPAID
-											</div>
+											<Badge tone="warning">Unpaid</Badge>
 										)}
 									</div>
 								</div>

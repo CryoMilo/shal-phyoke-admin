@@ -609,3 +609,8 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Over the menu: computers keep the toggle and Drafts; admin phones too. Staff phones have no toggle there, and Drafts moves to the top bar left of ☰ (`#topbar-actions` slot in `AppShell`, filled with a portal).
 - Phone cart sheet: Copy is pinned in the sheet header (new `action` prop on `Sheet`); the panel's own "Current order" heading is hidden there (`OrderPanel bare`). New parts: `OrderTypeToggle`, `DraftsButton`, `CopyOrderButton`. 235 tests.
 - Reversed the earlier "keep the order type" fix at Damian's request: New Order starts at dine in every time it opens, so Takeaway is tapped again for each order. The Takeaway/Delivery buttons inside the cart are now compact (36px, auto width); over the menu they stay full size. 236 tests.
+
+## 2026-12-08: Active orders polish (project 4, page 2 start)
+- PR #18 merged. Damian keeps the Active orders layout and allows pop-ups there; the card contents stay for now.
+- Cards (takeaway/delivery and table) use the kit look: `rounded-box bg-base-100 shadow-card`, no borders, a ring for a selected trip order. Emoji badges replaced by lucide icons (Zap Bolt, Bike Trip done / Trip needed) in kit `Badge`s; Paid / Unpaid are success / warning badges (no red, no pulsing).
+- Sound alerts: an icon button in the phone top bar beside ☰ (desktop: beside the tabs), via the new `src/components/shell/TopBarAction.jsx` (portal into `#topbar-actions`, used by New Order's staff Drafts too). `SoundAlertsModal` replaced by `SoundAlertsSheet` on the kit `Sheet`: neutral rows, kit Badge, Play / Playing / Played; "Live Speaker" tag removed. Same `triggerSoundAlert` call. 241 tests.
