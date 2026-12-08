@@ -16,7 +16,7 @@ vi.mock("../../../queries/trips", () => ({ useRecordStaffTrip: mutation, useReco
 vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ isAdmin: false }) }));
 vi.mock("../PrintKitchenTicketButton", () => ({ default: () => null }));
 vi.mock("../../common/WaitingTimeClock", () => ({ default: () => null }));
-vi.mock("../DeliveryPagerModal", () => ({ default: () => null }));
+vi.mock("../DispatchSheet", () => ({ default: () => null }));
 vi.mock("../../delivery/DeliveryTripSelectModal", () => ({ default: () => null }));
 vi.mock("../../delivery/TodayTripsModal", () => ({ default: () => null }));
 
@@ -52,7 +52,8 @@ describe("Active orders pop-ups", () => {
 		openTable();
 		expect(screen.getByText("#ORD-20261208-012")).toBeTruthy();
 		expect(screen.getByText("Birthday, bring candles")).toBeTruthy();
-		expect(screen.getByText("Paid with QR")).toBeTruthy();
+		expect(screen.getByRole("img", { name: "Paid with QR" })).toBeTruthy();
+		expect(screen.getAllByText("PAID").length).toBeGreaterThan(0);
 	});
 
 	it("a takeaway order's pop-up shows the full ID, notes and Cash", () => {
@@ -61,9 +62,13 @@ describe("Active orders pop-ups", () => {
 		];
 		render(<ActiveOrdersTab />);
 		fireEvent.click(screen.getByText("Table 3").closest(".cursor-pointer"));
-		expect(screen.getByText("ORD-20261208-012")).toBeTruthy();
+		// the order number sits under the name in the pop-up's top bar
+		const number = screen.getByText("ORD-20261208-012");
+		expect(number.parentElement.querySelector("h3")).toBeTruthy();
 		expect(screen.getByText("Call when ready")).toBeTruthy();
-		expect(screen.getByText("Paid with Cash")).toBeTruthy();
+		const stamp = screen.getByRole("img", { name: "Paid with Cash" });
+		expect(stamp.textContent).toContain("CASH");
+		expect(screen.getByText("PAID")).toBeTruthy();
 	});
 
 	it("Pay table pays every unpaid bill of the table with the chosen method", async () => {

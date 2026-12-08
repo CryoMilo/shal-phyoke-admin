@@ -19,7 +19,8 @@ import {
 	StickyNote,
 } from "lucide-react";
 import PrintKitchenTicketButton from "./PrintKitchenTicketButton";
-import DeliveryPagerModal from "./DeliveryPagerModal";
+import DispatchSheet from "./DispatchSheet";
+import { PaidStamp } from "./PaidStamp";
 import DeliveryTripSelectModal from "../delivery/DeliveryTripSelectModal";
 import TodayTripsModal from "../delivery/TodayTripsModal";
 import { showToast } from "../../utils/toastUtils";
@@ -32,7 +33,6 @@ import { useRecordStaffTrip, useRecordBolt, useUnmarkBolt } from "../../queries/
 import CopyableText from "../common/CopyableText";
 import { Badge } from "../ui/Badge";
 
-const PAID_WITH = { cash: "Paid with Cash", qr: "Paid with QR" };
 
 // The order's general notes (from the POS "Order notes"), easy to spot in the pop-ups.
 const GeneralNotes = ({ notes }) =>
@@ -292,15 +292,15 @@ const ActiveOrdersTab = () => {
 							return (
 								<div
 									key={order.id}
-									className={`press relative cursor-pointer rounded-box bg-base-100 shadow-card transition-shadow
+									className={`press relative cursor-pointer rounded-box border-2 bg-base-100 shadow-card transition-colors
 										${
 											isSelectionMode
 												? isEligibleDelivery
 													? isSelected
-														? "ring-2 ring-primary"
-														: "hover:shadow-raised"
-													: "pointer-events-none cursor-not-allowed opacity-30 grayscale"
-												: "hover:shadow-raised"
+														? "border-primary ring-2 ring-primary"
+														: "border-primary/30 hover:border-primary"
+													: "pointer-events-none cursor-not-allowed border-base-300 opacity-30 grayscale"
+												: "border-primary/30 hover:border-primary"
 										}`}
 									onClick={handleCardClick}>
 									<div className="card-body p-3 items-center text-center">
@@ -481,7 +481,7 @@ const ActiveOrdersTab = () => {
 					/>
 				) : null)}
 
-			<DeliveryPagerModal
+			<DispatchSheet
 				isOpen={isPagerOpen}
 				onClose={() => {
 					setIsPagerOpen(false);
@@ -633,6 +633,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 								order.customer_name?.substring(0, 2).toUpperCase() ||
 								"?"}
 						</div>
+						<div className="min-w-0">
 						<h3 className="font-bold">
 							{order.customer_name ||
 								(order.order_type === "takeaway" && order.table_number
@@ -642,6 +643,8 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 											order.order_type.slice(1)
 									  } Order`)}
 						</h3>
+						<p className="truncate font-mono text-xs opacity-50">{order.order_number || order.id.slice(0, 8)}</p>
+						</div>
 					</div>
 					<div className="flex items-center gap-2">
 						{order.order_type === "delivery" && (
@@ -693,13 +696,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 				<div className="p-6 pb-2 space-y-4 shrink-0">
 					<div className="flex justify-between items-start">
 						<div>
-							<div className="text-[10px] font-bold opacity-40 uppercase mb-1">
-								Order #
-							</div>
 							<div className="flex items-center gap-2">
-								<span className="font-mono font-bold text-lg">
-									{order.order_number || order.id.slice(0, 8)}
-								</span>
 								<PrintKitchenTicketButton order={order} size="xs" />
 								{order.order_type === "delivery" && (
 									<button
@@ -725,9 +722,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 								}`}>
 								{order.payment_status.toUpperCase()}
 							</span>
-							{order.payment_status === "paid" && PAID_WITH[order.payment_method] && (
-								<div className="mt-1 text-xs opacity-60">{PAID_WITH[order.payment_method]}</div>
-							)}
+
 						</div>
 					</div>
 
@@ -836,8 +831,9 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 						)}
 						<div className="flex justify-between font-bold text-xl pt-2 border-t border-base-200">
 							<span>Total Amount</span>
-							<span className="text-primary text-2xl">
-								฿{order.total_amount}
+							<span className="flex items-center gap-2">
+								{order.payment_status === "paid" && <PaidStamp method={order.payment_method} size={60} />}
+								<span className="text-primary text-2xl">฿{order.total_amount}</span>
 							</span>
 						</div>
 					</div>
@@ -1094,9 +1090,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 											}`}>
 											{order.payment_status === "paid" ? "PAID" : "UNPAID"}
 										</span>
-										{order.payment_status === "paid" && PAID_WITH[order.payment_method] && (
-											<span className="text-[11px] opacity-60">{PAID_WITH[order.payment_method]}</span>
-										)}
+
 									</div>
 								</div>
 
@@ -1134,8 +1128,9 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 								)}
 								<div className="flex justify-between items-center mt-3 pt-2 border-t border-base-200">
 									<span className="font-bold">Total Bill</span>
-									<span className="font-bold text-primary">
-										฿{order.total_amount}
+									<span className="flex items-center gap-2">
+										{order.payment_status === "paid" && <PaidStamp method={order.payment_method} size={48} />}
+										<span className="font-bold text-primary">฿{order.total_amount}</span>
 									</span>
 								</div>
 
