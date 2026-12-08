@@ -259,7 +259,7 @@ create function public.due_proof_files() returns table (order_id uuid, name text
 language sql stable security definer set search_path = '' as $$
   select o.id, f.name
   from storage.objects f
-  join public.orders o on o.id = case when split_part(f.name, '/', 1) ~ '^[0-9a-f-]{36}$' then split_part(f.name, '/', 1)::uuid end
+  join public.orders o on o.id = case when split_part(f.name, '/', 1) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then split_part(f.name, '/', 1)::uuid end
   where f.bucket_id = 'order-proofs' and o.closed_at < now() - interval '20 minutes'
   limit 500;
 $$;

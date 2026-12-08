@@ -1,7 +1,7 @@
 -- Order status link: Ready, the link token, the customer's read, proof photos, ride links, the live topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(28);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
   ('f8000000-0000-0000-0000-00000000000a', 'A-mm', 'A', 50, 'Rice');
@@ -103,6 +103,8 @@ insert into storage.objects (bucket_id, name) values
   ('order-proofs', (select deliv from ids)::text || '/open.jpg');
 select results_eq($$select name from public.due_proof_files() where order_id in (select take from ids union select deliv from ids)$$,
   $$select (select take from ids)::text || '/left.jpg'$$, 'a closed order''s leftover photo is due; an open order''s is not');
+insert into storage.objects (bucket_id, name) values ('order-proofs', repeat('-', 36) || '/odd.jpg'), ('order-proofs', 'nofolder.jpg');
+select lives_ok($$select * from public.due_proof_files()$$, 'odd file names cannot break the purge');
 set local role authenticated;
 select pg_temp.pos();
 select throws_like($$select * from public.due_proof_files()$$, 'permission denied%', 'staff cannot list due photos');
