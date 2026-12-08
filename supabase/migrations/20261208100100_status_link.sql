@@ -26,7 +26,6 @@ $$;
 create trigger orders_status_times before update of pos_order_status on public.orders
   for each row execute function public.orders_status_times();
 
-create index orders_proof_due_idx on public.orders (closed_at) where proof_path is not null;
 
 -- One link per order, made on first copy. Never readable directly: only through the functions below.
 create table public.order_links (
@@ -186,10 +185,10 @@ begin
   return jsonb_build_object(
     'state', 'open',
     'order_number', o.order_number, 'order_type', o.order_type, 'status', o.pos_order_status,
-    'payment_status', o.payment_status, 'payment_method', o.payment_method,
+    'payment_status', o.payment_status,
     'subtotal', o.subtotal, 'discount_amount', o.discount_amount, 'delivery_fee', o.delivery_fee,
-    'total_amount', o.total_amount, 'customer_name', o.customer_name, 'delivery_address', o.delivery_address,
-    'building_info', v_building, 'notes', o.notes, 'provider', o.delivery_provider, 'ride_link', o.ride_link,
+    'total_amount', o.total_amount, 'delivery_address', o.delivery_address,
+    'building_info', v_building, 'provider', o.delivery_provider, 'ride_link', o.ride_link,
     'proof_path', o.proof_path, 'rider', v_rider, 'created_at', o.created_at, 'ready_at', o.ready_at,
     'out_for_delivery_at', o.out_for_delivery_at, 'closed_at', o.closed_at,
     'lines', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'parent_line_id', l.parent_line_id, 'kind', l.kind,
@@ -254,13 +253,26 @@ create policy "order proofs: pos delete" on storage.objects for delete to authen
 -- Needs vault secrets project_url and purge_proofs_secret (see the design doc's Production section).
 create extension if not exists pg_net with schema extensions;
 
+-- Every file in a closed order's folder, 20 minutes on, whether or not orders.proof_path still names it
+-- (an upload whose save failed, or an old photo a Replace couldn't remove). For purge-proofs only.
+create function public.due_proof_files() returns table (order_id uuid, name text)
+language sql stable security definer set search_path = '' as $$
+  select o.id, f.name
+  from storage.objects f
+  join public.orders o on o.id = case when split_part(f.name, '/', 1) ~ '^[0-9a-f-]{36}$' then split_part(f.name, '/', 1)::uuid end
+  where f.bucket_id = 'order-proofs' and o.closed_at < now() - interval '20 minutes'
+  limit 500;
+$$;
+revoke execute on function public.due_proof_files() from public, anon, authenticated;
+grant execute on function public.due_proof_files() to service_role;
+
 create function public.purge_due_proofs() returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_url text;
   v_secret text;
 begin
-  if not exists (select 1 from public.orders where proof_path is not null and closed_at < now() - interval '20 minutes') then
+  if not exists (select 1 from public.due_proof_files()) then
     return;
   end if;
   select decrypted_secret into v_url from vault.decrypted_secrets where name = 'project_url';

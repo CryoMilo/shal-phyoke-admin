@@ -87,7 +87,10 @@ await step("a POS account uploads a proof photo; anon cannot", async () => {
 	assert.equal(pub.status, 200);
 });
 
-await step("purge-proofs refuses a wrong secret, then deletes photos 20 min after completion", async () => {
+await step("purge-proofs refuses a wrong secret, then deletes photos 20 min after completion, leftovers too", async () => {
+	const leftover = `${o.id}/${randomUUID()}.jpg`; // uploaded, but never saved to the order
+	const up = await call(`/storage/v1/object/order-proofs/${leftover}`, { token: pos, raw: jpeg, headers: { "Content-Type": "image/jpeg" } });
+	assert.equal(up.status, 200, JSON.stringify(up.json));
 	await call(`/rest/v1/orders?id=eq.${o.id}`, {
 		method: "PATCH", token: SERVICE, headers: { apikey: SERVICE },
 		body: { closed_at: new Date(Date.now() - 21 * 60 * 1000).toISOString() },
@@ -96,9 +99,11 @@ await step("purge-proofs refuses a wrong secret, then deletes photos 20 min afte
 	assert.equal(wrong.status, 401);
 	const r = await call("/functions/v1/purge-proofs", { body: {}, headers: { "x-purge-secret": SECRET } });
 	assert.equal(r.status, 200, JSON.stringify(r.json));
-	assert.ok(r.json.removed >= 1);
-	const pub = await fetch(`${API}/storage/v1/object/public/order-proofs/${path}`);
-	assert.notEqual(pub.status, 200);
+	assert.ok(r.json.removed >= 2);
+	for (const p of [path, leftover]) {
+		const pub = await fetch(`${API}/storage/v1/object/public/order-proofs/${p}`);
+		assert.notEqual(pub.status, 200, p);
+	}
 	const row = (await call(`/rest/v1/orders?id=eq.${o.id}&select=proof_path`, { method: "GET", token: SERVICE, headers: { apikey: SERVICE } })).json[0];
 	assert.equal(row.proof_path, null);
 });

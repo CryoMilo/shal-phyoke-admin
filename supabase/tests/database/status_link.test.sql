@@ -1,7 +1,7 @@
 -- Order status link: Ready, the link token, the customer's read, proof photos, ride links, the live topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(27);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
   ('f8000000-0000-0000-0000-00000000000a', 'A-mm', 'A', 50, 'Rice');
@@ -71,9 +71,11 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select throws_like($$select count(*) from public.order_links$$, 'permission denied%', 'anon cannot read links directly');
 select is(public.get_order_status('x'), null, 'a malformed token gives nothing');
 select is(public.get_order_status(repeat('a', 32)), null, 'an unknown token gives nothing');
-select results_eq($$select s ->> 'state', s ->> 'status', s ->> 'customer_name', jsonb_array_length(s -> 'lines')
+select results_eq($$select s ->> 'state', s ->> 'status', s ->> 'order_type', jsonb_array_length(s -> 'lines')
   from public.get_order_status((select deliv from tok)) s$$,
-  $$values ('open', 'pending', 'Ko Aung', 1)$$, 'a delivery link shows the open order and its lines');
+  $$values ('open', 'pending', 'delivery', 1)$$, 'a delivery link shows the open order and its lines');
+select ok(not (public.get_order_status((select deliv from tok)) ?| array['notes', 'customer_name', 'customer_phone', 'payment_method']),
+  'staff notes, name, phone and payment method stay off the link');
 select ok((public.get_order_status((select deliv from tok)) -> 'kitchen') is not null, 'while cooking, the kitchen queue comes along');
 select ok((public.get_order_status((select take from tok)) -> 'kitchen') = 'null'::jsonb, 'once ready, no kitchen queue');
 
@@ -92,6 +94,18 @@ reset role;
 update public.orders set closed_at = now() - interval '21 minutes' where id = (select take from ids);
 set local role anon;
 select is(public.get_order_status((select take from tok)) ->> 'state', 'expired', '20 min after completion the link has expired');
+
+
+-- leftover photos: every file in a closed order's folder is due, whatever proof_path says
+reset role;
+insert into storage.objects (bucket_id, name) values
+  ('order-proofs', (select take from ids)::text || '/left.jpg'),
+  ('order-proofs', (select deliv from ids)::text || '/open.jpg');
+select results_eq($$select name from public.due_proof_files() where order_id in (select take from ids union select deliv from ids)$$,
+  $$select (select take from ids)::text || '/left.jpg'$$, 'a closed order''s leftover photo is due; an open order''s is not');
+set local role authenticated;
+select pg_temp.pos();
+select throws_like($$select * from public.due_proof_files()$$, 'permission denied%', 'staff cannot list due photos');
 
 select * from finish();
 rollback;

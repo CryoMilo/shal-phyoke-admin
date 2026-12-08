@@ -31,7 +31,7 @@ a proof photo from the order pop-up.
   token (or `{expired:true}` / null). The orders table stays closed to anon.
 - **Real time without egress.** A trigger sends an empty broadcast on the public topic `track:<token>` when the
   status, payment, proof or ride link changes. The page refetches the RPC on a message (merged within 1 s), when it
-  becomes visible again, and never polls. It leaves the channel once the order is closed.
+  becomes visible again, and never polls. It stays on the channel until the link expires (so a removed photo shows), then leaves it.
 - **Photos.** Public bucket `order-proofs`, path `<order_id>/<uuid>.jpg`, resized in the browser (1280 px JPEG) before
   upload. Only POS accounts can write. `set_order_proof` stores the path. `orders.closed_at` records completion or
   cancellation; a pg_cron job (every 5 min, only when something is due) calls the `purge-proofs` edge function via

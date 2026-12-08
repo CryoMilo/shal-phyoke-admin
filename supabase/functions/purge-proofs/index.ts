@@ -10,19 +10,14 @@ Deno.serve(async (req) => {
 
 	try {
 		const db = serviceClient();
-		const cutoff = new Date(Date.now() - 20 * 60 * 1000).toISOString();
-		const { data: due, error } = await db
-			.from("orders")
-			.select("id, proof_path")
-			.not("proof_path", "is", null)
-			.lt("closed_at", cutoff)
-			.limit(500);
+		const { data: due, error } = await db.rpc("due_proof_files");
 		if (error) throw error;
 		if (!due.length) return json({ removed: 0 });
 
-		const { error: removeError } = await db.storage.from("order-proofs").remove(due.map((o) => o.proof_path));
+		const { error: removeError } = await db.storage.from("order-proofs").remove(due.map((f) => f.name));
 		if (removeError) throw removeError;
-		const { error: clearError } = await db.from("orders").update({ proof_path: null }).in("id", due.map((o) => o.id));
+		const ids = [...new Set(due.map((f) => f.order_id))];
+		const { error: clearError } = await db.from("orders").update({ proof_path: null }).in("id", ids);
 		if (clearError) throw clearError;
 		return json({ removed: due.length });
 	} catch (e) {

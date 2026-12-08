@@ -22,7 +22,7 @@ vi.mock("../../../queries/orders", () => ({
 	useRemoveProof: hook(m.remove),
 }));
 vi.mock("../../../api/orders", () => ({ proofUrl: (p) => `https://cdn.test/${p}` }));
-vi.mock("../../../utils/clipboard", () => ({ copyText: m.copy }));
+vi.mock("../../../utils/clipboard", () => ({ copyTextFrom: m.copy }));
 
 beforeEach(() => Object.values(m).forEach((f) => f.mockReset().mockResolvedValue("tok123")));
 afterEach(cleanup);
@@ -41,7 +41,8 @@ describe("Status link panel", () => {
 	it("Copy link copies the customer's /track/ address", async () => {
 		render(<StatusLinkPanel order={order({ order_type: "takeaway" })} />);
 		fireEvent.click(screen.getByRole("button", { name: /Copy status link/ }));
-		await waitFor(() => expect(m.copy).toHaveBeenCalledWith(`${window.location.origin}/track/tok123`));
+		await waitFor(() => expect(m.copy).toHaveBeenCalled());
+		await expect(m.copy.mock.calls[0][0]).resolves.toBe(`${window.location.origin}/track/tok123`);
 		expect(m.link).toHaveBeenCalledWith("o1");
 	});
 

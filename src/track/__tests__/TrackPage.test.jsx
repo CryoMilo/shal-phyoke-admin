@@ -132,6 +132,19 @@ describe("TrackPage", () => {
 		expect(api.stop).toHaveBeenCalled();
 	});
 
+	it("still opens where the browser blocks storage (strict in-app browsers)", async () => {
+		const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+			throw new Error("SecurityError");
+		});
+		const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+			throw new Error("SecurityError");
+		});
+		await show(order());
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ဟင်းချက်နေပါပြီ");
+		get.mockRestore();
+		set.mockRestore();
+	});
+
 	it("shows the cancelled and not-found screens", async () => {
 		localStorage.setItem("track-lang", "en");
 		await show({ state: "cancelled", order_number: "ORD-031" });

@@ -262,9 +262,14 @@ function Notice({ icon, title, sub, t }) {
 	);
 }
 
+// Messenger's and other in-app browsers can block storage; the page still opens, in Burmese.
 const savedLang = () => {
-	const l = localStorage.getItem("track-lang");
-	return LANGS.some((x) => x.id === l) ? l : "my";
+	try {
+		const l = localStorage.getItem("track-lang");
+		return LANGS.some((x) => x.id === l) ? l : "my";
+	} catch {
+		return "my";
+	}
 };
 
 export default function TrackPage({ token }) {
@@ -274,7 +279,11 @@ export default function TrackPage({ token }) {
 
 	useEffect(() => {
 		document.documentElement.lang = lang;
-		localStorage.setItem("track-lang", lang);
+		try {
+			localStorage.setItem("track-lang", lang);
+		} catch {
+			// not remembered; fine
+		}
 	}, [lang]);
 
 	let body;

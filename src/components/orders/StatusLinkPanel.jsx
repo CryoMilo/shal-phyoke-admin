@@ -9,7 +9,7 @@ import {
 	useSetRideLink,
 } from "../../queries/orders";
 import { proofUrl } from "../../api/orders";
-import { copyText } from "../../utils/clipboard";
+import { copyTextFrom } from "../../utils/clipboard";
 import { showToast } from "../../utils/toastUtils";
 import { Button } from "../ui/Button";
 
@@ -128,8 +128,7 @@ export const StatusLinkPanel = ({ order }) => {
 	const [copied, setCopied] = useState(false);
 	const copy = async () => {
 		try {
-			const token = await getLink.mutateAsync(order.id);
-			await copyText(`${window.location.origin}/track/${token}`);
+			await copyTextFrom(getLink.mutateAsync(order.id).then((token) => `${window.location.origin}/track/${token}`));
 			setCopied(true);
 			setTimeout(() => setCopied(false), 2000);
 		} catch (e) {
