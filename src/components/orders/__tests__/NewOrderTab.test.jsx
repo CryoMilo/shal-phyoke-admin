@@ -112,6 +112,32 @@ describe("NewOrderTab", () => {
     expect(screen.getByRole("button", { name: /Process order/ })).toBeTruthy();
   });
 
+  it("staff phone: no type buttons over the menu, Drafts sits in the top bar", () => {
+    const slot = document.createElement("div");
+    slot.id = "topbar-actions";
+    document.body.appendChild(slot);
+    render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
+    expect(screen.queryByRole("button", { name: "Takeaway" })).toBeNull();
+    expect(within(slot).getByRole("button", { name: /Drafts/ })).toBeTruthy();
+    slot.remove();
+  });
+
+  it("admin phone: Takeaway and Delivery over the menu, no Dine in", () => {
+    auth.isAdmin = true;
+    render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
+    expect(screen.getByRole("button", { name: "Delivery" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Dine in" })).toBeNull();
+  });
+
+  it("phone cart sheet: Copy in the sheet header, title shown once", () => {
+    render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
+    openBar();
+    const drawer = document.querySelector("[data-vaul-drawer]");
+    expect(within(drawer).getAllByText("Current order")).toHaveLength(1);
+    const copy = within(drawer).getByRole("button", { name: /Copy/ });
+    expect(copy.closest("[data-sheet-body]")).toBeNull();
+  });
+
   it("desktop: the order panel is inline, with no cart bar", () => {
     setScreen(true);
     render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
@@ -126,14 +152,14 @@ describe("NewOrderTab", () => {
     expect(useOrderStore.getState().orderType).toBe("dine_in");
   });
 
-  it("keeps a takeaway order's type when the screen opens again", () => {
+  it("starts at dine in every time the screen opens (takeaway is tapped per order)", () => {
     useOrderStore.setState({ orderType: "takeaway" });
     const { unmount } = render(
       <NewOrderTab processOrder={vi.fn()} isProcessing={false} />,
     );
     unmount();
     render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
-    expect(useOrderStore.getState().orderType).toBe("takeaway");
+    expect(useOrderStore.getState().orderType).toBe("dine_in");
   });
 
   it("a preloaded edit renders and Process calls processOrder", () => {

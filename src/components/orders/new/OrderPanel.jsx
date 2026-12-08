@@ -1,9 +1,4 @@
-import { useState } from "react";
-import { Copy, Check } from "lucide-react";
 import useOrderStore from "../../../stores/orderStore";
-import { generateOrderDetailsText } from "../../../utils/orderUtils";
-import { showToast } from "../../../utils/toastUtils";
-import { copyText } from "../../../utils/clipboard";
 import { Segmented } from "../../ui/Segmented";
 import { Field } from "../../ui/Field";
 import { fieldBox } from "../../ui/fieldStyles";
@@ -13,6 +8,8 @@ import CartLine from "./CartLine";
 import AmountRow from "./AmountRow";
 import TablePicker from "./TablePicker";
 import DeliverTo from "./DeliverTo";
+import CopyOrderButton from "./CopyOrderButton";
+import OrderTypeToggle from "./OrderTypeToggle";
 
 const PAYMENTS = [
 	{ value: "unpaid", label: "Unpaid" },
@@ -22,48 +19,19 @@ const PAYMENTS = [
 const label = "mb-2 text-xs font-semibold text-muted";
 
 // The current order: used in the desktop column and inside the phone's order sheet.
-const OrderPanel = ({ onEditNote, onPay }) => {
+// bare: no heading row, for the phone sheet whose own header has the title and Copy.
+const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
 	const s = useOrderStore();
 	const subtotal = s.getSubtotal();
 	const total = s.getTotalAmount();
-	const [copied, setCopied] = useState(false);
-
-	const copy = () => {
-		if (s.cart.length === 0) return;
-		const text = generateOrderDetailsText({
-			cart: s.cart,
-			customerInfo: s.customerInfo,
-			orderType: s.orderType,
-			tableNumber: s.tableNumber,
-			subtotal,
-			discountAmount: s.discountAmount,
-			deliveryFee: s.deliveryFee,
-			totalAmount: total,
-			notes: s.notes,
-		});
-		copyText(text)
-			.then(() => {
-				setCopied(true);
-				showToast.success("Order copied to clipboard!");
-				setTimeout(() => setCopied(false), 2000);
-			})
-			.catch(() => showToast.error("Couldn't copy the order"));
-	};
-
 	return (
 		<div className="space-y-4">
-			<div className="flex items-center justify-between">
-				<h2 className="text-lg font-bold text-secondary">Current order</h2>
-				<button
-					type="button"
-					onClick={copy}
-					disabled={s.cart.length === 0}
-					className="press flex h-9 items-center gap-1.5 rounded-field border border-base-300 px-3 text-sm disabled:opacity-40">
-					{copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-					{copied ? "Copied" : "Copy"}
-				</button>
-			</div>
-
+			{!bare && (
+				<div className="flex items-center justify-between">
+					<h2 className="text-lg font-bold text-secondary">Current order</h2>
+					<CopyOrderButton />
+				</div>
+			)}
 			<div>
 				{s.cart.length === 0 && <p className="py-6 text-center text-sm text-muted">No items yet</p>}
 				{s.cart.map((line) => (
@@ -93,11 +61,18 @@ const OrderPanel = ({ onEditNote, onPay }) => {
 				</div>
 			</div>
 
-			{s.orderType === "delivery" ? (
-				<DeliverTo />
-			) : (
-				<TablePicker value={s.tableNumber} onChange={s.setTableNumber} />
-			)}
+			<div className="space-y-2">
+				<OrderTypeToggle isAdmin={isAdmin} compact />
+				{s.orderType === "delivery" ? (
+					<DeliverTo />
+				) : (
+					<TablePicker
+						label={s.orderType === "takeaway" ? "Buzzer" : "Table"}
+						value={s.tableNumber}
+						onChange={s.setTableNumber}
+					/>
+				)}
+			</div>
 			{s.orderType === "takeaway" && (
 				<Field
 					label="Customer name (optional)"

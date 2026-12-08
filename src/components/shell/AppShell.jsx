@@ -34,6 +34,8 @@ const AppShell = () => {
 					<header className="sticky top-0 z-30 border-b border-base-300 bg-base-100 pt-[env(safe-area-inset-top)]">
 						<div className="flex h-14 items-center justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
 							<p className="text-[17px] font-semibold truncate">{pageTitle(pathname)}</p>
+							{/* Pages can put a control here with a portal (New Order puts Drafts for staff). */}
+							<div id="topbar-actions" className="ml-auto flex items-center" />
 							<button
 								type="button"
 								aria-label="Open menu"

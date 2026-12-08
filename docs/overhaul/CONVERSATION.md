@@ -677,3 +677,9 @@ Damian confirmed the keyboard fix on his phone and asked for the PR. Claude push
 Damian asked for the Dine in reset to be fixed and reported that Copy in Current order did nothing. The screen now keeps the order type when you come back to it; only staff holding a Delivery order still fall back to Dine in. Copy was failing for the same reason as order submit on the phone: over plain http the browser hides the clipboard. Claude made one copy helper with a fallback that works on iPhone, and the other two copy buttons in the app now use it too.
 
 Damian asked for the same fallback for order submit. Its request ID now comes from a small helper that makes a proper UUID even over plain http, so ordering from the phone on the shop Wi-Fi works in testing. The live https site behaves exactly as before.
+
+Damian merged PR #17 and logged off for the night. Claude stopped the brainstorm server and the local dev servers.
+
+Damian started on Active orders: he likes the screen and allows pop-ups there, but the order cards lack detail. Claude listed what the cards miss (order number, total, the dishes and their notes, order notes, Cash or QR, phone, out-for-delivery) and asked what staff check at a glance. Before answering, Damian asked for New Order tweaks: no Dine in button since it's the default; on phones admins keep Takeaway/Delivery over the menu and staff lose them, with Drafts moving to the top bar; the same buttons above Table for everyone, with Takeaway turning Table into Buzzer and Delivery hiding it; and Copy fixed at the top right of the cart sheet. Claude built these on `feat/phase4-pos-order-type-tweaks`.
+
+Damian then asked to reverse the earlier fix: Takeaway should be tapped again for every order, so the screen once more starts at Dine in each time it opens. He also found the Takeaway button inside the cart too big; it is now a small button there.

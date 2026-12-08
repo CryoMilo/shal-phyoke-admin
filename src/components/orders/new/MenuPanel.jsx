@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { FolderOpen } from "lucide-react";
 import useOrderStore from "../../../stores/orderStore";
 import { isBaseItemAvailable } from "../../../utils/menuAvailabilityUtils";
-import { Segmented } from "../../ui/Segmented";
 import NightMenuBadge from "../../menu/NightMenuBadge";
 import MenuCard from "./MenuCard";
-import { orderTypesFor, menuCategories, itemsInCategory, qtyByMenuItem } from "./newOrderLogic";
+import OrderTypeToggle from "./OrderTypeToggle";
+import DraftsButton from "./DraftsButton";
+import { menuCategories, itemsInCategory, qtyByMenuItem } from "./newOrderLogic";
 
 const chip = "press flex-none h-10 rounded-selector px-4 text-sm font-medium transition-colors";
 
 // The left side of New Order: order type, categories and the dishes.
-const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts }) => {
-	const orderType = useOrderStore((s) => s.orderType);
-	const setOrderType = useOrderStore((s) => s.setOrderType);
+const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, showDrafts = false }) => {
 	const cart = useOrderStore((s) => s.cart);
-	const drafts = useOrderStore((s) => s.drafts);
 	const isNightMode = useOrderStore((s) => s.isNightMode);
 
 	const categories = useMemo(() => menuCategories(allMenuItems, isNightMode), [allMenuItems, isNightMode]);
@@ -31,26 +28,12 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts }) => {
 
 	return (
 		<div>
-			<div className="mb-3 flex items-center gap-2">
-				<Segmented
-					className="flex-1"
-					options={orderTypesFor(isAdmin)}
-					value={orderType}
-					onChange={setOrderType}
-				/>
-				<button
-					type="button"
-					aria-label="Drafts"
-					onClick={onDrafts}
-					className="press relative flex size-12 flex-none items-center justify-center rounded-field border border-base-300 bg-base-100">
-					<FolderOpen className="size-5" aria-hidden />
-					{drafts.length > 0 && (
-						<span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-secondary px-1 text-center text-xs font-semibold leading-5 text-secondary-content">
-							{drafts.length}
-						</span>
-					)}
-				</button>
-			</div>
+			{(showType || showDrafts) && (
+				<div className="mb-3 flex items-center gap-2">
+					{showType ? <OrderTypeToggle isAdmin={isAdmin} className="flex-1" /> : <span className="flex-1" />}
+					{showDrafts && <DraftsButton onClick={onDrafts} />}
+				</div>
+			)}
 
 			<div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
 				{categories.map((c) => (

@@ -37,11 +37,12 @@ const useKeyboardFit = (ref, active) => {
 	}, [ref, active]);
 };
 
-export const Sheet = ({ open, onOpenChange, title, description, footer, children }) => {
+// action: a small control pinned to the header's right (it never scrolls with the body).
+export const Sheet = ({ open, onOpenChange, title, description, footer, action, children }) => {
 	const wide = useMediaQuery(WIDE);
 	const drawerRef = useRef(null);
 	useKeyboardFit(drawerRef, open && !wide);
-	if (wide) return <Panel {...{ open, onOpenChange, title, description, footer, children }} />;
+	if (wide) return <Panel {...{ open, onOpenChange, title, description, footer, action, children }} />;
 	return (
 		<Drawer.Root open={open} onOpenChange={onOpenChange} repositionInputs={false}>
 			<Drawer.Portal>
@@ -51,7 +52,8 @@ export const Sheet = ({ open, onOpenChange, title, description, footer, children
 					{...(description ? {} : { "aria-describedby": undefined })}
 					className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-2xl bg-base-100 shadow-overlay outline-none">
 					<Drawer.Handle className="!mt-2 !mb-3 !h-[5px] !w-9 !bg-base-300" />
-					<div className="px-5 pb-3 text-center">
+					<div className="relative px-5 pb-3 text-center">
+					{action && <div className="absolute right-4 top-0">{action}</div>}
 						<Drawer.Title className="text-[17px] font-semibold">{title}</Drawer.Title>
 						{description && (
 							<Drawer.Description className="text-[13px] text-muted mt-0.5">{description}</Drawer.Description>
@@ -71,7 +73,7 @@ export const Sheet = ({ open, onOpenChange, title, description, footer, children
 	);
 };
 
-const Panel = ({ open, onOpenChange, title, description, footer, children }) => {
+const Panel = ({ open, onOpenChange, title, description, footer, action, children }) => {
 	const id = useId();
 	const ref = useRef(null);
 	// Latest callback without re-running the effect: a re-run would pull focus out of a field being typed in.
@@ -104,7 +106,8 @@ const Panel = ({ open, onOpenChange, title, description, footer, children }) => 
 				aria-labelledby={`${id}-title`}
 				tabIndex={-1}
 				className="relative flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-box bg-base-100 pt-5 shadow-overlay outline-none animate-fade-in">
-				<div className="px-5 pb-3 text-center">
+				<div className="relative px-5 pb-3 text-center">
+					{action && <div className="absolute right-4 top-0">{action}</div>}
 					<h2 id={`${id}-title`} className="text-[17px] font-semibold">
 						{title}
 					</h2>
