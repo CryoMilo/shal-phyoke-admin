@@ -1,405 +1,187 @@
-// components/OrderHistoryTab.jsx
-import React, { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useOrderHistory } from "../../queries/orders";
-import {
-	Search,
-	Clock,
-	CheckCircle2,
-	Eye,
-	XCircle,
-	Phone,
-	MapPin,
-	Building2,
-	RefreshCw,
-} from "lucide-react";
-import PrintKitchenTicketButton from "./PrintKitchenTicketButton";
-import { toBangkokDateString } from "../../utils/dateUtils";
-import { DatePicker } from "../ui/DatePicker";
-import CopyableText from "../common/CopyableText";
-import { itemLines, filterHistory } from "../../utils/orderLines";
+import { filterHistory } from "../../utils/orderLines";
+import { useMediaQuery, WIDE } from "../../hooks/useMediaQuery";
+import { Sheet } from "../ui/Sheet";
+import { Button } from "../ui/Button";
+import { ErrorState } from "../ui/ErrorState";
+import { HistoryRow, HistoryRowSkeleton } from "./history/HistoryRow";
+import { HistoryFilters } from "./history/HistoryFilters";
+import { OrderDetailsSheet } from "./history/OrderDetailsSheet";
+import { activeChips, defaultFilters } from "./history/filters";
 
-const STATUS_FILTERS = [
-	{ id: "all", label: "All" },
-	{ id: "completed", label: "Completed" },
-	{ id: "cancelled", label: "Cancelled" },
-	{ id: "refunded", label: "Refunded" },
-];
+const PAGE = 30;
+
+// Desktop: the filters drop down under the button. Closes on Escape or a click outside
+// (a click inside a dialog, such as the date picker's calendar, is not outside).
+const FilterPopover = ({ open, onClose, anchorRef, children }) => {
+	const ref = useRef(null);
+	const closeRef = useRef(onClose);
+	useEffect(() => {
+		closeRef.current = onClose;
+	});
+	useEffect(() => {
+		if (!open) return;
+		const onDown = (e) => {
+			if (ref.current?.contains(e.target) || anchorRef.current?.contains(e.target) || e.target.closest?.("[role=dialog]")) return;
+			closeRef.current();
+		};
+		const onKey = (e) => e.key === "Escape" && closeRef.current();
+		document.addEventListener("mousedown", onDown);
+		document.addEventListener("keydown", onKey);
+		return () => {
+			document.removeEventListener("mousedown", onDown);
+			document.removeEventListener("keydown", onKey);
+		};
+	}, [open, anchorRef]);
+	if (!open) return null;
+	return (
+		<div
+			ref={ref}
+			role="group"
+			aria-label="Filters"
+			className="absolute right-0 top-full z-30 mt-2 w-[380px] rounded-box border border-base-300 bg-base-100 p-4 pb-2 shadow-overlay">
+			{children}
+		</div>
+	);
+};
 
 const OrderHistoryTab = () => {
-	const [searchTerm, setSearchTerm] = useState("");
-	const [statusFilter, setStatusFilter] = useState("all");
-	const [selectedOrder, setSelectedOrder] = useState(null);
-	const [selectedDate, setSelectedDate] = useState(new Date());
-	// The whole Bangkok day (capped at 1000), so search and the filter cover every order.
-	const { data: orders = [], isPending: loading, isFetching, refetch } = useOrderHistory(selectedDate);
-	const isRefreshing = isFetching && !loading;
+	const wide = useMediaQuery(WIDE);
+	const [search, setSearch] = useState("");
+	const [filters, setFilters] = useState(defaultFilters);
+	const [limit, setLimit] = useState(PAGE);
+	const [filterOpen, setFilterOpen] = useState(false);
+	const [selected, setSelected] = useState(null);
+	const filterButton = useRef(null);
 
-	const isTodaySelected =
-		toBangkokDateString(selectedDate) === toBangkokDateString(new Date());
+	// The whole Bangkok day (capped at 1000) is loaded, so search and filters cover every order;
+	// "Load more" only shows more of it. Kept fresh by the shop:orders broadcast.
+	const { data: orders = [], isPending, isError, refetch } = useOrderHistory(filters.date);
+	const filtered = useMemo(() => filterHistory(orders, { search, ...filters }), [orders, search, filters]);
+	const chips = activeChips(filters);
 
-	const filteredOrders = useMemo(
-		() => filterHistory(orders, { search: searchTerm, status: statusFilter }),
-		[orders, searchTerm, statusFilter]
-	);
+	const changeFilters = (patch) => {
+		setFilters((f) => ({ ...f, ...patch }));
+		setLimit(PAGE);
+	};
+	const clearFilter = (key) => changeFilters({ [key]: defaultFilters()[key] });
+	const resetFilters = () => {
+		setFilters(defaultFilters());
+		setLimit(PAGE);
+	};
+
+	const n = filtered.length;
+	const ordersWord = `order${n === 1 ? "" : "s"}`;
+	const filterControls = <HistoryFilters filters={filters} onChange={changeFilters} />;
 
 	return (
-		<div className="space-y-4">
-			{/* Single-line Compact Header */}
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				{/* Left: Title + Status Filters */}
-				<div className="flex items-center gap-3 flex-wrap">
-					<div className="flex items-center gap-2">
-						<h2 className="text-lg font-bold whitespace-nowrap">Order History</h2>
-						{!isTodaySelected && (
-							<span className="badge badge-xs badge-warning font-semibold">Past</span>
-						)}
-					</div>
-
-					{/* Status Filter Dropdown */}
-					<select
-						className="select select-bordered select-sm text-xs font-semibold bg-base-100"
-						value={statusFilter}
-						onChange={(e) => setStatusFilter(e.target.value)}>
-						{STATUS_FILTERS.map(({ id, label }) => (
-							<option key={id} value={id}>
-								{id === "all" ? "All Status" : label}
-							</option>
-						))}
-					</select>
-				</div>
-
-				{/* Right: Search + Date Picker + Refresh */}
-				<div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-					<div className="relative w-40 sm:w-52">
-						<Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-50" />
-						<input
-							type="text"
-							placeholder="Search order, name..."
-							className="input input-bordered input-sm w-full pl-8 text-xs"
-							value={searchTerm}
-							onChange={(e) => setSearchTerm(e.target.value)}
-						/>
-					</div>
-
-					<DatePicker value={selectedDate} onChange={setSelectedDate} />
-
-					<button
-						type="button"
-						onClick={() => refetch()}
-						disabled={isRefreshing || loading}
-						className="btn btn-ghost btn-sm btn-square border border-base-300 hover:bg-base-200"
-						title="Refresh Order History">
-						<RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
-					</button>
-				</div>
+		<div className="mx-auto max-w-3xl">
+			<div className="relative flex gap-2">
+				<label className="relative flex-1">
+					<span className="sr-only">Search orders</span>
+					<Search className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
+					<input
+						type="search"
+						value={search}
+						onChange={(e) => {
+							setSearch(e.target.value);
+							setLimit(PAGE);
+						}}
+						placeholder="Order, name, table or dish"
+						className="h-11 w-full rounded-field border border-base-300 bg-base-100 pl-10 pr-3 text-[15px] outline-none transition-shadow focus:border-primary focus:ring-3 focus:ring-primary/25"
+					/>
+				</label>
+				<button
+					ref={filterButton}
+					type="button"
+					aria-expanded={filterOpen}
+					aria-label={chips.length ? `Filter, ${chips.length} on` : "Filter"}
+					onClick={() => setFilterOpen((o) => !o)}
+					className="press flex h-11 shrink-0 items-center gap-1.5 rounded-field border border-base-300 bg-base-100 px-3.5 text-[15px] font-medium">
+					<SlidersHorizontal className="size-[18px]" aria-hidden />
+					Filter
+					{chips.length > 0 && (
+						<span className="rounded-full bg-neutral px-1.5 text-[11px] font-semibold text-neutral-content">{chips.length}</span>
+					)}
+				</button>
+				{wide && (
+					<FilterPopover open={filterOpen} onClose={() => setFilterOpen(false)} anchorRef={filterButton}>
+						{filterControls}
+						<div className="flex justify-end pb-2">
+							<Button variant="secondary" size="sm" onClick={resetFilters}>
+								Reset
+							</Button>
+						</div>
+					</FilterPopover>
+				)}
 			</div>
 
-			{/* Table Card */}
-			<div className="card bg-base-100 border border-base-300 shadow-sm overflow-hidden">
-				<div className="overflow-x-auto">
-					<table className="table table-sm w-full">
-						<thead className="bg-base-200/50">
-							<tr>
-								<th className="font-bold">Order</th>
-								<th className="font-bold">Table/Type</th>
-								<th className="font-bold">Customer</th>
-								<th className="font-bold">Total</th>
-								<th className="font-bold">Payment</th>
-								<th className="font-bold">Status</th>
-								<th className="font-bold">Time</th>
-								<th className="font-bold text-right">Actions</th>
-							</tr>
-						</thead>
-						<tbody>
-							{loading ? (
-								<tr>
-									<td colSpan="8" className="text-center py-10">
-										<span className="loading loading-spinner loading-md"></span>
-									</td>
-								</tr>
-							) : filteredOrders.length > 0 ? (
-								filteredOrders.map((order) => (
-									<tr
-										key={order.id}
-										className="hover:bg-base-200/30 transition-colors">
-										<td className="font-mono font-bold text-[10px]">
-											#{order.order_number?.slice(-6) || order.id.slice(0, 4)}
-										</td>
-										<td>
-											<div className="flex items-center gap-2">
-												<span
-													className={`badge badge-xs font-bold ${
-														order.order_type === "dine_in"
-															? "badge-primary"
-															: "badge-secondary"
-													}`}>
-													{order.order_type === "dine_in" ? "DINE" : "TA"}
-												</span>
-												{order.table_number && (
-													<span className="font-bold text-sm">
-														T-{order.table_number}
-													</span>
-												)}
-											</div>
-										</td>
-										<td>
-											<span className="text-sm">
-												{order.customer_name || "—"}
-											</span>
-										</td>
-										<td className="font-bold">฿{order.total_amount}</td>
-										<td>
-											<span
-												className={`badge badge-outline badge-xs font-bold uppercase p-2 ${
-													order.pos_order_status === "cancelled" ||
-													order.pos_order_status === "refunded"
-														? "badge-ghost opacity-50"
-														: "badge-success"
-												}`}>
-												{order.payment_method ||
-													(order.pos_order_status === "cancelled" ||
-													order.pos_order_status === "refunded"
-														? "N/A"
-														: "Paid")}
-											</span>
-										</td>
-										<td>
-											<span
-												className={`badge badge-xs font-bold uppercase ${
-													order.pos_order_status === "cancelled"
-														? "badge-error"
-														: order.pos_order_status === "refunded"
-														? "badge-warning"
-														: "badge-success"
-												}`}>
-												{order.pos_order_status}
-											</span>
-										</td>
-										<td>
-											<div className="text-[10px] opacity-60">
-												{new Date(order.created_at).toLocaleTimeString([], {
-													hour: "2-digit",
-													minute: "2-digit",
-												})}
-											</div>
-										</td>
-										<td className="text-right">
-											<button
-												className="btn btn-ghost btn-xs"
-												onClick={() => setSelectedOrder(order)}>
-												<Eye className="w-3.5 h-3.5" />
-											</button>
-										</td>
-									</tr>
-								))
-							) : (
-								<tr>
-									<td colSpan="8" className="text-center py-20 opacity-50">
-										No history found
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
-			</div>
-
-			{/* Detailed View Modal */}
-			{selectedOrder && (
-				<div className="modal modal-open">
-					<div className="modal-box max-w-lg p-0 overflow-hidden max-h-[90vh] flex flex-col bg-base-100">
-						{/* Static Header */}
-						<div className="p-4 bg-base-200 border-b border-base-300 flex justify-between items-center shrink-0">
-							<h3 className="font-bold">Order Details</h3>
-							<button
-								className="btn btn-sm btn-circle btn-ghost"
-								onClick={() => setSelectedOrder(null)}>
-								✕
-							</button>
-						</div>
-
-						{/* Static Top Details: Order Number, Status, Customer Address */}
-						<div className="p-6 pb-2 space-y-4 shrink-0">
-							<div className="flex justify-between items-start">
-								<div>
-									<div className="text-xs font-bold opacity-40 uppercase">
-										Order Number
-									</div>
-									<div className="flex items-center gap-3">
-										<div className="font-mono font-bold text-lg">
-											#{selectedOrder.order_number}
-										</div>
-										<PrintKitchenTicketButton order={selectedOrder} size="xs" />
-									</div>
-								</div>
-								<div className="text-right">
-									<div className="text-xs font-bold opacity-40 uppercase">
-										Status
-									</div>
-									<div
-										className={`badge gap-1 font-bold ${
-											selectedOrder.pos_order_status === "cancelled"
-												? "badge-error"
-												: selectedOrder.pos_order_status === "refunded"
-												? "badge-warning"
-												: "badge-success"
-										}`}>
-										{selectedOrder.pos_order_status === "cancelled" ? (
-											<XCircle className="w-3 h-3" />
-										) : selectedOrder.pos_order_status === "refunded" ? (
-											<Clock className="w-3 h-3" />
-										) : (
-											<CheckCircle2 className="w-3 h-3" />
-										)}
-										{selectedOrder.pos_order_status.toUpperCase()}
-									</div>
-								</div>
-							</div>
-
-							{/* Customer Details Section */}
-							{(selectedOrder.customer_phone ||
-								selectedOrder.delivery_address ||
-								selectedOrder.building_info ||
-								selectedOrder.customers?.building_info) && (
-								<div className="bg-base-200/50 p-4 rounded-xl space-y-3">
-									<div className="grid grid-cols-2 gap-1">
-										{selectedOrder.customer_phone && (
-											<div>
-												<div className="text-[10px] opacity-40 mb-0.5 flex items-center gap-1">
-													<Phone className="w-2.5 h-2.5" /> Phone
-												</div>
-												<CopyableText
-													text={selectedOrder.customer_phone}
-													label="phone number">
-													<span className="text-sm font-bold font-mono">
-														{selectedOrder.customer_phone}
-													</span>
-												</CopyableText>
-											</div>
-										)}
-										{(selectedOrder.delivery_address ||
-											selectedOrder.building_info ||
-											selectedOrder.customers?.building_info) && (
-											<div className="col-span-2 border-base-300/50">
-												<div className="text-[10px] opacity-40 mb-0.5 flex items-center gap-1">
-													<MapPin className="w-2.5 h-2.5" /> Delivery Address
-												</div>
-												<div className="text-sm font-medium leading-relaxed flex flex-wrap items-center gap-2">
-													{selectedOrder.delivery_address && (
-														<CopyableText
-															text={selectedOrder.delivery_address}
-															label="delivery address">
-															<span>{selectedOrder.delivery_address}</span>
-														</CopyableText>
-													)}
-													{(selectedOrder.building_info ||
-														selectedOrder.customers?.building_info) && (
-														<CopyableText
-															text={
-																selectedOrder.building_info ||
-																selectedOrder.customers?.building_info
-															}
-															label="building info">
-															<span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md bg-base-300/70 text-base-content/80 font-normal">
-																<Building2 className="w-3 h-3 text-primary shrink-0" />
-																{selectedOrder.building_info ||
-																	selectedOrder.customers?.building_info}
-															</span>
-														</CopyableText>
-													)}
-												</div>
-											</div>
-										)}
-									</div>
-								</div>
-							)}
-						</div>
-
-						{/* Scrollable Order Items Section */}
-						<div className="px-6 py-2 overflow-y-auto flex-1 min-h-0 space-y-2.5 max-h-56 border-y border-base-200">
-							<h4 className="text-xs font-bold opacity-40 uppercase sticky top-0 bg-base-100 py-1 z-10">
-								Items
-							</h4>
-							{itemLines(selectedOrder).map((item) => (
-								<div key={item.id} className="flex flex-col gap-1">
-									<div className="flex justify-between text-sm">
-										<span className="font-medium">
-											{item.quantity}x {item.name_burmese}
-										</span>
-										<span className="font-mono">฿{item.total}</span>
-									</div>
-									{item.notes.length > 0 && (
-										<div className="ml-4 text-[10px] opacity-60 italic">{item.notes.join(", ")}</div>
-									)}
-								</div>
-							))}
-						</div>
-
-						{/* Static Bottom Section: Totals & Footer Info */}
-						<div className="p-6 pt-3 space-y-4 shrink-0 bg-base-100">
-							<div className="space-y-1.5">
-								<div className="flex justify-between text-sm">
-									<span className="opacity-60">Subtotal</span>
-									<span className="font-mono text-sm">
-										฿{selectedOrder.subtotal}
-									</span>
-								</div>
-								<div className="flex justify-between text-sm">
-									<span className="opacity-60">Discount</span>
-									<span className="font-mono text-sm text-error">
-										-฿{selectedOrder.discount_amount}
-									</span>
-								</div>
-								{selectedOrder.delivery_fee > 0 && (
-									<div className="flex justify-between text-sm">
-										<span className="opacity-60">Delivery Fee</span>
-										<span className="font-mono text-sm text-accent">
-											+฿{selectedOrder.delivery_fee}
-										</span>
-									</div>
-								)}
-								<div className="flex justify-between font-bold text-lg pt-2 border-t border-base-200">
-									<span>Total</span>
-									<span className="text-primary text-xl">
-										฿{selectedOrder.total_amount}
-									</span>
-								</div>
-							</div>
-
-							<div className="bg-base-200 p-3 rounded-lg grid grid-cols-2 gap-4">
-								<div>
-									<div className="text-[10px] font-bold opacity-40 uppercase mb-1">
-										Payment Method
-									</div>
-									<div className="text-sm font-bold flex items-center gap-2">
-										<CheckCircle2 className="w-4 h-4 text-success" />
-										{selectedOrder.payment_method?.toUpperCase()}
-									</div>
-								</div>
-								<div>
-									<div className="text-[10px] font-bold opacity-40 uppercase mb-1">
-										Order Time
-									</div>
-									<div className="text-sm font-bold flex items-center gap-2">
-										<Clock className="w-4 h-4 opacity-40" />
-										{new Date(selectedOrder.created_at).toLocaleString()}
-									</div>
-								</div>
-							</div>
-						</div>
-						<div className="p-4 bg-base-200 border-t border-base-300 flex justify-end shrink-0">
-							<button
-								className="btn btn-sm"
-								onClick={() => setSelectedOrder(null)}>
-								Close
-							</button>
-						</div>
-					</div>
-					<div
-						className="modal-backdrop bg-black/50"
-						onClick={() => setSelectedOrder(null)}></div>
+			{chips.length > 0 && (
+				<div className="mt-2.5 flex flex-wrap gap-1.5">
+					{chips.map((c) => (
+						<button
+							key={c.key}
+							type="button"
+							aria-label={`Remove filter ${c.label}`}
+							onClick={() => clearFilter(c.key)}
+							className="press inline-flex h-8 items-center gap-1.5 rounded-full bg-primary/20 px-3 text-[13px] font-medium">
+							{c.label}
+							<X className="size-3.5 text-muted" aria-hidden />
+						</button>
+					))}
 				</div>
 			)}
+
+			{isError ? (
+				<ErrorState title="Couldn't load the orders" onRetry={refetch} className="mt-4" />
+			) : (
+				<>
+					<p className="mx-1 mb-1.5 mt-3 h-4 text-xs text-muted">
+						{!isPending && (n > limit ? `Showing ${limit} of ${n} orders` : `${n} ${ordersWord}`)}
+					</p>
+					<div className="overflow-hidden rounded-box bg-base-100 shadow-card">
+						{isPending ? (
+							<div aria-busy="true">
+								{Array.from({ length: 6 }, (_, i) => (
+									<HistoryRowSkeleton key={i} />
+								))}
+							</div>
+						) : n === 0 ? (
+							<p className="px-4 py-12 text-center text-sm text-muted">
+								{orders.length ? "No orders match the search or filters" : "No orders on this day"}
+							</p>
+						) : (
+							filtered.slice(0, limit).map((o) => <HistoryRow key={o.id} order={o} onOpen={setSelected} />)
+						)}
+					</div>
+					{!isPending && n > limit && (
+						<Button variant="outline" block className="mt-3 bg-base-100 md:mx-auto md:w-60" onClick={() => setLimit((l) => l + PAGE)}>
+							Load more
+						</Button>
+					)}
+				</>
+			)}
+
+			{!wide && (
+				<Sheet
+					open={filterOpen}
+					onOpenChange={setFilterOpen}
+					title="Filter"
+					footer={
+						<>
+							<Button variant="secondary" className="!flex-none" onClick={resetFilters}>
+								Reset
+							</Button>
+							<Button onClick={() => setFilterOpen(false)}>{`Show ${n} ${ordersWord}`}</Button>
+						</>
+					}>
+					{filterControls}
+				</Sheet>
+			)}
+
+			<OrderDetailsSheet order={selected} onClose={() => setSelected(null)} />
 		</div>
 	);
 };
