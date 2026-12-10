@@ -28,11 +28,11 @@ import { needsTrip } from "../../utils/orderMath";
 import { itemLines } from "../../utils/orderLines";
 import PaymentModal from "../common/PaymentModal";
 import { useAuth } from "../../contexts/AuthContext";
-import { useRecordStaffTrip, useRecordBolt, useUnmarkBolt } from "../../queries/trips";
+import { useRecordStaffTrip, useRecordBolt } from "../../queries/trips";
 import CopyableText from "../common/CopyableText";
 import { Badge } from "../ui/Badge";
 import { GeneralNotes } from "./GeneralNotes";
-import { StatusAction, StatusLinkPanel } from "./StatusLinkPanel";
+import { OrderSheet } from "./OrderSheet";
 
 
 
@@ -502,425 +502,48 @@ const ActiveOrdersTab = () => {
 	);
 };
 
+// Takeaway / delivery: the order sheet. Payment opens in place of the sheet (sheets never stack).
 const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
-	const recordBoltDelivery = useRecordBolt();
-	const unmarkBoltDelivery = useUnmarkBolt();
-	const [isProcessing, setIsProcessing] = useState(false);
-	const [isBoltProcessing, setIsBoltProcessing] = useState(false);
-	const [showPaymentModal, setShowPaymentModal] = useState(false);
-	const [pendingPaymentData, setPendingPaymentData] = useState(null);
-	const [confirmAction, setConfirmAction] = useState(null);
 	const payOrder = usePayOrder();
-	const completeOrder = useCompleteOrder();
-	const cancelOrder = useCancelOrder();
-
+	const [method, setMethod] = useState(null);
+	const [paying, setPaying] = useState(false);
 	if (!order) return null;
 
-	const isDeliveryUnassigned = needsTrip(order);
-
-	const handleAssignBolt = async () => {
-		if (isBoltProcessing) return;
-		setIsBoltProcessing(true);
+	const confirmPay = async () => {
+		setPaying(true);
 		try {
-			await recordBoltDelivery.mutateAsync({ orderIds: [order.id] });
-		} catch {
-			// the shared mutation error toast already told the user
-		} finally {
-			setIsBoltProcessing(false);
-		}
-	};
-
-	const handleUnmarkBolt = async () => {
-		if (isBoltProcessing) return;
-		setIsBoltProcessing(true);
-		try {
-			await unmarkBoltDelivery.mutateAsync(order.id);
-		} catch {
-			// the shared mutation error toast already told the user
-		} finally {
-			setIsBoltProcessing(false);
-		}
-	};
-
-	const handleCompleteOrder = async () => {
-		if (isDeliveryUnassigned) {
-			showToast.error(
-				"This delivery order must be assigned to a staff trip or Bolt first"
-			);
-			return;
-		}
-		if (inProgressOrders.has(order.id) || isProcessing) return;
-		inProgressOrders.add(order.id);
-		setIsProcessing(true);
-
-		try {
-			// complete_order checks paid and the trip/Bolt rule again; sales are read from the lines.
-			await completeOrder.mutateAsync(order.id);
-
-			showToast.success("Order completed");
-			onUpdate();
-			onClose();
-		} catch (error) {
-			console.error("Error:", error);
-			showToast.error("Failed to complete order: " + error.message);
-		} finally {
-			inProgressOrders.delete(order.id);
-			setIsProcessing(false);
-		}
-	};
-
-	const handlePaymentClick = (method) => {
-		setPendingPaymentData({
-			orderId: order.id,
-			amount: order.total_amount,
-			method: method,
-			updates: { payment_status: "paid", payment_method: method },
-		});
-		setShowPaymentModal(true);
-	};
-
-	const handlePaymentConfirm = async () => {
-		if (!pendingPaymentData) return;
-		setIsProcessing(true);
-		try {
-			await payOrder.mutateAsync({ id: order.id, method: pendingPaymentData.method });
+			await payOrder.mutateAsync({ id: order.id, method });
 			showToast.success("Payment recorded");
 			onUpdate();
-			setShowPaymentModal(false);
+			setMethod(null);
 		} catch (error) {
-			console.error(error);
 			showToast.error("Payment failed: " + error.message);
 		} finally {
-			setIsProcessing(false);
+			setPaying(false);
 		}
 	};
 
-	// "Refund Bill" and "Cancel Order" are one function: a paid order's payment becomes refunded.
-	const handleCancelRefund = async (status) => {
-		try {
-			await cancelOrder.mutateAsync({ id: order.id });
-
-			showToast.success(`Order ${status}`);
-			onUpdate();
-			onClose();
-		} catch (error) {
-			console.error("Error cancelling/refunding order:", error);
-			showToast.error("Update failed");
-		}
-	};
-
-	return (
-		<div className="modal modal-open">
-			<div className="modal-box max-w-lg p-0 overflow-hidden bg-base-100 max-h-[90vh] flex flex-col">
-				{/* 1. Static Header */}
-				<div className="p-4 bg-base-200 border-b border-base-300 flex justify-between items-center shrink-0">
-					<div className="flex items-center gap-3">
-						<div
-							className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-sm
-							${
-								order.order_type === "delivery"
-									? "bg-accent text-accent-content"
-									: "bg-secondary text-secondary-content"
-							}`}>
-							{order.table_number ||
-								order.customer_name?.substring(0, 2).toUpperCase() ||
-								"?"}
-						</div>
-						<div className="min-w-0">
-						<h3 className="font-bold">
-							{order.customer_name ||
-								(order.order_type === "takeaway" && order.table_number
-									? `Table ${order.table_number}`
-									: `${
-											order.order_type.charAt(0).toUpperCase() +
-											order.order_type.slice(1)
-									  } Order`)}
-						</h3>
-						<p className="truncate font-mono text-xs opacity-50">{order.order_number || order.id.slice(0, 8)}</p>
-						</div>
-					</div>
-					<div className="flex items-center gap-2">
-						{order.order_type === "delivery" && (
-							order.delivery_provider === "bolt" ? (
-								<button
-									type="button"
-									disabled={isBoltProcessing}
-									onClick={handleUnmarkBolt}
-									title="Click to cancel Bolt assignment"
-									className="btn btn-sm bg-amber-500 hover:bg-amber-600 text-black border-none font-bold gap-1 shadow-sm">
-									{isBoltProcessing ? (
-										<span className="loading loading-spinner loading-xs text-black"></span>
-									) : (
-										<Zap className="w-3.5 h-3.5 fill-current" />
-									)}
-									<span>Bolt Trip</span>
-									<Check className="w-3.5 h-3.5" aria-hidden />
-								</button>
-							) : needsTrip(order) ? (
-								<button
-									type="button"
-									disabled={isBoltProcessing}
-									onClick={handleAssignBolt}
-									className="btn btn-sm btn-warning font-bold gap-1 shadow-sm">
-									{isBoltProcessing ? (
-										<span className="loading loading-spinner loading-xs text-black"></span>
-									) : (
-										<Zap className="w-3.5 h-3.5 fill-current" />
-									)}
-									<span>Bolt Trip</span>
-								</button>
-							) : (
-								<span className="badge badge-primary badge-sm font-bold gap-1 py-3 px-2.5">
-									<Bike className="w-3 h-3" /> Staff Trip
-								</span>
-							)
-						)}
-						<button
-							className="btn btn-sm btn-circle btn-ghost"
-							onClick={onClose}
-							aria-label="Close"
-							type="button">
-							<X className="size-4" aria-hidden />
-						</button>
-					</div>
-				</div>
-
-				{/* 2. Static Top Details: Order #, Status, Customer Address */}
-				<div className="p-6 pb-2 space-y-4 shrink-0">
-					<div className="flex justify-between items-start">
-						<div>
-							<div className="flex items-center gap-2">
-								<PrintKitchenTicketButton order={order} size="xs" />
-								{order.order_type === "delivery" && (
-									<button
-										className="btn btn-xs btn-primary gap-1 active:scale-95 transition-transform duration-100 ease-out"
-										onClick={(e) => {
-											e.stopPropagation();
-											onOpenPager(order);
-										}}>
-										<Truck className="w-3.5 h-3.5" /> Dispatch
-									</button>
-								)}
-							</div>
-						</div>
-						<div className="text-right">
-							<div className="text-[10px] font-bold opacity-40 uppercase mb-1">
-								Status
-							</div>
-							<span
-								className={`badge font-bold ${
-									order.payment_status === "paid"
-										? "badge-success"
-										: "badge-warning"
-								}`}>
-								{order.payment_status.toUpperCase()}
-							</span>
-
-						</div>
-					</div>
-
-					{/* Customer Details Section */}
-					{(order.customer_phone ||
-						order.delivery_address ||
-						order.building_info ||
-						order.customers?.building_info) && (
-						<div className="bg-base-200/50 p-4 rounded-xl space-y-3">
-							<div className="grid grid-cols-2 gap-2">
-								{order.customer_phone && (
-									<div>
-										<div className="text-[10px] opacity-40 mb-0.5 flex items-center gap-1">
-											<Phone className="w-2.5 h-2.5" /> Phone
-										</div>
-										<CopyableText text={order.customer_phone} label="phone number">
-											<span className="text-sm font-bold font-mono">
-												{order.customer_phone}
-											</span>
-										</CopyableText>
-									</div>
-								)}
-								{(order.delivery_address ||
-									order.building_info ||
-									order.customers?.building_info) && (
-									<div className="col-span-2 border-base-300/50">
-										<div className="text-[10px] opacity-40 mb-0.5 flex items-center gap-1">
-											<MapPin className="w-2.5 h-2.5" /> Delivery Address
-										</div>
-										<div className="text-sm font-medium leading-relaxed flex flex-wrap items-center gap-2">
-											{order.delivery_address && (
-												<CopyableText text={order.delivery_address} label="delivery address">
-													<span>{order.delivery_address}</span>
-												</CopyableText>
-											)}
-											{(order.building_info ||
-												order.customers?.building_info) && (
-												<CopyableText
-													text={order.building_info || order.customers?.building_info}
-													label="building info">
-													<span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md bg-base-300/70 text-base-content/80 font-normal">
-														<Building2 className="w-3 h-3 text-primary shrink-0" />
-														{order.building_info ||
-															order.customers?.building_info}
-													</span>
-												</CopyableText>
-											)}
-										</div>
-									</div>
-								)}
-							</div>
-						</div>
-					)}
-				</div>
-
-				{order.notes?.trim() && (
-					<div className="px-6 pb-3 shrink-0">
-						<GeneralNotes notes={order.notes} />
-					</div>
-				)}
-
-				<div className="px-6 pb-3 shrink-0">
-					<StatusLinkPanel order={order} />
-				</div>
-
-				{/* 3. Scrollable Order Items Section */}
-				<div className="px-6 py-2 overflow-y-auto flex-1 min-h-0 space-y-2.5 max-h-56 border-y border-base-200">
-					<h4 className="text-[10px] font-bold opacity-40 uppercase sticky top-0 bg-base-100 py-1 z-10">
-						Order Items
-					</h4>
-					{itemLines(order).map((item) => (
-						<div key={item.id} className="flex flex-col gap-1">
-							<div className="flex justify-between text-sm">
-								<span className="font-medium">
-									{item.quantity}x {item.name_burmese}
-								</span>
-								<span className="font-mono">฿{item.total}</span>
-							</div>
-							{item.notes.length > 0 && (
-								<div className="ml-4 text-[10px] opacity-60 italic">{item.notes.join(", ")}</div>
-							)}
-						</div>
-					))}
-				</div>
-
-				{/* 4. Static Bottom Section: Totals & Action Buttons */}
-				<div className="p-6 pt-3 space-y-4 shrink-0 bg-base-100">
-					<div className="space-y-1.5">
-						<div className="flex justify-between text-sm">
-							<span className="opacity-60">Subtotal</span>
-							<span className="font-mono text-sm">฿{order.subtotal}</span>
-						</div>
-						{order.discount_amount > 0 && (
-							<div className="flex justify-between text-sm">
-								<span className="opacity-60">Discount</span>
-								<span className="font-mono text-sm text-error">
-									-฿{order.discount_amount}
-								</span>
-							</div>
-						)}
-						{order.delivery_fee > 0 && (
-							<div className="flex justify-between text-sm">
-								<span className="opacity-60 font-bold text-accent">
-									Delivery Fee
-								</span>
-								<span className="font-mono text-sm text-accent">
-									+฿{order.delivery_fee}
-								</span>
-							</div>
-						)}
-						<div className="flex justify-between font-bold text-xl pt-2 border-t border-base-200">
-							<span>Total Amount</span>
-							<span className="flex items-center gap-2">
-								{order.payment_status === "paid" && <PaidStamp method={order.payment_method} size={60} />}
-								<span className="text-primary text-2xl">฿{order.total_amount}</span>
-							</span>
-						</div>
-					</div>
-
-					<div className="grid grid-cols-2 gap-3 pt-1">
-						<StatusAction order={order} />
-						{order.payment_status !== "paid" ? (
-							<>
-								<button
-									className="btn btn-success gap-2"
-									onClick={() => handlePaymentClick("cash")}>
-									<Banknote className="w-4 h-4" /> Cash
-								</button>
-								<button
-									className="btn btn-info gap-2"
-									onClick={() => handlePaymentClick("qr")}>
-									<CreditCard className="w-4 h-4" /> QR
-								</button>
-							</>
-						) : (
-							<>
-								<button
-									className="btn btn-primary col-span-2 gap-2 h-14 text-lg font-bold"
-									onClick={handleCompleteOrder}
-									disabled={isProcessing || isDeliveryUnassigned}
-									title={
-										isDeliveryUnassigned
-											? "Assign to Staff Trip or Bolt before completing"
-											: ""
-									}>
-									{isProcessing ? (
-										<span className="loading loading-spinner"></span>
-									) : (
-										<CheckCircle2 className="w-6 h-6" />
-									)}
-									Complete & Close
-								</button>
-								{isDeliveryUnassigned && (
-									<div className="col-span-2 text-center p-2 bg-warning/10 border border-warning/30 rounded-xl">
-										<span className="text-xs font-bold text-warning flex items-center justify-center gap-1.5">
-											<AlertTriangle className="size-4" aria-hidden /> Assign to Staff Trip or Bolt (top right) before completing
-										</span>
-									</div>
-								)}
-							</>
-						)}
-
-						<div className="col-span-2 flex justify-center mt-1">
-							{confirmAction ? (
-								<div className="flex gap-2 w-full">
-									<button
-										className="btn btn-sm btn-error flex-1"
-										onClick={() => handleCancelRefund(confirmAction)}>
-										Confirm{" "}
-										{confirmAction === "cancelled" ? "Cancel" : "Refund"}
-									</button>
-									<button
-										className="btn btn-sm btn-ghost flex-1"
-										onClick={() => setConfirmAction(null)}>
-										Back
-									</button>
-								</div>
-							) : (
-								<button
-									className="btn btn-xs btn-ghost text-error opacity-50"
-									onClick={() =>
-										setConfirmAction(
-											order.payment_status === "paid" ? "refunded" : "cancelled"
-										)
-									}>
-									{order.payment_status === "paid"
-										? "Refund Bill"
-										: "Cancel Order"}
-								</button>
-							)}
-						</div>
-					</div>
-				</div>
-			</div>
-
+	if (method)
+		return (
 			<PaymentModal
-				isOpen={showPaymentModal}
-				onClose={() => setShowPaymentModal(false)}
-				onConfirm={handlePaymentConfirm}
+				isOpen
+				onClose={() => !paying && setMethod(null)}
+				onConfirm={confirmPay}
 				amount={order.total_amount}
-				paymentMethod={pendingPaymentData?.method}
-				loading={isProcessing}
+				paymentMethod={method}
+				loading={paying}
 			/>
-			<div className="modal-backdrop bg-black/50" onClick={onClose}></div>
-		</div>
+		);
+	return (
+		<OrderSheet
+			order={order}
+			onClose={onClose}
+			onPay={(_, m) => setMethod(m)}
+			onDispatch={(o) => {
+				onClose();
+				onOpenPager(o);
+			}}
+		/>
 	);
 };
 

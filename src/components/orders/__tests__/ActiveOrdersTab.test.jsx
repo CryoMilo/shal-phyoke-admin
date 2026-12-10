@@ -11,13 +11,21 @@ vi.mock("../../../queries/orders", () => ({
 	usePayOrder: () => ({ mutateAsync: pay }),
 	useCompleteOrder: mutation,
 	useCancelOrder: mutation,
+	useOrderLink: mutation,
+	useMarkReady: mutation,
+	useSetOutForDelivery: mutation,
+	useUndoStatus: mutation,
+	useReprintTicket: mutation,
+	useSetRideLink: mutation,
+	useSaveProof: mutation,
+	useRemoveProof: mutation,
 }));
+vi.mock("../../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
 vi.mock("../../../queries/trips", () => ({ useRecordStaffTrip: mutation, useRecordBolt: mutation, useUnmarkBolt: mutation }));
 vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ isAdmin: false }) }));
 vi.mock("../PrintKitchenTicketButton", () => ({ default: () => null }));
 vi.mock("../../common/WaitingTimeClock", () => ({ default: () => null }));
 vi.mock("../DispatchSheet", () => ({ default: () => null }));
-vi.mock("../StatusLinkPanel", () => ({ StatusLinkPanel: () => null, StatusAction: () => null }));
 vi.mock("../../delivery/DeliveryTripSelectModal", () => ({ default: () => null }));
 vi.mock("../../delivery/TodayTripsModal", () => ({ default: () => null }));
 
@@ -57,19 +65,18 @@ describe("Active orders pop-ups", () => {
 		expect(screen.getAllByText("PAID").length).toBeGreaterThan(0);
 	});
 
-	it("a takeaway order's pop-up shows the full ID, notes and Cash", () => {
+	it("a takeaway order opens the order sheet: full ID, notes, the stamp and no PAID pill", () => {
 		orders.list = [
 			order({ order_type: "takeaway", table_number: 3, notes: "Call when ready", payment_status: "paid", payment_method: "cash" }),
 		];
 		render(<ActiveOrdersTab />);
 		fireEvent.click(screen.getByText("Table 3").closest(".cursor-pointer"));
-		// the order number sits under the name in the pop-up's top bar
-		const number = screen.getByText("ORD-20261208-012");
-		expect(number.parentElement.querySelector("h3")).toBeTruthy();
+		expect(screen.getByRole("dialog", { name: "Table 3" })).toBeTruthy();
+		expect(screen.getByText(/ORD-20261208-012/)).toBeTruthy();
 		expect(screen.getByText("Call when ready")).toBeTruthy();
 		const stamp = screen.getByRole("img", { name: "Paid with Cash" });
 		expect(stamp.textContent).toContain("CASH");
-		expect(screen.getByText("PAID")).toBeTruthy();
+		expect(screen.queryByText("PAID")).toBeNull();
 	});
 
 	it("Pay table pays every unpaid bill of the table with the chosen method", async () => {

@@ -663,3 +663,10 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Link life: 2 hours after the order is done (was 20 min); a cancelled or refunded order's link expires at once (the cancelled screen and its strings are gone). Photos are still purged 20 min after close.
 - Record delivery trip: kit Sheet with ChoiceTile riders and a Trip fee field (`DeliveryTripSelectModal`, same props). Seed: three made-up employees (Ko Min / Ma Thida / Ko Zaw, "(test)"). 311 tests; pgTAP status_link 32/32; e2e 18/4/3.
 - Open: a "Delivered" status (staff mark delivered, only admins complete); questions sent to Damian.
+
+## 2026-12-11: Order sheet (layout D, Damian's changes)
+- Takeaway/delivery pop-up in Active orders is now `OrderSheet` (kit Sheet). Header: name, order number, Link (copies the status link). Address, phone and building at the top, then notes, items, totals with the paid stamp (no PAID pill, no explainer texts).
+- Tool bar (deliveries): Dispatch, Bolt, Photo, More. Takeaway: More only. More = Print kitchen ticket, Undo Ready / Undo Out for delivery, Cancel / Refund (confirmed).
+- No "our rider" button: staff trips stay with Record delivery trip. Bolt marks the order as Bolt (old Bolt Trip button) and opens a link box under the bar; pasting the whole Bolt/Grab message keeps only the link (`utils/rideLink.extractLink`, read on paste because a one-line input drops line breaks). A green button opens the saved link. "Not Bolt" undoes it. On a staff trip the button shows Trip and is off.
+- One full-width primary status button at a time: Ready, then Out for delivery. Then Cash | QR when unpaid, or Complete & close ("Complete · assign a trip or Bolt first" when no rider).
+- `StatusLinkPanel.jsx` became `OrderTools.jsx` (ProofPhoto, BoltLink, CopyLinkButton). 320 tests.

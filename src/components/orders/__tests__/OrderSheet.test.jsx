@@ -1,0 +1,191 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+
+const m = vi.hoisted(() => ({
+	link: vi.fn(),
+	ready: vi.fn(),
+	out: vi.fn(),
+	undo: vi.fn(),
+	ride: vi.fn(),
+	save: vi.fn(),
+	remove: vi.fn(),
+	complete: vi.fn(),
+	cancel: vi.fn(),
+	reprint: vi.fn(),
+	bolt: vi.fn(),
+	unbolt: vi.fn(),
+	copy: vi.fn(),
+}));
+const hook = vi.hoisted(() => (fn) => () => ({ mutateAsync: fn, isPending: false }));
+vi.mock("../../../queries/orders", () => ({
+	useOrderLink: hook(m.link),
+	useMarkReady: hook(m.ready),
+	useSetOutForDelivery: hook(m.out),
+	useUndoStatus: hook(m.undo),
+	useSetRideLink: hook(m.ride),
+	useSaveProof: hook(m.save),
+	useRemoveProof: hook(m.remove),
+	useCompleteOrder: hook(m.complete),
+	useCancelOrder: hook(m.cancel),
+	useReprintTicket: hook(m.reprint),
+}));
+vi.mock("../../../queries/trips", () => ({ useRecordBolt: hook(m.bolt), useUnmarkBolt: hook(m.unbolt) }));
+vi.mock("../../../api/orders", () => ({ proofUrl: (p) => `https://cdn.test/${p}` }));
+vi.mock("../../../utils/clipboard", () => ({ copyTextFrom: m.copy, copyText: vi.fn() }));
+vi.mock("../../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
+
+import { OrderSheet } from "../OrderSheet";
+
+const order = (over) => ({
+	id: "o1",
+	order_number: "ORD-20261211-031",
+	order_type: "delivery",
+	customer_name: "Ko Aung",
+	customer_phone: "0812345678",
+	delivery_address: "Soi 24",
+	customers: { building_info: "Tower B" },
+	pos_order_status: "pending",
+	payment_status: "unpaid",
+	payment_method: null,
+	delivery_provider: null,
+	delivery_trip_id: null,
+	ride_link: null,
+	proof_path: null,
+	subtotal: 100,
+	discount_amount: 0,
+	delivery_fee: 40,
+	total_amount: 140,
+	notes: "",
+	order_lines: [{ id: "l1", kind: "item", position: 1, quantity: 2, line_total: 100, name_burmese: "ရှမ်းခေါက်ဆွဲ", parent_line_id: null }],
+	...over,
+});
+const props = { onClose: vi.fn(), onPay: vi.fn(), onDispatch: vi.fn() };
+const show = (over) => render(<OrderSheet order={order(over)} {...props} />);
+const footerButtons = () => screen.getAllByRole("button").map((b) => b.textContent.trim());
+
+beforeEach(() => {
+	Object.values(m).forEach((f) => f.mockReset().mockResolvedValue("tok123"));
+	Object.values(props).forEach((f) => f.mockReset());
+});
+afterEach(cleanup);
+
+describe("Order sheet", () => {
+	it("puts the name, number, link button and address at the top, and the items below", () => {
+		show();
+		expect(screen.getByRole("dialog", { name: "Ko Aung" })).toBeTruthy();
+		expect(screen.getByText(/ORD-20261211-031/)).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Copy status link" })).toBeTruthy();
+		expect(screen.getByText("Soi 24")).toBeTruthy();
+		expect(screen.getByText("Tower B")).toBeTruthy();
+		expect(screen.getByText("2x ရှမ်းခေါက်ဆွဲ")).toBeTruthy();
+		expect(screen.queryByText(/Status link for the customer/)).toBeNull();
+	});
+
+	it("copies the customer's link from the header", async () => {
+		show();
+		fireEvent.click(screen.getByRole("button", { name: "Copy status link" }));
+		await waitFor(() => expect(m.copy).toHaveBeenCalled());
+		await expect(m.copy.mock.calls[0][0]).resolves.toBe(`${window.location.origin}/track/tok123`);
+	});
+
+	it("a paid order shows the stamp, not a PAID pill", () => {
+		show({ payment_status: "paid", payment_method: "qr", delivery_provider: "bolt" });
+		expect(screen.getByRole("img", { name: "Paid with QR" })).toBeTruthy();
+		expect(screen.queryByText("PAID")).toBeNull();
+	});
+
+	it("a delivery's tool bar: Dispatch, Bolt, Photo, More", () => {
+		show();
+		for (const name of ["Dispatch", "Bolt", "Photo", "More"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Dispatch" }));
+		expect(props.onDispatch).toHaveBeenCalledWith(expect.objectContaining({ id: "o1" }));
+	});
+
+	it("one status step at a time: Ready first, then Out for delivery", async () => {
+		show();
+		expect(screen.queryByRole("button", { name: /Out for delivery/ })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Ready" }));
+		await waitFor(() => expect(m.ready).toHaveBeenCalledWith("o1"));
+		cleanup();
+		show({ pos_order_status: "ready" });
+		fireEvent.click(screen.getByRole("button", { name: "Out for delivery" }));
+		await waitFor(() => expect(m.out).toHaveBeenCalledWith({ id: "o1" }));
+		cleanup();
+		show({ order_type: "takeaway", pos_order_status: "ready" });
+		expect(screen.queryByRole("button", { name: /Ready|Out for delivery/ })).toBeNull();
+	});
+
+	it("Undo lives in More", async () => {
+		show({ pos_order_status: "ready" });
+		expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "More" }));
+		fireEvent.click(screen.getByRole("button", { name: "Undo Ready" }));
+		await waitFor(() => expect(m.undo).toHaveBeenCalledWith("o1"));
+	});
+
+	it("More has the kitchen ticket and a confirmed cancel", async () => {
+		show();
+		fireEvent.click(screen.getByRole("button", { name: "More" }));
+		fireEvent.click(screen.getByRole("button", { name: "Print kitchen ticket" }));
+		await waitFor(() => expect(m.reprint).toHaveBeenCalledWith("o1"));
+		fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
+		expect(m.cancel).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
+		await waitFor(() => expect(m.cancel).toHaveBeenCalledWith({ id: "o1" }));
+	});
+
+	it("unpaid: Cash and QR hand over to the payment check", () => {
+		show();
+		fireEvent.click(screen.getByRole("button", { name: /Cash/ }));
+		expect(props.onPay).toHaveBeenCalledWith(expect.objectContaining({ id: "o1" }), "cash");
+	});
+
+	it("paid with no rider: Complete says what is missing", () => {
+		show({ payment_status: "paid", payment_method: "cash" });
+		const done = screen.getByRole("button", { name: /Complete/ });
+		expect(done.disabled).toBe(true);
+		expect(done.textContent).toMatch(/assign a trip or Bolt/);
+	});
+
+	it("paid and on Bolt: Complete closes it", async () => {
+		show({ payment_status: "paid", payment_method: "cash", delivery_provider: "bolt" });
+		fireEvent.click(screen.getByRole("button", { name: /Complete/ }));
+		await waitFor(() => expect(m.complete).toHaveBeenCalledWith("o1"));
+		await waitFor(() => expect(props.onClose).toHaveBeenCalled());
+	});
+
+	it("Bolt marks the order as Bolt and opens the link box under the bar", async () => {
+		show();
+		fireEvent.click(screen.getByRole("button", { name: "Bolt" }));
+		await waitFor(() => expect(m.bolt).toHaveBeenCalledWith({ orderIds: ["o1"] }));
+		expect(screen.getByLabelText("Bolt / Grab link")).toBeTruthy();
+	});
+
+	it("the link box picks the link out of a pasted Bolt message; saved links get a green open button", async () => {
+		show({ delivery_provider: "bolt", ride_link: "https://ride.bolt.eu/?s=old" });
+		fireEvent.click(screen.getByRole("button", { name: "Bolt" }));
+		expect(m.unbolt).not.toHaveBeenCalled();
+		expect(screen.getByRole("link", { name: "Open ride link" }).getAttribute("href")).toBe("https://ride.bolt.eu/?s=old");
+		const box = screen.getByLabelText("Bolt / Grab link");
+		fireEvent.paste(box, {
+			clipboardData: { getData: () => "A Bolt Send delivery is on the way: https://ride.bolt.eu/?s=i2eLUevctiwE\n\nPickup: Shal Phyoke" },
+		});
+		expect(box.value).toBe("https://ride.bolt.eu/?s=i2eLUevctiwE");
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(m.ride).toHaveBeenCalledWith({ id: "o1", link: "https://ride.bolt.eu/?s=i2eLUevctiwE" }));
+	});
+
+	it("a staff trip: Bolt shows the trip and can't be pressed", () => {
+		show({ delivery_trip_id: "t1" });
+		expect(screen.getByRole("button", { name: "Trip" }).disabled).toBe(true);
+	});
+
+	it("takeaway has only More in the bar", () => {
+		show({ order_type: "takeaway" });
+		expect(screen.queryByRole("button", { name: "Bolt" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Dispatch" })).toBeNull();
+		expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
+		expect(footerButtons()).not.toContain("");
+	});
+});
