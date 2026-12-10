@@ -16,3 +16,17 @@ export const copyText = async (text) => {
 		area.remove();
 	}
 };
+
+// Copy text that is still on its way (from the server). Safari forgets the tap once we await, so the
+// clipboard gets a pending item right away; elsewhere wait for the text and copy it.
+export const copyTextFrom = async (textPromise) => {
+	if (typeof ClipboardItem !== "undefined" && navigator?.clipboard?.write) {
+		const blob = textPromise.then((text) => new Blob([text], { type: "text/plain" }));
+		try {
+			return await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+		} catch {
+			// A browser that refuses a pending item: fall through to the plain copy.
+		}
+	}
+	return copyText(await textPromise);
+};

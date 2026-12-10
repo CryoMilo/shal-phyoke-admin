@@ -10,6 +10,7 @@ const CopyableText = ({
 	className = "",
 	showIcon = true,
 	toastMessage,
+	...rest
 }) => {
 	const [copied, setCopied] = useState(false);
 
@@ -30,6 +31,7 @@ const CopyableText = ({
 
 	return (
 		<span
+			{...rest}
 			onClick={handleCopy}
 			title={`Click to copy ${label}`}
 			className={`inline-flex items-center gap-1.5 cursor-pointer select-none group transition-colors rounded-md ${className}`}>

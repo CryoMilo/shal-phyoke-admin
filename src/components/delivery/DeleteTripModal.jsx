@@ -34,7 +34,7 @@ const DeleteTripModal = ({ isOpen, trip, onClose, onSuccess }) => {
 
 	return (
 		<div className="modal modal-open z-[100]">
-			<div className="modal-box max-w-md bg-base-100 rounded-3xl border border-base-300 shadow-2xl p-6">
+			<div className="modal-box max-w-md bg-base-100 border border-base-300 p-6 rounded-box shadow-overlay">
 				{/* Modal Header */}
 				<div className="flex items-center justify-between pb-4 border-b border-base-200">
 					<div className="flex items-center gap-3 text-error">
@@ -42,7 +42,7 @@ const DeleteTripModal = ({ isOpen, trip, onClose, onSuccess }) => {
 							<Trash2 className="w-6 h-6" />
 						</div>
 						<div>
-							<h3 className="font-black text-lg text-base-content leading-tight">
+							<h3 className="font-bold text-lg text-base-content leading-tight">
 								Delete Delivery Trip?
 							</h3>
 							<p className="text-xs text-base-content/60">
@@ -66,7 +66,7 @@ const DeleteTripModal = ({ isOpen, trip, onClose, onSuccess }) => {
 							<User className="w-3.5 h-3.5 text-primary" />
 							Staff Member:
 						</span>
-						<span className="font-black text-sm text-base-content">
+						<span className="font-bold text-sm text-base-content">
 							{trip.employees?.name || "Unknown Staff"}
 						</span>
 					</div>
@@ -95,7 +95,7 @@ const DeleteTripModal = ({ isOpen, trip, onClose, onSuccess }) => {
 						<span className="text-base-content/60 font-semibold">
 							Trip Payout:
 						</span>
-						<span className="font-black text-error text-sm">
+						<span className="font-bold text-error text-sm">
 							฿{Number(trip.trip_fee || DEFAULT_TRIP_FEE).toFixed(2)}
 						</span>
 					</div>
@@ -114,14 +114,14 @@ const DeleteTripModal = ({ isOpen, trip, onClose, onSuccess }) => {
 					<button
 						type="button"
 						onClick={onClose}
-						className="btn btn-ghost btn-sm"
+						className="btn btn-sm border-0 bg-base-300/70 hover:bg-base-300 rounded-field press font-medium"
 						disabled={isDeleting}>
 						Cancel
 					</button>
 					<button
 						type="button"
 						onClick={handleConfirm}
-						className="btn btn-error btn-sm gap-1.5 font-bold shadow-sm"
+						className="btn btn-error btn-sm gap-1.5 rounded-field press font-medium"
 						disabled={isDeleting}>
 						{isDeleting ? (
 							<span className="loading loading-spinner loading-xs" />

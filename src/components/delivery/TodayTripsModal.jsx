@@ -25,7 +25,7 @@ const TodayTripsModal = ({ isOpen, onClose }) => {
 
 	return (
 		<div className="modal modal-open z-[100]">
-			<div className="modal-box max-w-lg p-0 overflow-hidden bg-base-100 rounded-3xl shadow-2xl border border-base-300">
+			<div className="modal-box max-w-lg p-0 overflow-hidden bg-base-100 border border-base-300 rounded-box shadow-overlay">
 				{/* Header */}
 				<div className="p-5 border-b border-base-200 flex justify-between items-center bg-base-200/40">
 					<div className="flex items-center gap-2.5">
@@ -34,7 +34,7 @@ const TodayTripsModal = ({ isOpen, onClose }) => {
 						</div>
 						<div>
 							<div className="flex items-center gap-2">
-								<h3 className="font-black text-lg text-base-content leading-tight">
+								<h3 className="font-bold text-lg text-base-content leading-tight">
 									Today's Delivery Trips
 								</h3>
 								<span className="badge badge-secondary badge-sm font-bold">
@@ -81,14 +81,14 @@ const TodayTripsModal = ({ isOpen, onClose }) => {
 									className="p-3.5 bg-base-200/50 rounded-2xl border border-base-200 transition-all hover:border-base-300">
 									<div className="flex items-start justify-between gap-3">
 										<div className="flex items-start gap-3 min-w-0">
-											<div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-black shrink-0 text-sm">
+											<div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0 text-sm">
 												{trip.employees?.name
 													? trip.employees.name.slice(0, 2).toUpperCase()
 													: "?"}
 											</div>
 											<div className="min-w-0">
 												<div className="flex items-center gap-2">
-													<span className="font-black text-sm text-base-content truncate">
+													<span className="font-bold text-sm text-base-content truncate">
 														{trip.employees?.name || "Unknown Staff"}
 													</span>
 													<span className="text-[10px] opacity-40 font-mono">
@@ -112,7 +112,7 @@ const TodayTripsModal = ({ isOpen, onClose }) => {
 												title={`Completed ${personTripCount} trip(s) today`}>
 												{personTripCount} {personTripCount === 1 ? "trip" : "trips"}
 											</span>
-											<span className="badge badge-success badge-sm font-black">
+											<span className="badge badge-success badge-sm font-bold">
 												฿{Number(trip.trip_fee || DEFAULT_TRIP_FEE).toFixed(2)}
 											</span>
 										</div>
@@ -128,7 +128,7 @@ const TodayTripsModal = ({ isOpen, onClose }) => {
 					<button
 						type="button"
 						onClick={onClose}
-						className="btn btn-primary btn-sm px-6 font-bold">
+						className="btn btn-primary btn-sm px-6 rounded-field press font-medium">
 						Close
 					</button>
 				</div>

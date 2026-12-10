@@ -1,6 +1,6 @@
 -- Local-only seed for `supabase db reset` (never runs against production).
 -- Contents: two test logins and the real menu/extras/quick notes/sidebar settings
--- copied from production on 2026-12-06 (business data only: no customers, orders, employees or sales).
+-- copied from production on 2026-12-06 (business data only: no customers, orders or sales; three made-up employees at the end).
 --
 -- Test logins (local stack only):
 --   admin@local.test / local-admin-123   role admin
@@ -292,3 +292,9 @@ INSERT INTO public.quick_notes (id, label, type, options, is_active, created_at,
 --
 
 
+
+-- Three made-up staff (local only) for trying staff delivery trips.
+insert into public.employees (name, phone, position, daily_rate) values
+  ('Ko Min (test)', '0800000001', 'Rider', 400),
+  ('Ma Thida (test)', '0800000002', 'Kitchen', 400),
+  ('Ko Zaw (test)', '0800000003', 'Rider', 400);

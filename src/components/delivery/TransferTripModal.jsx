@@ -41,7 +41,7 @@ const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess })
 
 	return (
 		<div className="modal modal-open z-[100]">
-			<div className="modal-box max-w-md bg-base-100 rounded-3xl border border-base-300 shadow-2xl p-6">
+			<div className="modal-box max-w-md bg-base-100 border border-base-300 p-6 rounded-box shadow-overlay">
 				{/* Modal Header */}
 				<div className="flex items-center justify-between pb-4 border-b border-base-200">
 					<div className="flex items-center gap-2.5">
@@ -49,7 +49,7 @@ const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess })
 							<ArrowRightLeft className="w-5 h-5" />
 						</div>
 						<div>
-							<h3 className="font-black text-lg text-base-content leading-tight">
+							<h3 className="font-bold text-lg text-base-content leading-tight">
 								Transfer Delivery Trip
 							</h3>
 							<p className="text-xs text-base-content/60">
@@ -72,7 +72,7 @@ const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess })
 						<span className="text-base-content/60 font-semibold">
 							Currently Assigned To:
 						</span>
-						<span className="font-black text-sm text-primary">
+						<span className="font-bold text-sm text-primary">
 							{trip.employees?.name || "Unknown"}
 						</span>
 					</div>
@@ -86,7 +86,7 @@ const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess })
 						<span className="text-base-content/60 font-semibold">
 							Trip Fee / Payout:
 						</span>
-						<span className="font-black text-success">
+						<span className="font-bold text-success">
 							฿{Number(trip.trip_fee || DEFAULT_TRIP_FEE).toFixed(2)}
 						</span>
 					</div>
@@ -124,14 +124,14 @@ const TransferTripModal = ({ isOpen, trip, employees = [], onClose, onSuccess })
 					<button
 						type="button"
 						onClick={onClose}
-						className="btn btn-ghost btn-sm"
+						className="btn btn-sm border-0 bg-base-300/70 hover:bg-base-300 rounded-field press font-medium"
 						disabled={isTransferring}>
 						Cancel
 					</button>
 					<button
 						type="button"
 						onClick={handleConfirm}
-						className="btn btn-primary btn-sm gap-1.5 font-bold shadow-sm"
+						className="btn btn-primary btn-sm gap-1.5 rounded-field press font-medium"
 						disabled={!targetEmployeeId || isTransferring}>
 						{isTransferring ? (
 							<span className="loading loading-spinner loading-xs" />

@@ -3,6 +3,11 @@
   publish = "dist"  # or "build" depending on your setup
 
 [[redirects]]
+  from = "/track/*"
+  to = "/track.html"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

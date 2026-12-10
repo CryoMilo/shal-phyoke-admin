@@ -33,6 +33,7 @@ export const OrderDetailsSheet = ({ order, onClose }) => {
 			}>
 			{order && (
 				<div className="space-y-3 pb-1">
+					{order.created_by_name && <p className="-mt-1 text-center text-xs text-muted">Submitted by {order.created_by_name}</p>}
 					<div className="flex items-center justify-between gap-2">
 						<PrintKitchenTicketButton order={order} size="xs" />
 						<span className="flex gap-1">
@@ -115,7 +116,7 @@ export const OrderDetailsSheet = ({ order, onClose }) => {
 					<div className="grid grid-cols-2 gap-2 text-sm font-medium">
 						<div className="rounded-xl bg-base-200/60 px-3 py-2">
 							<Label>Type</Label>
-							{orderTypeName(order.order_type)}
+							{order.delivered_by_name ? `Delivered by - ${order.delivered_by_name}` : orderTypeName(order.order_type)}
 						</div>
 						<div className="rounded-xl bg-base-200/60 px-3 py-2">
 							<Label>Time</Label>

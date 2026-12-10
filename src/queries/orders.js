@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../api/orders";
 import { toBangkokDateString } from "../utils/dateUtils";
 import { labelRefunds } from "../utils/orderLines";
+import { compressImage } from "../utils/compressImage";
 import { calculateWaitingTime, KITCHEN_ACTIVE_WINDOW_MS } from "../utils/waitingTimeUtils";
 
 // All kept fresh by the shop:orders broadcast (queries/realtime).
@@ -41,6 +42,25 @@ const useOrderWrite = (mutationFn) => {
 export const usePayOrder = () => useOrderWrite(({ id, method }) => api.payOrder(id, method));
 export const useCompleteOrder = () => useOrderWrite((id) => api.completeOrder(id));
 export const useSetOutForDelivery = () => useOrderWrite(({ id, tripId }) => api.setOutForDelivery(id, tripId));
+export const useMarkReady = () => useOrderWrite((id) => api.markReady(id));
+export const useMarkDelivered = () => useOrderWrite((id) => api.markDelivered(id));
+export const useUndoStatus = () => useOrderWrite((id) => api.undoOrderStatus(id));
+export const useSetRideLink = () => useOrderWrite(({ id, link }) => api.setRideLink(id, link));
+// Copying a link changes no order, so nothing to refresh.
+export const useOrderLink = () => useMutation({ mutationFn: (id) => api.orderLink(id), meta: { silentError: true } });
+
+// Resize, upload, point the order at it, then drop the photo it replaces (a leftover file is purged anyway).
+export const useSaveProof = () =>
+	useOrderWrite(async ({ order, file }) => {
+		const path = await api.uploadOrderProof(order.id, await compressImage(file));
+		await api.setOrderProof(order.id, path);
+		if (order.proof_path) await api.removeOrderProofFile(order.proof_path).catch(() => {});
+	});
+export const useRemoveProof = () =>
+	useOrderWrite(async (order) => {
+		await api.setOrderProof(order.id, null);
+		await api.removeOrderProofFile(order.proof_path).catch(() => {});
+	});
 export const useCancelOrder = () => useOrderWrite(({ id, reason }) => api.cancelOrder(id, reason));
 // A reprint changes no order, so nothing to refresh.
 export const useReprintTicket = () =>
