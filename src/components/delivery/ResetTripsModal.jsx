@@ -23,13 +23,13 @@ const ResetTripsModal = ({ isOpen, onClose, onSuccess }) => {
 
 	return (
 		<div className="modal modal-open z-[100]">
-			<div className="modal-box max-w-md bg-base-100 rounded-3xl border border-base-300 shadow-2xl">
+			<div className="modal-box max-w-md bg-base-100 border border-base-300 rounded-box shadow-overlay">
 				<div className="flex items-center gap-3 text-error mb-4">
 					<div className="p-3 rounded-2xl bg-error/10 text-error">
 						<Trash2 className="w-6 h-6" />
 					</div>
 					<div>
-						<h3 className="font-black text-lg text-base-content">
+						<h3 className="font-bold text-lg text-base-content">
 							Reset All Delivery Trips?
 						</h3>
 						<p className="text-xs text-base-content/60">
@@ -54,14 +54,14 @@ const ResetTripsModal = ({ isOpen, onClose, onSuccess }) => {
 					<button
 						type="button"
 						onClick={onClose}
-						className="btn btn-ghost btn-sm"
+						className="btn btn-sm border-0 bg-base-300/70 hover:bg-base-300 rounded-field press font-medium"
 						disabled={isResetting}>
 						Cancel
 					</button>
 					<button
 						type="button"
 						onClick={handleConfirm}
-						className="btn btn-error btn-sm gap-1.5 font-bold shadow-sm"
+						className="btn btn-error btn-sm gap-1.5 rounded-field press font-medium"
 						disabled={isResetting}>
 						{isResetting ? (
 							<span className="loading loading-spinner loading-xs" />

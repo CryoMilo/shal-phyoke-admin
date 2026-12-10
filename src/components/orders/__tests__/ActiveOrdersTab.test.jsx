@@ -66,13 +66,14 @@ describe("Active orders pop-ups", () => {
 		expect(screen.getAllByText("PAID").length).toBeGreaterThan(0);
 	});
 
-	it("a takeaway order opens the order sheet: full ID, notes, the stamp and no PAID pill", () => {
+	it("a takeaway order opens the old-style pop-up: full ID, notes, the stamp and no PAID pill", () => {
 		orders.list = [
 			order({ order_type: "takeaway", table_number: 3, notes: "Call when ready", payment_status: "paid", payment_method: "cash" }),
 		];
 		render(<ActiveOrdersTab />);
 		fireEvent.click(screen.getByText("Table 3").closest(".cursor-pointer"));
-		expect(screen.getByRole("dialog", { name: "Table 3" })).toBeTruthy();
+		expect(document.querySelector(".modal.modal-open")).toBeTruthy();
+		expect(screen.getByRole("heading", { name: "Table 3" })).toBeTruthy();
 		expect(screen.getByText(/ORD-20261208-012/)).toBeTruthy();
 		expect(screen.getByText("Call when ready")).toBeTruthy();
 		const stamp = screen.getByRole("img", { name: "Paid with Cash" });

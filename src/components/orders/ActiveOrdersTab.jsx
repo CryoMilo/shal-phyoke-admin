@@ -32,6 +32,7 @@ import CopyableText from "../common/CopyableText";
 import { Badge } from "../ui/Badge";
 import { GeneralNotes } from "./GeneralNotes";
 import { OrderSheet } from "./OrderSheet";
+import { TakeawayModal } from "./TakeawayModal";
 
 
 
@@ -489,7 +490,7 @@ const ActiveOrdersTab = () => {
 	);
 };
 
-// Takeaway / delivery: the order sheet. Payment opens in place of the sheet (sheets never stack).
+// Takeaway: the old-style pop-up; delivery: the order sheet. Payment opens in place of either.
 const SingularOrderModal = ({ order, onClose, onUpdate }) => {
 	const payOrder = usePayOrder();
 	const [method, setMethod] = useState(null);
@@ -521,6 +522,7 @@ const SingularOrderModal = ({ order, onClose, onUpdate }) => {
 				loading={paying}
 			/>
 		);
+	if (order.order_type === "takeaway") return <TakeawayModal order={order} onClose={onClose} onPay={setMethod} />;
 	return (
 		<OrderSheet
 			order={order}
@@ -646,7 +648,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 
 	return (
 		<div className="modal modal-open">
-			<div className="modal-box max-w-4xl p-0 overflow-hidden bg-base-200">
+			<div className="modal-box max-w-4xl p-0 overflow-hidden bg-base-200 rounded-box shadow-overlay">
 				<div className="p-4 bg-base-100 border-b border-base-300 flex justify-between items-center">
 					<div className="flex items-center gap-3">
 						<div className="badge badge-primary badge-lg p-4 font-bold">
@@ -742,12 +744,12 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 									{order.payment_status !== "paid" ? (
 										<>
 											<button
-												className="btn btn-sm btn-success gap-2"
+												className="btn btn-sm btn-success gap-2 rounded-field press font-medium"
 												onClick={() => handlePaymentClick(order, "cash")}>
 												<Banknote className="w-4 h-4" /> Cash
 											</button>
 											<button
-												className="btn btn-sm btn-info gap-2"
+												className="btn btn-sm btn-info gap-2 rounded-field press font-medium"
 												onClick={() => handlePaymentClick(order, "qr")}>
 												<CreditCard className="w-4 h-4" /> QR
 											</button>
@@ -755,7 +757,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 									) : (
 										<>
 											<button
-												className="btn btn-sm btn-primary col-span-2 gap-2"
+												className="btn btn-sm btn-primary col-span-2 gap-2 rounded-field press font-medium"
 												onClick={() => handleCompleteOrder(order.id)}
 												disabled={
 													processingOrders.has(order.id) ||
@@ -786,7 +788,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 									{confirmAction?.orderId === order.id ? (
 										<div className="col-span-2 mt-2 flex gap-2">
 											<button
-												className="btn btn-xs btn-error flex-1"
+												className="btn btn-xs btn-error flex-1 rounded-field press font-medium"
 												onClick={() => {
 													const isPaid = order.payment_status === "paid";
 													handleAction(order.id, {
@@ -798,14 +800,14 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 												{order.payment_status === "paid" ? "Refund" : "Cancel"}
 											</button>
 											<button
-												className="btn btn-xs btn-ghost flex-1"
+												className="btn btn-xs flex-1 border-0 bg-base-300/70 hover:bg-base-300 rounded-field press font-medium"
 												onClick={() => setConfirmAction(null)}>
 												No, keep it
 											</button>
 										</div>
 									) : (
 										<button
-											className="btn btn-xs btn-ghost text-error col-span-2 mt-2 opacity-50 hover:opacity-100"
+											className="btn btn-xs btn-ghost text-error col-span-2 mt-2 opacity-50 hover:opacity-100 rounded-field press font-medium"
 											onClick={() => {
 												const isPaid = order.payment_status === "paid";
 												setConfirmAction({
@@ -828,22 +830,22 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 					{unpaid.length > 0 &&
 						(choosingPayAll ? (
 							<>
-								<button className="btn btn-success gap-2" onClick={() => startPayAll("cash")} aria-label="Pay table with Cash">
+								<button className="btn btn-success gap-2 rounded-field press font-medium" onClick={() => startPayAll("cash")} aria-label="Pay table with Cash">
 									<Banknote className="w-4 h-4" /> Cash
 								</button>
-								<button className="btn btn-info gap-2" onClick={() => startPayAll("qr")} aria-label="Pay table with QR">
+								<button className="btn btn-info gap-2 rounded-field press font-medium" onClick={() => startPayAll("qr")} aria-label="Pay table with QR">
 									<CreditCard className="w-4 h-4" /> QR
 								</button>
-								<button className="btn btn-ghost" onClick={() => setChoosingPayAll(false)}>
+								<button className="btn border-0 bg-base-300/70 hover:bg-base-300 rounded-field press font-medium" onClick={() => setChoosingPayAll(false)}>
 									Back
 								</button>
 							</>
 						) : (
-							<button className="btn btn-primary gap-2" onClick={() => setChoosingPayAll(true)}>
+							<button className="btn btn-primary gap-2 rounded-field press font-medium" onClick={() => setChoosingPayAll(true)}>
 								<Banknote className="w-4 h-4" /> Pay table ฿{unpaidTotal.toFixed(0)}
 							</button>
 						))}
-					<button className="btn btn-ghost" onClick={onClose}>
+					<button className="btn border-0 bg-base-300/70 hover:bg-base-300 rounded-field press font-medium" onClick={onClose}>
 						Close
 					</button>
 				</div>

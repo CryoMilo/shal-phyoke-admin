@@ -26,7 +26,7 @@ const PaymentModal = ({
 
 	return (
 		<div className="modal modal-open z-[100]">
-			<div className="modal-box max-w-md p-0 overflow-hidden bg-base-100 rounded-3xl shadow-2xl">
+			<div className="modal-box max-w-md p-0 overflow-hidden bg-base-100 rounded-box shadow-overlay">
 				{/* Header */}
 				<div className="p-6 pb-0 flex justify-between items-center">
 					<h3 className="font-bold text-xl">{title}</h3>
@@ -41,7 +41,7 @@ const PaymentModal = ({
 						<div className="text-sm opacity-60 uppercase tracking-widest font-bold mb-1">
 							Total Amount
 						</div>
-						<div className="text-4xl font-black text-primary">
+						<div className="text-4xl font-bold text-primary">
 							฿{Number(amount).toFixed(2)}
 						</div>
 					</div>
@@ -75,7 +75,7 @@ const PaymentModal = ({
 								<div className="flex flex-wrap justify-center gap-1.5 w-full max-w-xs mb-3">
 									<button
 										type="button"
-										className="btn btn-md btn-outline btn-neutral rounded-lg"
+										className="btn btn-md border-base-300 bg-base-100 hover:bg-base-200 rounded-field press font-medium"
 										onClick={() => setCashReceived(Number(amount).toFixed(2))}>
 										Exact
 									</button>
@@ -83,7 +83,7 @@ const PaymentModal = ({
 										<button
 											key={bill}
 											type="button"
-											className="btn btn-md btn-neutral rounded-lg"
+											className="btn btn-md btn-neutral rounded-field press font-medium"
 											onClick={() => setCashReceived(String(bill))}>
 											฿{bill}
 										</button>
@@ -103,7 +103,7 @@ const PaymentModal = ({
 												? "Change to Return"
 												: "Amount Remaining"}
 										</span>
-										<span className="text-2xl font-black">
+										<span className="text-2xl font-bold">
 											฿{Math.abs(receivedNum - amount).toFixed(2)}
 										</span>
 									</div>
@@ -144,7 +144,7 @@ const PaymentModal = ({
 				{/* Actions */}
 				<div className="p-6 bg-base-200 border-t border-base-300 flex flex-col gap-2">
 					<button
-						className="btn btn-primary btn-lg rounded-2xl font-bold shadow-lg shadow-primary/20"
+						className="btn btn-primary btn-lg rounded-field press font-medium"
 						onClick={onConfirm}
 						disabled={loading}>
 						{loading ? (
@@ -154,7 +154,7 @@ const PaymentModal = ({
 						)}
 					</button>
 					<button
-						className="btn btn-ghost rounded-2xl"
+						className="btn border-0 bg-base-300/70 hover:bg-base-300 rounded-field press font-medium"
 						onClick={onClose}
 						disabled={loading}>
 						Cancel
