@@ -132,6 +132,13 @@ describe("TrackPage", () => {
 		expect(api.stop).toHaveBeenCalled();
 	});
 
+	it("links to the shop's Messenger, and to its map for a takeaway", async () => {
+		localStorage.setItem("track-lang", "en");
+		await show(order({ order_type: "takeaway" }));
+		expect(screen.getByRole("link", { name: /Message us on Messenger/ }).getAttribute("href")).toBe("https://m.me/351949314675741");
+		expect(screen.getByRole("link", { name: "Open in Google Maps" }).getAttribute("href")).toBe("https://maps.app.goo.gl/9U58C7eLYQoP6RYi6");
+	});
+
 	it("still opens where the browser blocks storage (strict in-app browsers)", async () => {
 		const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
 			throw new Error("SecurityError");

@@ -7,11 +7,11 @@ import { calculateWaitingTime } from "../utils/waitingTimeUtils";
 import { formatBaht } from "../utils/money";
 import { formatBangkokTime } from "../utils/dateUtils";
 
-// Shop details come from the build env; a button is left out while its value is unset.
+// The shop's public links. No address line yet: the map link shows where to pick up.
 const SHOP = {
-	messenger: import.meta.env.VITE_SHOP_MESSENGER_URL,
-	maps: import.meta.env.VITE_SHOP_MAPS_URL,
-	address: import.meta.env.VITE_SHOP_ADDRESS,
+	messenger: "https://m.me/351949314675741",
+	maps: "https://maps.app.goo.gl/9U58C7eLYQoP6RYi6",
+	address: null,
 };
 
 const HERO = {
