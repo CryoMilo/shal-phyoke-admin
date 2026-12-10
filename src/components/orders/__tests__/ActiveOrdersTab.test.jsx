@@ -15,6 +15,7 @@ vi.mock("../../../queries/orders", () => ({
 	useMarkReady: mutation,
 	useSetOutForDelivery: mutation,
 	useUndoStatus: mutation,
+	useMarkDelivered: mutation,
 	useReprintTicket: mutation,
 	useSetRideLink: mutation,
 	useSaveProof: mutation,
@@ -93,6 +94,15 @@ describe("Active orders pop-ups", () => {
 		await waitFor(() => expect(pay).toHaveBeenCalledTimes(2));
 		expect(pay).toHaveBeenCalledWith({ id: "o1", method: "cash" });
 		expect(pay).toHaveBeenCalledWith({ id: "o2", method: "cash" });
+	});
+
+	it("a delivered card says who delivered it instead of On the way", () => {
+		orders.list = [
+			order({ order_type: "delivery", customer_name: "Ko Aung", pos_order_status: "out_for_delivery", delivery_provider: "bolt", delivered_at: "2026-12-11T10:00:00Z", delivered_by_name: "Ko Min" }),
+		];
+		render(<ActiveOrdersTab />);
+		expect(screen.getByText("Delivered by Ko Min")).toBeTruthy();
+		expect(screen.queryByText("On the way")).toBeNull();
 	});
 
 	it("no emoji in the pop-ups", () => {

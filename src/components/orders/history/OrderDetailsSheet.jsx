@@ -33,6 +33,7 @@ export const OrderDetailsSheet = ({ order, onClose }) => {
 			}>
 			{order && (
 				<div className="space-y-3 pb-1">
+					{order.created_by_name && <p className="-mt-1 text-center text-xs text-muted">Submitted by {order.created_by_name}</p>}
 					<div className="flex items-center justify-between gap-2">
 						<PrintKitchenTicketButton order={order} size="xs" />
 						<span className="flex gap-1">

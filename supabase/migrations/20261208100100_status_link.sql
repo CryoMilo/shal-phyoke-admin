@@ -7,7 +7,10 @@ alter table public.orders
   add column out_for_delivery_at timestamptz,
   add column closed_at timestamptz,
   add column proof_path text,
-  add column ride_link text;
+  add column ride_link text,
+  -- Staff mark a delivery delivered; only an admin's Complete closes it. Who is set by mark_delivered, never the client.
+  add column delivered_at timestamptz,
+  add column delivered_by_name text;
 
 create function public.orders_status_times() returns trigger
 language plpgsql set search_path = '' as $$
@@ -96,13 +99,36 @@ begin
 end;
 $$;
 
--- A mis-tap: Ready goes back to cooking; Out for delivery back to Ready, or to cooking if Ready was skipped.
+-- Staff tap Delivered once the rider has handed it over; the name is the caller's own.
+create function public.mark_delivered(p_order_id uuid) returns public.orders
+language plpgsql security definer set search_path = '' as $$
+declare
+  o public.orders := public.lock_order_for_pos(p_order_id);
+begin
+  if o.order_type <> 'delivery' then
+    raise exception 'not a delivery order' using errcode = 'P0001';
+  end if;
+  if o.delivered_at is not null then
+    raise exception 'already delivered' using errcode = 'P0001';
+  end if;
+  if o.pos_order_status <> 'out_for_delivery' then
+    raise exception 'not out for delivery: the order is %', o.pos_order_status using errcode = 'P0001';
+  end if;
+  update public.orders set delivered_at = now(), delivered_by_name = public.current_actor_name()
+  where id = p_order_id returning * into o;
+  return o;
+end;
+$$;
+
+-- A mis-tap: Delivered is cleared first; Ready goes back to cooking; Out for delivery back to Ready, or to cooking if Ready was skipped.
 create function public.undo_order_status(p_order_id uuid) returns public.orders
 language plpgsql security definer set search_path = '' as $$
 declare
   o public.orders := public.lock_order_for_pos(p_order_id);
 begin
-  if o.pos_order_status = 'ready' then
+  if o.pos_order_status = 'out_for_delivery' and o.delivered_at is not null then
+    update public.orders set delivered_at = null, delivered_by_name = null where id = p_order_id returning * into o;
+  elsif o.pos_order_status = 'ready' then
     update public.orders set pos_order_status = 'pending', ready_at = null where id = p_order_id returning * into o;
   elsif o.pos_order_status = 'out_for_delivery' then
     update public.orders
@@ -246,9 +272,9 @@ begin
 end;
 $$;
 
-revoke execute on function public.orders_status_times(), public.order_link(uuid), public.mark_ready(uuid), public.undo_order_status(uuid),
+revoke execute on function public.orders_status_times(), public.order_link(uuid), public.mark_ready(uuid), public.mark_delivered(uuid), public.undo_order_status(uuid),
   public.set_order_proof(uuid, text), public.set_ride_link(uuid, text), public.get_order_status(text) from public, anon;
-grant execute on function public.order_link(uuid), public.mark_ready(uuid), public.undo_order_status(uuid), public.set_order_proof(uuid, text),
+grant execute on function public.order_link(uuid), public.mark_ready(uuid), public.mark_delivered(uuid), public.undo_order_status(uuid), public.set_order_proof(uuid, text),
   public.set_ride_link(uuid, text) to authenticated;
 grant execute on function public.get_order_status(text) to anon, authenticated;
 

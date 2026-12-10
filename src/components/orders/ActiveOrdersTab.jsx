@@ -354,7 +354,7 @@ const ActiveOrdersTab = () => {
 												{order.payment_status === "paid" ? "Paid" : "Unpaid"}
 											</Badge>
 											{order.pos_order_status === "ready" && <Badge tone="success">Ready</Badge>}
-											{order.pos_order_status === "out_for_delivery" && <Badge tone="success">On the way</Badge>}
+											{order.pos_order_status === "out_for_delivery" && !order.delivered_at && <Badge tone="success">On the way</Badge>}
 
 											{order.order_type === "delivery" && (
 												<Badge tone={needsTrip(order) ? "warning" : "neutral"} className="gap-1">
@@ -371,6 +371,9 @@ const ActiveOrdersTab = () => {
 												</Badge>
 											)}
 										</div>
+										{order.delivered_by_name && (
+											<div className="mt-1 w-full truncate px-1 text-[10px] font-medium text-success">Delivered by {order.delivered_by_name}</div>
+										)}
 									</div>
 								</div>
 							);

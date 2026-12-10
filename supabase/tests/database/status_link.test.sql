@@ -1,7 +1,7 @@
 -- Order status link: Ready, the link token, the customer's read, proof photos, ride links, the live topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(38);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
   ('f8000000-0000-0000-0000-00000000000a', 'A-mm', 'A', 50, 'Rice');
@@ -62,6 +62,16 @@ select results_eq($$select pos_order_status::text, ready_at is not null, out_for
 select results_eq($$select pos_order_status::text, ready_at is null from public.undo_order_status((select deliv2 from ids))$$,
   $$values ('pending', true)$$, 'undo ready: back to cooking');
 select throws_like($$select public.undo_order_status((select deliv2 from ids))$$, 'nothing to undo%', 'a cooking order has nothing to undo');
+
+-- Delivered: staff mark it once the rider is out; the name is the caller's, never sent by the client
+select throws_like($$select public.mark_delivered((select deliv2 from ids))$$, 'not out for delivery%', 'Delivered only once it is out');
+select throws_like($$select public.mark_delivered((select take from ids))$$, 'not a delivery order', 'takeaway has no Delivered');
+select is((public.set_out_for_delivery((select deliv2 from ids))).pos_order_status::text, 'out_for_delivery', 'out again');
+select results_eq($$select delivered_at is not null, delivered_by_name from public.mark_delivered((select deliv2 from ids))$$,
+  $$values (true, 'tab8')$$, 'Delivered records when and who');
+select throws_like($$select public.mark_delivered((select deliv2 from ids))$$, 'already delivered', 'Delivered only once');
+select results_eq($$select pos_order_status::text, delivered_at is null, delivered_by_name is null from public.undo_order_status((select deliv2 from ids))$$,
+  $$values ('out_for_delivery', true, true)$$, 'undo Delivered: back to out for delivery');
 
 -- proof and ride link
 select throws_like($$select public.set_order_proof((select deliv from ids), 'elsewhere/x.jpg')$$, 'proof photo must be%', 'proof outside the order folder refused');

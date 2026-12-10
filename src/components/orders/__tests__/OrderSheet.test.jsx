@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
 	ready: vi.fn(),
 	out: vi.fn(),
 	undo: vi.fn(),
+	delivered: vi.fn(),
 	ride: vi.fn(),
 	save: vi.fn(),
 	remove: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("../../../queries/orders", () => ({
 	useMarkReady: hook(m.ready),
 	useSetOutForDelivery: hook(m.out),
 	useUndoStatus: hook(m.undo),
+	useMarkDelivered: hook(m.delivered),
 	useSetRideLink: hook(m.ride),
 	useSaveProof: hook(m.save),
 	useRemoveProof: hook(m.remove),
@@ -65,6 +67,9 @@ const order = (over) => ({
 	delivery_fee: 40,
 	total_amount: 140,
 	notes: "",
+	created_by_name: "Ma Thida",
+	delivered_at: null,
+	delivered_by_name: null,
 	order_lines: [{ id: "l1", kind: "item", position: 1, quantity: 2, line_total: 100, name_burmese: "ရှမ်းခေါက်ဆွဲ", parent_line_id: null }],
 	...over,
 });
@@ -224,5 +229,38 @@ describe("Order sheet", () => {
 		expect(screen.queryByRole("button", { name: "Dispatch" })).toBeNull();
 		expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
 		expect(footerButtons()).not.toContain("");
+	});
+
+	it("shows who submitted the order near the top", () => {
+		show({ order_type: "takeaway" });
+		expect(screen.getByText("Submitted by Ma Thida")).toBeTruthy();
+	});
+
+	it("out for delivery: staff tap Delivered (with an icon)", async () => {
+		show({ pos_order_status: "out_for_delivery", delivery_provider: "bolt" });
+		const btn = screen.getByRole("button", { name: "Delivered" });
+		expect(btn.firstElementChild.tagName).toBe("svg");
+		fireEvent.click(btn);
+		await waitFor(() => expect(m.delivered).toHaveBeenCalledWith("o1"));
+	});
+
+	it("once delivered: 'Delivered by' above Complete, no Delivered button, Undo Delivered in More", async () => {
+		show({ pos_order_status: "out_for_delivery", delivery_provider: "bolt", payment_status: "paid", payment_method: "cash", delivered_at: "2026-12-11T10:00:00Z", delivered_by_name: "Ko Min" });
+		expect(screen.queryByRole("button", { name: "Delivered" })).toBeNull();
+		const line = screen.getByText("Delivered by Ko Min");
+		const done = screen.getByRole("button", { name: /Complete/ });
+		expect(line.compareDocumentPosition(done) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "More" }));
+		fireEvent.click(screen.getByRole("button", { name: "Undo Delivered" }));
+		await waitFor(() => expect(m.undo).toHaveBeenCalledWith("o1"));
+	});
+
+	it("More's buttons have icons; Cancel is red", () => {
+		show();
+		fireEvent.click(screen.getByRole("button", { name: "More" }));
+		expect(screen.getByRole("button", { name: "Print kitchen ticket" }).firstElementChild.tagName).toBe("svg");
+		const cancel = screen.getByRole("button", { name: "Cancel order" });
+		expect(cancel.firstElementChild.tagName).toBe("svg");
+		expect(cancel.className).toMatch(/text-error/);
 	});
 });

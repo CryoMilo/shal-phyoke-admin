@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Banknote, Bike, Building2, Camera, CheckCircle2, CreditCard, Ellipsis, MapPin, PackageCheck, Phone, Truck, Zap } from "lucide-react";
-import { useCancelOrder, useCompleteOrder, useMarkReady, useReprintTicket, useSetOutForDelivery, useUndoStatus } from "../../queries/orders";
+import { Banknote, Bike, Building2, Camera, CheckCircle2, CreditCard, Ellipsis, HandPlatter, MapPin, PackageCheck, Phone, Printer, Truck, Undo2, XCircle, Zap } from "lucide-react";
+import { useCancelOrder, useCompleteOrder, useMarkDelivered, useMarkReady, useReprintTicket, useSetOutForDelivery, useUndoStatus } from "../../queries/orders";
 import { useRecordBolt, useUnmarkBolt } from "../../queries/trips";
 import { itemLines } from "../../utils/orderLines";
 import { needsTrip } from "../../utils/orderMath";
@@ -16,6 +16,7 @@ import DispatchSheet from "./DispatchSheet";
 
 const fail = (what) => (e) => showToast.error(`${what}: ${e.message}`);
 const UNDO = { ready: "Undo Ready", out_for_delivery: "Undo Out for delivery" };
+const undoLabel = (o) => (o.delivered_at ? "Undo Delivered" : UNDO[o.pos_order_status]);
 
 const titleOf = (o) =>
 	o.customer_name ||
@@ -35,12 +36,12 @@ const Tool = ({ label, icon, onClick, on = false, disabled = false }) => (
 	</button>
 );
 
-const MenuRow = ({ children, onClick, disabled }) => (
+const MenuRow = ({ children, onClick, disabled, danger = false }) => (
 	<button
 		type="button"
 		onClick={onClick}
 		disabled={disabled}
-		className="flex min-h-11 w-full items-center px-3 text-left text-sm press hover:bg-base-200 disabled:opacity-50"
+		className={`flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm press hover:bg-base-200 disabled:opacity-50 ${danger ? "text-error" : ""}`}
 	>
 		{children}
 	</button>
@@ -69,11 +70,13 @@ const More = ({ order, onClose }) => {
 	return (
 		<div className="divide-y divide-base-200 overflow-hidden rounded-xl ring-1 ring-base-300">
 			<MenuRow onClick={print} disabled={reprint.isPending}>
+				<Printer className="size-4" aria-hidden />
 				Print kitchen ticket
 			</MenuRow>
-			{UNDO[order.pos_order_status] && (
+			{undoLabel(order) && (
 				<MenuRow onClick={() => undo.mutateAsync(order.id).catch(fail("Couldn't undo"))} disabled={undo.isPending}>
-					{UNDO[order.pos_order_status]}
+					<Undo2 className="size-4" aria-hidden />
+					{undoLabel(order)}
 				</MenuRow>
 			)}
 			{confirm ? (
@@ -86,17 +89,21 @@ const More = ({ order, onClose }) => {
 					</Button>
 				</div>
 			) : (
-				<MenuRow onClick={() => setConfirm(true)}>{paid ? "Refund bill" : "Cancel order"}</MenuRow>
+				<MenuRow danger onClick={() => setConfirm(true)}>
+					<XCircle className="size-4" aria-hidden />
+					{paid ? "Refund bill" : "Cancel order"}
+				</MenuRow>
 			)}
 		</div>
 	);
 };
 
-// The next status tap, one at a time: Ready, then (delivery) Out for delivery. Undo is under ⋯.
+// The next status tap, one at a time: Ready, then (delivery) Out for delivery, then Delivered. Undo is under More.
 const NextStep = ({ order }) => {
 	const ready = useMarkReady();
 	const out = useSetOutForDelivery();
-	const busy = ready.isPending || out.isPending;
+	const delivered = useMarkDelivered();
+	const busy = ready.isPending || out.isPending || delivered.isPending;
 	if (order.pos_order_status === "pending")
 		return (
 			<Button block className="gap-2" onClick={() => ready.mutateAsync(order.id).catch(fail("Couldn't update the status"))} disabled={busy}>
@@ -109,6 +116,13 @@ const NextStep = ({ order }) => {
 			<Button block className="gap-2" onClick={() => out.mutateAsync({ id: order.id }).catch(fail("Couldn't update the status"))} disabled={busy}>
 				<Bike className="size-5" aria-hidden />
 				Out for delivery
+			</Button>
+		);
+	if (order.order_type === "delivery" && order.pos_order_status === "out_for_delivery" && !order.delivered_at)
+		return (
+			<Button block className="gap-2" onClick={() => delivered.mutateAsync(order.id).catch(fail("Couldn't update the status"))} disabled={busy}>
+				<HandPlatter className="size-5" aria-hidden />
+				Delivered
 			</Button>
 		);
 	return null;
@@ -214,6 +228,7 @@ export const OrderSheet = ({ order, onClose, onPay }) => {
 					{panel === "photo" && <ProofPhoto order={order} />}
 
 					<NextStep order={order} />
+					{order.delivered_by_name && <p className="text-center text-sm text-muted">Delivered by {order.delivered_by_name}</p>}
 					{!paid ? (
 						<div className="flex gap-2">
 							<button type="button" className="btn btn-success h-12 flex-1 gap-2" onClick={() => onPay(order, "cash")}>
@@ -232,6 +247,7 @@ export const OrderSheet = ({ order, onClose, onPay }) => {
 				</div>
 			}
 		>
+			{order.created_by_name && <p className="-mt-1 mb-2 text-center text-xs text-muted">Submitted by {order.created_by_name}</p>}
 			{delivery && (order.customer_phone || order.delivery_address || building) && (
 				<div className="mb-3 space-y-1.5 rounded-xl bg-base-200/60 p-3 text-sm">
 					{order.customer_phone && (
