@@ -102,7 +102,7 @@ export const BoltLink = ({ order }) => {
 						Save
 					</Button>
 				) : (
-					order.ride_link && (
+					order.ride_link?.startsWith("https://") && (
 						<a
 							href={order.ride_link}
 							target="_blank"
