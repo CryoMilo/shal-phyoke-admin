@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { RotateCw } from "lucide-react";
+import { PaidStamp } from "../components/orders/PaidStamp";
 import { LANGS, translate } from "./i18n";
 import { trackView } from "./steps";
 import { useTrack } from "./useTrack";
@@ -18,8 +20,8 @@ const HERO = {
 	cooking: { tone: "y" },
 	ready: { tone: "g", art: "🛍️" },
 	packed: { tone: "g", art: "🥡" },
-	on_the_way: { tone: "b", art: "🛵" },
-	picked_up: { tone: "b", art: "🏍️" },
+	on_the_way: { tone: "b" },
+	picked_up: { tone: "b" },
 	delivered: { tone: "g", done: true },
 	collected: { tone: "g", done: true },
 };
@@ -69,6 +71,22 @@ function Confetti() {
 	));
 }
 
+// Drawn, facing the way it rides (the emoji scooters face backwards).
+function Scooter() {
+	return (
+		<svg className="bike" viewBox="0 0 64 48" width="72" height="54" aria-hidden="true">
+			<g stroke="#1f1a14" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+				<rect x="7" y="6" width="20" height="15" rx="3" fill="#f2c12e" />
+				<path d="M4 34c0-7 6-11 14-11h18l4 11Z" fill="#2c8073" />
+				<path d="M36 34h10M46 34l6-22M48 12h8" fill="none" />
+				<circle cx="55" cy="17" r="2.5" fill="#f2c12e" />
+				<circle cx="14" cy="38" r="7.5" fill="#fffaf0" />
+				<circle cx="52" cy="38" r="7.5" fill="#fffaf0" />
+			</g>
+		</svg>
+	);
+}
+
 function Hero({ o, view, t }) {
 	const hero = HERO[view.hero];
 	const sub = {
@@ -104,7 +122,7 @@ function Hero({ o, view, t }) {
 					) : (
 						<>
 							<div className="road" />
-							<span className="bike">{hero.art}</span>
+							<Scooter />
 						</>
 					)}
 				</div>
@@ -184,9 +202,12 @@ function Order({ o, lang, t }) {
 			)}
 			<div className="tot big">
 				<span>
-					{t("total")} {o.payment_status === "paid" && <span className="tag g">{t("paid")}</span>}
+					{t("total")}
 				</span>
-				<span>{money(o.total_amount)}</span>
+				<span className="paid">
+					{o.payment_status === "paid" && <PaidStamp method={o.payment_method} size={58} />}
+					{money(o.total_amount)}
+				</span>
 			</div>
 		</section>
 	);
@@ -234,9 +255,7 @@ function RefreshBar({ track, t }) {
 	return (
 		<div className="refresh">
 			<button type="button" className="btn w" onClick={track.refresh} disabled={track.busy}>
-				<span className={track.busy ? "spin" : ""} aria-hidden="true">
-					🔄
-				</span>
+				<RotateCw size={18} strokeWidth={2.5} className={track.busy ? "spin" : ""} aria-hidden="true" />
 				{t("refresh")}
 			</button>
 			<small>{track.failed ? t("error") : t("updated", { time: time(track.checkedAt) })}</small>
@@ -318,7 +337,6 @@ export default function TrackPage({ token }) {
 		);
 	else if (status === "missing") body = <Notice icon="🔍" title={t("not_found")} sub={t("not_found_sub")} t={t} />;
 	else if (data.state === "expired") body = <Notice icon="⏳" title={t("expired")} sub={t("expired_sub")} t={t} />;
-	else if (data.state === "cancelled") body = <Notice icon="🙏" title={t("cancelled")} sub={t("cancelled_sub")} t={t} />;
 	else body = <OpenOrder o={data} lang={lang} t={t} track={track} />;
 
 	return (
@@ -331,7 +349,7 @@ export default function TrackPage({ token }) {
 				))}
 			</nav>
 			<header className="brand">
-				<img src="/logo.svg" alt="" width="64" height="64" />
+				<img src="/logo.svg" alt="" width="96" height="96" />
 				<div className="logo">Shal Phyoke</div>
 				{data?.order_number && <div className="ordno">{data.order_number}</div>}
 			</header>

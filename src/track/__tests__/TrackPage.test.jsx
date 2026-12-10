@@ -84,6 +84,19 @@ describe("TrackPage", () => {
 		expect(screen.getByText("Pay ฿262")).toBeTruthy();
 	});
 
+	it("a paid order gets the paid stamp with its method", async () => {
+		localStorage.setItem("track-lang", "en");
+		await show(order({ payment_status: "paid", payment_method: "qr" }));
+		expect(screen.getByRole("img", { name: "Paid with QR" })).toBeTruthy();
+	});
+
+	it("Refresh and the rider art use drawn icons, not emoji", async () => {
+		localStorage.setItem("track-lang", "en");
+		await show(order({ status: "out_for_delivery" }));
+		expect(screen.getByRole("button", { name: "Refresh" }).textContent).toBe("Refresh");
+		expect(document.body.textContent).not.toMatch(/🛵|🏍️|🔄/u);
+	});
+
 	it("has no pay step when paid", async () => {
 		localStorage.setItem("track-lang", "en");
 		await show(order({ status: "out_for_delivery", payment_status: "paid" }));
@@ -137,7 +150,9 @@ describe("TrackPage", () => {
 		await show(order({ status: "completed", closed_at: "2026-12-08T05:29:00Z" }));
 		api.fetchStatus.mockClear();
 		api.fetchStatus.mockResolvedValue({ data: { state: "expired" }, error: null });
-		await act(async () => vi.advanceTimersByTime(20 * 60 * 1000));
+		await act(async () => vi.advanceTimersByTime(60 * 60 * 1000));
+		expect(api.fetchStatus).not.toHaveBeenCalled();
+		await act(async () => vi.advanceTimersByTime(60 * 60 * 1000));
 		expect(api.fetchStatus).toHaveBeenCalled();
 		expect(screen.getByText("ဒီလင့်ခ် သက်တမ်းကုန်သွားပါပြီ")).toBeTruthy();
 	});
@@ -162,11 +177,8 @@ describe("TrackPage", () => {
 		set.mockRestore();
 	});
 
-	it("shows the cancelled and not-found screens", async () => {
+	it("shows the not-found screen", async () => {
 		localStorage.setItem("track-lang", "en");
-		await show({ state: "cancelled", order_number: "ORD-031" });
-		expect(screen.getByText("This order was cancelled")).toBeTruthy();
-		cleanup();
 		await show(null);
 		expect(screen.getByText("We couldn't find this link")).toBeTruthy();
 	});

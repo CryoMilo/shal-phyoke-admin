@@ -212,10 +212,9 @@ begin
     return null;
   end if;
   select * into o from public.orders where id = v_order;
-  if o.pos_order_status = 'cancelled' then
-    return jsonb_build_object('state', 'cancelled', 'order_number', o.order_number);
-  end if;
-  if (o.closed_at is not null and o.closed_at < now() - interval '20 minutes')
+  -- A cancelled (or refunded) order's link ends at once; a done order's 2 hours later; any link after 24 hours.
+  if o.pos_order_status = 'cancelled'
+     or (o.closed_at is not null and o.closed_at < now() - interval '2 hours')
      or (o.closed_at is null and o.created_at < now() - interval '24 hours') then
     return jsonb_build_object('state', 'expired');
   end if;
@@ -225,7 +224,7 @@ begin
   return jsonb_build_object(
     'state', 'open',
     'order_number', o.order_number, 'order_type', o.order_type, 'status', o.pos_order_status,
-    'payment_status', o.payment_status,
+    'payment_status', o.payment_status, 'payment_method', o.payment_method,
     'subtotal', o.subtotal, 'discount_amount', o.discount_amount, 'delivery_fee', o.delivery_fee,
     'total_amount', o.total_amount, 'delivery_address', o.delivery_address,
     'building_info', v_building, 'provider', o.delivery_provider, 'ride_link', o.ride_link,

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchStatus } from "../api/track";
 
-const LINK_LIFE_MS = 20 * 60 * 1000;
+const LINK_LIFE_MS = 2 * 60 * 60 * 1000;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 // The order behind a link. No live updates: it is read on open, on Refresh, when the customer comes back
 // to the tab, and when the link runs out.
-// status: loading | error | missing | ok (data.state: open | expired | cancelled)
+// status: loading | error | missing | ok (data.state: open | expired)
 export function useTrack(token) {
 	const [view, setView] = useState({ status: "loading" });
 	const [busy, setBusy] = useState(false);

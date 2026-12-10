@@ -9,10 +9,9 @@ html[lang="my"] body{line-height:1.6}
 .langs button{font:inherit;font-size:13px;font-weight:600;padding:4px 10px;border:2px solid #1f1a14;border-radius:8px;background:#fffaf0;box-shadow:2px 2px 0 #1f1a14;color:#1f1a14;cursor:pointer}
 .langs button.on{background:#f2c12e}
 .langs button:active{transform:translate(2px,2px);box-shadow:none}
-.brand{text-align:center;margin-bottom:14px}
-.brand img{display:block;margin:0 auto 2px;border-radius:50%;border:2.5px solid #1f1a14;box-shadow:3px 3px 0 #1f1a14;background:#fffaf0}
-.logo{font-family:"Brush Script MT","Segoe Script",cursive;font-weight:900;font-style:italic;font-size:34px;color:#e0321f;
- -webkit-text-stroke:1.5px #1f1a14;text-shadow:2px 2px 0 #1f1a14;letter-spacing:.5px}
+.brand{text-align:center;margin:6px 0 18px}
+.brand img{display:block;box-sizing:content-box;width:96px;height:96px;padding:12px;margin:0 auto 10px;border-radius:50%;border:2.5px solid #1f1a14;box-shadow:4px 4px 0 #1f1a14;background:#fffaf0}
+.logo{font-family:"Brush Script MT","Segoe Script",cursive;font-weight:900;font-style:italic;font-size:36px;line-height:1.1;color:#1f1a14;text-shadow:2px 2px 0 #f2c12e;letter-spacing:.5px}
 .ordno{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#5d5145}
 .loading{text-align:center;padding:40px 0;color:#5d5145;animation:blink 1.2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.4}}
@@ -50,8 +49,6 @@ html[lang="my"] body{line-height:1.6}
 @keyframes pulse{50%{box-shadow:0 0 0 7px #f2c12e55}}
 .st.todo{color:#9a8b78}.st.todo .dot{border-color:#b9ab96;color:#b9ab96}
 .st b{display:block;font-size:15px}.st small{font-size:12px;color:#7a6c5c}
-.tag{border:2px solid #1f1a14;border-radius:8px;padding:0 8px;font-weight:700;font-size:12px;box-shadow:2px 2px 0 #1f1a14;vertical-align:middle;margin-left:6px}
-.tag.g{background:#bfe3c0}
 .photo{display:block;border:2.5px solid #1f1a14;border-radius:12px;overflow:hidden;cursor:zoom-in;background:#e8e0d4}
 .photo img{display:block;width:100%;max-height:320px;object-fit:cover}
 .note{font-size:12px;color:#7a6c5c;margin-top:8px}
@@ -79,3 +76,6 @@ html[lang="my"] body{line-height:1.6}
 .refresh small{font-size:12px;color:#5d5145}
 .spin{display:inline-block;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.paid{display:flex;align-items:center;gap:8px}
+.paid svg{color:#c0392b;opacity:.8;transform:rotate(-12deg);margin:-14px 0}
+.bike{width:72px;height:54px}

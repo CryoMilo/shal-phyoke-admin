@@ -1,7 +1,7 @@
 -- Order status link: Ready, the link token, the customer's read, proof photos, ride links, the live topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(32);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
   ('f8000000-0000-0000-0000-00000000000a', 'A-mm', 'A', 50, 'Rice');
@@ -80,8 +80,8 @@ select is(public.get_order_status(repeat('a', 32)), null, 'an unknown token give
 select results_eq($$select s ->> 'state', s ->> 'status', s ->> 'order_type', jsonb_array_length(s -> 'lines')
   from public.get_order_status((select deliv from tok)) s$$,
   $$values ('open', 'pending', 'delivery', 1)$$, 'a delivery link shows the open order and its lines');
-select ok(not (public.get_order_status((select deliv from tok)) ?| array['notes', 'customer_name', 'customer_phone', 'payment_method']),
-  'staff notes, name, phone and payment method stay off the link');
+select ok(not (public.get_order_status((select deliv from tok)) ?| array['notes', 'customer_name', 'customer_phone']),
+  'staff notes, name and phone stay off the link');
 select ok((public.get_order_status((select deliv from tok)) -> 'kitchen') is not null, 'while cooking, the kitchen queue comes along');
 select ok((public.get_order_status((select take from tok)) -> 'kitchen') = 'null'::jsonb, 'once ready, no kitchen queue');
 
@@ -95,11 +95,15 @@ select public.cancel_order((select gone from ids));
 reset role;
 set local role anon;
 select is(public.get_order_status((select take from tok)) ->> 'status', 'completed', 'just completed: the link still shows it');
-select is(public.get_order_status((select gone from tok)) ->> 'state', 'cancelled', 'a cancelled order says so at once');
+select is(public.get_order_status((select gone from tok)), '{"state": "expired"}'::jsonb, 'a cancelled or refunded order''s link expires at once');
 reset role;
-update public.orders set closed_at = now() - interval '21 minutes' where id = (select take from ids);
+update public.orders set closed_at = now() - interval '119 minutes' where id = (select take from ids);
 set local role anon;
-select is(public.get_order_status((select take from tok)) ->> 'state', 'expired', '20 min after completion the link has expired');
+select is(public.get_order_status((select take from tok)) ->> 'state', 'open', 'just under 2 hours after completion the link still works');
+reset role;
+update public.orders set closed_at = now() - interval '121 minutes' where id = (select take from ids);
+set local role anon;
+select is(public.get_order_status((select take from tok)) ->> 'state', 'expired', '2 hours after completion the link has expired');
 
 
 -- leftover photos: every file in a closed order's folder is due, whatever proof_path says

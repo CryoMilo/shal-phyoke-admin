@@ -656,3 +656,10 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Undo: `undo_order_status(order)`: Ready → cooking (ready_at cleared); Out for delivery → Ready, or cooking if Ready was skipped (out_for_delivery_at cleared). Buttons "Undo Ready" / "Undo Out for delivery".
 - Ready for deliveries too (a rider the customer sends picks it up): `mark_ready` takes delivery; `set_out_for_delivery` accepts ready (replaced in the status_link migration). Pop-up: cooking delivery shows Ready and Out for delivery; ready delivery shows Out for delivery and Undo Ready. Customer page: delivery steps Cooking → Packed → On the way / Picked up → Delivered, hero "Ready for the rider" 🥡. The `ready_at` trigger now keeps an existing time (so undoing Out for delivery keeps it).
 - New Burmese/Thai strings (hero_packed, step_packed, refresh, updated) need Damian's read. pgTAP status_link 31/31; e2e 18/4/3; 307 vitest.
+
+## 2026-12-11: Status link round 2 (Damian's list)
+- Mockups for the takeaway/delivery pop-up: `.superpowers/brainstorm/19265-1796924047/content/order-popup.html` (A pop-up items first, B pop-up with Order / Delivery tabs, C sheet one scroll, D sheet receipt first). Waiting on Damian's pick.
+- Customer page: logo 96px with 12px inside its circle; "Shal Phyoke" in dark ink with a yellow shadow (no red text); Refresh uses lucide RotateCw; paid total shows the admin `PaidStamp` (so `get_order_status` returns `payment_method` again); a drawn scooter facing forward replaces 🛵 / 🏍️.
+- Link life: 2 hours after the order is done (was 20 min); a cancelled or refunded order's link expires at once (the cancelled screen and its strings are gone). Photos are still purged 20 min after close.
+- Record delivery trip: kit Sheet with ChoiceTile riders and a Trip fee field (`DeliveryTripSelectModal`, same props). Seed: three made-up employees (Ko Min / Ma Thida / Ko Zaw, "(test)"). 311 tests; pgTAP status_link 32/32; e2e 18/4/3.
+- Open: a "Delivered" status (staff mark delivered, only admins complete); questions sent to Damian.
