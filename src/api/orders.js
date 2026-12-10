@@ -16,6 +16,7 @@ export const completeOrder = (id) => rpc("complete_order", { p_order_id: id });
 export const setOutForDelivery = (id, tripId = null) => rpc("set_out_for_delivery", { p_order_id: id, p_trip_id: tripId });
 export const cancelOrder = (id, reason = null) => rpc("cancel_order", { p_order_id: id, p_reason: reason });
 export const markReady = (id) => rpc("mark_ready", { p_order_id: id });
+export const undoOrderStatus = (id) => rpc("undo_order_status", { p_order_id: id });
 // The customer's status link token (made on first call, the same after).
 export const orderLink = (id) => rpc("order_link", { p_order_id: id });
 export const setOrderProof = (id, path) => rpc("set_order_proof", { p_order_id: id, p_path: path });

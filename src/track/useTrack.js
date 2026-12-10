@@ -1,40 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchStatus, listenForChanges } from "../api/track";
+import { useCallback, useEffect, useState } from "react";
+import { fetchStatus } from "../api/track";
 
 const LINK_LIFE_MS = 20 * 60 * 1000;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-// The order behind a link, kept live without polling: one realtime message → one read, a second later.
+// The order behind a link. No live updates: it is read on open, on Refresh, when the customer comes back
+// to the tab, and when the link runs out.
 // status: loading | error | missing | ok (data.state: open | expired | cancelled)
 export function useTrack(token) {
 	const [view, setView] = useState({ status: "loading" });
+	const [busy, setBusy] = useState(false);
+	const [failed, setFailed] = useState(false);
+
 	const load = useCallback(async () => {
+		setBusy(true);
 		const { data, error } = await fetchStatus(token);
+		setBusy(false);
+		setFailed(Boolean(error));
 		if (error) setView((v) => (v.status === "ok" ? v : { status: "error" }));
-		else setView(data ? { status: "ok", data } : { status: "missing" });
+		else setView(data ? { status: "ok", data, checkedAt: Date.now() } : { status: "missing" });
 	}, [token]);
 
 	useEffect(() => {
 		load();
 	}, [load]);
 
-	const live = view.status === "loading" || view.status === "error" || view.data?.state === "open";
-
-	const timer = useRef();
+	const open = view.data?.state === "open";
 	useEffect(() => {
-		if (!live) return;
-		const stop = listenForChanges(token, () => {
-			clearTimeout(timer.current);
-			timer.current = setTimeout(load, 1000);
-		});
+		if (!open) return;
 		const onVisible = () => document.visibilityState === "visible" && load();
 		document.addEventListener("visibilitychange", onVisible);
-		return () => {
-			clearTimeout(timer.current);
-			stop();
-			document.removeEventListener("visibilitychange", onVisible);
-		};
-	}, [live, token, load]);
+		return () => document.removeEventListener("visibilitychange", onVisible);
+	}, [open, load]);
 
 	// Read again when the link runs out, so the page turns into the expired screen by itself.
 	const created = view.data?.created_at;
@@ -47,5 +44,5 @@ export function useTrack(token) {
 		return () => clearTimeout(t);
 	}, [created, closed, load]);
 
-	return { ...view, retry: load };
+	return { ...view, busy, failed, refresh: load };
 }

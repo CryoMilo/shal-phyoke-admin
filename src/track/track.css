@@ -73,3 +73,9 @@ html[lang="my"] body{line-height:1.6}
 .exp p{color:#5d5145;margin:0}
 .big-emoji{font-size:54px}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+.refresh{display:flex;align-items:center;gap:12px;margin:-2px 0 14px}
+.refresh .btn{width:auto;margin:0;min-height:44px;flex:none}
+.refresh .btn:disabled{opacity:.7}
+.refresh small{font-size:12px;color:#5d5145}
+.spin{display:inline-block;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}

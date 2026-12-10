@@ -1,10 +1,9 @@
-// End-to-end checks for the order status link against the LOCAL stack: the customer's read, the public live
-// topic, proof photo upload and the purge. Run after orders.e2e.mjs (npm run test:db).
+// End-to-end checks for the order status link against the LOCAL stack: the customer's read, the
+// proof photo upload and the purge. Run after orders.e2e.mjs (npm run test:db).
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { createClient } from "@supabase/supabase-js";
 
 const status = JSON.parse(execFileSync("supabase", ["status", "-o", "json"], { stdio: ["ignore", "pipe", "ignore"] }));
 const API = status.API_URL;
@@ -53,24 +52,6 @@ await step("the customer (anon) reads the order by its link", async () => {
 	assert.equal(r.status, 200, JSON.stringify(r.json));
 	assert.equal(r.json.state, "open");
 	assert.equal(r.json.order_number, o.order_number);
-});
-
-await step("the customer hears a change on the public topic, with nothing in it", async () => {
-	const client = createClient(API, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-	const got = new Promise((resolve) => {
-		const timer = setTimeout(() => resolve(null), 5000);
-		client.channel(`track:${token}`).on("broadcast", { event: "changed" }, ({ payload }) => {
-			clearTimeout(timer);
-			resolve(payload ?? {});
-		}).subscribe();
-	});
-	await new Promise((r) => setTimeout(r, 1500));
-	const out = await rpc(pos, "set_out_for_delivery", { p_order_id: o.id });
-	assert.equal(out.status, 200, JSON.stringify(out.json));
-	const heard = await got;
-	await client.removeAllChannels();
-	assert.ok(heard, "anon got the message");
-	assert.deepEqual(Object.keys(heard).filter((k) => k !== "id"), []);
 });
 
 const path = `${o.id}/${randomUUID()}.jpg`;

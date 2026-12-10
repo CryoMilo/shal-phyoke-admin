@@ -1,5 +1,5 @@
 -- Order status link (docs/overhaul/2026-12-08-order-status-link-design.md): a read-only, expiring page for
--- the customer, live over a public broadcast, with a proof photo staff upload from Active orders.
+-- the customer, refreshed by a button on the page, with a proof photo staff upload from Active orders.
 
 -- When each step happened, a proof photo, and an outside rider's share link.
 alter table public.orders
@@ -14,7 +14,7 @@ language plpgsql set search_path = '' as $$
 begin
   if new.pos_order_status is distinct from old.pos_order_status then
     case new.pos_order_status
-      when 'ready' then new.ready_at := now();
+      when 'ready' then new.ready_at := coalesce(new.ready_at, now());
       when 'out_for_delivery' then new.out_for_delivery_at := coalesce(new.out_for_delivery_at, now());
       when 'completed', 'cancelled' then new.closed_at := now();
       else null;
@@ -56,14 +56,14 @@ begin
 end;
 $$;
 
--- Takeaway: cooked and waiting to be collected.
+-- Cooked and packed: a takeaway waits to be collected, a delivery for its rider (ours, or one the customer sends).
 create function public.mark_ready(p_order_id uuid) returns public.orders
 language plpgsql security definer set search_path = '' as $$
 declare
   o public.orders := public.lock_order_for_pos(p_order_id);
 begin
-  if o.order_type <> 'takeaway' then
-    raise exception 'not a takeaway order' using errcode = 'P0001';
+  if o.order_type not in ('takeaway', 'delivery') then
+    raise exception 'not a takeaway or delivery order' using errcode = 'P0001';
   end if;
   if o.pos_order_status = 'ready' then
     return o;
@@ -72,6 +72,46 @@ begin
     raise exception 'order not cooking: it is %', o.pos_order_status using errcode = 'P0001';
   end if;
   update public.orders set pos_order_status = 'ready' where id = p_order_id returning * into o;
+  return o;
+end;
+$$;
+
+-- set_out_for_delivery as in 20261206110400_stage2_order_lifecycle.sql, from ready too.
+create or replace function public.set_out_for_delivery(p_order_id uuid, p_trip_id uuid default null) returns public.orders
+language plpgsql security definer set search_path = '' as $$
+declare
+  o public.orders := public.lock_order_for_pos(p_order_id);
+begin
+  if o.order_type <> 'delivery' then
+    raise exception 'not a delivery order' using errcode = 'P0001';
+  end if;
+  if o.pos_order_status not in ('pending', 'ready', 'out_for_delivery') then
+    raise exception 'order not open: it is %', o.pos_order_status using errcode = 'P0001';
+  end if;
+  update public.orders
+  set pos_order_status = 'out_for_delivery',
+      delivery_trip_id = coalesce(p_trip_id, delivery_trip_id)
+  where id = p_order_id returning * into o;
+  return o;
+end;
+$$;
+
+-- A mis-tap: Ready goes back to cooking; Out for delivery back to Ready, or to cooking if Ready was skipped.
+create function public.undo_order_status(p_order_id uuid) returns public.orders
+language plpgsql security definer set search_path = '' as $$
+declare
+  o public.orders := public.lock_order_for_pos(p_order_id);
+begin
+  if o.pos_order_status = 'ready' then
+    update public.orders set pos_order_status = 'pending', ready_at = null where id = p_order_id returning * into o;
+  elsif o.pos_order_status = 'out_for_delivery' then
+    update public.orders
+    set pos_order_status = case when ready_at is null then 'pending' else 'ready' end::public.order_status,
+        out_for_delivery_at = null
+    where id = p_order_id returning * into o;
+  else
+    raise exception 'nothing to undo: the order is %', o.pos_order_status using errcode = 'P0001';
+  end if;
   return o;
 end;
 $$;
@@ -207,36 +247,11 @@ begin
 end;
 $$;
 
-revoke execute on function public.orders_status_times(), public.order_link(uuid), public.mark_ready(uuid),
+revoke execute on function public.orders_status_times(), public.order_link(uuid), public.mark_ready(uuid), public.undo_order_status(uuid),
   public.set_order_proof(uuid, text), public.set_ride_link(uuid, text), public.get_order_status(text) from public, anon;
-grant execute on function public.order_link(uuid), public.mark_ready(uuid), public.set_order_proof(uuid, text),
+grant execute on function public.order_link(uuid), public.mark_ready(uuid), public.undo_order_status(uuid), public.set_order_proof(uuid, text),
   public.set_ride_link(uuid, text) to authenticated;
 grant execute on function public.get_order_status(text) to anon, authenticated;
-
--- Live updates for the customer's page: an empty message on the public topic track:<token> when anything the page
--- shows changes. The page refetches get_order_status, so nothing about the order travels on the channel.
-create function public.orders_broadcast_track() returns trigger
-language plpgsql security definer set search_path = '' as $$
-declare
-  v_token text;
-begin
-  select token into v_token from public.order_links where order_id = new.id;
-  if v_token is not null then
-    perform realtime.send('{}'::jsonb, 'changed', 'track:' || v_token, false);
-  end if;
-  return null;
-end;
-$$;
-revoke execute on function public.orders_broadcast_track() from public, anon, authenticated;
-create trigger orders_broadcast_track after update on public.orders
-  for each row when (old.pos_order_status is distinct from new.pos_order_status
-                     or old.payment_status is distinct from new.payment_status
-                     or old.proof_path is distinct from new.proof_path
-                     or old.ride_link is distinct from new.ride_link
-                     or old.delivery_trip_id is distinct from new.delivery_trip_id
-                     or old.delivery_provider is distinct from new.delivery_provider
-                     or old.total_amount is distinct from new.total_amount)
-  execute function public.orders_broadcast_track();
 
 -- Proof photos: public URLs under a random name, written only by POS accounts, gone 20 min after completion.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

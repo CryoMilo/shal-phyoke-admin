@@ -719,3 +719,5 @@ Claude built it on `feat/order-status-link` in three commits. Database: the `rea
 Damian checked the link on phone and iPad and said to open the PR; Claude opened PR #21 into develop.
 
 Damian gave the Messenger and Google Maps links; Claude put them in the page itself (they are public), so production needs no extra setting, and dropped the env vars and the address line.
+
+Damian asked for a visible Refresh button instead of real time on the customer page, Undo for Ready and Out for delivery, and a Ready step for delivery orders too (sometimes the customer sends their own rider to pick the food up), and to run the dev servers so he can see it live. Claude dropped the realtime trigger, added `undo_order_status` (one step back), let deliveries be marked Ready, and added the Refresh button with an "Updated" time.

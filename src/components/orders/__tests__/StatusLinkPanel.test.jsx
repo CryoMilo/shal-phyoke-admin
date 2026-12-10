@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
 	save: vi.fn(),
 	remove: vi.fn(),
 	copy: vi.fn(),
+	undo: vi.fn(),
 }));
 const hook = vi.hoisted(() => (fn) => () => ({ mutateAsync: fn, isPending: false }));
 vi.mock("../../../queries/orders", () => ({
@@ -20,6 +21,7 @@ vi.mock("../../../queries/orders", () => ({
 	useSetRideLink: hook(m.ride),
 	useSaveProof: hook(m.save),
 	useRemoveProof: hook(m.remove),
+	useUndoStatus: hook(m.undo),
 }));
 vi.mock("../../../api/orders", () => ({ proofUrl: (p) => `https://cdn.test/${p}` }));
 vi.mock("../../../utils/clipboard", () => ({ copyTextFrom: m.copy }));
@@ -91,14 +93,35 @@ describe("Status action", () => {
 		await waitFor(() => expect(m.ready).toHaveBeenCalledWith("o1"));
 	});
 
-	it("a cooking delivery gets Out for delivery", async () => {
+	it("a cooking delivery gets Ready and Out for delivery, no Undo", async () => {
 		render(<StatusAction order={order()} />);
+		expect(screen.queryByRole("button", { name: /Undo/ })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Ready" }));
+		await waitFor(() => expect(m.ready).toHaveBeenCalledWith("o1"));
 		fireEvent.click(screen.getByRole("button", { name: /Out for delivery/ }));
 		await waitFor(() => expect(m.out).toHaveBeenCalledWith({ id: "o1" }));
 	});
 
-	it("nothing once it has moved on", () => {
-		const { container } = render(<StatusAction order={order({ pos_order_status: "out_for_delivery" })} />);
+	it("a ready delivery can go out, or undo Ready", async () => {
+		render(<StatusAction order={order({ pos_order_status: "ready" })} />);
+		expect(screen.queryByRole("button", { name: "Ready" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Undo Ready" }));
+		await waitFor(() => expect(m.undo).toHaveBeenCalledWith("o1"));
+		expect(screen.getByRole("button", { name: /Out for delivery/ })).toBeTruthy();
+	});
+
+	it("a ready takeaway can only undo", () => {
+		render(<StatusAction order={order({ order_type: "takeaway", pos_order_status: "ready" })} />);
+		expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Undo Ready"]);
+	});
+
+	it("out for delivery can be undone", async () => {
+		render(<StatusAction order={order({ pos_order_status: "out_for_delivery" })} />);
+		expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Undo Out for delivery"]);
+	});
+
+	it("nothing once it is done", () => {
+		const { container } = render(<StatusAction order={order({ pos_order_status: "completed" })} />);
 		expect(container.textContent).toBe("");
 	});
 });

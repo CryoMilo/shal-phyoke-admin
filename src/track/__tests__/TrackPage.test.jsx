@@ -2,14 +2,9 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, act, fireEvent } from "@testing-library/react";
 
-const api = vi.hoisted(() => ({ fetchStatus: vi.fn(), listen: vi.fn(), onChange: null, stop: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchStatus: vi.fn() }));
 vi.mock("../../api/track", () => ({
 	fetchStatus: api.fetchStatus,
-	listenForChanges: (token, cb) => {
-		api.listen(token);
-		api.onChange = cb;
-		return api.stop;
-	},
 	proofUrl: (p) => `https://cdn.test/${p}`,
 }));
 
@@ -56,8 +51,6 @@ beforeEach(() => {
 	vi.setSystemTime(NOW);
 	localStorage.clear();
 	api.fetchStatus.mockReset();
-	api.listen.mockReset();
-	api.stop.mockReset();
 });
 afterEach(() => {
 	cleanup();
@@ -72,7 +65,7 @@ describe("TrackPage", () => {
 		expect(screen.getByText("+ ကြက်ဥကြော်")).toBeTruthy();
 		expect(screen.getByText(/10–15/)).toBeTruthy();
 		expect(screen.getAllByText("฿262").length).toBeGreaterThan(0);
-		expect(api.listen).toHaveBeenCalledWith("tok123");
+		expect(api.fetchStatus).toHaveBeenCalledWith("tok123");
 	});
 
 	it("switches to English and remembers it", async () => {
@@ -105,22 +98,39 @@ describe("TrackPage", () => {
 		expect(screen.getByRole("img", { name: "Proof of pickup" }).getAttribute("src")).toBe("https://cdn.test/o/p.jpg");
 	});
 
-	it("refetches once, a second after a burst of changes", async () => {
+	it("Refresh reads the order again and says when", async () => {
+		localStorage.setItem("track-lang", "en");
 		await show(order());
+		expect(screen.getByText("Updated 12:30")).toBeTruthy();
 		api.fetchStatus.mockClear();
-		act(() => {
-			api.onChange();
-			api.onChange();
-		});
-		await act(async () => vi.advanceTimersByTime(1000));
+		api.fetchStatus.mockResolvedValue({ data: order({ status: "out_for_delivery", out_for_delivery_at: "2026-12-08T05:31:00Z" }), error: null });
+		vi.setSystemTime(new Date("2026-12-08T05:32:00Z"));
+		await act(async () => fireEvent.click(screen.getByRole("button", { name: /Refresh/ })));
 		expect(api.fetchStatus).toHaveBeenCalledTimes(1);
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("On the way to you");
+		expect(screen.getByText("Updated 12:32")).toBeTruthy();
 	});
 
-	it("shows the expired screen and stops listening", async () => {
+	it("keeps the order on screen when a refresh fails", async () => {
+		localStorage.setItem("track-lang", "en");
+		await show(order());
+		api.fetchStatus.mockResolvedValue({ data: null, error: { message: "offline" } });
+		await act(async () => fireEvent.click(screen.getByRole("button", { name: /Refresh/ })));
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Your food is cooking");
+		expect(screen.getByText("Can't connect right now")).toBeTruthy();
+	});
+
+	it("a ready delivery waits for its rider", async () => {
+		localStorage.setItem("track-lang", "en");
+		await show(order({ status: "ready", ready_at: "2026-12-08T05:28:00Z" }));
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ready for the rider");
+	});
+
+	it("shows the expired screen with no Refresh", async () => {
 		localStorage.setItem("track-lang", "en");
 		await show({ state: "expired" });
 		expect(screen.getByText("This link has expired")).toBeTruthy();
-		expect(api.stop).toHaveBeenCalled();
+		expect(screen.queryByRole("button", { name: /Refresh/ })).toBeNull();
 	});
 
 	it("rechecks when the link should expire", async () => {
@@ -129,7 +139,7 @@ describe("TrackPage", () => {
 		api.fetchStatus.mockResolvedValue({ data: { state: "expired" }, error: null });
 		await act(async () => vi.advanceTimersByTime(20 * 60 * 1000));
 		expect(api.fetchStatus).toHaveBeenCalled();
-		expect(api.stop).toHaveBeenCalled();
+		expect(screen.getByText("ဒီလင့်ခ် သက်တမ်းကုန်သွားပါပြီ")).toBeTruthy();
 	});
 
 	it("links to the shop's Messenger, and to its map for a takeaway", async () => {

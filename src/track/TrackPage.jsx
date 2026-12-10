@@ -17,6 +17,7 @@ const SHOP = {
 const HERO = {
 	cooking: { tone: "y" },
 	ready: { tone: "g", art: "🛍️" },
+	packed: { tone: "g", art: "🥡" },
 	on_the_way: { tone: "b", art: "🛵" },
 	picked_up: { tone: "b", art: "🏍️" },
 	delivered: { tone: "g", done: true },
@@ -73,6 +74,7 @@ function Hero({ o, view, t }) {
 	const sub = {
 		cooking: t("hero_cooking_sub"),
 		ready: t("hero_ready_sub"),
+		packed: t("hero_packed_sub"),
 		on_the_way: o.rider ? t("hero_on_the_way_rider", { rider: o.rider, time: time(o.out_for_delivery_at) }) : t("hero_on_the_way_sub", { time: time(o.out_for_delivery_at) }),
 		picked_up: t("hero_picked_up_sub", { time: time(o.out_for_delivery_at) }),
 		delivered: t("hero_delivered_sub", { time: time(o.closed_at) }),
@@ -97,7 +99,7 @@ function Hero({ o, view, t }) {
 							<span className="steam" />
 							<span className="wok">{view.takeaway ? "🍜" : "🍳"}</span>
 						</>
-					) : view.hero === "ready" ? (
+					) : view.hero === "ready" || view.hero === "packed" ? (
 						<span className="bag">{hero.art}</span>
 					) : (
 						<>
@@ -114,7 +116,7 @@ function Hero({ o, view, t }) {
 	);
 }
 
-function Steps({ o, view, t }) {
+function Steps({ view, t }) {
 	return (
 		<section className="card">
 			<div className="lbl">{t("progress")}</div>
@@ -129,7 +131,6 @@ function Steps({ o, view, t }) {
 					</li>
 				))}
 			</ol>
-			{o.state === "open" && o.status !== "completed" && <div className="note">{t("live_note")}</div>}
 		</section>
 	);
 }
@@ -228,18 +229,34 @@ function Place({ o, view, t }) {
 	);
 }
 
-function OpenOrder({ o, lang, t }) {
+// No live updates: the customer taps Refresh to see the latest.
+function RefreshBar({ track, t }) {
+	return (
+		<div className="refresh">
+			<button type="button" className="btn w" onClick={track.refresh} disabled={track.busy}>
+				<span className={track.busy ? "spin" : ""} aria-hidden="true">
+					🔄
+				</span>
+				{t("refresh")}
+			</button>
+			<small>{track.failed ? t("error") : t("updated", { time: time(track.checkedAt) })}</small>
+		</div>
+	);
+}
+
+function OpenOrder({ o, lang, t, track }) {
 	const view = trackView(o);
 	return (
 		<>
 			<Hero o={o} view={view} t={t} />
+			<RefreshBar track={track} t={t} />
 			{o.ride_link && (
 				<a className={`btn ${view.rideApp === "Grab" ? "grab" : view.rideApp === "Bolt" ? "bolt" : "y"}`} href={o.ride_link} target="_blank" rel="noreferrer">
 					{view.rideApp ? t("track_rider", { app: view.rideApp }) : t("track_rider_plain")}
 				</a>
 			)}
 			<Proof o={o} view={view} t={t} />
-			<Steps o={o} view={view} t={t} />
+			<Steps view={view} t={t} />
 			<Order o={o} lang={lang} t={t} />
 			<Place o={o} view={view} t={t} />
 			<Messenger t={t} />
@@ -275,7 +292,8 @@ const savedLang = () => {
 export default function TrackPage({ token }) {
 	const [lang, setLang] = useState(savedLang);
 	const t = (key, vars) => translate(lang, key, vars);
-	const { status, data, retry } = useTrack(token);
+	const track = useTrack(token);
+	const { status, data } = track;
 
 	useEffect(() => {
 		document.documentElement.lang = lang;
@@ -293,7 +311,7 @@ export default function TrackPage({ token }) {
 			<section className="card exp">
 				<div className="big-emoji" aria-hidden="true">📡</div>
 				<h1>{t("error")}</h1>
-				<button type="button" className="btn y" onClick={retry}>
+				<button type="button" className="btn y" onClick={track.refresh}>
 					{t("retry")}
 				</button>
 			</section>
@@ -301,7 +319,7 @@ export default function TrackPage({ token }) {
 	else if (status === "missing") body = <Notice icon="🔍" title={t("not_found")} sub={t("not_found_sub")} t={t} />;
 	else if (data.state === "expired") body = <Notice icon="⏳" title={t("expired")} sub={t("expired_sub")} t={t} />;
 	else if (data.state === "cancelled") body = <Notice icon="🙏" title={t("cancelled")} sub={t("cancelled_sub")} t={t} />;
-	else body = <OpenOrder o={data} lang={lang} t={t} />;
+	else body = <OpenOrder o={data} lang={lang} t={t} track={track} />;
 
 	return (
 		<main className="track">

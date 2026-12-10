@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bike, Camera, Check, ImagePlus, Link2, PackageCheck } from "lucide-react";
+import { Bike, Camera, Check, ImagePlus, Link2, PackageCheck, Undo2 } from "lucide-react";
 import {
 	useMarkReady,
 	useOrderLink,
@@ -7,6 +7,7 @@ import {
 	useSaveProof,
 	useSetOutForDelivery,
 	useSetRideLink,
+	useUndoStatus,
 } from "../../queries/orders";
 import { proofUrl } from "../../api/orders";
 import { copyTextFrom } from "../../utils/clipboard";
@@ -15,21 +16,44 @@ import { Button } from "../ui/Button";
 
 const fail = (what) => (e) => showToast.error(`${what}: ${e.message}`);
 
-// The one status tap staff make: Ready (takeaway) or Out for delivery. Cooking is the default.
+const UNDO = { ready: "Undo Ready", out_for_delivery: "Undo Out for delivery" };
+
+// Status taps: Ready (takeaway and delivery), Out for delivery (delivery, from cooking or Ready), and Undo
+// one step for a mis-tap. Cooking is the default.
 export const StatusAction = ({ order }) => {
 	const markReady = useMarkReady();
 	const setOut = useSetOutForDelivery();
-	if (order.pos_order_status !== "pending") return null;
+	const undo = useUndoStatus();
+	const status = order.pos_order_status;
 	const takeaway = order.order_type === "takeaway";
-	const busy = markReady.isPending || setOut.isPending;
-	const tap = () =>
-		(takeaway ? markReady.mutateAsync(order.id) : setOut.mutateAsync({ id: order.id })).catch(fail("Couldn't update the status"));
-	return (
-		<button type="button" disabled={busy} onClick={tap} className="btn btn-outline col-span-2 gap-2 border-base-300">
-			{takeaway ? <PackageCheck className="size-4" aria-hidden /> : <Bike className="size-4" aria-hidden />}
-			{takeaway ? "Ready for pickup" : "Out for delivery"}
-		</button>
-	);
+	const busy = markReady.isPending || setOut.isPending || undo.isPending;
+	const run = (p) => p.catch(fail("Couldn't update the status"));
+	const cls = "btn btn-outline flex-1 gap-2 border-base-300";
+
+	const buttons = [];
+	if (status === "pending")
+		buttons.push(
+			<button key="ready" type="button" disabled={busy} onClick={() => run(markReady.mutateAsync(order.id))} className={cls}>
+				<PackageCheck className="size-4" aria-hidden />
+				{takeaway ? "Ready for pickup" : "Ready"}
+			</button>,
+		);
+	if (!takeaway && (status === "pending" || status === "ready"))
+		buttons.push(
+			<button key="out" type="button" disabled={busy} onClick={() => run(setOut.mutateAsync({ id: order.id }))} className={cls}>
+				<Bike className="size-4" aria-hidden />
+				Out for delivery
+			</button>,
+		);
+	if (UNDO[status])
+		buttons.push(
+			<button key="undo" type="button" disabled={busy} onClick={() => run(undo.mutateAsync(order.id))} className="btn btn-ghost flex-1 gap-2">
+				<Undo2 className="size-4" aria-hidden />
+				{UNDO[status]}
+			</button>,
+		);
+	if (!buttons.length) return null;
+	return <div className="col-span-2 flex gap-2">{buttons}</div>;
 };
 
 const PhotoInput = ({ label, icon, capture, onFile, disabled }) => (

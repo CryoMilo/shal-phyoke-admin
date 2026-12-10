@@ -1,7 +1,7 @@
 -- Order status link: Ready, the link token, the customer's read, proof photos, ride links, the live topic.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(31);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
   ('f8000000-0000-0000-0000-00000000000a', 'A-mm', 'A', 50, 'Rice');
@@ -31,7 +31,8 @@ create temp table ids as select
   pg_temp.new_order('c8000000-0000-0000-0000-000000000001', 'takeaway') as take,
   pg_temp.new_order('c8000000-0000-0000-0000-000000000002', 'delivery') as deliv,
   pg_temp.new_order('c8000000-0000-0000-0000-000000000003', 'dine_in') as dine,
-  pg_temp.new_order('c8000000-0000-0000-0000-000000000004', 'takeaway') as gone;
+  pg_temp.new_order('c8000000-0000-0000-0000-000000000004', 'takeaway') as gone,
+  pg_temp.new_order('c8000000-0000-0000-0000-000000000005', 'delivery') as deliv2;
 grant select on ids to anon;
 create temp table tok as select public.order_link((select take from ids)) as take, public.order_link((select deliv from ids)) as deliv,
   public.order_link((select gone from ids)) as gone;
@@ -46,16 +47,21 @@ select throws_like($$select public.order_link((select take from ids))$$, 'not al
 select pg_temp.pos();
 
 -- Ready
-select throws_like($$select public.mark_ready((select deliv from ids))$$, 'not a takeaway order', 'Ready is for takeaway');
+select throws_like($$select public.mark_ready((select dine from ids))$$, 'not a takeaway or delivery order', 'Ready is for takeaway and delivery');
 select is((public.mark_ready((select take from ids))).pos_order_status::text, 'ready', 'takeaway: cooking → ready');
 reset role;
 select isnt((select ready_at from public.orders where id = (select take from ids)), null, 'ready_at is recorded');
-select ok(exists (select 1 from realtime.messages where topic = 'track:' || (select take from tok) and not private),
-  'a status change sends a public message on track:<token>');
-select is((select payload - 'id' from realtime.messages where topic = 'track:' || (select take from tok) limit 1), '{}'::jsonb,
-  'the message carries nothing about the order');
 set local role authenticated;
 select pg_temp.pos();
+
+-- delivery: Ready (a rider the customer sends collects it), out, and undo back step by step
+select is((public.mark_ready((select deliv2 from ids))).pos_order_status::text, 'ready', 'delivery: cooking → ready');
+select is((public.set_out_for_delivery((select deliv2 from ids))).pos_order_status::text, 'out_for_delivery', 'a ready delivery goes out');
+select results_eq($$select pos_order_status::text, ready_at is not null, out_for_delivery_at is null from public.undo_order_status((select deliv2 from ids))$$,
+  $$values ('ready', true, true)$$, 'undo out for delivery: back to ready, keeping when it was ready');
+select results_eq($$select pos_order_status::text, ready_at is null from public.undo_order_status((select deliv2 from ids))$$,
+  $$values ('pending', true)$$, 'undo ready: back to cooking');
+select throws_like($$select public.undo_order_status((select deliv2 from ids))$$, 'nothing to undo%', 'a cooking order has nothing to undo');
 
 -- proof and ride link
 select throws_like($$select public.set_order_proof((select deliv from ids), 'elsewhere/x.jpg')$$, 'proof photo must be%', 'proof outside the order folder refused');
