@@ -33,6 +33,14 @@ vi.mock("../../../queries/orders", () => ({
 vi.mock("../../../queries/trips", () => ({ useRecordBolt: hook(m.bolt), useUnmarkBolt: hook(m.unbolt) }));
 vi.mock("../../../api/orders", () => ({ proofUrl: (p) => `https://cdn.test/${p}` }));
 vi.mock("../../../utils/clipboard", () => ({ copyTextFrom: m.copy, copyText: vi.fn() }));
+vi.mock("../DispatchSheet", () => ({
+	default: ({ isOpen, onClose }) =>
+		isOpen ? (
+			<div role="dialog" aria-label="Dispatch sheet">
+				<button onClick={onClose}>Close dispatch</button>
+			</div>
+		) : null,
+}));
 vi.mock("../../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
 
 import { OrderSheet } from "../OrderSheet";
@@ -60,7 +68,7 @@ const order = (over) => ({
 	order_lines: [{ id: "l1", kind: "item", position: 1, quantity: 2, line_total: 100, name_burmese: "ရှမ်းခေါက်ဆွဲ", parent_line_id: null }],
 	...over,
 });
-const props = { onClose: vi.fn(), onPay: vi.fn(), onDispatch: vi.fn() };
+const props = { onClose: vi.fn(), onPay: vi.fn() };
 const show = (over) => render(<OrderSheet order={order(over)} {...props} />);
 const footerButtons = () => screen.getAllByRole("button").map((b) => b.textContent.trim());
 
@@ -98,8 +106,28 @@ describe("Order sheet", () => {
 	it("a delivery's tool bar: Dispatch, Bolt, Photo, More", () => {
 		show();
 		for (const name of ["Dispatch", "Bolt", "Photo", "More"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+	});
+
+	it("Dispatch opens on top; closing it comes back to the order", () => {
+		show();
 		fireEvent.click(screen.getByRole("button", { name: "Dispatch" }));
-		expect(props.onDispatch).toHaveBeenCalledWith(expect.objectContaining({ id: "o1" }));
+		expect(screen.getByRole("dialog", { name: "Dispatch sheet" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Close dispatch" }));
+		expect(screen.getByRole("dialog", { name: "Ko Aung" })).toBeTruthy();
+		expect(props.onClose).not.toHaveBeenCalled();
+	});
+
+	it("phone, address and building each sit on their own line", () => {
+		show();
+		for (const t of ["0812345678", "Soi 24", "Tower B"]) expect(screen.getByText(t).closest("[data-line]")).toBeTruthy();
+	});
+
+	it("Ready and Out for delivery carry an icon before the words", () => {
+		show();
+		expect(screen.getByRole("button", { name: "Ready" }).firstElementChild.tagName).toBe("svg");
+		cleanup();
+		show({ pos_order_status: "ready" });
+		expect(screen.getByRole("button", { name: "Out for delivery" }).firstElementChild.tagName).toBe("svg");
 	});
 
 	it("one status step at a time: Ready first, then Out for delivery", async () => {
@@ -114,6 +142,15 @@ describe("Order sheet", () => {
 		cleanup();
 		show({ order_type: "takeaway", pos_order_status: "ready" });
 		expect(screen.queryByRole("button", { name: /Ready|Out for delivery/ })).toBeNull();
+	});
+
+	it("More opens its own sheet; closing it comes back to the order", () => {
+		show();
+		fireEvent.click(screen.getByRole("button", { name: "More" }));
+		expect(screen.getByRole("dialog", { name: "More" })).toBeTruthy();
+		expect(screen.queryByRole("dialog", { name: "Ko Aung" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Back to order" }));
+		expect(screen.getByRole("dialog", { name: "Ko Aung" })).toBeTruthy();
 	});
 
 	it("Undo lives in More", async () => {

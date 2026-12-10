@@ -18,7 +18,6 @@ import {
 	AlertTriangle,
 } from "lucide-react";
 import PrintKitchenTicketButton from "./PrintKitchenTicketButton";
-import DispatchSheet from "./DispatchSheet";
 import { PaidStamp } from "./PaidStamp";
 import DeliveryTripSelectModal from "../delivery/DeliveryTripSelectModal";
 import TodayTripsModal from "../delivery/TodayTripsModal";
@@ -48,8 +47,6 @@ const ActiveOrdersTab = () => {
 	// Kept fresh by the shop:orders broadcast; no per-message fetch here.
 	const { data: activeOrders = NO_ORDERS, refetch } = useActiveOrders();
 	const [selectedTableId, setSelectedTableId] = useState(null);
-	const [pagerOrder, setPagerOrder] = useState(null);
-	const [isPagerOpen, setIsPagerOpen] = useState(false);
 	const [isRefreshing, setIsRefreshing] = useState(false);
 
 	// In-house delivery trip selection states
@@ -461,10 +458,6 @@ const ActiveOrdersTab = () => {
 						)}
 						onClose={() => setSelectedTableId(null)}
 						onUpdate={fetchActiveOrders}
-						onOpenPager={(ord) => {
-							setPagerOrder(ord);
-							setIsPagerOpen(true);
-						}}
 					/>
 				) : currentTableData ? (
 					<TableBillsModal
@@ -473,15 +466,6 @@ const ActiveOrdersTab = () => {
 						onUpdate={fetchActiveOrders}
 					/>
 				) : null)}
-
-			<DispatchSheet
-				isOpen={isPagerOpen}
-				onClose={() => {
-					setIsPagerOpen(false);
-					setPagerOrder(null);
-				}}
-				order={pagerOrder}
-			/>
 
 			{isAdmin && (
 				<DeliveryTripSelectModal
@@ -503,7 +487,7 @@ const ActiveOrdersTab = () => {
 };
 
 // Takeaway / delivery: the order sheet. Payment opens in place of the sheet (sheets never stack).
-const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
+const SingularOrderModal = ({ order, onClose, onUpdate }) => {
 	const payOrder = usePayOrder();
 	const [method, setMethod] = useState(null);
 	const [paying, setPaying] = useState(false);
@@ -539,10 +523,6 @@ const SingularOrderModal = ({ order, onClose, onUpdate, onOpenPager }) => {
 			order={order}
 			onClose={onClose}
 			onPay={(_, m) => setMethod(m)}
-			onDispatch={(o) => {
-				onClose();
-				onOpenPager(o);
-			}}
 		/>
 	);
 };
