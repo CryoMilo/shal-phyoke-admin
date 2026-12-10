@@ -18,6 +18,8 @@ const m = vi.hoisted(() => ({
 	unbolt: vi.fn(),
 	copy: vi.fn(),
 }));
+const auth = vi.hoisted(() => ({ isAdmin: true }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 const hook = vi.hoisted(() => (fn) => () => ({ mutateAsync: fn, isPending: false }));
 vi.mock("../../../queries/orders", () => ({
 	useOrderLink: hook(m.link),
@@ -78,6 +80,7 @@ const show = (over) => render(<OrderSheet order={order(over)} {...props} />);
 const footerButtons = () => screen.getAllByRole("button").map((b) => b.textContent.trim());
 
 beforeEach(() => {
+	auth.isAdmin = true;
 	Object.values(m).forEach((f) => f.mockReset().mockResolvedValue("tok123"));
 	Object.values(props).forEach((f) => f.mockReset());
 });
@@ -262,5 +265,18 @@ describe("Order sheet", () => {
 		const cancel = screen.getByRole("button", { name: "Cancel order" });
 		expect(cancel.firstElementChild.tagName).toBe("svg");
 		expect(cancel.className).toMatch(/text-error/);
+	});
+
+	it("staff can't complete a delivery: no Complete button, Delivered is as far as they go", () => {
+		auth.isAdmin = false;
+		show({ pos_order_status: "out_for_delivery", delivery_provider: "bolt", payment_status: "paid", payment_method: "cash", delivered_at: "2026-12-11T10:00:00Z", delivered_by_name: "Ko Min" });
+		expect(screen.queryByRole("button", { name: /Complete/ })).toBeNull();
+		expect(screen.getByText("Delivered by Ko Min")).toBeTruthy();
+	});
+
+	it("staff still complete takeaway orders", () => {
+		auth.isAdmin = false;
+		show({ order_type: "takeaway", payment_status: "paid", payment_method: "cash" });
+		expect(screen.getByRole("button", { name: /Complete/ })).toBeTruthy();
 	});
 });

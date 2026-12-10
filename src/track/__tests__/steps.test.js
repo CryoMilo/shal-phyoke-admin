@@ -40,6 +40,13 @@ describe("trackView", () => {
 		expect(v.steps.every((s) => s.state === "done")).toBe(true);
 	});
 
+	it("marked Delivered by staff (not yet completed): the same Delivered screen, with its time", () => {
+		const v = trackView({ ...base, status: "out_for_delivery", delivered_at: "2026-12-11T10:00:00Z" });
+		expect(v.hero).toBe("delivered");
+		expect(v.steps.every((s) => s.state === "done")).toBe(true);
+		expect(v.steps.at(-1).time).toBe("2026-12-11T10:00:00Z");
+	});
+
 	it("takeaway: Cooking → Ready → Pay → Collected", () => {
 		const t = { ...base, order_type: "takeaway" };
 		expect(keys(trackView(t))).toEqual(["cooking:now", "ready:todo", "collected:todo"]);

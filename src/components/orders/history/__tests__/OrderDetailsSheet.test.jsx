@@ -9,11 +9,7 @@ import { OrderDetailsSheet } from "../OrderDetailsSheet";
 
 afterEach(cleanup);
 
-describe("History order details", () => {
-	it("shows who submitted the order", () => {
-		render(
-			<OrderDetailsSheet
-				order={{
+const past = (over) => ({
 					id: "o1",
 					order_number: "ORD-20261211-031",
 					order_type: "takeaway",
@@ -28,10 +24,18 @@ describe("History order details", () => {
 					delivery_fee: 0,
 					total_amount: 100,
 					order_lines: [],
-				}}
-				onClose={() => {}}
-			/>,
-		);
+					...over,
+});
+
+describe("History order details", () => {
+	it("shows who submitted the order", () => {
+		render(<OrderDetailsSheet order={past()} onClose={() => {}} />);
 		expect(screen.getByText("Submitted by Ma Thida")).toBeTruthy();
+		expect(screen.getByText("Takeaway")).toBeTruthy();
+	});
+
+	it("a delivered order's Type box says who delivered it", () => {
+		render(<OrderDetailsSheet order={past({ order_type: "delivery", delivered_by_name: "Ko Min" })} onClose={() => {}} />);
+		expect(screen.getByText("Delivered by - Ko Min")).toBeTruthy();
 	});
 });

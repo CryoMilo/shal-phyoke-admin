@@ -1,7 +1,7 @@
 -- Phase 3 stage 2: the order lifecycle functions (design 5.2).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(26);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
   ('f5000000-0000-0000-0000-00000000000a', 'A-mm', 'A', 50, 'Rice'),
@@ -70,7 +70,10 @@ select throws_like($$select public.complete_order((select deliv from ids))$$, 'd
 select throws_like($$select public.set_out_for_delivery((select paid_cancel from ids))$$, 'not a delivery order%', 'only delivery orders go out');
 select results_eq($$select pos_order_status::text, delivery_trip_id::text from public.set_out_for_delivery((select deliv from ids), 'd5000000-0000-0000-0000-000000000001')$$,
   $$values ('out_for_delivery', 'd5000000-0000-0000-0000-000000000001')$$, 'out for delivery with its trip');
-select is((public.complete_order((select deliv from ids))).pos_order_status::text, 'completed', 'a delivery on a trip completes');
+select throws_like($$select public.complete_order((select deliv from ids))$$, 'only an admin can complete a delivery', 'staff and tablets cannot complete a delivery');
+select set_config('request.jwt.claims', '{"sub":"b5000000-0000-0000-0000-000000000001","role":"authenticated","app_metadata":{"role":"admin"}}', true);
+select is((public.complete_order((select deliv from ids))).pos_order_status::text, 'completed', 'an admin completes a delivery on a trip');
+select pg_temp.pos();
 
 -- cancel_order
 select public.pay_order((select paid_cancel from ids), 'cash');

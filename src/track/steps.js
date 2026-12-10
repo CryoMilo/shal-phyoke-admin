@@ -19,13 +19,15 @@ export const trackView = (o) => {
 	const keys = takeaway ? ["cooking", "ready", "collected"] : ["cooking", "packed", rider ? "picked_up" : "on_the_way", "delivered"];
 	const times = takeaway
 		? [o.created_at, o.ready_at, o.closed_at]
-		: [o.created_at, o.ready_at, o.out_for_delivery_at, o.closed_at];
-	const at = Math.max(0, FLOW[takeaway ? "takeaway" : "delivery"].indexOf(o.status));
+		: [o.created_at, o.ready_at, o.out_for_delivery_at, o.delivered_at ?? o.closed_at];
+	// Staff marking Delivered looks the same to the customer as the admin's Complete.
+	const done = o.status === "completed" || Boolean(o.delivered_at);
+	const at = done ? keys.length - 1 : Math.max(0, FLOW[takeaway ? "takeaway" : "delivery"].indexOf(o.status));
 	const last = keys.length - 1;
 
 	const steps = keys.map((key, i) => ({
 		key,
-		state: i < at || o.status === "completed" ? "done" : i === at ? "now" : "todo",
+		state: i < at || done ? "done" : i === at ? "now" : "todo",
 		time: times[i],
 	}));
 	if (at > 0 && at < last && o.payment_status !== "paid")

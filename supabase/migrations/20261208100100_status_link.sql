@@ -160,6 +160,10 @@ begin
   if o.order_type = 'delivery' and o.delivery_trip_id is null and o.delivery_provider is distinct from 'bolt' then
     raise exception 'delivery not assigned to a trip or Bolt' using errcode = 'P0001';
   end if;
+  -- Staff go as far as Delivered; an admin checks the trip and completes it.
+  if o.order_type = 'delivery' and not public.is_admin() then
+    raise exception 'only an admin can complete a delivery' using errcode = 'P0001';
+  end if;
   update public.orders set pos_order_status = 'completed' where id = p_order_id returning * into o;
   return o;
 end;
@@ -255,7 +259,7 @@ begin
     'total_amount', o.total_amount, 'delivery_address', o.delivery_address,
     'building_info', v_building, 'provider', o.delivery_provider, 'ride_link', o.ride_link,
     'proof_path', o.proof_path, 'rider', v_rider, 'created_at', o.created_at, 'ready_at', o.ready_at,
-    'out_for_delivery_at', o.out_for_delivery_at, 'closed_at', o.closed_at,
+    'out_for_delivery_at', o.out_for_delivery_at, 'closed_at', o.closed_at, 'delivered_at', o.delivered_at,
     'lines', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'parent_line_id', l.parent_line_id, 'kind', l.kind,
                 'position', l.position, 'quantity', l.quantity, 'line_total', l.line_total,
                 'name_burmese', l.name_burmese, 'name_english', l.name_english, 'note', l.note) order by l.position), '[]')

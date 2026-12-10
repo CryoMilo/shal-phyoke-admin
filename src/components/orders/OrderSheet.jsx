@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Banknote, Bike, Building2, Camera, CheckCircle2, CreditCard, Ellipsis, HandPlatter, MapPin, PackageCheck, Phone, Printer, Truck, Undo2, XCircle, Zap } from "lucide-react";
 import { useCancelOrder, useCompleteOrder, useMarkDelivered, useMarkReady, useReprintTicket, useSetOutForDelivery, useUndoStatus } from "../../queries/orders";
 import { useRecordBolt, useUnmarkBolt } from "../../queries/trips";
+import { useAuth } from "../../contexts/AuthContext";
 import { itemLines } from "../../utils/orderLines";
 import { needsTrip } from "../../utils/orderMath";
 import { formatBaht } from "../../utils/money";
@@ -134,6 +135,7 @@ const NextStep = ({ order }) => {
 export const OrderSheet = ({ order, onClose, onPay }) => {
 	const [panel, setPanel] = useState(null);
 	const [view, setView] = useState("order");
+	const { isAdmin } = useAuth();
 	const complete = useCompleteOrder();
 	const recordBolt = useRecordBolt();
 	const unmarkBolt = useUnmarkBolt();
@@ -238,7 +240,8 @@ export const OrderSheet = ({ order, onClose, onPay }) => {
 								<CreditCard className="size-4" aria-hidden /> QR
 							</button>
 						</div>
-					) : (
+					) : delivery && !isAdmin ? null : (
+						// Staff go as far as Delivered; an admin completes deliveries (complete_order checks too).
 						<button type="button" className="btn btn-neutral h-12 gap-2" onClick={onComplete} disabled={unassigned || complete.isPending}>
 							<CheckCircle2 className="size-5" aria-hidden />
 							{unassigned ? "Complete · assign a trip or Bolt first" : "Complete & close"}

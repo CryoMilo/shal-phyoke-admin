@@ -116,7 +116,7 @@ export const OrderDetailsSheet = ({ order, onClose }) => {
 					<div className="grid grid-cols-2 gap-2 text-sm font-medium">
 						<div className="rounded-xl bg-base-200/60 px-3 py-2">
 							<Label>Type</Label>
-							{orderTypeName(order.order_type)}
+							{order.delivered_by_name ? `Delivered by - ${order.delivered_by_name}` : orderTypeName(order.order_type)}
 						</div>
 						<div className="rounded-xl bg-base-200/60 px-3 py-2">
 							<Label>Time</Label>
