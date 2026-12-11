@@ -86,6 +86,8 @@ describe("MenuPanel customer fields and search", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Delivery" }));
 		expect(screen.getByLabelText("Name (required)")).toBeTruthy();
 		expect(screen.queryByText("Deliver to")).toBeNull();
+		// In a gray box, apart from the menu.
+		expect(screen.getByTestId("customer-fields").className).toContain("bg-base-200");
 	});
 
 	it("the lens swaps the categories for a search bar; X goes back", () => {

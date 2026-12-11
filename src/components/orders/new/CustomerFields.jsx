@@ -8,20 +8,21 @@ const CustomerFields = ({ className = "" }) => {
 	const orderType = useOrderStore((s) => s.orderType);
 	const name = useOrderStore((s) => s.customerInfo?.name || "");
 	const setCustomerInfo = useOrderStore((s) => s.setCustomerInfo);
-	if (orderType === "delivery")
-		return (
-			<div className={className}>
-				<DeliverTo />
-			</div>
-		);
-	if (orderType !== "takeaway") return null;
+	if (orderType !== "delivery" && orderType !== "takeaway") return null;
 	return (
-		<Field
-			label="Customer name (optional)"
-			className={`mb-0 ${className}`}
-			value={name}
-			onChange={(e) => setCustomerInfo((prev) => ({ ...prev, name: e.target.value }))}
-		/>
+		<div data-testid="customer-fields" className={`rounded-box bg-base-200 p-3 ${className}`}>
+			{orderType === "delivery" ? (
+				<DeliverTo />
+			) : (
+				<Field
+					size="sm"
+					label="Customer name (optional)"
+					className="mb-0"
+					value={name}
+					onChange={(e) => setCustomerInfo((prev) => ({ ...prev, name: e.target.value }))}
+				/>
+			)}
+		</div>
 	);
 };
 
