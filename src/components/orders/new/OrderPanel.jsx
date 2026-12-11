@@ -8,15 +8,15 @@ import CartLine from "./CartLine";
 import { SuggestionBar } from "../../notes/SuggestionBar";
 import { useSuggestedNotes } from "../../notes/useSuggestedNotes";
 import { replacePiece } from "../../../utils/noteSuggest";
+import AmountRow from "./AmountRow";
+import TablePicker from "./TablePicker";
+import CopyOrderButton from "./CopyOrderButton";
+import OrderTypeToggle from "./OrderTypeToggle";
+import CustomerFields from "./CustomerFields";
 
 const OrderNoteSuggestions = ({ value, onChange }) => (
 	<SuggestionBar suggestions={useSuggestedNotes({ value })} value={value} onPick={(t) => onChange(replacePiece(value, t))} className="mt-2" />
 );
-import AmountRow from "./AmountRow";
-import TablePicker from "./TablePicker";
-import DeliverTo from "./DeliverTo";
-import CopyOrderButton from "./CopyOrderButton";
-import OrderTypeToggle from "./OrderTypeToggle";
 
 const PAYMENTS = [
 	{ value: "unpaid", label: "Unpaid" },
@@ -27,7 +27,8 @@ const label = "mb-2 text-xs font-semibold text-muted";
 
 // The current order: used in the desktop column and inside the phone's order sheet.
 // bare: no heading row, for the phone sheet whose own header has the title and Copy.
-const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = false }) => {
+// customerFields: false where the menu already shows them under its type buttons.
+const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = false, customerFields = true }) => {
 	const s = useOrderStore();
 	const subtotal = s.getSubtotal();
 	const total = s.getTotalAmount();
@@ -74,9 +75,7 @@ const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = fa
 
 			<div className="space-y-2">
 				<OrderTypeToggle isAdmin={isAdmin} compact />
-				{s.orderType === "delivery" ? (
-					<DeliverTo />
-				) : (
+				{s.orderType !== "delivery" && (
 					<TablePicker
 						label={s.orderType === "takeaway" ? "Buzzer" : "Table"}
 						value={s.tableNumber}
@@ -84,14 +83,7 @@ const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = fa
 					/>
 				)}
 			</div>
-			{s.orderType === "takeaway" && (
-				<Field
-					label="Customer name (optional)"
-					className="mb-0"
-					value={s.customerInfo?.name || ""}
-					onChange={(e) => s.setCustomerInfo((prev) => ({ ...prev, name: e.target.value }))}
-				/>
-			)}
+			{customerFields && <CustomerFields />}
 
 			<div>
 				<p className={label}>Payment</p>

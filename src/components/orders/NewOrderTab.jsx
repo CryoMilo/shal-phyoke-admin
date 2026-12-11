@@ -188,7 +188,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
         <div className="col-span-3 min-w-0">{menu}</div>
         <div className="col-span-2">
           <div className="sticky top-4 space-y-4 rounded-box bg-base-100 p-5 shadow-card">
-            <OrderPanel onEditNote={editNote} onEditPicks={editPicks} onPay={pay} isAdmin={isAdmin} />
+            <OrderPanel onEditNote={editNote} onEditPicks={editPicks} onPay={pay} isAdmin={isAdmin} customerFields={false} />
             {actions}
           </div>
         </div>
@@ -207,12 +207,13 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   const count = cartCount(cart);
   return (
     <div className="pb-24">
-      {menu}
+      {/* Before the menu, so the search icon lands right beside ☰. */}
       {!isAdmin && (
         <TopBarAction inline={false}>
           <DraftsButton plain onClick={() => setDraftsOpen(true)} />
         </TopBarAction>
       )}
+      {menu}
       {count > 0 && (
         <button
           type="button"
@@ -239,7 +240,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
         footer={view === "cart" ? actions : formFooter}
       >
         {view === "cart" ? (
-          <OrderPanel onEditNote={editNote} onEditPicks={editPicks} onPay={pay} isAdmin={isAdmin} bare />
+          <OrderPanel onEditNote={editNote} onEditPicks={editPicks} onPay={pay} isAdmin={isAdmin} customerFields={!isAdmin} bare />
         ) : (
           <>
             <button

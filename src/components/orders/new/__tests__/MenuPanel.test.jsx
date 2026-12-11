@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+vi.mock("../../../../queries/customers", () => ({ useCustomerSearch: () => ({ data: undefined }) }));
 import MenuPanel from "../MenuPanel";
 import useOrderStore from "../../../../stores/orderStore";
 
@@ -72,6 +73,34 @@ describe("MenuPanel", () => {
 		expect(screen.getByRole("button", { name: /Drafts/ }).textContent).toMatch("2");
 		expect(onDrafts).toHaveBeenCalled();
 		expect(screen.queryByRole("button", { name: "Sync menu" })).toBeNull();
+	});
+});
+
+describe("MenuPanel customer fields and search", () => {
+	it("Takeaway asks for a name and Delivery for the address, right under the buttons", () => {
+		setup({ isAdmin: true, showType: true });
+		expect(screen.queryByLabelText("Customer name (optional)")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Takeaway" }));
+		fireEvent.change(screen.getByLabelText("Customer name (optional)"), { target: { value: "Ko Aung" } });
+		expect(useOrderStore.getState().customerInfo.name).toBe("Ko Aung");
+		fireEvent.click(screen.getByRole("button", { name: "Delivery" }));
+		expect(screen.getByLabelText("Name (required)")).toBeTruthy();
+		expect(screen.getByText("Deliver to")).toBeTruthy();
+	});
+
+	it("the lens swaps the categories for a search bar; X goes back", () => {
+		setup();
+		fireEvent.click(screen.getByRole("button", { name: "Search the menu" }));
+		expect(screen.queryByRole("button", { name: "Noodles" })).toBeNull();
+		const box = screen.getByRole("searchbox", { name: "Search the menu" });
+		expect(screen.queryByText("Shan noodles")).toBeNull(); // nothing until something is typed
+		fireEvent.change(box, { target: { value: "shan" } });
+		expect(screen.getByText("Shan noodles")).toBeTruthy();
+		expect(screen.queryByText("Coconut noodle")).toBeNull();
+		fireEvent.change(box, { target: { value: "zzz" } });
+		expect(screen.getByText("No dishes match")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Stop searching" }));
+		expect(screen.getByRole("button", { name: "Noodles" })).toBeTruthy();
 	});
 });
 
