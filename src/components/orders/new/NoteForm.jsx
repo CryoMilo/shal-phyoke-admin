@@ -4,6 +4,9 @@ import { useQuickNotes, notesByIds } from "../../../queries/quickNotes";
 import { ChoiceTile } from "../../ui/ChoiceTile";
 import { Segmented } from "../../ui/Segmented";
 import { Field } from "../../ui/Field";
+import { SuggestionBar } from "../../notes/SuggestionBar";
+import { useSuggestedNotes } from "../../notes/useSuggestedNotes";
+import { replacePiece } from "../../../utils/noteSuggest";
 
 const isBurmese = (text) => /[က-႟]/.test(text || "");
 // Burmese: object + modifier ("ကြက်သွန်နီ မထည့်"); English: modifier + object ("No Onion").
@@ -38,6 +41,15 @@ const NoteForm = ({ id, item, onSave }) => {
     [applicable],
   );
   const availableExtras = useMemo(() => item?.extra_options || [], [item]);
+  // Quick-note options and taste notes are chips already, so the bar never offers them.
+  const chipNotes = useMemo(
+    () => [
+      ...frequentNotes.flatMap((n) => n.options || []),
+      ...tasteCategories.flatMap((c) => (c.options || []).map((o) => formatTasteNote(c.label, o))),
+    ],
+    [frequentNotes, tasteCategories],
+  );
+  const suggestions = useSuggestedNotes({ value: customNote, menuItemId: item?.id, exclude: chipNotes });
 
   // Split the saved note back into its parts.
   useEffect(() => {
@@ -217,6 +229,12 @@ const NoteForm = ({ id, item, onSave }) => {
         className="mt-4"
         value={customNote}
         onChange={(e) => setCustomNote(e.target.value)}
+      />
+      <SuggestionBar
+        suggestions={suggestions}
+        value={customNote}
+        onPick={(t) => setCustomNote(replacePiece(customNote, t))}
+        className="-mt-1 mb-3"
       />
       {hasChanges && (
         <button

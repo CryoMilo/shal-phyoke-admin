@@ -5,6 +5,13 @@ import { fieldBox } from "../../ui/fieldStyles";
 import { Money } from "../../ui/Money";
 import WaitingTimeClock from "../../common/WaitingTimeClock";
 import CartLine from "./CartLine";
+import { SuggestionBar } from "../../notes/SuggestionBar";
+import { useSuggestedNotes } from "../../notes/useSuggestedNotes";
+import { replacePiece } from "../../../utils/noteSuggest";
+
+const OrderNoteSuggestions = ({ value, onChange }) => (
+	<SuggestionBar suggestions={useSuggestedNotes({ value })} value={value} onPick={(t) => onChange(replacePiece(value, t))} className="mt-2" />
+);
 import AmountRow from "./AmountRow";
 import TablePicker from "./TablePicker";
 import DeliverTo from "./DeliverTo";
@@ -105,6 +112,7 @@ const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = fa
 					onChange={(e) => s.setNotes(e.target.value)}
 				/>
 			</Field>
+			<OrderNoteSuggestions value={s.notes} onChange={s.setNotes} />
 
 			<WaitingTimeClock className="w-full" />
 		</div>
