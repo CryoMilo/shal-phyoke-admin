@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../services/supabase";
 import { showToast } from "../../utils/toastUtils";
+import { riderMessage } from "../../utils/riderMessage";
 
 const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
 	const [instructionMode, setInstructionMode] = useState("drop"); // "call" | "drop"
@@ -168,7 +169,8 @@ const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
 
 	// Copy Thai written instruction text
 	const handleCopyInstruction = async () => {
-		const textToCopy = getCopyableInstruction();
+		// The rider gets how to find the shop first, then the delivery instruction.
+		const textToCopy = riderMessage(getCopyableInstruction());
 		try {
 			if (navigator?.clipboard?.writeText) {
 				await navigator.clipboard.writeText(textToCopy);
@@ -181,7 +183,7 @@ const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
 				document.body.removeChild(textarea);
 			}
 			setIsCopied(true);
-			showToast.success("Thai instruction copied to clipboard!");
+			showToast.success("Rider message copied (pickup + delivery)");
 			setTimeout(() => setIsCopied(false), 2000);
 		} catch (error) {
 			console.error("Failed to copy instruction:", error);
@@ -551,6 +553,9 @@ const DeliveryPagerModal = ({ isOpen, onClose, order }) => {
 							</label>
 						</div>
 
+						<p className="mt-2.5 text-[11px] text-base-content/60">
+							Copy adds the pickup directions (how to find the shop) before this.
+						</p>
 						{/* Dynamic Result Live Preview */}
 						<div className="mt-2.5 px-3 py-2 bg-base-200/70 rounded-lg border border-base-300 text-xs font-mono text-base-content/80 flex items-center justify-between gap-2">
 							<div className="flex items-center gap-2 min-w-0 flex-1">
