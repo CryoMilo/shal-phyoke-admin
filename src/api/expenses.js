@@ -1,33 +1,36 @@
 import { format, startOfMonth, endOfMonth, subMonths, addMonths, parseISO } from "date-fns";
 import { supabase } from "../services/supabase";
 import { run } from "./client";
-import { getUserId } from "./auth";
 
 // Daily expenses ------------------------------------------------------------
 
-// dateStr: the Bangkok day, "yyyy-mm-dd".
-export const listExpensesForDay = (dateStr) =>
-	run(supabase.from("daily_expenses").select("*").eq("date", dateStr).order("created_at", { ascending: false }));
+// from / to: Bangkok days, "yyyy-mm-dd". Staff only ever get today's and yesterday's rows (RLS).
+export const listExpensesBetween = (from, to) =>
+	run(
+		supabase
+			.from("daily_expenses")
+			.select("id, date, description, category, amount, paid_by, notes, recorded_by_name, created_at")
+			.gte("date", from)
+			.lte("date", to)
+			.order("date", { ascending: false })
+			.order("created_at", { ascending: false })
+	);
 
-// The ten categories used most, for the quick-pick buttons. Reads every row's category (at most 7 a day).
-export const listTopExpenseCategories = async () => {
-	const rows = (await run(supabase.from("daily_expenses").select("category"))) ?? [];
-	const counts = {};
-	for (const { category } of rows) {
-		if (category) counts[category.trim()] = (counts[category.trim()] || 0) + 1;
-	}
-	return Object.entries(counts)
-		.sort((a, b) => b[1] - a[1])
-		.map(([c]) => c)
-		.slice(0, 10);
-};
+// Every past name with its uses and last amount, most used first: [{ name, uses, last_amount, hidden }].
+export const expenseSuggestions = () => run(supabase.rpc("expense_suggestions"));
 
-// recorded_by is whoever saves it, read from the session, as before.
-export const addExpense = async (expense) =>
-	run(supabase.from("daily_expenses").insert([{ ...expense, recorded_by: await getUserId() }]));
+// Who entered it is set by the database. A row's date is left out when it's not given (staff edits).
+const fields = ({ date, description, amount, paid_by, notes }) => ({
+	...(date ? { date } : {}),
+	description: description.trim(),
+	amount: Number(amount),
+	paid_by,
+	notes: notes?.trim() || null,
+});
 
-export const updateExpense = async (id, expense) =>
-	run(supabase.from("daily_expenses").update({ ...expense, recorded_by: await getUserId() }).eq("id", id));
+export const addExpense = (expense) => run(supabase.from("daily_expenses").insert([fields(expense)]));
+
+export const updateExpense = (id, expense) => run(supabase.from("daily_expenses").update(fields(expense)).eq("id", id));
 
 export const deleteExpense = (id) => run(supabase.from("daily_expenses").delete().eq("id", id));
 

@@ -8,7 +8,7 @@ import { fieldBox } from "../../ui/fieldStyles";
 
 const NO_CUSTOMERS = [];
 
-// Delivery customer: typing the name searches saved customers (same logic as before), then Phone, Building, Address.
+// Delivery customer, compact: typing the name searches saved customers, then Phone, Building, Address.
 const DeliverTo = () => {
 	const customerInfo = useOrderStore((s) => s.customerInfo);
 	const setCustomerInfo = useOrderStore((s) => s.setCustomerInfo);
@@ -47,9 +47,9 @@ const DeliverTo = () => {
 
 	return (
 		<div>
-			<p className="mb-2 text-xs font-semibold text-muted">Deliver to</p>
 			<div className="relative" ref={boxRef}>
 				<Field
+					size="sm"
 					label="Name (required)"
 					autoComplete="off"
 					value={customerInfo?.name || ""}
@@ -62,10 +62,10 @@ const DeliverTo = () => {
 					onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
 				/>
 				{customerInfo?.customerId && (
-					<CheckCircle2 className="absolute right-3 top-9 size-4 text-success" aria-label="Linked" />
+					<CheckCircle2 className="absolute right-3 top-[34px] size-4 text-success" aria-label="Linked" />
 				)}
 				{showSuggestions && suggestions.length > 0 && (
-					<ul className="absolute inset-x-0 top-[76px] z-20 max-h-60 overflow-y-auto rounded-box bg-base-100 p-1 shadow-overlay">
+					<ul className="absolute inset-x-0 top-full -mt-1 z-20 max-h-60 overflow-y-auto rounded-box bg-base-100 p-1 shadow-overlay">
 						{suggestions.map((c) => (
 							<li key={c.id}>
 								<button
@@ -107,17 +107,18 @@ const DeliverTo = () => {
 					</ul>
 				)}
 			</div>
-			<Field label="Phone" type="tel" value={customerInfo?.phone || ""} onChange={set("phone")} />
+			<Field size="sm" label="Phone" type="tel" value={customerInfo?.phone || ""} onChange={set("phone")} />
 			<Field
+				size="sm"
 				label="Building (room, floor, landmark)"
 				value={customerInfo?.buildingInfo || ""}
 				onChange={set("buildingInfo")}
 			/>
-			<Field label="Address" id="deliver-address">
+			<Field size="sm" label="Address" id="deliver-address" className="mb-0">
 				<textarea
 					id="deliver-address"
 					rows={2}
-					className={`${fieldBox()} !h-auto min-h-16 py-2.5 outline-none`}
+					className={`${fieldBox(null, "sm")} !h-auto min-h-14 py-1.5 outline-none`}
 					value={customerInfo?.address || ""}
 					onChange={set("address")}
 				/>

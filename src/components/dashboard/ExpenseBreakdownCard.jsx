@@ -5,23 +5,6 @@ export const ExpenseBreakdownCard = ({ salesData }) => {
 	const todayOverheadCost = salesData.dailyOverheadCost || 0;
 	const totalExpenses = salesData.totalDailyExpenses + todayOverheadCost;
 
-	// Format expense categories for display
-	const formatCategory = (category) => {
-		const categories = {
-			ingredients: "Ingredients",
-			utilities: "Utilities",
-			equipment: "Equipment",
-			packaging: "Packaging",
-			delivery: "Delivery",
-			marketing: "Marketing",
-			maintenance: "Maintenance",
-			gas: "Gas",
-			rent: "Rent",
-			salaries: "Salaries",
-			other: "Other",
-		};
-		return categories[category] || category;
-	};
 
 	return (
 		<div className="card bg-base-200">
@@ -58,7 +41,7 @@ export const ExpenseBreakdownCard = ({ salesData }) => {
 									.map(([category, amount]) => (
 										<div key={category} className="space-y-1">
 											<div className="flex justify-between text-sm">
-												<span>{formatCategory(category)}</span>
+												<span>{category}</span>
 												<span className="font-medium">
 													฿{amount.toFixed(2)}
 												</span>
