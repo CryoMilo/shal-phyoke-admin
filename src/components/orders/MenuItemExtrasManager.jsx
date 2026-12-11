@@ -108,12 +108,7 @@ const MenuItemExtrasManager = ({ menuItemId }) => {
 	return (
 		<div className="space-y-4">
 			<div className="flex justify-between items-center">
-				<div>
-					<h3 className="font-semibold text-lg">Available Extras / Toppings</h3>
-					<p className="text-sm text-base-content/60">
-						Select which extras customers can add to this item
-					</p>
-				</div>
+				<p className="text-sm text-muted">Extras customers can add to this dish. Changes here save at once.</p>
 				<button
 					onClick={() => setShowAddModal(true)}
 					className="btn btn-primary btn-sm gap-2"
@@ -128,7 +123,7 @@ const MenuItemExtrasManager = ({ menuItemId }) => {
 					<span className="loading loading-spinner loading-md"></span>
 				</div>
 			) : !Array.isArray(localExtras) || localExtras.length === 0 ? (
-				<div className="text-center py-8 bg-base-200 rounded-lg border border-dashed">
+				<div className="text-center py-8 bg-base-100 rounded-box shadow-card">
 					<p className="text-base-content/60">No extras added yet</p>
 					<p className="text-xs text-base-content/40 mt-1">
 						First, create items with category "Extra" in All Menu
@@ -145,7 +140,7 @@ const MenuItemExtrasManager = ({ menuItemId }) => {
 					{localExtras.map((extra, index) => (
 						<div
 							key={extra?.id || index}
-							className="flex items-center gap-3 p-4 bg-base-200/50 rounded-lg border border-base-300 hover:border-primary/30 transition-colors">
+							className="flex items-center gap-3 p-4 bg-base-100 rounded-box shadow-card">
 							{/* Move buttons */}
 							<div className="flex flex-col gap-1">
 								<button
