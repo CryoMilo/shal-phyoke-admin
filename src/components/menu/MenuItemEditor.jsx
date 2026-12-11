@@ -93,7 +93,7 @@ const MenuItemEditor = () => {
 	const { items, archived, isPending } = useMenuItems();
 	const item = itemId === "new" ? null : [...items, ...archived].find((i) => i.id === itemId);
 
-	if (isPending) return <SkeletonRows count={5} className="mx-auto max-w-3xl rounded-box bg-base-100 px-3 shadow-card" />;
+	if (isPending) return <SkeletonRows count={5} className="mx-auto max-w-3xl rounded-box bg-base-100 px-3 shadow-card lg:max-w-none" />;
 	if (item === undefined) {
 		return (
 			<div className="py-10 text-center">

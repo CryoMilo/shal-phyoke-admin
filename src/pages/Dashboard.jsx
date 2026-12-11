@@ -161,7 +161,7 @@ export const Dashboard = () => {
 
 	return (
 		<div className="min-h-screen bg-base-100">
-			<div className="container mx-auto p-4 max-w-6xl">
+			<div className="mx-auto max-w-6xl lg:max-w-none">
 				<PageHeader
 					title="Dashboard Analytics"
 					description={
