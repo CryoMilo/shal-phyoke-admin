@@ -5,7 +5,7 @@ export const menuSchema = z.object({
 	name_burmese: z.string().min(1, "Burmese name is required"),
 	name_english: z.string().min(1, "English name is required"),
 	name_thai: z.string().optional(),
-	price: z.number().min(0, "Price must be 0 or greater"),
+	price: z.number({ error: "Enter a price" }).min(0, "Price must be 0 or greater"),
 	// The DB enum: the six POS categories plus Other, Combo and Discontinued.
 	category: z.enum(["Salad", "Rice", "Noodles", "Drink", "Extra", "Snack", "Other", "Combo", "Discontinued"]),
 	taste_profile: z.string().optional(),

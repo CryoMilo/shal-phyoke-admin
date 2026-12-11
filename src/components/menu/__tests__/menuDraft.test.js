@@ -64,3 +64,10 @@ describe("shouldBlock", () => {
 		expect(shouldBlock({ dirty: false, to: "/orders", itemId: "abc" })).toBe(false);
 	});
 });
+
+describe("menuSchema price", () => {
+	it("an empty price asks for one in plain words", () => {
+		const r = menuSchema.safeParse({ ...toFormValues(null), name_burmese: "a", name_english: "b", price: Number.NaN });
+		expect(r.error.issues.find((i) => i.path[0] === "price").message).toBe("Enter a price");
+	});
+});
