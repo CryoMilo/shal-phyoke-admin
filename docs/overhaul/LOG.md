@@ -702,3 +702,7 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Merged develop (bumblebee colours, PR #22) into `feat/phase4-menu-page`.
 - The dish page ran off the right edge on phones: its `<fieldset>` won't shrink below its content by default, so the long quick-notes line widened the page. Added `min-w-0` (dish, quick notes, details pages). On phones Available and Photo now come first, as in the mockup.
 - Damian asked for Extras / toppings as a sheet. New `ExtrasSheet` (kit `Sheet`) opened from the dish page: the list with up/down reorder, Add (search the Extra-category items not yet on the dish; price prefilled with the item's own price) and Edit in the same sheet, Remove with a confirm. Saves at once, as before. The `/extras` route, `ExtrasPage` and `MenuItemExtrasManager` are gone.
+- 2026-12-11: Combos brainstorm started; current-state trace in CONVERSATION.md (no changes).
+- 2026-12-11: Combos design locked (phase4-combos-design.md) + print-bridge-combo-notes.md. Two more pages to brainstorm, then one uninterrupted build on Damian's go.
+- 2026-12-12: Page 2 locked: phase4-customers-notes-design.md (Customers address book, last delivery fee, note suggestions).
+- 2026-12-12: Expenses design locked (phase4-expenses-design.md). Build of all three started on feat/phase4-combos (stacked on feat/phase4-menu-page).
