@@ -4,6 +4,7 @@ import {
 	createRootRoute,
 	createRoute,
 	Navigate,
+	Outlet,
 } from "@tanstack/react-router";
 import App from "./App";
 import Login from "./pages/Login";
@@ -101,15 +102,18 @@ const staffTripSummaryRoute = createRoute({
 });
 
 // Staff + Admin accessible routes
-const regularMenuRoute = createRoute({
+// Menu: the list at /regular-menu, a dish and its own pages nested under it.
+const menuRoute = createRoute({
 	path: "/regular-menu",
 	getParentRoute: () => rootRoute,
 	component: () => (
 		<ProtectedRoute>
-			<RegularMenu />
+			<Outlet />
 		</ProtectedRoute>
 	),
 });
+
+const menuIndexRoute = createRoute({ path: "/", getParentRoute: () => menuRoute, component: RegularMenu });
 
 const ordersRoute = createRoute({
 	path: "/orders",
@@ -174,7 +178,7 @@ const routeTree = rootRoute.addChildren([
 	loginRoute,
 	rootIndexRoute,
 	dashboardRoute,
-	regularMenuRoute,
+	menuRoute.addChildren([menuIndexRoute]),
 	comboManagerRoute,
 	ordersRoute,
 	customersRoute,
