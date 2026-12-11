@@ -688,3 +688,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Decisions: Combos merged into Menu (combos keep the old pop-up until the combo brainstorm); list rows with sold-out switch, no tags; search names/price/tags; Archive/Delete in the form; nested pages; taste profile and allergens dropped from the form (columns kept); photo ✕; Quick notes and More details as sub-pages; desktop trail. Bumblebee colours as a separate PR before the build.
 - Design: `docs/overhaul/phase4-menu-page-design.md` (builder check running).
 - Builder check done; its five points settled as marked calls in the doc (combo pop-up gains Archive/Restore/Delete, archive/restore semantics, list = is_regular or is_combo, menuSchema category widened, /combo-manager out of Staff Access and default permissions).
+- Design approved by Damian. Plan: `docs/overhaul/phase4-menu-page-plan.md` (Task 0 bumblebee colours as its own PR, then 9 Menu tasks).
