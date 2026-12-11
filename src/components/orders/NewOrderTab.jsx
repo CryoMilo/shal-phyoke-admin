@@ -50,8 +50,9 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   const [draftsOpen, setDraftsOpen] = useState(false);
 
   // Every new order starts as dine in; Takeaway is tapped per order (Damian, 2026-12-08).
+  // A delivery started from the Customers page keeps its type.
   useEffect(() => {
-    setOrderType("dine_in");
+    if (!useOrderStore.getState().takeStartedDelivery()) setOrderType("dine_in");
   }, [setOrderType]);
   // Staff can't take delivery; a stored delivery order from an admin falls back.
   useEffect(() => {

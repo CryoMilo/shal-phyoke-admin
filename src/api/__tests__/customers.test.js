@@ -15,11 +15,11 @@ const recorder = () => {
 
 describe("api/customers listCustomers", () => {
 	it.each([
-		["total_orders", ["order", "total_orders", { ascending: false }]],
-		["total_spent", ["order", "total_spent", { ascending: false }]],
-		["last_order_at", ["order", "last_order_at", { ascending: false }]],
-		["name", ["order", "name", { ascending: true }]],
-	])("sort %s orders as before", async (sortBy, expected) => {
+		["last_order_at", ["order", "last_order_at", { ascending: false, nullsFirst: false }]],
+		["total_orders", ["order", "total_orders", { ascending: false, nullsFirst: false }]],
+		["name", ["order", "name", { ascending: true, nullsFirst: false }]],
+		[undefined, ["order", "last_order_at", { ascending: false, nullsFirst: false }]],
+	])("sort %s orders with never-ordered customers last", async (sortBy, expected) => {
 		const calls = recorder();
 		await listCustomers({ search: "", sortBy, onlyRepeat: false, offset: 0 });
 		expect(calls).toContainEqual(expected);
@@ -30,7 +30,13 @@ describe("api/customers listCustomers", () => {
 		await listCustomers({ search: " ma ", sortBy: "name", onlyRepeat: true, offset: 100 });
 		expect(calls).toContainEqual(["range", 100, 149]);
 		expect(calls).toContainEqual(["gt", "total_orders", 1]);
-		expect(calls).toContainEqual(["or", "name.ilike.%ma%,phone.ilike.%ma%"]);
+		expect(calls).toContainEqual(["or", "name.ilike.%ma%,phone.ilike.%ma%,building_info.ilike.%ma%"]);
+	});
+
+	it("search drops commas and brackets so the filter can't break", async () => {
+		const calls = recorder();
+		await listCustomers({ search: "Rich Park (B), 5" });
+		expect(calls).toContainEqual(["or", "name.ilike.%Rich Park  B   5%,phone.ilike.%Rich Park  B   5%,building_info.ilike.%Rich Park  B   5%"]);
 	});
 
 	it("searchCustomers skips a blank query and asks the RPC for 8 rows", async () => {

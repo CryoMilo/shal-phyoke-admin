@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../api/customers";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 
@@ -7,6 +7,7 @@ export const customerKeys = {
 	search: (q) => ["customers", "search", q],
 	list: (filters) => ["customers", "list", filters],
 	overview: ["customers", "overview"],
+	active: ["customers", "active"],
 	orders: (id) => ["customers", "orders", id],
 };
 
@@ -32,3 +33,13 @@ export const useCustomerOverview = () => useQuery({ queryKey: customerKeys.overv
 
 export const useCustomerOrders = (id) =>
 	useQuery({ queryKey: customerKeys.orders(id), queryFn: () => api.listCustomerOrders(id), enabled: !!id });
+
+export const useActiveCustomerCount = () => useQuery({ queryKey: customerKeys.active, queryFn: () => api.countActiveCustomers(30) });
+
+export const useUpdateCustomer = () => {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: ({ id, data }) => api.updateCustomer(id, data),
+		onSuccess: () => client.invalidateQueries({ queryKey: customerKeys.all }),
+	});
+};

@@ -54,7 +54,10 @@ const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = fa
 				</div>
 				<AmountRow label="Discount" value={s.discountAmount} onChange={s.setDiscountAmount} />
 				{s.orderType === "delivery" && (
-					<AmountRow label="Delivery fee" value={s.deliveryFee} onChange={s.setDeliveryFee} tone="accent" />
+					<div>
+						<AmountRow label="Delivery fee" value={s.deliveryFee} onChange={s.setDeliveryFee} tone="accent" />
+						{s.customerInfo?.lastFee > 0 && <p className="mx-1 mt-1 text-xs text-muted">Last time ฿{s.customerInfo.lastFee}</p>}
+					</div>
 				)}
 				<div className="flex items-center justify-between border-t border-base-200 pt-2">
 					<span className="text-lg font-bold">Total</span>

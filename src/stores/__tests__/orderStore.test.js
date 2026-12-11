@@ -229,6 +229,26 @@ describe("orderStore - talking to the order functions", () => {
 		expect(store().cart[0].choicesStale).toBe(true);
 	});
 
+	const HLA = { id: "c1", name: "Ma Hla", phone: "0811", delivery_address: "Soi 5", building_info: "Rich Park B", last_delivery_fee: 40 };
+
+	it("linking a customer fills an empty delivery fee with their last fee, never over a typed one", () => {
+		store().setOrderType("delivery");
+		store().linkCustomer(HLA);
+		expect(store().customerInfo).toEqual({ name: "Ma Hla", phone: "0811", address: "Soi 5", buildingInfo: "Rich Park B", customerId: "c1", lastFee: 40 });
+		expect(store().deliveryFee).toBe(40);
+		store().setDeliveryFee(25);
+		store().linkCustomer({ ...HLA, last_delivery_fee: 60 });
+		expect(store().deliveryFee).toBe(25);
+	});
+
+	it("startDelivery sets up a delivery for a customer and survives New Order's dine-in reset once", () => {
+		store().startDelivery(HLA);
+		expect(store().orderType).toBe("delivery");
+		expect(store().deliveryFee).toBe(40);
+		expect(store().takeStartedDelivery()).toBe(true);
+		expect(store().takeStartedDelivery()).toBe(false);
+	});
+
 	it("converts an old-shape draft: note kept, extra price dropped with a toast", () => {
 		store().loadDraft({
 			id: "d1", orderType: "dine_in", tableNumber: 2, customerInfo: { name: "" }, deliveryFee: 0, discountAmount: 0, notes: "",

@@ -12,6 +12,7 @@ const NO_CUSTOMERS = [];
 const DeliverTo = () => {
 	const customerInfo = useOrderStore((s) => s.customerInfo);
 	const setCustomerInfo = useOrderStore((s) => s.setCustomerInfo);
+	const linkCustomer = useOrderStore((s) => s.linkCustomer);
 	const [showSuggestions, setShowSuggestions] = useState(false);
 	const boxRef = useRef(null);
 	const justSelected = useRef(false);
@@ -39,14 +40,7 @@ const DeliverTo = () => {
 		justSelected.current = true;
 		setShowSuggestions(false);
 		setTerm("");
-		setCustomerInfo((prev) => ({
-			...prev,
-			name: c.name || "",
-			phone: c.phone || "",
-			address: c.delivery_address || "",
-			buildingInfo: c.building_info || "",
-			customerId: c.id,
-		}));
+		linkCustomer(c);
 		showToast.info("Customer details auto-filled");
 	};
 	const set = (key) => (e) => setCustomerInfo((prev) => ({ ...prev, [key]: e.target.value }));
@@ -62,7 +56,7 @@ const DeliverTo = () => {
 					hint={search.isFetching ? "Searching saved customers…" : customerInfo?.customerId ? "Linked to a saved customer" : undefined}
 					onChange={(e) => {
 						justSelected.current = false;
-						setCustomerInfo((prev) => ({ ...prev, name: e.target.value, customerId: null }));
+						setCustomerInfo((prev) => ({ ...prev, name: e.target.value, customerId: null, lastFee: null }));
 						setShowSuggestions(true);
 					}}
 					onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
