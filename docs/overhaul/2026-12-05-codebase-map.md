@@ -67,7 +67,7 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 ## After Phase 3 (built 2026-12-06, on `develop` / `feat/phase3-order-core`, not yet in production)
 - **Orders are written only by database functions** (security definer, `can_use('pos')`): `create_order(p)`, `update_order_lines`, `pay_order`, `complete_order`, `set_out_for_delivery`, `cancel_order`, `reprint_kitchen_ticket`. Each is one transaction: the order, its lines, the money and the kitchen ticket. `client_request_id` makes a retry return the same order.
 - **`order_lines`** replaces the JSON in `orders.order_items`: kinds `item`, `extra` (child of an item) and `combo_member`, with prices, `line_total` and `discount_share`. Old orders were backfilled; old extras are lines of the archived "Unrecorded extra (before 2026-12)" item.
-- **Menu:** `archived_at` instead of the `Discontinued` category; `combo_members` table; extras from `menu_item_extras`. Categories: Salad, Rice, Noodles, Drink, Extra, Snack.
+- **Menu:** `archived_at` instead of the `Discontinued` category; combos as `combo_steps` + `combo_step_options` (phase 4, replaced `combo_members`); extras from `menu_item_extras`. Categories: Salad, Rice, Noodles, Drink, Extra, Snack.
 - **Statuses:** `order_status` = pending, out_for_delivery, completed, cancelled; a refund is cancelled + `payment_status` refunded.
 - **Sales:** `sales_lines` view and `sales_by_item(from, to)` (completed orders) replace `monthly_sales`, which is dropped.
 - **Trips:** functions `create_staff_trip`, `mark_bolt`, `unmark_bolt`, `delete_trip`, `transfer_trip`, `reset_all_trips`.
@@ -85,7 +85,7 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 |---|---|
 | `auth` | session, sign-in (email and PIN), sign-out, `getUserId` |
 | `realtime` | `subscribeShop(topic, fn)` (one private channel per topic, leaves while hidden, `RESYNC` on return), sound-alert channel |
-| `menu`, `storage` | menu items, extras, combo members, archive; image upload and removal |
+| `menu`, `storage` | menu items, extras, combo steps (`saveComboSteps` → `save_combo_steps` RPC), archive; image upload and removal |
 | `quickNotes`, `settings` | quick notes; the `sidebar_permissions` row (permissions, auto-print, opening days) |
 | `orders` | `create_order`, `update_order_lines`, `pay_order`, `complete_order`, `set_out_for_delivery`, `cancel_order`, `reprint_kitchen_ticket`; active orders, one Bangkok day of history (≤1000), kitchen load |
 | `customers`, `delivery` | autocomplete RPC, paged list (50, offset, id tiebreak), overview, a customer's orders, building info; delivery pager jobs |
@@ -134,5 +134,22 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 - `/regular-menu` is a layout route (`src/router.jsx`). Its index is the list (`src/pages/RegularMenu.jsx`): `SearchFilterBar` ("Name, price or tag", a + that asks Dish or Combo), `NightMenuSwitch`, then sections per category (menu order, other categories A–Z, Combos last) of `MenuRow` (photo, names, price, a sold-out switch; archived rows have no switch). Search, filters and grouping are pure in `src/components/menu/menuFilters.js`.
 - `/regular-menu/$itemId` (`"new"` for a new dish) is `MenuItemEditor`: one react-hook-form draft in a `FormProvider` plus `useMenuItemEditor()` (`item, itemId, isNew, archived, title, save, saving, leave`). Children: `DishPage` (index), `QuickNotesPage` (`quick-notes`, with search), `DetailsPage` (`details`). Extras / toppings is `ExtrasSheet`, a kit sheet opened from the dish page (list with reorder, Add and Edit in place; saves at once; saved dishes only). One Save writes `toPayload` (`menuDraft.js`), which never sends taste profile, sensitive ingredients or stock check. Leaving the dish with unsaved edits asks "Discard changes?" (`useBlocker` + `shouldBlock`). A removed or replaced photo is deleted from storage only after Save.
 - Phones: the top bar shows "‹ Menu  Mohinga" through `useShellHeader` (`src/components/shell/useShellHeader.js`, `ShellHeader.jsx`). Computers: `MenuTrail` ("Menu / Mohinga / Quick notes") with Cancel/Save or Done.
-- Combos keep their pop-up, now `src/components/menu/ComboModal.jsx`, with Archive/Restore/Delete. `/combo-manager` redirects to `/regular-menu`; it left the sidebar, `MODULE_PATHS.menu`, `DEFAULT_PERMISSIONS` and Staff access. Device accounts open nested paths through `canOpenPath` (exact or prefix plus "/").
+- Combos open their own page, `src/components/menu/combo/ComboPage.jsx` (phase 4 combos; `ComboModal` is gone). `/combo-manager` redirects to `/regular-menu`; it left the sidebar, `MODULE_PATHS.menu`, `DEFAULT_PERMISSIONS` and Staff access. Device accounts open nested paths through `canOpenPath` (exact or prefix plus "/").
 - Gone: `pages/ComboManager.jsx`, `MenuFormModal`, `common/MenuForm.jsx`, `RegularMenuCard`, `orders/MenuItemExtrasManager.jsx`.
+
+## Phase 4: Combos (branch feat/phase4-combos)
+- **DB** `20261212100000_combo_steps.sql`: `combo_steps` (label, min_pick, max_pick, position) and `combo_step_options` (extra_price, quantity, is_default), backfilled from `combo_members` (dropped). `order_lines.combo_step_id` (on delete set null). `write_order_lines` takes `choices:[{step_id, menu_item_id, note}]` per combo line (defaults when absent); `kitchen_ticket_items` adds `children` and `own_note`, and its price includes pick charges. `save_combo_steps(p_combo_id, p_steps)` keeps step ids. Tests: `supabase/tests/database/combo_steps.test.sql`.
+- **Logic** `src/utils/comboLogic.js`: `defaultPicks`, `comboAvailability`, `picksValid`, `comboUnitPrice`, `dishesTotal`, `stepSummary`, `stepsError`.
+- **Menu**: `ItemPage` picks `DishPage` or `combo/ComboPage` (+ `StepEditor`); new combo is `/regular-menu/new?kind=combo`; `ItemActions` (Archive/Restore/Delete) is shared. Steps ride in the editor's form as `steps`.
+- **POS**: `orders/new/ComboSheet.jsx`; cart lines carry `choices` and `choicesStale`; `CartLine` lists picks; `OrderActions` blocks a stale line. `itemLines` returns `members`; `orders/ComboMembers.jsx` renders them. Colour utilities `text-extra` and `text-note` in `src/index.css`.
+
+## Phase 4: Customers + note suggestions (branch feat/phase4-customers)
+- DB `20261212110000_customers_notes.sql`: `customers.last_delivery_fee` (kept by `recalculate_customer_metrics`), `search_customers` (invoker, matches building), `suggestion_hidden(kind, text)`, `note_suggestions(p_customer_id)`.
+- `src/api/suggestions.js` + `src/queries/suggestions.js` (RPC cached 1 h per customer id). `src/utils/noteSuggest.js` (typedPiece, replacePiece, pickSuggestions).
+- `src/components/notes/`: `SuggestionBar` (3 buttons), `useSuggestedNotes` (customer first, then shop), `SuggestedNotes` (Quick notes page section, Hide / Show again).
+- Customers page: `src/components/customers/` (customerFilters, CustomerRow, CustomerSheet). `orderStore.startDelivery` / `takeStartedDelivery` hand a customer to New Order.
+
+## Phase 4: Daily expenses (branch feat/phase4-expenses)
+- DB `20261212120000_expenses.sql`: `description` is the name (category optional), `paid_by` cash_drawer | admin_transfer, `recorded_by_name` set by trigger `daily_expenses_set_recorder`, staff RLS through `expense_day_open(date)` (today and yesterday, Bangkok), `expense_suggestions()` (definer, staff and up).
+- `src/utils/expenseLogic.js`: ranges, `groupByDay`, `monthGrid`, `dayPills`, `dayTitle`, `expenseBreakdown` (Dashboard, top 5 + Other).
+- `src/components/expenses/`: ExpenseSheet (detail → edit, SuggestionStrip), ExpenseRows, ExpenseCalendar, ExpenseSuggestions. Page `src/pages/DailyExpenses.jsx` (AdminView / StaffView).

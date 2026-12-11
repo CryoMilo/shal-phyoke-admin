@@ -702,3 +702,36 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Merged develop (bumblebee colours, PR #22) into `feat/phase4-menu-page`.
 - The dish page ran off the right edge on phones: its `<fieldset>` won't shrink below its content by default, so the long quick-notes line widened the page. Added `min-w-0` (dish, quick notes, details pages). On phones Available and Photo now come first, as in the mockup.
 - Damian asked for Extras / toppings as a sheet. New `ExtrasSheet` (kit `Sheet`) opened from the dish page: the list with up/down reorder, Add (search the Extra-category items not yet on the dish; price prefilled with the item's own price) and Edit in the same sheet, Remove with a confirm. Saves at once, as before. The `/extras` route, `ExtrasPage` and `MenuItemExtrasManager` are gone.
+- 2026-12-11: Combos brainstorm started; current-state trace in CONVERSATION.md (no changes).
+- 2026-12-11: Combos design locked (phase4-combos-design.md) + print-bridge-combo-notes.md. Two more pages to brainstorm, then one uninterrupted build on Damian's go.
+- 2026-12-12: Page 2 locked: phase4-customers-notes-design.md (Customers address book, last delivery fee, note suggestions).
+- 2026-12-12: Expenses design locked (phase4-expenses-design.md). Build of all three started on feat/phase4-combos (stacked on feat/phase4-menu-page).
+
+## 2026-12-12 — Combos build (branch feat/phase4-combos, native execution)
+- Task 1 (DB): `20261212100000_combo_steps.sql` + `combo_steps.test.sql` (25); older pgTAP fixtures moved to steps; `seed.sql` combo members became one-option steps (db reset failed on them first); golden ticket test now expects `children` and `own_note`. All DB tests pass except the known `order_numbers` test 7.
+- Tasks 2–3: `comboLogic.js`, menu API loads/saves steps, `ComboPage` builder (steps as connected boxes, Edit step on the right on desktop, a sheet on phones), `ItemPage` route switch, `ItemActions`; `ComboModal` deleted.
+- Task 4: POS `ComboSheet` (defaults, choices, sold-out tiles, a note per dish, quantity); cart line `choices`/`choicesStale`; payload sends choices; `lineTotal` adds charges; combo sold out with the dish named; stale lines block Process; `text-extra` (#a4521c) and `text-note` (#2c8073).
+- Task 5: `itemLines` returns `members`; combo dishes as a bullet tree on Active orders, the order sheet, the takeaway pop-up, History details and the status page.
+- Task 6: desktop full width (Menu, dish pages, Customers, Dashboard).
+- 424 unit tests green. Nothing applied to production. Not checked in a browser (Damian checks by hand).
+
+## 2026-12-12 — Customers + note suggestions build (branch feat/phase4-customers, stacked on feat/phase4-combos)
+- Built straight from `phase4-customers-notes-design.md` (no separate plan file: Claude's call, the design already names files, data and tests).
+- DB `20261212110000_customers_notes.sql`: `customers.last_delivery_fee` (metrics sync keeps it, also when a fee changes later; backfilled); `search_customers` returns it and matches the building (dropped and re-made: invoker, no anon); `suggestion_hidden` (kinds expense, order_note, item_note; note kinds written by the menu module, expense by admins); `note_suggestions(p_customer_id)`. pgTAP `customers_notes.test.sql` (14).
+- Customers page: kit list (search name/phone/building, sort recent/orders/name, repeat only), one summary line, editable customer sheet with last orders, favourites, common notes; "New delivery" (admins only, since staff can't take deliveries) opens New Order as a delivery with the customer and last fee.
+- POS: linking a customer fills an empty delivery fee with the last fee; "Last time ฿X" under the fee.
+- Suggestion bar under the item note and Order notes; Quick notes page gains "Suggested notes" (Hide / Show again).
+- 443 unit tests. Nothing applied to production. Not checked in a browser.
+
+## 2026-12-12 — Daily expenses build (branch feat/phase4-expenses, stacked on feat/phase4-customers)
+- DB `20261212120000_expenses.sql` + pgTAP `expenses.test.sql` (14): description from category; bank/oak/ei → admin_transfer; `recorded_by_name` by trigger; staff RLS today and yesterday only; `expense_suggestions()`.
+- Page: admin Expenses | Suggestions, Day/Week/Month, Rows/Calendar, detail sheet with Edit, Delete with confirm; staff view with today's total. Dashboard breakdown by name, top 5 + Other. Numpad removed (no users left).
+- 457 unit tests; `supabase test db` passes apart from the known order_numbers test 7. Nothing applied to production. Not checked in a browser.
+
+## 2026-12-12 — POS: customer fields under the type buttons, quick search (branch feat/phase4-pos-search, stacked on feat/phase4-expenses)
+- Damian: keep the customer fields under Takeaway / Delivery like the old app; add a lens button (desktop top right of the menu, phones beside ☰) that swaps the category bar for a search bar with X.
+- `CustomerFields.jsx` (Takeaway: name; Delivery: DeliverTo) sits under the menu's type buttons. The order panel shows it only where the menu has no type buttons (staff phones).
+- `searchMenu` in `newOrderLogic.js`: Burmese, English, Thai names and search words; dishes and combos; night mode respected. Search bar in `MenuPanel.jsx`.
+- 461 unit tests. Not checked in a browser. No database change.
+- Follow-up (Damian): the customer fields sit in a gray box, use a new compact Field size (`size="sm"`: 36px box, 14px text, labels unchanged), and the "Deliver to" line is gone. Same look in the staff phone's order sheet. 461 tests.
+- Fix (Damian's screenshot: no gray box): the previous commit's edit to `CustomerFields.jsx` had missed (the file had been reformatted), so only DeliverTo got compact. Now the box and the compact Takeaway name are in, with a test that checks the gray box.

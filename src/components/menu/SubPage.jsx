@@ -12,7 +12,7 @@ const SubPage = ({ title, children, showDone = true }) => {
 	useShellHeader({ backTo: `/regular-menu/${itemId}`, backLabel: dish, title });
 	const toDish = { to: "/regular-menu/$itemId", params: { itemId } };
 	return (
-		<div className="mx-auto max-w-3xl pb-24 lg:pb-4">
+		<div className="mx-auto max-w-3xl pb-24 lg:max-w-none lg:pb-4">
 			<MenuTrail
 				parts={[{ label: "Menu", to: "/regular-menu" }, { label: dish, ...toDish }, { label: title }]}
 				actions={

@@ -12,9 +12,6 @@ vi.mock("../../queries/menu", () => ({
 	useToggleMenuActive: () => ({ mutate: toggle }),
 }));
 vi.mock("../../components/menu/NightMenuSwitch", () => ({ default: () => <div>night switch</div> }));
-vi.mock("../../components/menu/ComboModal", () => ({
-	default: ({ combo }) => <div role="dialog">{combo ? "Edit Combo" : "New Combo"}</div>,
-}));
 
 // Matches a line whose text is split across spans.
 const line = (text) => (_, el) => el?.tagName === "SPAN" && el.textContent === text;
@@ -57,12 +54,12 @@ describe("Menu list", () => {
 		expect(navigate).not.toHaveBeenCalled();
 	});
 
-	it("a dish row opens its page; a combo row opens the combo pop-up", () => {
+	it("a dish row and a combo row each open their page", () => {
 		render(<RegularMenu />);
 		fireEvent.click(screen.getByRole("button", { name: /ရှမ်းခေါက်ဆွဲ/ }));
 		expect(navigate).toHaveBeenCalledWith({ to: "/regular-menu/$itemId", params: { itemId: "n1" } });
 		fireEvent.click(screen.getByRole("button", { name: /ဆက်/ }));
-		expect(screen.getByRole("dialog").textContent).toBe("Edit Combo");
+		expect(navigate).toHaveBeenCalledWith({ to: "/regular-menu/$itemId", params: { itemId: "c1" } });
 	});
 
 	it("search narrows the rows; no match offers Reset", () => {
@@ -80,14 +77,14 @@ describe("Menu list", () => {
 		render(<RegularMenu />);
 		fireEvent.click(screen.getByRole("button", { name: "New item" }));
 		fireEvent.click(screen.getByRole("button", { name: /Dish/ }));
-		expect(navigate).toHaveBeenCalledWith({ to: "/regular-menu/$itemId", params: { itemId: "new" } });
+		expect(navigate).toHaveBeenCalledWith({ to: "/regular-menu/$itemId", params: { itemId: "new" }, search: {} });
 	});
 
-	it("+ then Combo opens an empty combo pop-up", () => {
+	it("+ then Combo opens a new combo page", () => {
 		render(<RegularMenu />);
 		fireEvent.click(screen.getByRole("button", { name: "New item" }));
 		fireEvent.click(screen.getByRole("button", { name: /Combo/ }));
-		expect(screen.getByText("New Combo")).toBeTruthy();
+		expect(navigate).toHaveBeenCalledWith({ to: "/regular-menu/$itemId", params: { itemId: "new" }, search: { kind: "combo" } });
 	});
 
 	it("an archived row has no switch and reads Archived", () => {

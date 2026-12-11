@@ -10,10 +10,9 @@ import { Button } from "../components/ui/Button";
 import NightMenuSwitch from "../components/menu/NightMenuSwitch";
 import MenuRow from "../components/menu/MenuRow";
 import NewItemSheet from "../components/menu/NewItemSheet";
-import ComboModal from "../components/menu/ComboModal";
 import { MENU_FILTER_GROUPS, defaultMenuFilters, menuChips, menuGroups } from "../components/menu/menuFilters";
 
-// The Menu page: dishes and combos in one searchable list. A dish opens its own page; a combo, its pop-up.
+// The Menu page: dishes and combos in one searchable list. Each opens its own page.
 const RegularMenu = () => {
 	const navigate = useNavigate();
 	const { items, archived, isPending, isError, refetch } = useMenuItems();
@@ -21,7 +20,6 @@ const RegularMenu = () => {
 	const [search, setSearch] = useState("");
 	const [filters, setFilters] = useState(defaultMenuFilters);
 	const [picking, setPicking] = useState(false);
-	const [combo, setCombo] = useState(undefined); // undefined: closed; null: new combo
 
 	const groups = useMemo(() => menuGroups(items, archived, search, filters), [items, archived, search, filters]);
 	const count = groups.reduce((n, g) => n + g.items.length, 0);
@@ -31,15 +29,14 @@ const RegularMenu = () => {
 		setFilters(defaultMenuFilters());
 	};
 
-	const open = (item) => (item.is_combo ? setCombo(item) : navigate({ to: "/regular-menu/$itemId", params: { itemId: item.id } }));
+	const open = (item) => navigate({ to: "/regular-menu/$itemId", params: { itemId: item.id } });
 	const pick = (kind) => {
 		setPicking(false);
-		if (kind === "combo") setCombo(null);
-		else navigate({ to: "/regular-menu/$itemId", params: { itemId: "new" } });
+		navigate({ to: "/regular-menu/$itemId", params: { itemId: "new" }, search: kind === "combo" ? { kind } : {} });
 	};
 
 	return (
-		<div className="mx-auto max-w-3xl">
+		<div className="mx-auto max-w-3xl lg:max-w-none">
 			<SearchFilterBar
 				search={search}
 				onSearch={setSearch}
@@ -92,7 +89,6 @@ const RegularMenu = () => {
 			)}
 
 			<NewItemSheet open={picking} onOpenChange={setPicking} onPick={pick} />
-			{combo !== undefined && <ComboModal combo={combo} onClose={() => setCombo(undefined)} />}
 		</div>
 	);
 };

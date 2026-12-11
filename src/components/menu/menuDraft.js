@@ -1,4 +1,5 @@
-// The dish page's draft: stored row → form values → what Save writes.
+// A dish's or combo's draft: stored row → form values → what Save writes. A combo's steps ride in the
+// draft too (values.steps) and are saved separately (api/menu saveComboSteps).
 
 const EMPTY = {
 	name_burmese: "",
@@ -14,14 +15,22 @@ const EMPTY = {
 	is_active: true,
 	is_vegan: false,
 	requires_addon: false,
+	is_combo: false,
 };
 
-export const toFormValues = (item) => {
-	if (!item) return { ...EMPTY };
+const copySteps = (steps = []) => steps.map((s) => ({ ...s, options: (s.options || []).map((o) => ({ ...o })) }));
+
+export const toFormValues = (item, { combo = false } = {}) => {
+	const isCombo = Boolean(item?.is_combo || combo);
+	if (!item) return isCombo ? { ...EMPTY, is_combo: true, steps: [] } : { ...EMPTY };
 	const v = { ...EMPTY };
 	for (const k of Object.keys(EMPTY)) if (item[k] != null) v[k] = item[k];
 	v.price = Number(item.price) || 0;
 	v.aliases = Array.isArray(item.aliases) ? item.aliases.join(", ") : (item.aliases ?? "");
+	if (isCombo) {
+		v.is_combo = true;
+		v.steps = copySteps(item.combo_steps);
+	}
 	return v;
 };
 
@@ -36,7 +45,7 @@ export const toPayload = (values) => {
 	out.tags = values.tags ?? [];
 	out.quick_note_ids = values.quick_note_ids ?? [];
 	out.is_regular = true;
-	out.is_combo = false;
+	out.is_combo = Boolean(values.is_combo);
 	return out;
 };
 

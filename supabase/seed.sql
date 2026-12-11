@@ -27,7 +27,7 @@ select gen_random_uuid(), id, id::text, 'email',
 from auth.users where email in ('admin@local.test', 'staff@local.test');
 
 -- Menu data: production's menu (copied 2026-12-06) in its Phase 3 shape (archived items,
--- combo_members rows, no Discontinued/Combo categories). Regenerated after stage 3.
+-- combo steps, no Discontinued/Combo categories). Regenerated after stage 3.
 --
 -- PostgreSQL database dump
 --
@@ -148,24 +148,34 @@ INSERT INTO public.menu_items (id, name_burmese, name_english, name_thai, price,
 
 
 --
--- Data for Name: combo_members; Type: TABLE DATA; Schema: public; Owner: -
+-- Combo steps: each old combo member as a one-option step (phase 4 combos).
 --
 
-INSERT INTO public.combo_members (combo_id, member_item_id, quantity, "position") VALUES
-	('1bf70c8a-9f3e-45d4-a00f-02e6ab84619f', 'eee4d68d-e504-4c2a-955a-7ff047d715b8', 1, 1),
-	('1bf70c8a-9f3e-45d4-a00f-02e6ab84619f', 'd44b45dd-7175-4064-85fc-ac41d11d3f9c', 1, 2),
-	('1bf70c8a-9f3e-45d4-a00f-02e6ab84619f', 'db66b1f9-d381-4803-aaae-a0da6471b89e', 1, 3),
-	('db6e0aaf-a186-4dc4-a458-502ab53f4ac1', 'd659b3fa-7bd1-4fc6-8283-0cdc2a53cc68', 1, 1),
-	('db6e0aaf-a186-4dc4-a458-502ab53f4ac1', 'd44b45dd-7175-4064-85fc-ac41d11d3f9c', 1, 2),
-	('db6e0aaf-a186-4dc4-a458-502ab53f4ac1', 'db66b1f9-d381-4803-aaae-a0da6471b89e', 1, 3),
-	('d1200c39-bf95-4325-949a-5d1b9bb64dc1', '4f2b93b3-57da-4ac0-a817-905e5df2a7f1', 1, 1),
-	('d1200c39-bf95-4325-949a-5d1b9bb64dc1', 'db66b1f9-d381-4803-aaae-a0da6471b89e', 1, 2),
-	('d1200c39-bf95-4325-949a-5d1b9bb64dc1', '6bacad78-3622-4d28-b882-7ce41b5a6389', 1, 3),
-	('d1200c39-bf95-4325-949a-5d1b9bb64dc1', '5bc68ec6-9220-49d6-8ee4-43711a140298', 1, 4),
-	('3f32d252-0fec-464b-ae3c-c3a560e9e592', '29f747fe-e697-4a4a-8947-26402df84483', 1, 1),
-	('3f32d252-0fec-464b-ae3c-c3a560e9e592', '120d5677-7fb4-4589-8b8d-5899a079ce94', 1, 2),
-	('3f32d252-0fec-464b-ae3c-c3a560e9e592', '6bacad78-3622-4d28-b882-7ce41b5a6389', 1, 3),
-	('3f32d252-0fec-464b-ae3c-c3a560e9e592', 'db66b1f9-d381-4803-aaae-a0da6471b89e', 1, 4) ON CONFLICT DO NOTHING;
+WITH src AS MATERIALIZED (
+  SELECT gen_random_uuid() AS step_id, v.* FROM (VALUES
+	('1bf70c8a-9f3e-45d4-a00f-02e6ab84619f'::uuid, 'eee4d68d-e504-4c2a-955a-7ff047d715b8'::uuid, 1, 1),
+	('1bf70c8a-9f3e-45d4-a00f-02e6ab84619f'::uuid, 'd44b45dd-7175-4064-85fc-ac41d11d3f9c'::uuid, 1, 2),
+	('1bf70c8a-9f3e-45d4-a00f-02e6ab84619f'::uuid, 'db66b1f9-d381-4803-aaae-a0da6471b89e'::uuid, 1, 3),
+	('db6e0aaf-a186-4dc4-a458-502ab53f4ac1'::uuid, 'd659b3fa-7bd1-4fc6-8283-0cdc2a53cc68'::uuid, 1, 1),
+	('db6e0aaf-a186-4dc4-a458-502ab53f4ac1'::uuid, 'd44b45dd-7175-4064-85fc-ac41d11d3f9c'::uuid, 1, 2),
+	('db6e0aaf-a186-4dc4-a458-502ab53f4ac1'::uuid, 'db66b1f9-d381-4803-aaae-a0da6471b89e'::uuid, 1, 3),
+	('d1200c39-bf95-4325-949a-5d1b9bb64dc1'::uuid, '4f2b93b3-57da-4ac0-a817-905e5df2a7f1'::uuid, 1, 1),
+	('d1200c39-bf95-4325-949a-5d1b9bb64dc1'::uuid, 'db66b1f9-d381-4803-aaae-a0da6471b89e'::uuid, 1, 2),
+	('d1200c39-bf95-4325-949a-5d1b9bb64dc1'::uuid, '6bacad78-3622-4d28-b882-7ce41b5a6389'::uuid, 1, 3),
+	('d1200c39-bf95-4325-949a-5d1b9bb64dc1'::uuid, '5bc68ec6-9220-49d6-8ee4-43711a140298'::uuid, 1, 4),
+	('3f32d252-0fec-464b-ae3c-c3a560e9e592'::uuid, '29f747fe-e697-4a4a-8947-26402df84483'::uuid, 1, 1),
+	('3f32d252-0fec-464b-ae3c-c3a560e9e592'::uuid, '120d5677-7fb4-4589-8b8d-5899a079ce94'::uuid, 1, 2),
+	('3f32d252-0fec-464b-ae3c-c3a560e9e592'::uuid, '6bacad78-3622-4d28-b882-7ce41b5a6389'::uuid, 1, 3),
+	('3f32d252-0fec-464b-ae3c-c3a560e9e592'::uuid, 'db66b1f9-d381-4803-aaae-a0da6471b89e'::uuid, 1, 4)
+  ) v(combo_id, member_item_id, quantity, pos)
+), steps AS (
+  INSERT INTO public.combo_steps (id, combo_id, label, min_pick, max_pick, position)
+  SELECT s.step_id, s.combo_id, coalesce(nullif(trim(m.name_burmese), ''), m.name_english), 1, 1, s.pos
+  FROM src s JOIN public.menu_items m ON m.id = s.member_item_id
+  RETURNING id
+)
+INSERT INTO public.combo_step_options (step_id, menu_item_id, quantity, is_default, position)
+SELECT step_id, member_item_id, quantity, true, 1 FROM src WHERE step_id IN (SELECT id FROM steps);
 
 
 --

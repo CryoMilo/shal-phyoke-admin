@@ -2,9 +2,8 @@ import { useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ALL_CATEGORIES, MENU_TAGS } from "../../constants";
-import { useArchiveMenuItem, useDeleteMenuItem, useMenuExtras } from "../../queries/menu";
+import { useMenuExtras } from "../../queries/menu";
 import { useQuickNotes, notesByIds } from "../../queries/quickNotes";
-import { showToast } from "../../utils/toastUtils";
 import { Field, MoneyInput } from "../ui/Field";
 import { ChoiceTile } from "../ui/ChoiceTile";
 import { ListRow } from "../ui/ListRow";
@@ -15,6 +14,7 @@ import { useMenuItemEditor } from "./useMenuItemEditor";
 import { categoryLabel, tagLabel } from "./menuFilters";
 import MenuTrail from "./MenuTrail";
 import ExtrasSheet from "./ExtrasSheet";
+import ItemActions from "./ItemActions";
 
 const card = "rounded-box bg-base-100 p-4 shadow-card";
 
@@ -39,15 +39,12 @@ const Label = ({ children }) => <div className="mb-1.5 text-[13px] font-medium">
 
 // The dish page: its fields, rows to its own pages, Archive and Delete. Save writes the shared draft.
 const DishPage = () => {
-	const { item, itemId, isNew, archived, title, save, saving, leave } = useMenuItemEditor();
+	const { item, itemId, isNew, archived, title, save, saving } = useMenuItemEditor();
 	const { register, control, watch, formState } = useFormContext();
 	const errors = formState.errors;
 	const navigate = useNavigate();
-	const archiveItem = useArchiveMenuItem();
-	const deleteItem = useDeleteMenuItem();
 	const { data: extras } = useMenuExtras(isNew ? null : itemId);
 	const { notes } = useQuickNotes();
-	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [extrasOpen, setExtrasOpen] = useState(false);
 
 	useShellHeader({ backTo: "/regular-menu", backLabel: "Menu", title });
@@ -57,25 +54,6 @@ const DishPage = () => {
 	const noteNames = notesByIds(notes, watch("quick_note_ids") ?? []).map((n) => n.label);
 	const open = (page) => navigate({ to: `/regular-menu/$itemId/${page}`, params: { itemId } });
 
-	// Archive and Restore act at once; unsaved edits stay unsaved. Restore brings it back sold out.
-	const setArchived = async (archive) => {
-		try {
-			await archiveItem.mutateAsync({ id: item.id, archive });
-		} catch {
-			return;
-		}
-		showToast.success(archive ? "Archived" : "Restored, sold out for now");
-	};
-	const remove = async () => {
-		try {
-			await deleteItem.mutateAsync(item.id);
-		} catch {
-			return;
-		}
-		showToast.success("Deleted");
-		leave();
-	};
-
 	const saveButton = !archived && (
 		<Button onClick={save} loading={saving}>
 			Save
@@ -83,7 +61,7 @@ const DishPage = () => {
 	);
 
 	return (
-		<div className="mx-auto max-w-3xl pb-24 lg:max-w-5xl lg:pb-4">
+		<div className="mx-auto max-w-3xl pb-24 lg:max-w-none lg:pb-4">
 			<MenuTrail
 				parts={[{ label: "Menu", to: "/regular-menu" }, { label: title }]}
 				actions={
@@ -150,30 +128,7 @@ const DishPage = () => {
 
 			</fieldset>
 
-			{!isNew && (
-				<div className="mt-4 flex flex-wrap items-center gap-2">
-					{confirmDelete ? (
-						<>
-							<span className="text-sm text-muted">Delete for good? Old orders keep their lines.</span>
-							<Button variant="danger" size="sm" onClick={remove} loading={deleteItem.isPending}>
-								Confirm delete
-							</Button>
-							<Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
-								Keep
-							</Button>
-						</>
-					) : (
-						<>
-							<Button variant="secondary" size="sm" onClick={() => setArchived(!archived)} loading={archiveItem.isPending}>
-								{archived ? "Restore" : "Archive"}
-							</Button>
-							<Button variant="ghost" size="sm" className="text-error" onClick={() => setConfirmDelete(true)}>
-								Delete
-							</Button>
-						</>
-					)}
-				</div>
-			)}
+			<ItemActions />
 
 			{!isNew && <ExtrasSheet open={extrasOpen} onOpenChange={setExtrasOpen} menuItemId={itemId} />}
 

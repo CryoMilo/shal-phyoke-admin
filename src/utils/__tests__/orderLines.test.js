@@ -51,3 +51,23 @@ describe("order history helpers", () => {
 		expect(out.map((o) => o.pos_order_status)).toEqual(["refunded", "cancelled"]);
 	});
 });
+
+describe("itemLines", () => {
+	it("lists a combo's dishes with their counts and notes apart from the line's own notes", async () => {
+		const { itemLines } = await import("../orderLines");
+		const [set] = itemLines({
+			order_lines: [
+				{ id: "c", kind: "item", position: 1, quantity: 1, name_burmese: "SET A", line_total: 99, note: "Takeaway" },
+				{ id: "e", parent_line_id: "c", kind: "extra", position: 1, quantity: 1, name_burmese: "Egg", line_total: 10 },
+				{ id: "m1", parent_line_id: "c", kind: "combo_member", position: 2, quantity: 1, name_burmese: "Mohinga", line_total: 0, note: "No onion" },
+				{ id: "m2", parent_line_id: "c", kind: "combo_member", position: 3, quantity: 2, name_burmese: "Pe kyaw", line_total: 10, note: null },
+			],
+		});
+		expect(set.total).toBe(119);
+		expect(set.notes).toEqual(["Egg", "Takeaway"]);
+		expect(set.members).toEqual([
+			{ id: "m1", name_burmese: "Mohinga", quantity: 1, note: "No onion" },
+			{ id: "m2", name_burmese: "Pe kyaw", quantity: 2, note: null },
+		]);
+	});
+});

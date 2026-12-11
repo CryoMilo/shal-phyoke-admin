@@ -34,12 +34,17 @@ const linesOf = (lines, lang) => {
 	return lines
 		.filter((l) => l.kind === "item")
 		.map((l) => {
-			const kids = lines.filter((c) => c.parent_line_id === l.id);
+			const kids = lines.filter((c) => c.parent_line_id === l.id).sort((a, b) => a.position - b.position);
+			// A combo's dishes read "• 2× Pe kyaw (note)"; extras "+ Egg".
+			const kid = (c) =>
+				c.kind === "combo_member"
+					? `• ${c.quantity > 1 ? `${c.quantity}× ` : ""}${name(c)}${c.note ? ` (${c.note})` : ""}`
+					: `+ ${name(c)}`;
 			return {
 				id: l.id,
 				label: `${l.quantity}x`,
 				name: name(l),
-				notes: [...kids.map(name), ...(l.note ? [l.note] : [])],
+				notes: [...kids.map(kid), ...(l.note ? [`+ ${l.note}`] : [])],
 				total: kids.reduce((s, c) => s + Number(c.line_total), Number(l.line_total)),
 			};
 		});
@@ -178,7 +183,7 @@ function Order({ o, lang, t }) {
 					<span>
 						{l.label} <span>{l.name}</span>
 						{l.notes.map((n, i) => (
-							<small key={i}>+ {n}</small>
+							<small key={i}>{n}</small>
 						))}
 					</span>
 					<span>{money(l.total)}</span>

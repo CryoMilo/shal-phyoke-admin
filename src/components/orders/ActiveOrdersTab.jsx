@@ -33,6 +33,7 @@ import { Badge } from "../ui/Badge";
 import { GeneralNotes } from "./GeneralNotes";
 import { OrderSheet } from "./OrderSheet";
 import { TakeawayModal } from "./TakeawayModal";
+import ComboMembers from "./ComboMembers";
 
 
 
@@ -722,6 +723,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 														))}
 													</ul>
 												)}
+												<ComboMembers members={item.members} className="mt-0.5" />
 											</div>
 										);
 									})}

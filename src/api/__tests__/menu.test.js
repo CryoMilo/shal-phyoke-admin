@@ -27,7 +27,10 @@ describe("api/menu listMenuItems", () => {
 				{ id: "link1", menu_item_id: "b", extra_item_id: "e", additional_price: 10, max_quantity: 2, is_active: true,
 				  extra_item: { id: "e", name_burmese: "E-mm", name_english: "E", is_active: true } },
 			],
-			combo_members: [{ combo_id: "c", member_item_id: "a", quantity: 1, position: 1 }],
+			combo_steps: [
+				{ id: "s1", combo_id: "c", label: "Main", min_pick: 1, max_pick: 1, position: 1,
+				  combo_step_options: [{ menu_item_id: "a", extra_price: "0.00", quantity: 1, is_default: true, position: 1 }] },
+			],
 		};
 		supabase.from.mockImplementation((t) => query(tables[t]));
 	});
@@ -45,9 +48,12 @@ describe("api/menu listMenuItems", () => {
 		]);
 	});
 
-	it("reads combo members from the combo_members table", async () => {
+	it("reads combo steps with their dishes", async () => {
 		const c = (await listMenuItems()).active.find((i) => i.id === "c");
-		expect(c.combo_members).toEqual([{ menu_item_id: "a", name_burmese: "A-mm", quantity: 1, position: 1 }]);
+		expect(c.combo_steps).toEqual([
+			{ id: "s1", label: "Main", min_pick: 1, max_pick: 1, position: 1,
+			  options: [{ menu_item_id: "a", name_burmese: "A-mm", name_english: undefined, extra_price: 0, quantity: 1, is_default: true }] },
+		]);
 	});
 
 	it("an item that requires an add-on with no active extras is unavailable", () => {

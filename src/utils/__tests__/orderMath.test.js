@@ -7,6 +7,10 @@ describe("orderMath", () => {
 		expect(lineTotal({ unit_price: 50, quantity: 1 })).toBe(50);
 	});
 
+	it("lineTotal adds a combo's pick charges once per combo", () => {
+		expect(lineTotal({ unit_price: 99, quantity: 2, choices: [{ extra_price: 10, quantity: 2 }, { extra_price: 0, quantity: 1 }] })).toBe(218);
+	});
+
 	it("cartSubtotal sums the lines", () => {
 		expect(
 			cartSubtotal([
