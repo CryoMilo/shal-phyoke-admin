@@ -11,6 +11,7 @@ import Login from "./pages/Login";
 import RootIndex from "./pages/RootIndex";
 import Dashboard from "./pages/Dashboard";
 import RegularMenu from "./pages/RegularMenu";
+import MenuItemEditor from "./components/menu/MenuItemEditor";
 import Orders from "./pages/Orders";
 import QuickNoteSettings from "./pages/QuickNoteSettings";
 import DailyExpenses from "./pages/DailyExpenses";
@@ -114,6 +115,8 @@ const menuRoute = createRoute({
 });
 
 const menuIndexRoute = createRoute({ path: "/", getParentRoute: () => menuRoute, component: RegularMenu });
+// $itemId is "new" for a new dish. The layout holds the draft its pages share.
+const menuItemRoute = createRoute({ path: "$itemId", getParentRoute: () => menuRoute, component: MenuItemEditor });
 
 const ordersRoute = createRoute({
 	path: "/orders",
@@ -178,7 +181,7 @@ const routeTree = rootRoute.addChildren([
 	loginRoute,
 	rootIndexRoute,
 	dashboardRoute,
-	menuRoute.addChildren([menuIndexRoute]),
+	menuRoute.addChildren([menuIndexRoute, menuItemRoute]),
 	comboManagerRoute,
 	ordersRoute,
 	customersRoute,
