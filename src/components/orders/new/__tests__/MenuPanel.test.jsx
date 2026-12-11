@@ -85,7 +85,7 @@ describe("MenuPanel customer fields and search", () => {
 		expect(useOrderStore.getState().customerInfo.name).toBe("Ko Aung");
 		fireEvent.click(screen.getByRole("button", { name: "Delivery" }));
 		expect(screen.getByLabelText("Name (required)")).toBeTruthy();
-		expect(screen.getByText("Deliver to")).toBeTruthy();
+		expect(screen.queryByText("Deliver to")).toBeNull();
 	});
 
 	it("the lens swaps the categories for a search bar; X goes back", () => {

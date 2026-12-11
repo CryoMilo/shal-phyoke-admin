@@ -3,6 +3,7 @@ import { Field } from "../../ui/Field";
 import DeliverTo from "./DeliverTo";
 
 // What the order type asks for, right under its buttons: Takeaway a name, Delivery the address.
+// A gray box keeps them apart from the menu.
 const CustomerFields = ({ className = "" }) => {
 	const orderType = useOrderStore((s) => s.orderType);
 	const name = useOrderStore((s) => s.customerInfo?.name || "");

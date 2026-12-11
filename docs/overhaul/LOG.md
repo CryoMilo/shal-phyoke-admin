@@ -733,3 +733,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - `CustomerFields.jsx` (Takeaway: name; Delivery: DeliverTo) sits under the menu's type buttons. The order panel shows it only where the menu has no type buttons (staff phones).
 - `searchMenu` in `newOrderLogic.js`: Burmese, English, Thai names and search words; dishes and combos; night mode respected. Search bar in `MenuPanel.jsx`.
 - 461 unit tests. Not checked in a browser. No database change.
+- Follow-up (Damian): the customer fields sit in a gray box, use a new compact Field size (`size="sm"`: 36px box, 14px text, labels unchanged), and the "Deliver to" line is gone. Same look in the staff phone's order sheet. 461 tests.
