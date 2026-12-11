@@ -184,6 +184,71 @@ describe("orderStore - talking to the order functions", () => {
 		]);
 	});
 
+	const SET = { id: "S", name_burmese: "SET-mm", name_english: "SET A", category: "Rice", price: 99, is_combo: true };
+	const PICKS = [
+		{ step_id: "s1", menu_item_id: "A", name_burmese: "A-mm", quantity: 1, extra_price: 0, note: "No onion" },
+		{ step_id: "s2", menu_item_id: "B", name_burmese: "B-mm", quantity: 2, extra_price: 10, note: null },
+	];
+
+	it("a combo line carries its picks; the payload sends them without names or prices", () => {
+		store().addToCart(SET, { choices: PICKS });
+		store().addToCart(SET, { choices: PICKS });
+		expect(store().cart).toHaveLength(1);
+		expect(store().cart[0].quantity).toBe(2);
+		expect(buildOrderPayload({ ...store(), clientRequestId: "r" }).lines).toEqual([
+			{ menu_item_id: "S", quantity: 2, note: null, extras: [], choices: [
+				{ step_id: "s1", menu_item_id: "A", note: "No onion" },
+				{ step_id: "s2", menu_item_id: "B", note: null },
+			] },
+		]);
+	});
+
+	it("a combo with other picks stays its own line; updateChoices replaces them", () => {
+		store().addToCart(SET, { choices: PICKS });
+		store().addToCart(SET, { choices: [PICKS[0]] });
+		expect(store().cart).toHaveLength(2);
+		const id = store().cart[1].cart_id;
+		useOrderStore.setState({ cart: store().cart.map((l) => (l.cart_id === id ? { ...l, choicesStale: true } : l)) });
+		store().updateChoices(id, PICKS);
+		expect(store().cart[1]).toMatchObject({ choices: PICKS, choicesStale: false });
+	});
+
+	it("loadOrder rebuilds a combo's picks; a pick whose step is gone marks the line stale", () => {
+		store().loadOrder({
+			id: "o2", order_type: "dine_in",
+			order_lines: [
+				{ id: "c", parent_line_id: null, kind: "item", position: 1, menu_item_id: "S", name_burmese: "SET-mm", unit_price: 99, quantity: 1, note: null, menu_items: { category: "Rice", is_combo: true } },
+				{ id: "m1", parent_line_id: "c", kind: "combo_member", position: 1, menu_item_id: "A", combo_step_id: "s1", name_burmese: "A-mm", unit_price: 0, quantity: 1, note: "No onion" },
+				{ id: "m2", parent_line_id: "c", kind: "combo_member", position: 2, menu_item_id: "B", combo_step_id: null, name_burmese: "B-mm", unit_price: 10, quantity: 2, note: null },
+			],
+		});
+		expect(store().cart[0].choices).toEqual([
+			{ step_id: "s1", menu_item_id: "A", name_burmese: "A-mm", quantity: 1, extra_price: 0, note: "No onion" },
+			{ step_id: null, menu_item_id: "B", name_burmese: "B-mm", quantity: 2, extra_price: 10, note: null },
+		]);
+		expect(store().cart[0].choicesStale).toBe(true);
+	});
+
+	const HLA = { id: "c1", name: "Ma Hla", phone: "0811", delivery_address: "Soi 5", building_info: "Rich Park B", last_delivery_fee: 40 };
+
+	it("linking a customer fills an empty delivery fee with their last fee, never over a typed one", () => {
+		store().setOrderType("delivery");
+		store().linkCustomer(HLA);
+		expect(store().customerInfo).toEqual({ name: "Ma Hla", phone: "0811", address: "Soi 5", buildingInfo: "Rich Park B", customerId: "c1", lastFee: 40 });
+		expect(store().deliveryFee).toBe(40);
+		store().setDeliveryFee(25);
+		store().linkCustomer({ ...HLA, last_delivery_fee: 60 });
+		expect(store().deliveryFee).toBe(25);
+	});
+
+	it("startDelivery sets up a delivery for a customer and survives New Order's dine-in reset once", () => {
+		store().startDelivery(HLA);
+		expect(store().orderType).toBe("delivery");
+		expect(store().deliveryFee).toBe(40);
+		expect(store().takeStartedDelivery()).toBe(true);
+		expect(store().takeStartedDelivery()).toBe(false);
+	});
+
 	it("converts an old-shape draft: note kept, extra price dropped with a toast", () => {
 		store().loadDraft({
 			id: "d1", orderType: "dine_in", tableNumber: 2, customerInfo: { name: "" }, deliveryFee: 0, discountAmount: 0, notes: "",

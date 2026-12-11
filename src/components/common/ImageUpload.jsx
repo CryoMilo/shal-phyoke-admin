@@ -15,6 +15,8 @@ const ImageUpload = ({
 	allowedTypes = ["image/jpeg", "image/png", "image/webp"],
 	error: externalError,
 	onError,
+	// false: ✕ only clears the value; the page deletes the old file once the change is saved.
+	removeFromStorage = true,
 }) => {
 	const [uploading, setUploading] = useState(false);
 	const [internalError, setInternalError] = useState("");
@@ -71,7 +73,7 @@ const ImageUpload = ({
 
 	const handleRemove = async (e) => {
 		e.stopPropagation();
-		if (value) {
+		if (value && removeFromStorage) {
 			try {
 				await removeImageByUrl(bucket, value);
 			} catch (err) {
@@ -138,9 +140,10 @@ const ImageUpload = ({
 						<button
 							type="button"
 							onClick={handleRemove}
-							className="absolute top-2 right-2 btn btn-circle btn-xs btn-error shadow-md opacity-80 hover:opacity-100 z-10"
-							title="Remove image">
-							<X className="w-3.5 h-3.5" />
+							aria-label="Remove photo"
+							className="press absolute top-2 right-2 z-10 flex size-8 items-center justify-center rounded-full bg-base-100/90 text-base-content shadow-raised"
+							title="Remove photo">
+							<X className="size-4" aria-hidden />
 						</button>
 					</>
 				) : (

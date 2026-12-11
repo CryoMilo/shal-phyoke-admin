@@ -10,7 +10,8 @@ const OrderActions = ({ processOrder, isProcessing, newVersion }) => {
 	const total = useOrderStore((s) => s.getTotalAmount());
 	const clearCart = useOrderStore((s) => s.clearCart);
 	const saveCurrentToDraft = useOrderStore((s) => s.saveCurrentToDraft);
-	const invalid = orderType === "delivery" && !name?.trim();
+	// A combo whose steps changed since it was picked can't be sent until it's picked again.
+	const invalid = (orderType === "delivery" && !name?.trim()) || cart.some((l) => l.choicesStale);
 
 	return (
 		<div className="w-full space-y-2">

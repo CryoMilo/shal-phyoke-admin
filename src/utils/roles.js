@@ -1,7 +1,7 @@
 // Roles come only from app_metadata (server-written). user_metadata is user-editable and never trusted.
 export const MODULE_PATHS = {
 	pos: ["/orders"],
-	menu: ["/regular-menu", "/combo-manager"],
+	menu: ["/regular-menu"],
 };
 
 export const roleOf = (user) => {
@@ -16,6 +16,9 @@ export const allowedPathsFor = (role, modules, permissions) => {
 	if (role === "admin" || role === "staff") return permissions?.[role] ?? [];
 	return [];
 };
+
+// A page is open when its path is allowed or nested under an allowed one (/regular-menu/abc/quick-notes).
+export const canOpenPath = (allowedPaths, pathname) => allowedPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 export const homePathFor = (role, modules = []) => {
 	if (role === "admin") return "/dashboard";

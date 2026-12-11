@@ -5,11 +5,18 @@ import { fieldBox } from "../../ui/fieldStyles";
 import { Money } from "../../ui/Money";
 import WaitingTimeClock from "../../common/WaitingTimeClock";
 import CartLine from "./CartLine";
+import { SuggestionBar } from "../../notes/SuggestionBar";
+import { useSuggestedNotes } from "../../notes/useSuggestedNotes";
+import { replacePiece } from "../../../utils/noteSuggest";
 import AmountRow from "./AmountRow";
 import TablePicker from "./TablePicker";
-import DeliverTo from "./DeliverTo";
 import CopyOrderButton from "./CopyOrderButton";
 import OrderTypeToggle from "./OrderTypeToggle";
+import CustomerFields from "./CustomerFields";
+
+const OrderNoteSuggestions = ({ value, onChange }) => (
+	<SuggestionBar suggestions={useSuggestedNotes({ value })} value={value} onPick={(t) => onChange(replacePiece(value, t))} className="mt-2" />
+);
 
 const PAYMENTS = [
 	{ value: "unpaid", label: "Unpaid" },
@@ -20,7 +27,8 @@ const label = "mb-2 text-xs font-semibold text-muted";
 
 // The current order: used in the desktop column and inside the phone's order sheet.
 // bare: no heading row, for the phone sheet whose own header has the title and Copy.
-const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
+// customerFields: false where the menu already shows them under its type buttons.
+const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = false, customerFields = true }) => {
 	const s = useOrderStore();
 	const subtotal = s.getSubtotal();
 	const total = s.getTotalAmount();
@@ -42,6 +50,7 @@ const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
 						onMore={() => s.updateQuantity(line.cart_id, 1)}
 						onSplit={() => s.splitItem(line.cart_id)}
 						onEditNote={onEditNote}
+						onEditPicks={onEditPicks}
 					/>
 				))}
 			</div>
@@ -53,7 +62,10 @@ const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
 				</div>
 				<AmountRow label="Discount" value={s.discountAmount} onChange={s.setDiscountAmount} />
 				{s.orderType === "delivery" && (
-					<AmountRow label="Delivery fee" value={s.deliveryFee} onChange={s.setDeliveryFee} tone="accent" />
+					<div>
+						<AmountRow label="Delivery fee" value={s.deliveryFee} onChange={s.setDeliveryFee} tone="accent" />
+						{s.customerInfo?.lastFee > 0 && <p className="mx-1 mt-1 text-xs text-muted">Last time ฿{s.customerInfo.lastFee}</p>}
+					</div>
 				)}
 				<div className="flex items-center justify-between border-t border-base-200 pt-2">
 					<span className="text-lg font-bold">Total</span>
@@ -63,9 +75,7 @@ const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
 
 			<div className="space-y-2">
 				<OrderTypeToggle isAdmin={isAdmin} compact />
-				{s.orderType === "delivery" ? (
-					<DeliverTo />
-				) : (
+				{s.orderType !== "delivery" && (
 					<TablePicker
 						label={s.orderType === "takeaway" ? "Buzzer" : "Table"}
 						value={s.tableNumber}
@@ -73,14 +83,7 @@ const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
 					/>
 				)}
 			</div>
-			{s.orderType === "takeaway" && (
-				<Field
-					label="Customer name (optional)"
-					className="mb-0"
-					value={s.customerInfo?.name || ""}
-					onChange={(e) => s.setCustomerInfo((prev) => ({ ...prev, name: e.target.value }))}
-				/>
-			)}
+			{customerFields && <CustomerFields />}
 
 			<div>
 				<p className={label}>Payment</p>
@@ -101,6 +104,7 @@ const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
 					onChange={(e) => s.setNotes(e.target.value)}
 				/>
 			</Field>
+			<OrderNoteSuggestions value={s.notes} onChange={s.setNotes} />
 
 			<WaitingTimeClock className="w-full" />
 		</div>

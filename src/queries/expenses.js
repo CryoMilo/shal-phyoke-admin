@@ -7,16 +7,16 @@ const FIVE_MIN = 300_000;
 
 export const expenseKeys = {
 	all: ["expenses"],
-	day: (dateStr) => ["expenses", dateStr],
-	topCategories: ["expenses", "topCategories"],
+	range: (from, to) => ["expenses", from, to],
+	suggestions: ["expenses", "suggestions"],
 	overheads: (month) => ["overheads", month],
 };
 
-export const useExpensesForDay = (dateStr) =>
-	useQuery({ queryKey: expenseKeys.day(dateStr), queryFn: () => api.listExpensesForDay(dateStr), staleTime: FIVE_MIN });
+export const useExpensesBetween = (from, to) =>
+	useQuery({ queryKey: expenseKeys.range(from, to), queryFn: () => api.listExpensesBetween(from, to), staleTime: FIVE_MIN });
 
-export const useTopExpenseCategories = () =>
-	useQuery({ queryKey: expenseKeys.topCategories, queryFn: api.listTopExpenseCategories, staleTime: FIVE_MIN });
+export const useExpenseSuggestions = () =>
+	useQuery({ queryKey: expenseKeys.suggestions, queryFn: api.expenseSuggestions, staleTime: FIVE_MIN });
 
 export const useOverheads = (month) =>
 	useQuery({ queryKey: expenseKeys.overheads(month), queryFn: () => api.listOverheadsForMonth(month), staleTime: FIVE_MIN });
@@ -34,10 +34,9 @@ const useWrite = (mutationFn, area, success) => {
 	});
 };
 
-export const useAddExpense = () => useWrite(api.addExpense, "expenses", "Expense added successfully");
-export const useUpdateExpense = () =>
-	useWrite(({ id, expense }) => api.updateExpense(id, expense), "expenses", "Expense updated successfully");
-export const useDeleteExpense = () => useWrite(api.deleteExpense, "expenses", "Expense deleted successfully");
+export const useAddExpense = () => useWrite(api.addExpense, "expenses", "Expense added");
+export const useUpdateExpense = () => useWrite(({ id, expense }) => api.updateExpense(id, expense), "expenses", "Expense saved");
+export const useDeleteExpense = () => useWrite(api.deleteExpense, "expenses", "Expense deleted");
 
 export const useAddOverhead = () => useWrite(api.addOverhead, "overheads");
 export const useSetOverheadPaid = () =>

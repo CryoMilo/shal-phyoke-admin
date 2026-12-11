@@ -34,7 +34,7 @@ export const useUpdateMenuItem = () =>
 export const useDeleteMenuItem = () => useMenuWrite((id) => api.deleteMenuItem(id));
 export const useArchiveMenuItem = () =>
 	useMenuWrite(({ id, archive }) => (archive ? api.archiveMenuItem(id) : api.unarchiveMenuItem(id)));
-export const useSaveComboMembers = () => useMenuWrite(({ comboId, members }) => api.saveComboMembers(comboId, members));
+export const useSaveComboSteps = () => useMenuWrite(({ comboId, steps }) => api.saveComboSteps(comboId, steps));
 
 // Flips the item in the cache at once (as the old store did), then confirms with the server.
 export const useToggleMenuActive = () => {

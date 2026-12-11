@@ -7,6 +7,7 @@ import AddonSheet from "../AddonSheet";
 import DraftsSheet from "../DraftsSheet";
 import useOrderStore from "../../../../stores/orderStore";
 
+vi.mock("../../../../queries/suggestions", () => ({ useNoteSuggestions: () => ({ data: undefined }) }));
 vi.mock("../../../../queries/quickNotes", () => {
   // Stable like the real hook's query data.
   const notes = [

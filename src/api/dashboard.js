@@ -27,7 +27,7 @@ export const getDashboardData = async (date) => {
 		),
 		// What was sold that day, from the lines of completed orders.
 		run(supabase.rpc("sales_by_item", { p_from: day, p_to: day })),
-		soft(run(supabase.from("daily_expenses").select("id, amount, category, paid_by, notes").eq("date", day))),
+		soft(run(supabase.from("daily_expenses").select("id, amount, description, category, paid_by, notes").eq("date", day))),
 		soft(
 			run(
 				supabase

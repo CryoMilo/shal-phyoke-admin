@@ -29,3 +29,10 @@ describe("api/settings getStaffAccess", () => {
 		expect(s.permissions).toEqual(DEFAULT_PERMISSIONS);
 	});
 });
+
+describe("DEFAULT_PERMISSIONS", () => {
+	it("no longer lists the Combos page (combos live on Menu)", () => {
+		expect(DEFAULT_PERMISSIONS.admin).not.toContain("/combo-manager");
+		expect(DEFAULT_PERMISSIONS.staff).not.toContain("/combo-manager");
+	});
+});

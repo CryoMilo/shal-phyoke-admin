@@ -1,0 +1,112 @@
+import { useRef, useState } from "react";
+import { Link, Outlet, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { FormProvider, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { menuSchema } from "../../validations/menuSchema";
+import { useCreateMenuItem, useMenuItems, useSaveComboSteps, useUpdateMenuItem } from "../../queries/menu";
+import { stepsError } from "../../utils/comboLogic";
+import { showToast } from "../../utils/toastUtils";
+import { removeImageByUrl } from "../../api/storage";
+import { SkeletonRows } from "../ui/Skeleton";
+import { MenuItemEditorContext } from "./useMenuItemEditor";
+import { shouldBlock, toFormValues, toPayload } from "./menuDraft";
+
+// One draft for a dish or combo and its own pages (quick notes, extras, details); one Save writes it.
+const Editor = ({ item, itemId, combo, items }) => {
+	// Fixed for the draft's life: a new combo's own pages (quick notes) drop ?kind=combo from the URL.
+	const [isCombo] = useState(combo);
+	const navigate = useNavigate();
+	const create = useCreateMenuItem();
+	const update = useUpdateMenuItem();
+	const saveSteps = useSaveComboSteps();
+	const [saving, setSaving] = useState(false);
+	const leaving = useRef(false);
+	const form = useForm({ resolver: zodResolver(menuSchema), defaultValues: toFormValues(item, { combo: isCombo }) });
+	const dirty = form.formState.isDirty;
+
+	useBlocker({
+		shouldBlockFn: ({ next }) =>
+			!leaving.current && shouldBlock({ dirty, to: next.pathname, itemId }) && !window.confirm("Discard changes?"),
+		enableBeforeUnload: () => !leaving.current && dirty,
+	});
+
+	// Leaves without asking (after Save or Delete).
+	const leave = () => {
+		leaving.current = true;
+		navigate({ to: "/regular-menu" });
+	};
+
+	const save = form.handleSubmit(async (values) => {
+		// The schema drops fields it doesn't know, so a combo's steps come from the form itself.
+		const steps = isCombo ? form.getValues("steps") : null;
+		const problem = isCombo && stepsError(steps);
+		if (problem) {
+			showToast.error(problem);
+			return;
+		}
+		setSaving(true);
+		try {
+			const data = toPayload(values);
+			if (isCombo) {
+				// A combo sits in its first dish's category; POS groups combos by is_combo.
+				const first = items.find((i) => i.id === steps[0].options[0].menu_item_id);
+				data.category = first?.category || item?.category || "Rice";
+			}
+			const saved = item ? await update.mutateAsync({ id: item.id, data }) : await create.mutateAsync(data);
+			if (isCombo) await saveSteps.mutateAsync({ comboId: saved.id, steps });
+		} catch {
+			setSaving(false);
+			return; // the shared handler has shown the error; keep the page and the old photo
+		}
+		// The old photo goes only once the dish no longer points at it.
+		if (item?.image_url && item.image_url !== values.image_url) {
+			removeImageByUrl("menu_items", item.image_url).catch((e) => console.error("Old photo not removed:", e));
+		}
+		setSaving(false);
+		leave();
+	});
+
+	const ctx = {
+		item,
+		itemId,
+		isNew: !item,
+		isCombo,
+		archived: Boolean(item?.archived_at),
+		title: item?.name_english || item?.name_burmese || (isCombo ? "New combo" : "New dish"),
+		save,
+		saving,
+		leave,
+	};
+
+	return (
+		<FormProvider {...form}>
+			<MenuItemEditorContext.Provider value={ctx}>
+				<Outlet />
+			</MenuItemEditorContext.Provider>
+		</FormProvider>
+	);
+};
+
+const MenuItemEditor = () => {
+	const { itemId } = useParams({ strict: false });
+	const { kind } = useSearch({ strict: false });
+	const { items, archived, isPending } = useMenuItems();
+	const item = itemId === "new" ? null : [...items, ...archived].find((i) => i.id === itemId);
+
+	if (isPending) return <SkeletonRows count={5} className="mx-auto max-w-3xl rounded-box bg-base-100 px-3 shadow-card lg:max-w-none" />;
+	if (item === undefined) {
+		return (
+			<div className="py-10 text-center">
+				<p className="font-semibold">This item isn't on the menu</p>
+				<p className="mt-1 text-sm text-muted">It may have been deleted on another phone.</p>
+				<Link to="/regular-menu" className="btn btn-sm mt-4 border-0 bg-base-300/70">
+					Back to Menu
+				</Link>
+			</div>
+		);
+	}
+	const isCombo = item ? Boolean(item.is_combo) : kind === "combo";
+	return <Editor key={itemId} item={item} itemId={itemId} combo={isCombo} items={items} />;
+};
+
+export default MenuItemEditor;

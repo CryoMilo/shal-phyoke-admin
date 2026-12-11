@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+vi.mock("../../../../queries/customers", () => ({ useCustomerSearch: () => ({ data: undefined }) }));
 import MenuPanel from "../MenuPanel";
 import useOrderStore from "../../../../stores/orderStore";
 
@@ -72,5 +73,49 @@ describe("MenuPanel", () => {
 		expect(screen.getByRole("button", { name: /Drafts/ }).textContent).toMatch("2");
 		expect(onDrafts).toHaveBeenCalled();
 		expect(screen.queryByRole("button", { name: "Sync menu" })).toBeNull();
+	});
+});
+
+describe("MenuPanel customer fields and search", () => {
+	it("Takeaway asks for a name and Delivery for the address, right under the buttons", () => {
+		setup({ isAdmin: true, showType: true });
+		expect(screen.queryByLabelText("Customer name (optional)")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Takeaway" }));
+		fireEvent.change(screen.getByLabelText("Customer name (optional)"), { target: { value: "Ko Aung" } });
+		expect(useOrderStore.getState().customerInfo.name).toBe("Ko Aung");
+		fireEvent.click(screen.getByRole("button", { name: "Delivery" }));
+		expect(screen.getByLabelText("Name (required)")).toBeTruthy();
+		expect(screen.queryByText("Deliver to")).toBeNull();
+		// In a gray box, apart from the menu.
+		expect(screen.getByTestId("customer-fields").className).toContain("bg-base-200");
+	});
+
+	it("the lens swaps the categories for a search bar; X goes back", () => {
+		setup();
+		fireEvent.click(screen.getByRole("button", { name: "Search the menu" }));
+		expect(screen.queryByRole("button", { name: "Noodles" })).toBeNull();
+		const box = screen.getByRole("searchbox", { name: "Search the menu" });
+		expect(screen.queryByText("Shan noodles")).toBeNull(); // nothing until something is typed
+		fireEvent.change(box, { target: { value: "shan" } });
+		expect(screen.getByText("Shan noodles")).toBeTruthy();
+		expect(screen.queryByText("Coconut noodle")).toBeNull();
+		fireEvent.change(box, { target: { value: "zzz" } });
+		expect(screen.getByText("No dishes match")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Stop searching" }));
+		expect(screen.getByRole("button", { name: "Noodles" })).toBeTruthy();
+	});
+});
+
+describe("MenuPanel combos", () => {
+	it("a combo whose fixed dish is out reads sold out with the dish", () => {
+		const soup = { id: "m", name_burmese: "Mohinga (small)", price: 50, category: "Noodles", is_regular: true, is_active: false, tags: [] };
+		const set = {
+			id: "c", name_burmese: "SET A", price: 99, category: "Noodles", is_regular: true, is_active: true, is_combo: true, tags: [],
+			combo_steps: [{ id: "s1", label: "Soup", min_pick: 1, max_pick: 1, options: [{ menu_item_id: "m", extra_price: 0, quantity: 1 }] }],
+		};
+		render(<MenuPanel allMenuItems={[soup, set]} isAdmin={false} onItem={vi.fn()} onDrafts={vi.fn()} />);
+		const card = screen.getByRole("button", { name: /SET A/ });
+		expect(card.disabled).toBe(true);
+		expect(card.textContent).toContain("Sold out · Mohinga (small) is out");
 	});
 });

@@ -2,9 +2,11 @@
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
-export const lineTotal = ({ unit_price, quantity, extras = [] }) => {
+// A combo pick's charge is once per combo, whatever its count (as write_order_lines prices it).
+export const lineTotal = ({ unit_price, quantity, extras = [], choices = [] }) => {
 	const extrasPerUnit = extras.reduce((sum, e) => sum + Number(e.unit_price) * Number(e.quantity), 0);
-	return round2((Number(unit_price) + extrasPerUnit) * Number(quantity));
+	const charges = (choices || []).reduce((sum, c) => sum + Number(c.extra_price || 0), 0);
+	return round2((Number(unit_price) + extrasPerUnit + charges) * Number(quantity));
 };
 
 export const cartSubtotal = (lines = []) => round2(lines.reduce((sum, l) => sum + lineTotal(l), 0));

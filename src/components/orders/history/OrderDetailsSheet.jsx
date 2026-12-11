@@ -10,6 +10,7 @@ import { PaidStamp } from "../PaidStamp";
 import { PaymentTag, StatusTag } from "./HistoryRow";
 import { itemLines, orderTitle, orderTypeName } from "../../../utils/orderLines";
 import { formatBangkokTime, toBangkokDateString } from "../../../utils/dateUtils";
+import ComboMembers from "../ComboMembers";
 
 const Label = ({ icon: Icon, children }) => (
 	<div className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold text-muted">
@@ -81,6 +82,7 @@ export const OrderDetailsSheet = ({ order, onClose }) => {
 									<Money value={item.total} />
 								</div>
 								{item.notes.length > 0 && <div className="ml-4 text-xs text-muted">{item.notes.join(", ")}</div>}
+								<ComboMembers members={item.members} />
 							</div>
 						))}
 					</div>

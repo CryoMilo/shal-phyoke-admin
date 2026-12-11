@@ -8,6 +8,7 @@ const add = vi.hoisted(() => vi.fn());
 const update = vi.hoisted(() => vi.fn());
 const duplicate = vi.hoisted(() => vi.fn());
 const remove = vi.hoisted(() => vi.fn());
+vi.mock("../../components/notes/SuggestedNotes", () => ({ default: () => null }));
 vi.mock("../../queries/quickNotes", () => ({
 	useQuickNotes: () => ({ ...q, refetch: vi.fn() }),
 	useAddQuickNote: () => ({ mutateAsync: add, isPending: false }),

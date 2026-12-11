@@ -9,6 +9,7 @@ import PrintKitchenTicketButton from "./PrintKitchenTicketButton";
 import { GeneralNotes } from "./GeneralNotes";
 import { PaidStamp } from "./PaidStamp";
 import { CopyLinkButton } from "./OrderTools";
+import ComboMembers from "./ComboMembers";
 
 const fail = (what) => (e) => showToast.error(`${what}: ${e.message}`);
 
@@ -76,6 +77,7 @@ export const TakeawayModal = ({ order, onClose, onPay }) => {
 									{item.quantity}x {item.name_burmese}
 								</span>
 								{item.notes.length > 0 && <span className="block text-xs italic text-muted">{item.notes.join(", ")}</span>}
+								<ComboMembers members={item.members} className="mt-0.5" />
 							</span>
 							<span className="tabular-nums">{formatBaht(item.total)}</span>
 						</div>

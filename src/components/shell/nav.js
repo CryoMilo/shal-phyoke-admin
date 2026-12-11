@@ -1,4 +1,4 @@
-import { ShoppingBasket, Home, UserCheck, Bike, Menu, Layers2, Settings2, TrendingDown, FileText, Users } from "lucide-react";
+import { ShoppingBasket, Home, UserCheck, Bike, Menu, Settings2, TrendingDown, FileText, Users } from "lucide-react";
 
 // The approved order and grouping; who sees which page is decided by allowedPathsFor.
 export const NAV_GROUPS = [
@@ -19,8 +19,7 @@ export const NAV_GROUPS = [
 	{
 		title: "Menu",
 		items: [
-			{ name: "Menu items", path: "/regular-menu", icon: Menu },
-			{ name: "Combos", path: "/combo-manager", icon: Layers2 },
+			{ name: "Menu", path: "/regular-menu", icon: Menu },
 			{ name: "Quick notes", path: "/quick-note-settings", icon: Settings2 },
 		],
 	},
@@ -52,4 +51,5 @@ export const visibleNav = (allowedPaths) => {
 const TITLES = { "/staff-access-settings": "Staff access" };
 NAV_GROUPS.forEach((g) => g.items.forEach((i) => (TITLES[i.path] = i.name)));
 
-export const pageTitle = (pathname) => TITLES[pathname] ?? "Shal Phyoke";
+// Nested pages (/regular-menu/abc) take their section's title.
+export const pageTitle = (pathname) => TITLES[pathname] ?? TITLES[`/${pathname.split("/")[1]}`] ?? "Shal Phyoke";

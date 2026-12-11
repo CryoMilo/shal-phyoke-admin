@@ -5,15 +5,9 @@ export const menuSchema = z.object({
 	name_burmese: z.string().min(1, "Burmese name is required"),
 	name_english: z.string().min(1, "English name is required"),
 	name_thai: z.string().optional(),
-	price: z.number().min(0, "Price must be 0 or greater"),
-	category: z.enum([
-		"Salad",
-		"Rice",
-		"Noodles",
-		"Drink",
-		"Extra",
-		"Snack",
-	]),
+	price: z.number({ error: "Enter a price" }).min(0, "Price must be 0 or greater"),
+	// The DB enum: the six POS categories plus Other, Combo and Discontinued.
+	category: z.enum(["Salad", "Rice", "Noodles", "Drink", "Extra", "Snack", "Other", "Combo", "Discontinued"]),
 	taste_profile: z.string().optional(),
 	description: z.string().optional(),
 	image_url: z.string().nullable().optional().or(z.literal("")),
@@ -26,6 +20,6 @@ export const menuSchema = z.object({
 	aliases: z.any().optional().default([]),
 	requires_addon: z.boolean().default(false),
 	requires_stock_check: z.boolean().default(false),
-	// A combo's members live in the combo_members table (api/menu saveComboMembers).
+	// A combo's steps live in the combo_steps tables (api/menu saveComboSteps).
 	is_combo: z.boolean().default(false),
 });

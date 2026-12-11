@@ -3,17 +3,22 @@ import {
 	createRouter,
 	createRootRoute,
 	createRoute,
+	Navigate,
+	Outlet,
 } from "@tanstack/react-router";
 import App from "./App";
 import Login from "./pages/Login";
 import RootIndex from "./pages/RootIndex";
 import Dashboard from "./pages/Dashboard";
 import RegularMenu from "./pages/RegularMenu";
+import MenuItemEditor from "./components/menu/MenuItemEditor";
+import ItemPage from "./components/menu/ItemPage";
+import QuickNotesPage from "./components/menu/QuickNotesPage";
+import DetailsPage from "./components/menu/DetailsPage";
 import Orders from "./pages/Orders";
 import QuickNoteSettings from "./pages/QuickNoteSettings";
 import DailyExpenses from "./pages/DailyExpenses";
 import MonthlyOverheads from "./pages/MonthlyOverheads";
-import ComboManager from "./pages/ComboManager";
 import StaffAccessSettings from "./pages/StaffAccessSettings";
 import EmployeeManagement from "./pages/EmployeeManagement";
 import Customers from "./pages/Customers";
@@ -101,15 +106,23 @@ const staffTripSummaryRoute = createRoute({
 });
 
 // Staff + Admin accessible routes
-const regularMenuRoute = createRoute({
+// Menu: the list at /regular-menu, a dish and its own pages nested under it.
+const menuRoute = createRoute({
 	path: "/regular-menu",
 	getParentRoute: () => rootRoute,
 	component: () => (
 		<ProtectedRoute>
-			<RegularMenu />
+			<Outlet />
 		</ProtectedRoute>
 	),
 });
+
+const menuIndexRoute = createRoute({ path: "/", getParentRoute: () => menuRoute, component: RegularMenu });
+// $itemId is "new" for a new dish (?kind=combo for a new combo). The layout holds the draft its pages share.
+const menuItemRoute = createRoute({ path: "$itemId", getParentRoute: () => menuRoute, component: MenuItemEditor });
+const menuItemIndexRoute = createRoute({ path: "/", getParentRoute: () => menuItemRoute, component: ItemPage });
+const menuQuickNotesRoute = createRoute({ path: "quick-notes", getParentRoute: () => menuItemRoute, component: QuickNotesPage });
+const menuDetailsRoute = createRoute({ path: "details", getParentRoute: () => menuItemRoute, component: DetailsPage });
 
 const ordersRoute = createRoute({
 	path: "/orders",
@@ -151,14 +164,11 @@ const dailyExpensesRoute = createRoute({
 	),
 });
 
+// Combos live on the Menu page now; old bookmarks land there.
 const comboManagerRoute = createRoute({
 	path: "/combo-manager",
 	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute>
-			<ComboManager />
-		</ProtectedRoute>
-	),
+	component: () => <Navigate to="/regular-menu" replace />,
 });
 
 // Admin-only UI kit, not in the sidebar.
@@ -177,7 +187,7 @@ const routeTree = rootRoute.addChildren([
 	loginRoute,
 	rootIndexRoute,
 	dashboardRoute,
-	regularMenuRoute,
+	menuRoute.addChildren([menuIndexRoute, menuItemRoute.addChildren([menuItemIndexRoute, menuQuickNotesRoute, menuDetailsRoute])]),
 	comboManagerRoute,
 	ordersRoute,
 	customersRoute,

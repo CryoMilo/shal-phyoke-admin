@@ -8,11 +8,22 @@ import { uuid } from "../utils/uuid";
 const newCartId = () => `cart_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 
 const emptyCustomer = { name: "", phone: "", address: "", buildingInfo: "", customerId: null };
+// A saved customer (search_customers / customers row) as the order's delivery details; lastFee is
+// their last delivery fee, shown as a hint.
+const customerFrom = (c) => ({
+	name: c.name || "",
+	phone: c.phone || "",
+	address: c.delivery_address || "",
+	buildingInfo: c.building_info || "",
+	customerId: c.id,
+	lastFee: c.last_delivery_fee != null ? Number(c.last_delivery_fee) : null,
+});
 
 // A cart line: { cart_id, menu_item_id, name_burmese, name_english, category, is_combo, unit_price,
-// quantity, note, extras: [{ menu_item_id, name_burmese, unit_price, quantity }] }. Prices are a preview;
-// the server prices the order.
-const lineFromMenuItem = (item, { note = null, extras = [], quantity = 1 } = {}) => ({
+// quantity, note, extras: [{ menu_item_id, name_burmese, unit_price, quantity }] }; a combo adds
+// choices: [{ step_id, menu_item_id, name_burmese, quantity, extra_price, note }] and choicesStale (its
+// combo changed since). Prices are a preview; the server prices the order.
+const lineFromMenuItem = (item, { note = null, extras = [], quantity = 1, choices } = {}) => ({
 	cart_id: newCartId(),
 	menu_item_id: item.id,
 	name_burmese: item.name_burmese,
@@ -23,7 +34,11 @@ const lineFromMenuItem = (item, { note = null, extras = [], quantity = 1 } = {})
 	quantity,
 	note: note || null,
 	extras,
+	...(choices ? { choices, choicesStale: false } : {}),
 });
+const sameChoices = (a, b) =>
+	JSON.stringify((a || []).map((c) => [c.step_id, c.menu_item_id, c.note || null])) ===
+	JSON.stringify((b || []).map((c) => [c.step_id, c.menu_item_id, c.note || null]));
 
 // Carts saved before order_lines (drafts, a persisted cart) carried the menu item itself plus
 // itemNotes / itemExtraPrices maps. Their extras were only a price, so they can't be rebuilt.
@@ -47,6 +62,23 @@ const convertLegacyCart = (cart = [], itemNotes = {}, itemExtraPrices = {}) => {
 	});
 	if (droppedExtras) showToast.info("Re-add extras for this draft");
 	return lines;
+};
+
+// A loaded combo line's picks, from its combo_member lines.
+const comboChoices = (lines, line) => {
+	if (!line.menu_items?.is_combo) return {};
+	const choices = lines
+		.filter((x) => x.parent_line_id === line.id && x.kind === "combo_member")
+		.sort((a, b) => a.position - b.position)
+		.map((x) => ({
+			step_id: x.combo_step_id ?? null,
+			menu_item_id: x.menu_item_id,
+			name_burmese: x.name_burmese,
+			quantity: x.quantity,
+			extra_price: Number(x.unit_price),
+			note: x.note || null,
+		}));
+	return { choices, choicesStale: choices.some((c) => !c.step_id) };
 };
 
 // The create_order / update_order_lines payload (design 5.3). No prices: the server prices it.
@@ -74,6 +106,7 @@ export const buildOrderPayload = (state) => {
 			quantity: l.quantity,
 			note: l.note || null,
 			extras: (l.extras || []).map((e) => ({ menu_item_id: e.menu_item_id, quantity: e.quantity })),
+			...(l.choices ? { choices: l.choices.map((c) => ({ step_id: c.step_id, menu_item_id: c.menu_item_id, note: c.note || null })) } : {}),
 		})),
 	};
 };
@@ -112,6 +145,24 @@ const useOrderStore = create(
 				})),
 			setTableNumber: (num) => set({ tableNumber: num }),
 			setDeliveryFee: (amount) => set({ deliveryFee: amount }),
+			// Link a saved customer; their last fee fills the delivery fee only while it's still empty.
+			linkCustomer: (c) =>
+				set((state) => {
+					const info = customerFrom(c);
+					return { customerInfo: info, ...(!Number(state.deliveryFee) && info.lastFee > 0 ? { deliveryFee: info.lastFee } : {}) };
+				}),
+			// "New delivery for this customer" (Customers page). New Order resets to dine in when it opens,
+			// except right after this (takeStartedDelivery).
+			startedDelivery: false,
+			startDelivery: (c) => {
+				const info = customerFrom(c);
+				set({ orderType: "delivery", customerInfo: info, deliveryFee: info.lastFee > 0 ? info.lastFee : 0, startedDelivery: true });
+			},
+			takeStartedDelivery: () => {
+				const was = get().startedDelivery;
+				if (was) set({ startedDelivery: false });
+				return was;
+			},
 			setPaymentMethod: (method) => set({ paymentMethod: method }),
 			setDiscountAmount: (amount) => set({ discountAmount: amount }),
 			setNotes: (notes) => set({ notes }),
@@ -121,8 +172,8 @@ const useOrderStore = create(
 				})),
 			toggleNightMode: () => set((state) => ({ isNightMode: !state.isNightMode })),
 
-			// Edit an order: its item lines become cart lines, with their extras. Combo members are
-			// left out; the server expands the combo again.
+			// Edit an order: its item lines become cart lines, with their extras and a combo's picks.
+			// A pick whose step was deleted since marks the line stale: it must be picked again.
 			loadOrder: (order) => {
 				const lines = order.order_lines || [];
 				const items = lines.filter((l) => l.kind === "item").sort((a, b) => a.position - b.position);
@@ -148,6 +199,7 @@ const useOrderStore = create(
 								unit_price: Number(x.unit_price),
 								quantity: x.quantity,
 							})),
+						...comboChoices(lines, l),
 					})),
 					orderType: order.order_type || "dine_in",
 					customerInfo: {
@@ -203,17 +255,20 @@ const useOrderStore = create(
 				set({ drafts: get().drafts.filter((d) => d.id !== draftId) });
 			},
 
-			// A plain item (no note, no extras) joins an existing plain line of the same item.
-			addToCart: (menuItem, { note = null, extras = [], quantity = 1 } = {}) => {
+			// A plain item (no note, no extras) joins an existing plain line of the same item; a combo,
+			// only one with the same picks and notes.
+			addToCart: (menuItem, { note = null, extras = [], quantity = 1, choices } = {}) => {
 				const { cart } = get();
 				const plain = !note && extras.length === 0;
 				const i = plain
-					? cart.findIndex((l) => l.menu_item_id === menuItem.id && !l.note && l.extras.length === 0)
+					? cart.findIndex(
+							(l) => l.menu_item_id === menuItem.id && !l.note && l.extras.length === 0 && !l.choicesStale && sameChoices(l.choices, choices)
+						)
 					: -1;
 				if (i !== -1) {
 					set({ cart: cart.map((l, j) => (j === i ? { ...l, quantity: l.quantity + quantity } : l)) });
 				} else {
-					set({ cart: [...cart, lineFromMenuItem(menuItem, { note, extras, quantity })] });
+					set({ cart: [...cart, lineFromMenuItem(menuItem, { note, extras, quantity, choices })] });
 				}
 			},
 
@@ -231,6 +286,10 @@ const useOrderStore = create(
 				if (!line || line.quantity <= 1) return;
 				const singles = Array.from({ length: line.quantity }, () => ({ ...line, quantity: 1, cart_id: newCartId() }));
 				set({ cart: [...cart.filter((l) => l.cart_id !== cartId), ...singles] });
+			},
+
+			updateChoices: (cartId, choices) => {
+				set({ cart: get().cart.map((l) => (l.cart_id === cartId ? { ...l, choices, choicesStale: false } : l)) });
 			},
 
 			updateItemNote: (cartId, { note, extras }) => {

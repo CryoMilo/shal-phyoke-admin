@@ -16,9 +16,10 @@ insert into public.menu_items (id, name_burmese, name_english, price, category, 
   ('f2000000-0000-0000-0000-000000000002', 'Y-mm', 'Y', 10, 'Rice', false);
 insert into public.menu_item_extras (menu_item_id, extra_item_id, additional_price) values
   ('f2000000-0000-0000-0000-00000000000b', 'f2000000-0000-0000-0000-00000000000e', 10);
-insert into public.combo_members (combo_id, member_item_id, position) values
-  ('f2000000-0000-0000-0000-00000000000c', 'f2000000-0000-0000-0000-00000000000a', 1),
-  ('f2000000-0000-0000-0000-00000000000c', 'f2000000-0000-0000-0000-00000000000b', 2);
+with s as (insert into public.combo_steps (combo_id, label, position) values ('f2000000-0000-0000-0000-00000000000c', 'step 1', 1) returning id)
+insert into public.combo_step_options (step_id, menu_item_id, is_default, position) select id, 'f2000000-0000-0000-0000-00000000000a', true, 1 from s;
+with s as (insert into public.combo_steps (combo_id, label, position) values ('f2000000-0000-0000-0000-00000000000c', 'step 2', 2) returning id)
+insert into public.combo_step_options (step_id, menu_item_id, is_default, position) select id, 'f2000000-0000-0000-0000-00000000000b', true, 1 from s;
 
 insert into auth.users (id, email) values
   ('b2000000-0000-0000-0000-000000000001', 'tab1@device.local'),
@@ -106,9 +107,9 @@ select results_eq(
   $$select order_no, table_no, payment_method::text, items, note, status, subtotal, discount_amount, delivery_fee, total_amount
     from public.print_jobs where order_no = (select order_number from o3)$$,
   $$select (select order_number from o3), 'T-4', 'unpaid',
-    '[{"name":"B-mm","qty":2,"price":50,"extra_price":10,"final_price":50,"note":"E-mm, Less spicy"}]'::jsonb,
+    '[{"name":"B-mm","qty":2,"price":50,"extra_price":10,"final_price":50,"note":"E-mm, Less spicy","own_note":"E-mm, Less spicy","children":[]}]'::jsonb,
     'No ice', 'pending', 100::numeric, 0::numeric, 0::numeric, 100::numeric$$,
-  'golden ticket: same columns and values as sendToKitchenPrinter, extras first in the note');
+  'golden ticket: same columns and values as sendToKitchenPrinter, extras first in the note; plus children and own_note for the updated bridge');
 
 -- Auto-print off: no ticket; reprint makes one.
 update public.app_settings set value = jsonb_set(value, '{autoPrintKitchenTicket}', 'false') where key = 'sidebar_permissions';
