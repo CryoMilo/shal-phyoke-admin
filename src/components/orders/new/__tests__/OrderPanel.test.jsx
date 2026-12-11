@@ -5,6 +5,7 @@ import OrderPanel from "../OrderPanel";
 import OrderActions from "../OrderActions";
 import useOrderStore from "../../../../stores/orderStore";
 
+vi.mock("../../../../queries/suggestions", () => ({ useNoteSuggestions: () => ({ data: undefined }) }));
 vi.mock("../../../../queries/customers", () => ({ useCustomerSearch: () => ({ data: [], isFetching: false }) }));
 vi.mock("../../../common/WaitingTimeClock", () => ({ default: () => <div>clock</div> }));
 

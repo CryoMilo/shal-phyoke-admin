@@ -16,6 +16,7 @@ import { groupChips } from "../components/ui/filterChips";
 import { NoteRow, NoteRowSkeleton, NoteTableHeader } from "../components/quickNotes/NoteRow";
 import { NoteSheet } from "../components/quickNotes/NoteSheet";
 import { DEFAULT_NOTE_FILTERS, NOTE_GROUPS, filterNotes } from "../components/quickNotes/noteFilters";
+import SuggestedNotes from "../components/notes/SuggestedNotes";
 
 // The library of note templates (spice level, no onion...) that menu items offer on the POS.
 const QuickNoteSettings = () => {
@@ -98,6 +99,8 @@ const QuickNoteSettings = () => {
 					</div>
 				</>
 			)}
+
+			<SuggestedNotes />
 
 			<NoteSheet
 				key={sheetKey}

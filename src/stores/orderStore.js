@@ -8,6 +8,16 @@ import { uuid } from "../utils/uuid";
 const newCartId = () => `cart_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 
 const emptyCustomer = { name: "", phone: "", address: "", buildingInfo: "", customerId: null };
+// A saved customer (search_customers / customers row) as the order's delivery details; lastFee is
+// their last delivery fee, shown as a hint.
+const customerFrom = (c) => ({
+	name: c.name || "",
+	phone: c.phone || "",
+	address: c.delivery_address || "",
+	buildingInfo: c.building_info || "",
+	customerId: c.id,
+	lastFee: c.last_delivery_fee != null ? Number(c.last_delivery_fee) : null,
+});
 
 // A cart line: { cart_id, menu_item_id, name_burmese, name_english, category, is_combo, unit_price,
 // quantity, note, extras: [{ menu_item_id, name_burmese, unit_price, quantity }] }; a combo adds
@@ -135,6 +145,24 @@ const useOrderStore = create(
 				})),
 			setTableNumber: (num) => set({ tableNumber: num }),
 			setDeliveryFee: (amount) => set({ deliveryFee: amount }),
+			// Link a saved customer; their last fee fills the delivery fee only while it's still empty.
+			linkCustomer: (c) =>
+				set((state) => {
+					const info = customerFrom(c);
+					return { customerInfo: info, ...(!Number(state.deliveryFee) && info.lastFee > 0 ? { deliveryFee: info.lastFee } : {}) };
+				}),
+			// "New delivery for this customer" (Customers page). New Order resets to dine in when it opens,
+			// except right after this (takeStartedDelivery).
+			startedDelivery: false,
+			startDelivery: (c) => {
+				const info = customerFrom(c);
+				set({ orderType: "delivery", customerInfo: info, deliveryFee: info.lastFee > 0 ? info.lastFee : 0, startedDelivery: true });
+			},
+			takeStartedDelivery: () => {
+				const was = get().startedDelivery;
+				if (was) set({ startedDelivery: false });
+				return was;
+			},
 			setPaymentMethod: (method) => set({ paymentMethod: method }),
 			setDiscountAmount: (amount) => set({ discountAmount: amount }),
 			setNotes: (notes) => set({ notes }),

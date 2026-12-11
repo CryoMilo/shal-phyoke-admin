@@ -142,3 +142,14 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 - **Logic** `src/utils/comboLogic.js`: `defaultPicks`, `comboAvailability`, `picksValid`, `comboUnitPrice`, `dishesTotal`, `stepSummary`, `stepsError`.
 - **Menu**: `ItemPage` picks `DishPage` or `combo/ComboPage` (+ `StepEditor`); new combo is `/regular-menu/new?kind=combo`; `ItemActions` (Archive/Restore/Delete) is shared. Steps ride in the editor's form as `steps`.
 - **POS**: `orders/new/ComboSheet.jsx`; cart lines carry `choices` and `choicesStale`; `CartLine` lists picks; `OrderActions` blocks a stale line. `itemLines` returns `members`; `orders/ComboMembers.jsx` renders them. Colour utilities `text-extra` and `text-note` in `src/index.css`.
+
+## Phase 4: Customers + note suggestions (branch feat/phase4-customers)
+- DB `20261212110000_customers_notes.sql`: `customers.last_delivery_fee` (kept by `recalculate_customer_metrics`), `search_customers` (invoker, matches building), `suggestion_hidden(kind, text)`, `note_suggestions(p_customer_id)`.
+- `src/api/suggestions.js` + `src/queries/suggestions.js` (RPC cached 1 h per customer id). `src/utils/noteSuggest.js` (typedPiece, replacePiece, pickSuggestions).
+- `src/components/notes/`: `SuggestionBar` (3 buttons), `useSuggestedNotes` (customer first, then shop), `SuggestedNotes` (Quick notes page section, Hide / Show again).
+- Customers page: `src/components/customers/` (customerFilters, CustomerRow, CustomerSheet). `orderStore.startDelivery` / `takeStartedDelivery` hand a customer to New Order.
+
+## Phase 4: Daily expenses (branch feat/phase4-expenses)
+- DB `20261212120000_expenses.sql`: `description` is the name (category optional), `paid_by` cash_drawer | admin_transfer, `recorded_by_name` set by trigger `daily_expenses_set_recorder`, staff RLS through `expense_day_open(date)` (today and yesterday, Bangkok), `expense_suggestions()` (definer, staff and up).
+- `src/utils/expenseLogic.js`: ranges, `groupByDay`, `monthGrid`, `dayPills`, `dayTitle`, `expenseBreakdown` (Dashboard, top 5 + Other).
+- `src/components/expenses/`: ExpenseSheet (detail → edit, SuggestionStrip), ExpenseRows, ExpenseCalendar, ExpenseSuggestions. Page `src/pages/DailyExpenses.jsx` (AdminView / StaffView).

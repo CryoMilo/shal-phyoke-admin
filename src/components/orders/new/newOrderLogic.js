@@ -27,6 +27,15 @@ export const itemsInCategory = (allMenuItems, category, isNightMode) => {
 	return night(list, isNightMode);
 };
 
+// Quick search over every dish and combo: Burmese, English and Thai names, and the search words.
+export const searchMenu = (allMenuItems, query, isNightMode) => {
+	const q = query.trim().toLowerCase();
+	if (!q) return [];
+	const hit = (i) => [i.name_burmese, i.name_english, i.name_thai, ...(i.aliases ?? [])].some((w) => w && String(w).toLowerCase().includes(q));
+	const list = [...regulars(allMenuItems), ...combos(allMenuItems).map((c) => ({ ...c, isCombo: true }))].filter(hit);
+	return night(list, isNightMode);
+};
+
 export const cartCount = (cart) => cart.reduce((n, l) => n + l.quantity, 0);
 
 export const qtyByMenuItem = (cart) =>

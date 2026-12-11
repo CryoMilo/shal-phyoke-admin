@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { orderTypesFor, menuCategories, itemsInCategory, cartCount, qtyByMenuItem, changeDue } from "../newOrderLogic";
+import { orderTypesFor, menuCategories, itemsInCategory, searchMenu, cartCount, qtyByMenuItem, changeDue } from "../newOrderLogic";
 
 const items = [
 	{ id: "a", category: "Rice", is_regular: true, is_combo: false, tags: ["day"] },
@@ -50,4 +50,23 @@ describe("changeDue", () => {
 	it("is nothing before cash is typed", () => expect(changeDue(198, "")).toBeNull());
 	it("gives the change", () => expect(changeDue(198, "500")).toEqual({ enough: true, amount: 302 }));
 	it("gives what is still owed", () => expect(changeDue(198, "100")).toEqual({ enough: false, amount: 98 }));
+});
+
+describe("searchMenu", () => {
+	const all = [
+		{ id: "1", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", aliases: ["mhk"], is_regular: true, category: "Noodles" },
+		{ id: "2", name_burmese: "လက်ဖက်", name_english: "Tea leaf salad", is_regular: true, category: "Salad", tags: ["night"] },
+		{ id: "3", name_burmese: "Set A", name_english: "Breakfast set", is_combo: true, category: "Noodles" },
+		{ id: "4", name_burmese: "Hidden", name_english: "Mohinga addon", is_regular: false },
+	];
+	it("matches Burmese, English and search words, combos too, never add-ons", () => {
+		expect(searchMenu(all, "MOHIN", false).map((i) => i.id)).toEqual(["1"]);
+		expect(searchMenu(all, "mhk", false).map((i) => i.id)).toEqual(["1"]);
+		expect(searchMenu(all, "လက်", false).map((i) => i.id)).toEqual(["2"]);
+		expect(searchMenu(all, "breakfast", false)).toEqual([{ ...all[2], isCombo: true }]);
+	});
+	it("empty search shows nothing; night mode keeps only night dishes", () => {
+		expect(searchMenu(all, "  ", false)).toEqual([]);
+		expect(searchMenu(all, "a", true).map((i) => i.id)).toEqual(["2"]);
+	});
 });

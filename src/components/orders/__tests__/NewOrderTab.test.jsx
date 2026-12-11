@@ -11,6 +11,7 @@ import NewOrderTab from "../NewOrderTab";
 import useOrderStore from "../../../stores/orderStore";
 
 const auth = { isAdmin: false };
+vi.mock("../../../queries/suggestions", () => ({ useNoteSuggestions: () => ({ data: undefined }) }));
 vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../../../hooks/useVersionCheck", () => ({
   useVersionCheck: () => false,

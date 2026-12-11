@@ -1,3 +1,4 @@
+import { expenseBreakdown } from "./expenseLogic";
 import { startOfMonth, endOfMonth } from "date-fns";
 import { DEFAULT_OPENING_DAYS } from "../constants";
 
@@ -149,15 +150,9 @@ export const processDailyExpenses = (dailyExpenses) => {
 		0
 	);
 
-	// Categorize daily expenses
-	const dailyExpenseByCategory = dailyExpenses.reduce((acc, expense) => {
-		const category = expense.category || "other";
-		if (!acc[category]) acc[category] = 0;
-		acc[category] += getSafeNumber(expense.amount);
-		return acc;
-	}, {});
+	// By what it was for: the top 5 names, then Other.
+	const dailyExpenseByCategory = expenseBreakdown(dailyExpenses);
 
-	// Expenses by payment source
 	const expenseByPaidBy = dailyExpenses.reduce((acc, expense) => {
 		const paidBy = expense.paid_by || "cash_drawer";
 		if (!acc[paidBy]) acc[paidBy] = 0;

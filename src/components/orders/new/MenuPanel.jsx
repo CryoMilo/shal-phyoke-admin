@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import useOrderStore from "../../../stores/orderStore";
 import { isBaseItemAvailable } from "../../../utils/menuAvailabilityUtils";
 import { comboAvailability } from "../../../utils/comboLogic";
@@ -6,11 +7,17 @@ import NightMenuBadge from "../../menu/NightMenuBadge";
 import MenuCard from "./MenuCard";
 import OrderTypeToggle from "./OrderTypeToggle";
 import DraftsButton from "./DraftsButton";
-import { menuCategories, itemsInCategory, qtyByMenuItem } from "./newOrderLogic";
+import CustomerFields from "./CustomerFields";
+import { TopBarAction } from "../../shell/TopBarAction";
+import { fieldBox } from "../../ui/fieldStyles";
+import { menuCategories, itemsInCategory, searchMenu, qtyByMenuItem } from "./newOrderLogic";
 
 const chip = "press flex-none h-10 rounded-selector px-4 text-sm font-medium transition-colors";
 
-// The left side of New Order: order type, categories and the dishes.
+const square = "press flex size-12 flex-none items-center justify-center rounded-field";
+
+// The left side of New Order: order type (with its customer fields), categories or the quick
+// search, and the dishes.
 const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, showDrafts = false }) => {
 	const cart = useOrderStore((s) => s.cart);
 	const isNightMode = useOrderStore((s) => s.isNightMode);
@@ -21,12 +28,32 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 		if (categories.length > 0 && !categories.includes(activeCategory)) setActiveCategory(categories[0]);
 	}, [categories, activeCategory]);
 
+	// searching: null (category mode) or the text typed so far.
+	const [searching, setSearching] = useState(null);
 	const items = useMemo(
-		() => itemsInCategory(allMenuItems, activeCategory, isNightMode),
-		[allMenuItems, activeCategory, isNightMode],
+		() =>
+			searching === null
+				? itemsInCategory(allMenuItems, activeCategory, isNightMode)
+				: searchMenu(allMenuItems, searching, isNightMode),
+		[allMenuItems, activeCategory, isNightMode, searching],
 	);
 	const qty = useMemo(() => qtyByMenuItem(cart), [cart]);
 	const byId = useMemo(() => Object.fromEntries(allMenuItems.map((m) => [m.id, m])), [allMenuItems]);
+
+	// Phones: an icon in the top bar beside ☰; desktop: the top right of the menu.
+	const searchButton = (
+		<TopBarAction>
+			<button
+				type="button"
+				aria-label="Search the menu"
+				aria-pressed={searching !== null}
+				onClick={() => setSearching((v) => (v === null ? "" : null))}
+				className={`${square} lg:border lg:border-base-300 lg:bg-base-100`}
+			>
+				<Search className="size-5" aria-hidden />
+			</button>
+		</TopBarAction>
+	);
 
 	return (
 		<div>
@@ -34,28 +61,53 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 				<div className="mb-3 flex items-center gap-2">
 					{showType ? <OrderTypeToggle isAdmin={isAdmin} className="flex-1" /> : <span className="flex-1" />}
 					{showDrafts && <DraftsButton onClick={onDrafts} />}
+					{searchButton}
 				</div>
 			)}
+			{!(showType || showDrafts) && searchButton}
+			{showType && <CustomerFields className="mb-3" />}
 
-			<div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-				{categories.map((c) => (
+			{searching !== null ? (
+				<div className="mb-3 flex items-center gap-2">
+					<input
+						type="search"
+						autoFocus
+						aria-label="Search the menu"
+						placeholder="Name, English name or search word"
+						className={`${fieldBox()} flex-1 outline-none`}
+						value={searching}
+						onChange={(e) => setSearching(e.target.value)}
+					/>
 					<button
-						key={c}
 						type="button"
-						aria-pressed={c === activeCategory}
-						onClick={() => setActiveCategory(c)}
-						className={`${chip} ${
-							c === activeCategory
-								? "bg-secondary text-secondary-content font-semibold"
-								: "border border-base-300 bg-base-100"
-						}`}>
-						{c}
+						aria-label="Stop searching"
+						onClick={() => setSearching(null)}
+						className={`${square} border border-base-300 bg-base-100`}
+					>
+						<X className="size-5" aria-hidden />
 					</button>
-				))}
-				<span className="flex-none self-center">
-					<NightMenuBadge />
-				</span>
-			</div>
+				</div>
+			) : (
+				<div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+					{categories.map((c) => (
+						<button
+							key={c}
+							type="button"
+							aria-pressed={c === activeCategory}
+							onClick={() => setActiveCategory(c)}
+							className={`${chip} ${
+								c === activeCategory ? "bg-secondary text-secondary-content font-semibold" : "border border-base-300 bg-base-100"
+							}`}
+						>
+							{c}
+						</button>
+					))}
+					<span className="flex-none self-center">
+						<NightMenuBadge />
+					</span>
+				</div>
+			)}
+			{searching?.trim() && items.length === 0 && <p className="py-10 text-center text-sm text-muted">No dishes match</p>}
 
 			<div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
 				{items.map((item) => {
