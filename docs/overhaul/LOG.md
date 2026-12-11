@@ -714,3 +714,11 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Task 5: `itemLines` returns `members`; combo dishes as a bullet tree on Active orders, the order sheet, the takeaway pop-up, History details and the status page.
 - Task 6: desktop full width (Menu, dish pages, Customers, Dashboard).
 - 424 unit tests green. Nothing applied to production. Not checked in a browser (Damian checks by hand).
+
+## 2026-12-12 — Customers + note suggestions build (branch feat/phase4-customers, stacked on feat/phase4-combos)
+- Built straight from `phase4-customers-notes-design.md` (no separate plan file: Claude's call, the design already names files, data and tests).
+- DB `20261212110000_customers_notes.sql`: `customers.last_delivery_fee` (metrics sync keeps it, also when a fee changes later; backfilled); `search_customers` returns it and matches the building (dropped and re-made: invoker, no anon); `suggestion_hidden` (kinds expense, order_note, item_note; note kinds written by the menu module, expense by admins); `note_suggestions(p_customer_id)`. pgTAP `customers_notes.test.sql` (14).
+- Customers page: kit list (search name/phone/building, sort recent/orders/name, repeat only), one summary line, editable customer sheet with last orders, favourites, common notes; "New delivery" (admins only, since staff can't take deliveries) opens New Order as a delivery with the customer and last fee.
+- POS: linking a customer fills an empty delivery fee with the last fee; "Last time ฿X" under the fee.
+- Suggestion bar under the item note and Order notes; Quick notes page gains "Suggested notes" (Hide / Show again).
+- 443 unit tests. Nothing applied to production. Not checked in a browser.
