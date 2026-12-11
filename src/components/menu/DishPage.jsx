@@ -95,8 +95,20 @@ const DishPage = () => {
 			/>
 			{archived && <p className="mb-3 rounded-box bg-base-200 px-4 py-3 text-sm">Archived: it's off the menu. Restore it to edit.</p>}
 
-			<fieldset disabled={archived} className="grid gap-4 lg:grid-cols-[1fr_320px] lg:items-start">
-				<div className="flex flex-col gap-4">
+			<fieldset disabled={archived} className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+				<div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
+					<label className={`${card} flex cursor-pointer items-center gap-3`}>
+						<span className="flex-1">
+							<span className="block font-semibold">Available</span>
+							<span className="block text-sm text-muted">Off marks it sold out in POS</span>
+						</span>
+						<input type="checkbox" role="switch" className="toggle toggle-primary" {...register("is_active")} />
+					</label>
+					<div className={card}>
+						<ImageUploadField name="image_url" control={control} label="Photo" removeFromStorage={false} />
+					</div>
+				</div>
+				<div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
 					<div className={card}>
 						<Field label="Burmese name" error={errors.name_burmese?.message} {...register("name_burmese")} />
 						<Field label="English name" error={errors.name_english?.message} {...register("name_english")} />
@@ -134,18 +146,6 @@ const DishPage = () => {
 					</div>
 				</div>
 
-				<div className="flex flex-col gap-4 lg:row-start-1 lg:col-start-2">
-					<label className={`${card} flex cursor-pointer items-center gap-3`}>
-						<span className="flex-1">
-							<span className="block font-semibold">Available</span>
-							<span className="block text-sm text-muted">Off marks it sold out in POS</span>
-						</span>
-						<input type="checkbox" role="switch" className="toggle toggle-primary" {...register("is_active")} />
-					</label>
-					<div className={card}>
-						<ImageUploadField name="image_url" control={control} label="Photo" removeFromStorage={false} />
-					</div>
-				</div>
 			</fieldset>
 
 			{!isNew && (

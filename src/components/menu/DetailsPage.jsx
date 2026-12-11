@@ -19,7 +19,7 @@ const DetailsPage = () => {
 	const { register } = useFormContext();
 	return (
 		<SubPage title="More details">
-			<fieldset disabled={archived} className="rounded-box bg-base-100 p-4 shadow-card">
+			<fieldset disabled={archived} className="min-w-0 rounded-box bg-base-100 p-4 shadow-card">
 				<Field label="Thai name" {...register("name_thai")} />
 				<Field label="Description" id="dish-description">
 					<textarea

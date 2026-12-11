@@ -93,3 +93,17 @@ describe("DishPage", () => {
 		expect(remove).toHaveBeenCalledWith("m1");
 	});
 });
+
+describe("DishPage layout", () => {
+	it("the form can shrink to a phone's width (a fieldset won't by default)", () => {
+		const { container } = render(<Harness item={DISH} />);
+		expect(container.querySelector("fieldset").className).toMatch(/\bmin-w-0\b/);
+	});
+
+	it("puts Available and Photo before the names on phones", () => {
+		render(<Harness item={DISH} />);
+		const available = screen.getByText("Available");
+		const name = screen.getByLabelText("Burmese name");
+		expect(available.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+});

@@ -34,7 +34,7 @@ const QuickNotesPage = () => {
 			{shown.length === 0 ? (
 				<p className="py-8 text-center font-semibold">No notes match</p>
 			) : (
-				<fieldset disabled={archived} className="overflow-hidden rounded-box bg-base-100 shadow-card">
+				<fieldset disabled={archived} className="min-w-0 overflow-hidden rounded-box bg-base-100 shadow-card">
 					{shown.map((n) => (
 						<label key={n.id} className="flex cursor-pointer items-center gap-3 border-b border-base-200 px-4 py-3 last:border-0">
 							<input type="checkbox" className="checkbox checkbox-primary" checked={ids.includes(n.id)} onChange={() => toggle(n.id)} />
