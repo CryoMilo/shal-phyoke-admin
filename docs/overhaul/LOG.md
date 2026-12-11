@@ -690,3 +690,7 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Builder check done; its five points settled as marked calls in the doc (combo pop-up gains Archive/Restore/Delete, archive/restore semantics, list = is_regular or is_combo, menuSchema category widened, /combo-manager out of Staff Access and default permissions).
 - Design approved by Damian. Plan: `docs/overhaul/phase4-menu-page-plan.md` (Task 0 bumblebee colours as its own PR, then 9 Menu tasks).
 - Damian: red text is now allowed when soft (theme error colour); Task 0 updates the tests that pinned the old rule. Quick notes page gets a search box.
+
+## 2026-12-11 — Menu page build (branch feat/phase4-menu-page, native execution)
+- Tasks 1–9 of `phase4-menu-page-plan.md`, TDD each: `menuFilters.js` (search, filter, grouping); `Segmented`/`FilterGroups` can wrap; `canOpenPath` and the phone back header (`useShellHeader`), Combos out of nav, `MODULE_PATHS`, `DEFAULT_PERMISSIONS` and Staff access; `ComboModal` with Archive/Restore/Delete (`/combo-manager` redirects); the new list; `MenuItemEditor` draft (`menuDraft.js`, `useBlocker`); `DishPage`; Quick notes (with search), More details and Extras pages; old form, cards and Combos page deleted. `menuSchema` category takes the DB enum; empty price reads "Enter a price". `ImageUpload` gains `removeFromStorage`; the dish page deletes the old photo only after Save.
+- Lint, 391 tests, build green. No DB changes. Not checked in a browser (Damian checks by hand). Final whole-branch review waits for Damian's go.

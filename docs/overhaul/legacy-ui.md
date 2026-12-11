@@ -120,6 +120,7 @@ Shared look at the time: the warm `shal` theme (cream background, white cards, y
 - **Header:** "Regular Menu" ("Always-available menu items") with Unavailable (n) and Add Item.
 - **Body:** the Night menu switch (added in project 3), category filter buttons, and a grid of `RegularMenuCard`.
 - **Pop-ups:** `MenuFormModal` (add/edit), an unavailable-items modal, and `DeleteConfirmationModal`.
+- **Replaced** on `feat/phase4-menu-page` (2026-12-11): one list of dishes and combos with search and filters; a dish opens its own page.
 
 ## Combos, `/combo-manager`
 
@@ -127,6 +128,7 @@ Shared look at the time: the warm `shal` theme (cream background, white cards, y
 - **Header:** "Combo Manager" ("Manage combo meals") with New Combo.
 - **Body:** combo cards.
 - **Pop-up:** an inline create/edit modal for picking items and setting the price.
+- **Replaced** on `feat/phase4-menu-page` (2026-12-11): the page is gone (the path redirects to Menu); the pop-up opens from the Menu list.
 
 ## Quick notes, `/quick-note-settings`
 

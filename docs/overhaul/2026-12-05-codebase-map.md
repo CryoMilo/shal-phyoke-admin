@@ -128,3 +128,11 @@ Read-only survey of `shal-phyoke-admin` (last commit 2025-10-26) and a read-only
 - Gone: `ItemNoteModal`, `AddonSelectionModal`, `TableSelectionModal`, `MenuItemCard`. `common/PaymentModal.jsx` stays for Active orders.
 - `Orders.jsx`: the New / Active / History tabs are a `Segmented`; Sound alerts kept.
 - Old layouts: `docs/overhaul/legacy-ui.md`, tags `legacy-shell-2026-12-08` and `legacy-ui-2026-12-08`.
+
+## Menu page (Phase 4 project 4, page 4, 2026-12-11, on `feat/phase4-menu-page`)
+
+- `/regular-menu` is a layout route (`src/router.jsx`). Its index is the list (`src/pages/RegularMenu.jsx`): `SearchFilterBar` ("Name, price or tag", a + that asks Dish or Combo), `NightMenuSwitch`, then sections per category (menu order, other categories A–Z, Combos last) of `MenuRow` (photo, names, price, a sold-out switch; archived rows have no switch). Search, filters and grouping are pure in `src/components/menu/menuFilters.js`.
+- `/regular-menu/$itemId` (`"new"` for a new dish) is `MenuItemEditor`: one react-hook-form draft in a `FormProvider` plus `useMenuItemEditor()` (`item, itemId, isNew, archived, title, save, saving, leave`). Children: `DishPage` (index), `QuickNotesPage` (`quick-notes`, with search), `DetailsPage` (`details`), `ExtrasPage` (`extras`, saves at once, saved dishes only). One Save writes `toPayload` (`menuDraft.js`), which never sends taste profile, sensitive ingredients or stock check. Leaving the dish with unsaved edits asks "Discard changes?" (`useBlocker` + `shouldBlock`). A removed or replaced photo is deleted from storage only after Save.
+- Phones: the top bar shows "‹ Menu  Mohinga" through `useShellHeader` (`src/components/shell/useShellHeader.js`, `ShellHeader.jsx`). Computers: `MenuTrail` ("Menu / Mohinga / Quick notes") with Cancel/Save or Done.
+- Combos keep their pop-up, now `src/components/menu/ComboModal.jsx`, with Archive/Restore/Delete. `/combo-manager` redirects to `/regular-menu`; it left the sidebar, `MODULE_PATHS.menu`, `DEFAULT_PERMISSIONS` and Staff access. Device accounts open nested paths through `canOpenPath` (exact or prefix plus "/").
+- Gone: `pages/ComboManager.jsx`, `MenuFormModal`, `common/MenuForm.jsx`, `RegularMenuCard`.
