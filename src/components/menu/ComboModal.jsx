@@ -1,180 +1,64 @@
-// src/pages/ComboManager.jsx
-import React, { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { X, Search, Check } from "lucide-react";
 import {
 	useMenuItems,
 	useCreateMenuItem,
 	useUpdateMenuItem,
-	useDeleteMenuItem,
-	useToggleMenuActive,
 	useSaveComboMembers,
-} from "../queries/menu";
-import { useQuickNotes, activeNotes as pickActive } from "../queries/quickNotes";
-import { PageHeader } from "../components/common/PageHeader";
-import {
-	Plus,
-	Edit2,
-	Trash2,
-	ToggleLeft,
-	ToggleRight,
-	X,
-	Search,
-	Check,
-} from "lucide-react";
-import { showToast } from "../utils/toastUtils";
+	useArchiveMenuItem,
+	useDeleteMenuItem,
+} from "../../queries/menu";
+import { useQuickNotes, activeNotes as pickActive } from "../../queries/quickNotes";
+import { showToast } from "../../utils/toastUtils";
+import { Button } from "../ui/Button";
 
-const ComboManager = () => {
-	const { items: allMenuItems } = useMenuItems();
+// The combo pop-up, moved from the old Combos page. Combo creation gets its own redesign later.
+const ComboModal = ({ combo, onClose }) => {
+	const editingItem = combo;
+	const { items } = useMenuItems();
+	const regularMenuItems = useMemo(() => items.filter((i) => !i.is_combo && i.is_regular && i.is_active), [items]);
 	const createMenuItem = useCreateMenuItem();
 	const updateMenuItem = useUpdateMenuItem();
-	const deleteMenuItem = useDeleteMenuItem();
-	const toggleMenuActive = useToggleMenuActive();
 	const saveComboMembers = useSaveComboMembers();
+	const archiveMenuItem = useArchiveMenuItem();
+	const deleteMenuItem = useDeleteMenuItem();
+	const [confirmDelete, setConfirmDelete] = useState(false);
+	const archived = Boolean(combo?.archived_at);
 
-	const [showModal, setShowModal] = useState(false);
-	const [editingItem, setEditingItem] = useState(null);
-
-	// Derived data
-	const combos = useMemo(
-		() => allMenuItems.filter((i) => i.is_combo),
-		[allMenuItems]
-	);
-
-	const regularMenuItems = useMemo(
-		() => allMenuItems.filter((i) => !i.is_combo && i.is_regular && i.is_active),
-		[allMenuItems]
-	);
-
-	const handleDeleteCombo = async (id) => {
-		if (window.confirm("Delete this combo?")) {
-			try {
-				await deleteMenuItem.mutateAsync(id);
-				showToast.success("Combo deleted");
-			} catch {
-				// the shared handler has shown the error
-			}
+	const onSave = async (payload, members) => {
+		try {
+			const saved = editingItem
+				? await updateMenuItem.mutateAsync({ id: editingItem.id, data: payload })
+				: await createMenuItem.mutateAsync(payload);
+			await saveComboMembers.mutateAsync({ comboId: saved.id, members });
+		} catch {
+			return; // the shared handler has shown the error; keep the form open
 		}
+		showToast.success(editingItem ? "Combo updated" : "Combo created");
+		onClose();
 	};
 
-	const handleToggleStatus = async (id) => {
-		const item = allMenuItems.find((m) => m.id === id);
-		if (item) toggleMenuActive.mutate({ id, isActive: !item.is_active });
+	// Archive and Restore act at once; Restore brings the combo back sold out.
+	const setArchived = async (archive) => {
+		try {
+			await archiveMenuItem.mutateAsync({ id: combo.id, archive });
+		} catch {
+			return;
+		}
+		showToast.success(archive ? "Combo archived" : "Combo restored, sold out for now");
+		onClose();
 	};
 
-	return (
-		<div className="container mx-auto p-4 md:p-6">
-			<PageHeader
-				title="Combo Manager"
-				description="Manage combo meals"
-				buttons={[
-					{
-						label: "New Combo",
-						onClick: () => {
-							setEditingItem(null);
-							setShowModal(true);
-						},
-						variant: "primary",
-						icon: Plus,
-					},
-				]}
-			/>
+	const remove = async () => {
+		try {
+			await deleteMenuItem.mutateAsync(combo.id);
+		} catch {
+			return;
+		}
+		showToast.success("Combo deleted");
+		onClose();
+	};
 
-			{/* Combos Grid */}
-			<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-				{combos.length > 0 ? (
-					combos.map((item) => (
-						<div
-							key={item.id}
-							className="card bg-base-100 border border-base-300 shadow-sm hover:shadow-md transition-shadow">
-							<div className="card-body p-4">
-								<div className="flex justify-between items-start">
-									<div>
-										<h3 className="font-bold text-lg">{item.name_burmese}</h3>
-										{item.name_english && (
-											<p className="text-sm text-gray-500">
-												{item.name_english}
-											</p>
-										)}
-									</div>
-									<div className="flex gap-1">
-										<button
-											className="btn btn-ghost btn-xs btn-square"
-											onClick={() => {
-												setEditingItem(item);
-												setShowModal(true);
-											}}>
-											<Edit2 className="w-3.5 h-3.5" />
-										</button>
-										<button
-											className="btn btn-ghost btn-xs btn-square text-error"
-											onClick={() => handleDeleteCombo(item.id)}>
-											<Trash2 className="w-3.5 h-3.5" />
-										</button>
-									</div>
-								</div>
-
-								<div className="badge badge-primary mt-2">฿{item.price}</div>
-
-								{item.combo_members?.length > 0 && (
-									<p className="mt-2 text-xs text-gray-500 italic">
-										Includes: {item.combo_members.map((m) => m.name_burmese).join(" + ")}
-									</p>
-								)}
-
-								<div className="mt-3 flex items-center gap-2">
-									<button onClick={() => handleToggleStatus(item.id)}>
-										{item.is_active ? (
-											<ToggleRight className="w-6 h-6 text-success" />
-										) : (
-											<ToggleLeft className="w-6 h-6 text-gray-400" />
-										)}
-									</button>
-									<span className="text-xs">
-										{item.is_active ? "Active" : "Inactive"}
-									</span>
-								</div>
-							</div>
-						</div>
-					))
-				) : (
-					<div className="col-span-full py-12 text-center bg-base-200 rounded-xl border-2 border-dashed border-base-300">
-						<p className="text-base-content/50 font-medium">No combos yet</p>
-						<p className="text-xs text-gray-400 mt-1">
-							Combos have specific items at a set price
-						</p>
-					</div>
-				)}
-			</div>
-
-			{/* Modals */}
-			{showModal && (
-				<FixedComboModal
-					editingItem={editingItem}
-					regularMenuItems={regularMenuItems}
-					onClose={() => {
-						setShowModal(false);
-						setEditingItem(null);
-					}}
-					onSave={async (payload, members) => {
-						try {
-							const saved = editingItem
-								? await updateMenuItem.mutateAsync({ id: editingItem.id, data: payload })
-								: await createMenuItem.mutateAsync(payload);
-							await saveComboMembers.mutateAsync({ comboId: saved.id, members });
-						} catch {
-							return; // the shared handler has shown the error; keep the form open
-						}
-
-						showToast.success(editingItem ? "Combo updated" : "Combo created");
-						setShowModal(false);
-						setEditingItem(null);
-					}}
-				/>
-			)}
-		</div>
-	);
-};
-
-const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => {
 	const { notes } = useQuickNotes();
 	const activeNotes = useMemo(() => pickActive(notes), [notes]);
 	const [nameBurmese, setNameBurmese] = useState(
@@ -363,7 +247,7 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 						<div className="flex justify-between items-end mb-4">
 							<h4 className="font-semibold">Select Combo Items</h4>
 							<div className="relative w-64">
-								<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+								<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
 								<input
 									type="text"
 									value={searchQuery}
@@ -395,7 +279,7 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 											)}
 										</div>
 										<div className="flex justify-between items-center">
-											<span className="text-[10px] text-gray-500 uppercase">
+											<span className="text-[10px] text-muted uppercase">
 												{item.category}
 											</span>
 											<span className="text-[10px] font-medium">฿{item.price}</span>
@@ -410,7 +294,7 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 								<p className="text-xs font-medium text-primary">
 									Selected: {members.map((m) => m.name_burmese).join(", ")}
 								</p>
-								<p className="text-xs font-medium text-gray-500 mt-1">
+								<p className="text-xs font-medium text-muted mt-1">
 									Item total: ฿{totalItemsPrice.toFixed(2)} (Saving: ฿
 									{(totalItemsPrice - parseFloat(price || 0)).toFixed(2)})
 								</p>
@@ -419,13 +303,37 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 					</div>
 				</div>
 
-				<div className="modal-action">
+				<div className="modal-action flex-wrap items-center">
+					{combo && (
+						<div className="mr-auto flex items-center gap-2">
+							{confirmDelete ? (
+								<>
+									<span className="text-sm text-muted">Delete for good?</span>
+									<Button variant="danger" size="sm" onClick={remove} loading={deleteMenuItem.isPending}>
+										Confirm delete
+									</Button>
+									<Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
+										Keep
+									</Button>
+								</>
+							) : (
+								<>
+									<Button variant="ghost" size="sm" onClick={() => setArchived(!archived)} loading={archiveMenuItem.isPending}>
+										{archived ? "Restore" : "Archive"}
+									</Button>
+									<Button variant="ghost" size="sm" className="text-error" onClick={() => setConfirmDelete(true)}>
+										Delete
+									</Button>
+								</>
+							)}
+						</div>
+					)}
 					<button className="btn btn-ghost" onClick={onClose} disabled={saving}>
 						Cancel
 					</button>
 					<button
 						className="btn btn-primary min-w-[100px]"
-						disabled={saving || !nameBurmese || !price || members.length === 0}
+						disabled={saving || archived || !nameBurmese || !price || members.length === 0}
 						onClick={handleSave}>
 						{saving ? (
 							<span className="loading loading-spinner loading-sm"></span>
@@ -442,4 +350,4 @@ const FixedComboModal = ({ editingItem, regularMenuItems, onClose, onSave }) => 
 	);
 };
 
-export default ComboManager;
+export default ComboModal;

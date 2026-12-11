@@ -3,6 +3,7 @@ import {
 	createRouter,
 	createRootRoute,
 	createRoute,
+	Navigate,
 } from "@tanstack/react-router";
 import App from "./App";
 import Login from "./pages/Login";
@@ -13,7 +14,6 @@ import Orders from "./pages/Orders";
 import QuickNoteSettings from "./pages/QuickNoteSettings";
 import DailyExpenses from "./pages/DailyExpenses";
 import MonthlyOverheads from "./pages/MonthlyOverheads";
-import ComboManager from "./pages/ComboManager";
 import StaffAccessSettings from "./pages/StaffAccessSettings";
 import EmployeeManagement from "./pages/EmployeeManagement";
 import Customers from "./pages/Customers";
@@ -151,14 +151,11 @@ const dailyExpensesRoute = createRoute({
 	),
 });
 
+// Combos live on the Menu page now; old bookmarks land there.
 const comboManagerRoute = createRoute({
 	path: "/combo-manager",
 	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute>
-			<ComboManager />
-		</ProtectedRoute>
-	),
+	component: () => <Navigate to="/regular-menu" replace />,
 });
 
 // Admin-only UI kit, not in the sidebar.
