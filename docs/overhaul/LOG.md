@@ -735,3 +735,11 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 461 unit tests. Not checked in a browser. No database change.
 - Follow-up (Damian): the customer fields sit in a gray box, use a new compact Field size (`size="sm"`: 36px box, 14px text, labels unchanged), and the "Deliver to" line is gone. Same look in the staff phone's order sheet. 461 tests.
 - Fix (Damian's screenshot: no gray box): the previous commit's edit to `CustomerFields.jsx` had missed (the file had been reformatted), so only DeliverTo got compact. Now the box and the compact Takeaway name are in, with a test that checks the gray box.
+
+## 2026-12-12 — Rider message: pickup directions before the delivery instruction
+- Damian: riders get lost finding the shop; Grab/Bolt chats take text only (an ASCII map was ruled out: fonts and wrapping break it, riders glance at it on the move). One copy now holds two Thai blocks: ตอนรับของ (how to find the shop) and ตอนส่งของ (the existing drop-off / call text).
+- Text agreed with Damian: "ถึงหมุดแล้วมองเข้าไปในตลาด ร้านสีส้มตัดดำ มีป้ายเมนูไฟ LED อยู่ข้างร้านสีขาวหัวมุม รอหน้าร้านได้เลย เดี๋ยวพนักงานจะนำของมาให้" (Claude's Thai; a Thai speaker should read it).
+- `src/utils/riderMessage.js`, shared. Live app: hotfix branch `hotfix/rider-pickup-directions` → PR #28 into main (DeliveryPagerModal copy only; the printed pager slip and `delivery_pager_jobs` untouched; frontend only, no DB). Overhaul: `feat/dispatch-pickup-directions` → develop (DispatchSheet shows the pickup block and copies both).
+- Damian asked for main explicitly, an exception to "no main merge until the overhaul is done".
+- Parked: the Telegram expense bot (caption amount first; maybe the self-hosted thai-slip-ocr later after testing on ~20 real slips).
+- Follow-up (Damian): the live app's Dispatch modal (`DeliveryPagerModal.jsx` on main) now matches the new Dispatch sheet: Phone, Building, Drop off / Call, pickup block, editable instruction, Copy, Close. It no longer creates `delivery_pager_jobs` (nothing prints); `print_jobs` and `printerService` untouched. Pushed to PR #28. The instruction builder `dispatchInstruction` moved into the shared `riderMessage.js`, which is now identical on both branches.
