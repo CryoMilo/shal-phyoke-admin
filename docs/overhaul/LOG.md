@@ -722,3 +722,8 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - POS: linking a customer fills an empty delivery fee with the last fee; "Last time ฿X" under the fee.
 - Suggestion bar under the item note and Order notes; Quick notes page gains "Suggested notes" (Hide / Show again).
 - 443 unit tests. Nothing applied to production. Not checked in a browser.
+
+## 2026-12-12 — Daily expenses build (branch feat/phase4-expenses, stacked on feat/phase4-customers)
+- DB `20261212120000_expenses.sql` + pgTAP `expenses.test.sql` (14): description from category; bank/oak/ei → admin_transfer; `recorded_by_name` by trigger; staff RLS today and yesterday only; `expense_suggestions()`.
+- Page: admin Expenses | Suggestions, Day/Week/Month, Rows/Calendar, detail sheet with Edit, Delete with confirm; staff view with today's total. Dashboard breakdown by name, top 5 + Other. Numpad removed (no users left).
+- 457 unit tests; `supabase test db` passes apart from the known order_numbers test 7. Nothing applied to production. Not checked in a browser.
