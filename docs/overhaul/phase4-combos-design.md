@@ -185,13 +185,12 @@ combo_step_options  step_id → combo_steps (cascade), menu_item_id → menu_ite
 
 ## Calls made after the builder check (Claude, from Damian's past decisions)
 
-1. **Release night.** The combos migration is part of stage 2 night, before stage 3:
-   - It's `supabase/migrations/20261206110800_stage2_combo_steps.sql`, and it runs before `20261206120000_stage3_lockdown`.
-   - It creates `combo_steps` and `combo_step_options`, fills them from `combo_members`, and reworks `write_order_lines` and `kitchen_ticket_items`.
-   - It drops the develop-only `combo_members` table and its trigger. No old page reads that table; they read the jsonb.
+1. **Release night.** The combos migration goes out on stage 2 night together with the other phase 4 migrations, and its legacy-column drop stays with stage 3:
+   - It's `supabase/migrations/20261212100000_combo_steps.sql`. It has to sort after `20261207100000_phase4_menu_broadcast`, which puts a broadcast trigger on `combo_members`; dated earlier, that migration would fail once the table is gone. The menu broadcast and status link migrations have the same ordering problem: the stage 2 frontend needs them, but they sort after stage 3.
+   - It creates `combo_steps` and `combo_step_options` (with the menu broadcast trigger), fills them from `combo_members`, and reworks `write_order_lines` and `kitchen_ticket_items`.
+   - It drops the develop-only `combo_members` table and its triggers. No old page reads that table; they read the jsonb.
    - It does **not** drop the legacy columns. `stage3_lockdown` already drops them after its 24-hour gate, so goal 7 is met by stage 3 as written.
-   - Why: the new frontend ships on stage 2 night (runbook step 3) and needs the steps from then on.
-   - Release item for Damian: the runbook doesn't yet list the phase 4 migrations dated 2026-12-07 onward (menu broadcast, status link, and now combos). Slot them in when the release is planned.
+   - **Release item for Damian:** the runbook needs one step that applies the phase 4 migrations (menu broadcast, status link, combos, customers, expenses) on stage 2 night, out of timestamp order (`supabase db push --include-all`), before the frontend deploy. Rehearse it locally from production's migration state first.
 2. **Step ids stay the same across saves.**
    - `save_combo_steps` updates steps that already exist by id, inserts new ones, and deletes the ones that were removed. It never deletes and re-inserts everything.
    - `order_lines` gains `combo_step_id uuid null references combo_steps on delete set null`.

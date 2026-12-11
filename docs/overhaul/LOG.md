@@ -706,3 +706,11 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-11: Combos design locked (phase4-combos-design.md) + print-bridge-combo-notes.md. Two more pages to brainstorm, then one uninterrupted build on Damian's go.
 - 2026-12-12: Page 2 locked: phase4-customers-notes-design.md (Customers address book, last delivery fee, note suggestions).
 - 2026-12-12: Expenses design locked (phase4-expenses-design.md). Build of all three started on feat/phase4-combos (stacked on feat/phase4-menu-page).
+
+## 2026-12-12 — Combos build (branch feat/phase4-combos, native execution)
+- Task 1 (DB): `20261212100000_combo_steps.sql` + `combo_steps.test.sql` (25); older pgTAP fixtures moved to steps; `seed.sql` combo members became one-option steps (db reset failed on them first); golden ticket test now expects `children` and `own_note`. All DB tests pass except the known `order_numbers` test 7.
+- Tasks 2–3: `comboLogic.js`, menu API loads/saves steps, `ComboPage` builder (steps as connected boxes, Edit step on the right on desktop, a sheet on phones), `ItemPage` route switch, `ItemActions`; `ComboModal` deleted.
+- Task 4: POS `ComboSheet` (defaults, choices, sold-out tiles, a note per dish, quantity); cart line `choices`/`choicesStale`; payload sends choices; `lineTotal` adds charges; combo sold out with the dish named; stale lines block Process; `text-extra` (#a4521c) and `text-note` (#2c8073).
+- Task 5: `itemLines` returns `members`; combo dishes as a bullet tree on Active orders, the order sheet, the takeaway pop-up, History details and the status page.
+- Task 6: desktop full width (Menu, dish pages, Customers, Dashboard).
+- 424 unit tests green. Nothing applied to production. Not checked in a browser (Damian checks by hand).
