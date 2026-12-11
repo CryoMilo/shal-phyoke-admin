@@ -41,6 +41,9 @@
 
 :root {
 	--color-muted: oklch(55% 0 0);
+	/* Order lines: extras brown, notes teal, so the two never read as one (combos design). */
+	--color-extra: #a4521c;
+	--color-note: #2c8073;
 	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 10px rgb(0 0 0 / 0.04);
 	--shadow-raised: 0 1px 2px rgb(0 0 0 / 0.1);
 	--shadow-overlay: 0 -8px 30px rgb(0 0 0 / 0.12);
@@ -123,6 +126,12 @@ input[type="number"] {
 	&:active:not(:disabled) {
 		transform: scale(0.97);
 	}
+}
+@utility text-extra {
+	color: var(--color-extra);
+}
+@utility text-note {
+	color: var(--color-note);
 }
 @utility text-muted {
 	color: var(--color-muted);

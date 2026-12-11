@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useMenuItems } from "../../queries/menu";
 import { useAuth } from "../../contexts/AuthContext";
@@ -14,6 +14,7 @@ import OrderActions from "./new/OrderActions";
 import NoteForm from "./new/NoteForm";
 import PaymentForm from "./new/PaymentForm";
 import AddonSheet from "./new/AddonSheet";
+import ComboSheet from "./new/ComboSheet";
 import DraftsSheet from "./new/DraftsSheet";
 import DraftsButton from "./new/DraftsButton";
 import CopyOrderButton from "./new/CopyOrderButton";
@@ -35,6 +36,8 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   const setOrderType = useOrderStore((s) => s.setOrderType);
   const addToCart = useOrderStore((s) => s.addToCart);
   const updateItemNote = useOrderStore((s) => s.updateItemNote);
+  const updateChoices = useOrderStore((s) => s.updateChoices);
+  const updateQuantity = useOrderStore((s) => s.updateQuantity);
   const setPaymentMethod = useOrderStore((s) => s.setPaymentMethod);
   const total = useOrderStore((s) => s.getTotalAmount());
 
@@ -43,6 +46,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
   const [noteItem, setNoteItem] = useState(null);
   const [pendingPay, setPendingPay] = useState(null);
   const [addonItem, setAddonItem] = useState(null);
+  const [comboPick, setComboPick] = useState(null); // { combo, line? }
   const [draftsOpen, setDraftsOpen] = useState(false);
 
   // Every new order starts as dine in; Takeaway is tapped per order (Damian, 2026-12-08).
@@ -63,10 +67,26 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
     }
   }, [cart.length]);
 
+  const byId = useMemo(() => Object.fromEntries(allMenuItems.map((i) => [i.id, i])), [allMenuItems]);
   const onItem = (item) => {
-    // Combos are expanded into their members by the server.
-    if (!item.isCombo && item.extras?.length > 0) return setAddonItem(item);
+    if (item.isCombo || item.is_combo) return setComboPick({ combo: item });
+    if (item.extras?.length > 0) return setAddonItem(item);
     addToCart(item);
+  };
+  // A combo line's picks open the combo sheet again (the phone's order sheet closes first: one sheet at a time).
+  const editPicks = (line) => {
+    const combo = byId[line.menu_item_id];
+    if (!combo) return;
+    setSheetOpen(false);
+    setComboPick({ combo, line });
+  };
+  const confirmCombo = ({ choices, quantity }) => {
+    const { combo, line } = comboPick;
+    if (line) {
+      updateChoices(line.cart_id, choices);
+      if (quantity !== line.quantity) updateQuantity(line.cart_id, quantity - line.quantity);
+    } else addToCart(combo, { choices, quantity });
+    setComboPick(null);
   };
 
   const editNote = (line) => {
@@ -150,6 +170,13 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
           setAddonItem(null);
         }}
       />
+      <ComboSheet
+        combo={comboPick?.combo}
+        line={comboPick?.line}
+        byId={byId}
+        onConfirm={confirmCombo}
+        onClose={() => setComboPick(null)}
+      />
       <DraftsSheet open={draftsOpen} onClose={() => setDraftsOpen(false)} />
     </>
   );
@@ -160,7 +187,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
         <div className="col-span-3 min-w-0">{menu}</div>
         <div className="col-span-2">
           <div className="sticky top-4 space-y-4 rounded-box bg-base-100 p-5 shadow-card">
-            <OrderPanel onEditNote={editNote} onPay={pay} isAdmin={isAdmin} />
+            <OrderPanel onEditNote={editNote} onEditPicks={editPicks} onPay={pay} isAdmin={isAdmin} />
             {actions}
           </div>
         </div>
@@ -211,7 +238,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
         footer={view === "cart" ? actions : formFooter}
       >
         {view === "cart" ? (
-          <OrderPanel onEditNote={editNote} onPay={pay} isAdmin={isAdmin} bare />
+          <OrderPanel onEditNote={editNote} onEditPicks={editPicks} onPay={pay} isAdmin={isAdmin} bare />
         ) : (
           <>
             <button

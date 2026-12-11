@@ -74,3 +74,17 @@ describe("MenuPanel", () => {
 		expect(screen.queryByRole("button", { name: "Sync menu" })).toBeNull();
 	});
 });
+
+describe("MenuPanel combos", () => {
+	it("a combo whose fixed dish is out reads sold out with the dish", () => {
+		const soup = { id: "m", name_burmese: "Mohinga (small)", price: 50, category: "Noodles", is_regular: true, is_active: false, tags: [] };
+		const set = {
+			id: "c", name_burmese: "SET A", price: 99, category: "Noodles", is_regular: true, is_active: true, is_combo: true, tags: [],
+			combo_steps: [{ id: "s1", label: "Soup", min_pick: 1, max_pick: 1, options: [{ menu_item_id: "m", extra_price: 0, quantity: 1 }] }],
+		};
+		render(<MenuPanel allMenuItems={[soup, set]} isAdmin={false} onItem={vi.fn()} onDrafts={vi.fn()} />);
+		const card = screen.getByRole("button", { name: /SET A/ });
+		expect(card.disabled).toBe(true);
+		expect(card.textContent).toContain("Sold out · Mohinga (small) is out");
+	});
+});

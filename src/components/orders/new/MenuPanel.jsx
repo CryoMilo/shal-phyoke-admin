@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import useOrderStore from "../../../stores/orderStore";
 import { isBaseItemAvailable } from "../../../utils/menuAvailabilityUtils";
+import { comboAvailability } from "../../../utils/comboLogic";
 import NightMenuBadge from "../../menu/NightMenuBadge";
 import MenuCard from "./MenuCard";
 import OrderTypeToggle from "./OrderTypeToggle";
@@ -25,6 +26,7 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 		[allMenuItems, activeCategory, isNightMode],
 	);
 	const qty = useMemo(() => qtyByMenuItem(cart), [cart]);
+	const byId = useMemo(() => Object.fromEntries(allMenuItems.map((m) => [m.id, m])), [allMenuItems]);
 
 	return (
 		<div>
@@ -57,13 +59,16 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 
 			<div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
 				{items.map((item) => {
-					const full = allMenuItems.find((m) => m.id === item.id) || item;
+					const full = byId[item.id] || item;
+					// A combo is sold out when a step can't be filled; the card says which dish is out.
+					const combo = full.is_combo && isBaseItemAvailable(full) ? comboAvailability(full, byId) : null;
 					return (
 						<MenuCard
 							key={item.id}
 							item={item}
 							qty={qty[item.id] ?? 0}
-							available={isBaseItemAvailable(full)}
+							available={isBaseItemAvailable(full) && (combo?.available ?? true)}
+							reason={combo?.reason}
 							onClick={() => onItem({ ...full, isCombo: item.isCombo })}
 						/>
 					);

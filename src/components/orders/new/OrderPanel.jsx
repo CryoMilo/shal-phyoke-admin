@@ -20,7 +20,7 @@ const label = "mb-2 text-xs font-semibold text-muted";
 
 // The current order: used in the desktop column and inside the phone's order sheet.
 // bare: no heading row, for the phone sheet whose own header has the title and Copy.
-const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
+const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = false }) => {
 	const s = useOrderStore();
 	const subtotal = s.getSubtotal();
 	const total = s.getTotalAmount();
@@ -42,6 +42,7 @@ const OrderPanel = ({ onEditNote, onPay, isAdmin = false, bare = false }) => {
 						onMore={() => s.updateQuantity(line.cart_id, 1)}
 						onSplit={() => s.splitItem(line.cart_id)}
 						onEditNote={onEditNote}
+						onEditPicks={onEditPicks}
 					/>
 				))}
 			</div>

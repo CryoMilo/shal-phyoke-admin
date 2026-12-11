@@ -4,8 +4,9 @@ import { Money } from "../../ui/Money";
 
 const step = "press flex size-10 items-center justify-center text-lg";
 
-// One cart line: name, price maths, extras, note, split and the quantity stepper.
-const CartLine = ({ line, onLess, onMore, onSplit, onEditNote }) => {
+// One cart line: name, price maths, extras, note, split and the quantity stepper. A combo lists its
+// picked dishes (with their notes) under it; tapping them reopens the combo sheet.
+const CartLine = ({ line, onLess, onMore, onSplit, onEditNote, onEditPicks }) => {
 	const total = lineTotal(line);
 	const hasNote = line.note || line.extras.length > 0;
 	return (
@@ -17,9 +18,27 @@ const CartLine = ({ line, onLess, onMore, onSplit, onEditNote }) => {
 						<Money value={total / line.quantity} /> × {line.quantity} = <Money value={total} />
 					</p>
 					{line.extras.length > 0 && (
-						<p className="text-xs text-secondary">+ {line.extras.map((e) => e.name_burmese).join(", ")}</p>
+						<p className="text-xs text-extra">+ {line.extras.map((e) => e.name_burmese).join(", ")}</p>
 					)}
-					{line.note && <p className="mt-0.5 line-clamp-2 text-xs text-accent">“{line.note}”</p>}
+					{line.choices && (
+						<button type="button" onClick={() => onEditPicks?.(line)} className="press mt-1 block w-full text-left" aria-label={`Change picks for ${line.name_burmese}`}>
+							{line.choicesStale ? (
+								<span className="text-xs font-medium text-error">Choices changed. Tap to pick again</span>
+							) : (
+								<ul className="space-y-0.5 border-l-2 border-base-300 pl-2 text-xs">
+									{line.choices.map((c) => (
+										<li key={`${c.step_id}:${c.menu_item_id}`}>
+											• {c.quantity > 1 && `${c.quantity}× `}
+											{c.name_burmese}
+											{Number(c.extra_price) > 0 && <span className="text-muted"> +฿{Number(c.extra_price)}</span>}
+											{c.note && <span className="block pl-3 text-note">→ {c.note}</span>}
+										</li>
+									))}
+								</ul>
+							)}
+						</button>
+					)}
+					{line.note && <p className="mt-0.5 line-clamp-2 text-xs text-note">“{line.note}”</p>}
 				</div>
 				<div className="flex flex-none items-center rounded-field bg-primary/20">
 					<button type="button" aria-label="Less" className={step} onClick={onLess}>
@@ -32,7 +51,7 @@ const CartLine = ({ line, onLess, onMore, onSplit, onEditNote }) => {
 				</div>
 			</div>
 			<div className="mt-1.5 flex items-center gap-2">
-				<button type="button" onClick={() => onEditNote(line)} className="press min-h-8 text-sm font-medium text-accent">
+				<button type="button" onClick={() => onEditNote(line)} className="press min-h-8 text-sm font-medium text-note">
 					{hasNote ? "Edit note" : "+ Add note"}
 				</button>
 				{line.quantity > 1 && (
