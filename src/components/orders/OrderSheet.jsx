@@ -14,6 +14,7 @@ import { GeneralNotes } from "./GeneralNotes";
 import { PaidStamp } from "./PaidStamp";
 import { BoltLink, CopyLinkButton, ProofPhoto } from "./OrderTools";
 import DispatchSheet from "./DispatchSheet";
+import ComboMembers from "./ComboMembers";
 
 const fail = (what) => (e) => showToast.error(`${what}: ${e.message}`);
 const UNDO = { ready: "Undo Ready", out_for_delivery: "Undo Out for delivery" };
@@ -292,6 +293,7 @@ export const OrderSheet = ({ order, onClose, onPay }) => {
 								{item.quantity}x {item.name_burmese}
 							</span>
 							{item.notes.length > 0 && <span className="block text-xs italic text-muted">{item.notes.join(", ")}</span>}
+							<ComboMembers members={item.members} className="mt-0.5" />
 						</span>
 						<span className="tabular-nums">{formatBaht(item.total)}</span>
 					</li>
