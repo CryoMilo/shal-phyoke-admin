@@ -3,7 +3,7 @@ import { Copy, Check } from "lucide-react";
 import { getCustomer, updateBuildingInfo } from "../../api/customers";
 import { showToast } from "../../utils/toastUtils";
 import { copyText } from "../../utils/clipboard";
-import { riderMessage, PICKUP_DIRECTIONS } from "../../utils/riderMessage";
+import { riderMessage, dispatchInstruction, PICKUP_DIRECTIONS } from "../../utils/riderMessage";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -14,17 +14,6 @@ const MODES = [
 	{ value: "drop", label: "Drop off" },
 	{ value: "call", label: "Call on arrival" },
 ];
-
-// The Thai instruction for the rider (pasted into the delivery app's chat).
-const dispatchInstruction = (mode, phone, building) => {
-	const bldg = building?.trim() ? `ตึก ${building.trim()}` : "";
-	const tel = phone?.trim() || "";
-	if (mode === "call") return `ถึงแล้วโทรหา ${tel || "ลูกค้า"}${bldg ? ` ${bldg}` : ""}`;
-	const base = bldg ? `วางไว้ที่จุดรับส่งอาหาร ${bldg}` : "วางไว้ที่จุดรับส่งอาหาร";
-	return tel
-		? `${base} • หากเป็นไปได้ รบกวนส่งหมายเลขตะกร้าเข้ามาในแชท`
-		: `${base} • ไม่ต้องติดต่อลูกค้า • หากเป็นไปได้ รบกวนส่งหมายเลขตะกร้าเข้ามาในแชท`;
-};
 
 // Dispatch: phone and building make the rider instruction; the text stays editable and is copied, not printed.
 const DispatchSheet = ({ isOpen, onClose, order }) => {
