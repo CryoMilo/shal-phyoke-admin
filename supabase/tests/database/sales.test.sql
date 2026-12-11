@@ -11,8 +11,8 @@ insert into public.menu_items (id, name_burmese, name_english, price, category, 
   ('f6000000-0000-0000-0000-00000000000c', 'C-mm', 'C', 80, 'Rice', true);
 insert into public.menu_item_extras (menu_item_id, extra_item_id, additional_price) values
   ('f6000000-0000-0000-0000-00000000000b', 'f6000000-0000-0000-0000-00000000000e', 10);
-insert into public.combo_members (combo_id, member_item_id, position) values
-  ('f6000000-0000-0000-0000-00000000000c', 'f6000000-0000-0000-0000-00000000000a', 1);
+with s as (insert into public.combo_steps (combo_id, label, position) values ('f6000000-0000-0000-0000-00000000000c', 'step 1', 1) returning id)
+insert into public.combo_step_options (step_id, menu_item_id, is_default, position) select id, 'f6000000-0000-0000-0000-00000000000a', true, 1 from s;
 insert into auth.users (id, email) values ('b6000000-0000-0000-0000-000000000001', 'tab6@device.local');
 insert into public.shop_accounts (id, username, kind, allowed_modules) values
   ('b6000000-0000-0000-0000-000000000001', 'tab6', 'device', '{pos}');

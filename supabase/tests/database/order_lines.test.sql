@@ -9,8 +9,8 @@ insert into public.menu_items (id, name_burmese, name_english, price, category) 
   ('f1000000-0000-0000-0000-000000000005', 'E', 'E', 15, 'Extra');
 insert into public.menu_items (id, name_burmese, name_english, price, category, is_combo) values
   ('f1000000-0000-0000-0000-000000000003', 'C', 'C', 80, 'Rice', true);
-insert into public.combo_members (combo_id, member_item_id, position) values
-  ('f1000000-0000-0000-0000-000000000003', 'f1000000-0000-0000-0000-000000000001', 1);
+with s as (insert into public.combo_steps (combo_id, label, position) values ('f1000000-0000-0000-0000-000000000003', 'step 1', 1) returning id)
+insert into public.combo_step_options (step_id, menu_item_id, is_default, position) select id, 'f1000000-0000-0000-0000-000000000001', true, 1 from s;
 insert into public.orders (id, order_number) values
   ('a1000000-0000-0000-0000-000000000001', 'x'), ('a1000000-0000-0000-0000-000000000002', 'x');
 insert into public.order_lines (id, order_id, kind, position, menu_item_id, quantity, unit_price, line_total, name_burmese) values

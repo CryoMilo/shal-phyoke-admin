@@ -23,10 +23,10 @@ select pg_temp.mark();
 
 insert into public.menu_item_extras (menu_item_id, extra_item_id)
   values ('f4000000-0000-0000-0000-000000000002', 'f4000000-0000-0000-0000-000000000003');
-insert into public.combo_members (combo_id, member_item_id, position)
-  values ('f4000000-0000-0000-0000-000000000001', 'f4000000-0000-0000-0000-000000000002', 1);
+with s as (insert into public.combo_steps (combo_id, label, position) values ('f4000000-0000-0000-0000-000000000001', 'step 1', 1) returning id)
+insert into public.combo_step_options (step_id, menu_item_id, is_default, position) select id, 'f4000000-0000-0000-0000-000000000002', true, 1 from s;
 insert into public.quick_notes (label, type) values ('No ice', 'radio');
-select is(pg_temp.new_menu_messages(), 3, 'extras, combo members and quick notes each send one message per statement');
+select is(pg_temp.new_menu_messages(), 4, 'extras, combo steps, step options and quick notes each send one message per statement');
 
 select is((select bool_and(private) from realtime.messages where topic = 'shop:menu'), true, 'the topic is private');
 select policy_cmd_is('realtime', 'messages', 'shop menu: receive', 'select', 'receive policy is select');
