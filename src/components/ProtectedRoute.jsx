@@ -2,7 +2,7 @@
 import { Navigate, useLocation } from "@tanstack/react-router";
 import { useAuth } from "../contexts/AuthContext";
 import { Loading } from "./common/Loading";
-import { allowedPathsFor, homePathFor } from "../utils/roles";
+import { allowedPathsFor, canOpenPath, homePathFor } from "../utils/roles";
 
 const ProtectedRoute = ({ children, requiredRole }) => {
 	const { user, loading, isAdmin, role, modules, signOut } = useAuth();
@@ -38,7 +38,7 @@ const ProtectedRoute = ({ children, requiredRole }) => {
 	}
 
 	// Devices only reach the pages of their modules (POS, Menu).
-	if (role === "device" && !allowedPathsFor(role, modules).includes(pathname)) {
+	if (role === "device" && !canOpenPath(allowedPathsFor(role, modules), pathname)) {
 		return <Navigate to={homePathFor(role, modules)} />;
 	}
 

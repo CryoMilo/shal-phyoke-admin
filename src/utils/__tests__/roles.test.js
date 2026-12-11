@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { roleOf, allowedPathsFor, homePathFor } from "../roles";
+import { roleOf, allowedPathsFor, homePathFor, canOpenPath } from "../roles";
 
 describe("roleOf", () => {
 	it("ignores a role in user_metadata (user-editable)", () => {
@@ -19,7 +19,7 @@ describe("roleOf", () => {
 describe("allowedPathsFor", () => {
 	const permissions = { admin: ["/dashboard"], staff: ["/orders", "/daily-expenses"] };
 	it("limits a menu device to menu pages", () => {
-		expect(allowedPathsFor("device", ["menu"], permissions)).toEqual(["/regular-menu", "/combo-manager"]);
+		expect(allowedPathsFor("device", ["menu"], permissions)).toEqual(["/regular-menu"]);
 	});
 	it("uses the staff access settings for staff", () => {
 		expect(allowedPathsFor("staff", [], permissions)).toEqual(["/orders", "/daily-expenses"]);
@@ -32,5 +32,16 @@ describe("allowedPathsFor", () => {
 describe("homePathFor", () => {
 	it("sends a menu-only device to the menu", () => {
 		expect(homePathFor("device", ["menu"])).toBe("/regular-menu");
+	});
+});
+
+describe("canOpenPath", () => {
+	it("allows an exact path and the pages nested under it", () => {
+		expect(canOpenPath(["/regular-menu"], "/regular-menu")).toBe(true);
+		expect(canOpenPath(["/regular-menu"], "/regular-menu/abc/extras")).toBe(true);
+	});
+	it("does not allow a path that only starts with the same letters", () => {
+		expect(canOpenPath(["/regular-menu"], "/regular-menu-x")).toBe(false);
+		expect(canOpenPath(["/orders"], "/regular-menu")).toBe(false);
 	});
 });

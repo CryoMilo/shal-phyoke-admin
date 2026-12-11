@@ -7,6 +7,7 @@ import { useMediaQuery, DESKTOP } from "../../hooks/useMediaQuery";
 import ChangePinModal from "../accounts/ChangePinModal";
 import SidebarNav from "./SidebarNav";
 import { pageTitle } from "./nav";
+import { ShellHeaderProvider, ShellTitle } from "./ShellHeader";
 
 // Computers: the sidebar stays open on the left. Phones and tablets: a top bar and a drawer from the right (thumb side).
 const AppShell = () => {
@@ -19,7 +20,7 @@ const AppShell = () => {
 	const openChangePin = () => setShowChangePin(true);
 
 	return (
-		<>
+		<ShellHeaderProvider>
 			{desktop ? (
 				<div className="flex min-h-dvh">
 					<aside className="sticky top-0 h-dvh w-64 shrink-0 border-r border-base-300 bg-base-100">
@@ -33,7 +34,7 @@ const AppShell = () => {
 				<div className="flex min-h-dvh flex-col">
 					<header className="sticky top-0 z-30 border-b border-base-300 bg-base-100 pt-[env(safe-area-inset-top)]">
 						<div className="flex h-14 items-center justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
-							<p className="text-[17px] font-semibold truncate">{pageTitle(pathname)}</p>
+							<ShellTitle fallback={pageTitle(pathname)} />
 							{/* Pages can put a control here with a portal (New Order puts Drafts for staff). */}
 							<div id="topbar-actions" className="ml-auto flex items-center" />
 							<button
@@ -64,7 +65,7 @@ const AppShell = () => {
 			{hasPin && (showChangePin || mustChangePin) && (
 				<ChangePinModal forced={mustChangePin} onClose={() => setShowChangePin(false)} onChanged={adoptSession} />
 			)}
-		</>
+		</ShellHeaderProvider>
 	);
 };
 

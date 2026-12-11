@@ -37,7 +37,7 @@ const setWide = (wide) => {
 };
 
 const ALL = [
-	"/orders", "/dashboard", "/customers", "/delivery-trips", "/regular-menu", "/combo-manager",
+	"/orders", "/dashboard", "/customers", "/delivery-trips", "/regular-menu",
 	"/quick-note-settings", "/daily-expenses", "/monthly-overheads", "/employee-management", "/trip-summary",
 ];
 
@@ -72,7 +72,7 @@ describe("AppShell", () => {
 		setWide(true);
 		auth = authFor("admin");
 		render(<AppShell />);
-		expect(navLinks()).toHaveLength(11);
+		expect(navLinks()).toHaveLength(10);
 		expect(screen.getByText("Staff access")).toBeTruthy();
 		expect(screen.getByText("Sign out")).toBeTruthy();
 		expect(screen.queryByText("Change PIN")).toBeNull();
@@ -90,11 +90,11 @@ describe("AppShell", () => {
 		expect(screen.queryByText("Staff access")).toBeNull();
 	});
 
-	it("a menu device sees Menu items and Combos", () => {
+	it("a menu device sees Menu", () => {
 		setWide(true);
 		auth = authFor("device", { modules: ["menu"] });
 		render(<AppShell />);
-		expect(navLinks()).toEqual(["Menu items", "Combos"]);
+		expect(navLinks()).toEqual(["Menu"]);
 	});
 
 	it("marks the current page", () => {

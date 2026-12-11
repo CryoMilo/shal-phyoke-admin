@@ -7,7 +7,6 @@ export const DEFAULT_PERMISSIONS = {
 		"/dashboard",
 		"/orders",
 		"/customers",
-		"/combo-manager",
 		"/regular-menu",
 		"/daily-expenses",
 		"/monthly-overheads",
@@ -19,7 +18,6 @@ export const DEFAULT_PERMISSIONS = {
 	staff: [
 		"/orders",
 		"/customers",
-		"/combo-manager",
 		"/regular-menu",
 		"/daily-expenses",
 		"/trip-summary",
