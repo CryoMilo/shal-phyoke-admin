@@ -15,7 +15,6 @@ import MenuItemEditor from "./components/menu/MenuItemEditor";
 import DishPage from "./components/menu/DishPage";
 import QuickNotesPage from "./components/menu/QuickNotesPage";
 import DetailsPage from "./components/menu/DetailsPage";
-import ExtrasPage from "./components/menu/ExtrasPage";
 import Orders from "./pages/Orders";
 import QuickNoteSettings from "./pages/QuickNoteSettings";
 import DailyExpenses from "./pages/DailyExpenses";
@@ -124,7 +123,6 @@ const menuItemRoute = createRoute({ path: "$itemId", getParentRoute: () => menuR
 const menuItemIndexRoute = createRoute({ path: "/", getParentRoute: () => menuItemRoute, component: DishPage });
 const menuQuickNotesRoute = createRoute({ path: "quick-notes", getParentRoute: () => menuItemRoute, component: QuickNotesPage });
 const menuDetailsRoute = createRoute({ path: "details", getParentRoute: () => menuItemRoute, component: DetailsPage });
-const menuExtrasRoute = createRoute({ path: "extras", getParentRoute: () => menuItemRoute, component: ExtrasPage });
 
 const ordersRoute = createRoute({
 	path: "/orders",
@@ -189,7 +187,7 @@ const routeTree = rootRoute.addChildren([
 	loginRoute,
 	rootIndexRoute,
 	dashboardRoute,
-	menuRoute.addChildren([menuIndexRoute, menuItemRoute.addChildren([menuItemIndexRoute, menuQuickNotesRoute, menuDetailsRoute, menuExtrasRoute])]),
+	menuRoute.addChildren([menuIndexRoute, menuItemRoute.addChildren([menuItemIndexRoute, menuQuickNotesRoute, menuDetailsRoute])]),
 	comboManagerRoute,
 	ordersRoute,
 	customersRoute,

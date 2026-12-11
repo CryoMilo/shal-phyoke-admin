@@ -101,7 +101,7 @@ export const saveComboMembers = async (comboId, members) => {
 	);
 };
 
-// The extras linked to one item (MenuItemExtrasManager), active links to active items only.
+// The extras linked to one item (the dish page's ExtrasSheet), active links to active items only.
 export const listExtras = async (menuItemId) => {
 	const data = await run(
 		supabase

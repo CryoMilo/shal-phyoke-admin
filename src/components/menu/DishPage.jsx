@@ -14,6 +14,7 @@ import { useShellHeader } from "../shell/useShellHeader";
 import { useMenuItemEditor } from "./useMenuItemEditor";
 import { categoryLabel, tagLabel } from "./menuFilters";
 import MenuTrail from "./MenuTrail";
+import ExtrasSheet from "./ExtrasSheet";
 
 const card = "rounded-box bg-base-100 p-4 shadow-card";
 
@@ -47,6 +48,7 @@ const DishPage = () => {
 	const { data: extras } = useMenuExtras(isNew ? null : itemId);
 	const { notes } = useQuickNotes();
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [extrasOpen, setExtrasOpen] = useState(false);
 
 	useShellHeader({ backTo: "/regular-menu", backLabel: "Menu", title });
 
@@ -140,7 +142,7 @@ const DishPage = () => {
 						{isNew ? (
 							<ListRow title="Extras / toppings" subtitle="Save the dish first" />
 						) : (
-							<ListRow title="Extras / toppings" value={extras?.length ?? 0} onClick={() => open("extras")} />
+							<ListRow title="Extras / toppings" value={extras?.length ?? 0} onClick={() => setExtrasOpen(true)} />
 						)}
 						<ListRow title="More details" subtitle="Thai name, description, search words" onClick={() => open("details")} />
 					</div>
@@ -172,6 +174,8 @@ const DishPage = () => {
 					)}
 				</div>
 			)}
+
+			{!isNew && <ExtrasSheet open={extrasOpen} onOpenChange={setExtrasOpen} menuItemId={itemId} />}
 
 			{saveButton && (
 				<div className="fixed inset-x-0 bottom-0 z-20 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:hidden">

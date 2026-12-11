@@ -17,7 +17,7 @@ export const allowedPathsFor = (role, modules, permissions) => {
 	return [];
 };
 
-// A page is open when its path is allowed or nested under an allowed one (/regular-menu/abc/extras).
+// A page is open when its path is allowed or nested under an allowed one (/regular-menu/abc/quick-notes).
 export const canOpenPath = (allowedPaths, pathname) => allowedPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 export const homePathFor = (role, modules = []) => {

@@ -697,3 +697,8 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 
 ## 2026-12-11 — Bumblebee colours (branch feat/bumblebee-theme)
 - Damian chose native execution for the Menu plan. Task 0 first, on its own branch: the `shal` theme takes daisyUI bumblebee's colour values (shapes, radii and depth unchanged), muted text and shadows go neutral grey, and the kit's hard-coded tints (Badge tones, the danger Button, toast dots) now use theme tokens. Theme test pins the bumblebee values; the kit test now forbids only harsh hex reds. The customer status page (`src/track/`) keeps its own colours.
+
+## 2026-12-11 — Menu page fixes after Damian's phone check
+- Merged develop (bumblebee colours, PR #22) into `feat/phase4-menu-page`.
+- The dish page ran off the right edge on phones: its `<fieldset>` won't shrink below its content by default, so the long quick-notes line widened the page. Added `min-w-0` (dish, quick notes, details pages). On phones Available and Photo now come first, as in the mockup.
+- Damian asked for Extras / toppings as a sheet. New `ExtrasSheet` (kit `Sheet`) opened from the dish page: the list with up/down reorder, Add (search the Extra-category items not yet on the dish; price prefilled with the item's own price) and Edit in the same sheet, Remove with a confirm. Saves at once, as before. The `/extras` route, `ExtrasPage` and `MenuItemExtrasManager` are gone.

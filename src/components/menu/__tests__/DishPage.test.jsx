@@ -26,6 +26,7 @@ vi.mock("../../../queries/menu", () => ({
 	useMenuExtras: () => ({ data: [{ id: "e1" }, { id: "e2" }] }),
 }));
 vi.mock("../../../queries/quickNotes", () => ({ useQuickNotes: () => ({ notes: [] }), notesByIds: () => [] }));
+vi.mock("../ExtrasSheet", () => ({ default: ({ open }) => (open ? <div>extras sheet</div> : null) }));
 vi.mock("../../../api/storage", () => ({ uploadImage: vi.fn(), removeImageByUrl: vi.fn() }));
 
 const DISH = { id: "m1", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 60, category: "Noodles", tags: ["night"], aliases: [], quick_note_ids: [], is_active: true };
@@ -68,10 +69,13 @@ describe("DishPage", () => {
 		expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
 	});
 
-	it("a saved dish shows its extras count and opens sub-pages", () => {
+	it("a saved dish opens its extras in a sheet and its other pages by route", () => {
 		render(<Harness item={DISH} />);
 		fireEvent.click(screen.getByRole("button", { name: /Extras \/ toppings/ }));
-		expect(navigate).toHaveBeenCalledWith({ to: "/regular-menu/$itemId/extras", params: { itemId: "m1" } });
+		expect(screen.getByText("extras sheet")).toBeTruthy();
+		expect(navigate).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: /Quick notes/ }));
+		expect(navigate).toHaveBeenCalledWith({ to: "/regular-menu/$itemId/quick-notes", params: { itemId: "m1" } });
 	});
 
 	it("an archived dish is read-only except Restore and Delete", () => {
