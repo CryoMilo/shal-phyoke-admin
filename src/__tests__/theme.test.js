@@ -8,7 +8,7 @@ describe("theme", () => {
 	it("ships only the shal theme, as the default", () => {
 		expect(css).toMatch(/@plugin "daisyui\/theme"\s*{[^}]*name:\s*"shal"[^}]*default:\s*true/s);
 		expect(css).not.toMatch(/\bdim\b/);
-		expect(css).toContain("--color-primary: #f2c12e");
+		expect(css).toContain("--color-primary: oklch(85% 0.199 91.936)");
 		expect(html).toContain('data-theme="shal"');
 	});
 
@@ -17,11 +17,12 @@ describe("theme", () => {
 		expect(css).toMatch(/prefers-reduced-motion/);
 	});
 
-	it("uses the warm reference palette: cream page, brown and teal accents", () => {
-		expect(css).toContain("--color-base-100: #fffdf9");
-		expect(css).toContain("--color-base-200: #f3eee6");
-		expect(css).toContain("--color-secondary: #a4521c");
-		expect(css).toContain("--color-accent: #2c8073");
+	// Damian (2026-12-11): daisyUI bumblebee colours, our own shapes.
+	it("uses the bumblebee palette: white page, yellow actions, orange secondary", () => {
+		expect(css).toContain("--color-base-100: oklch(100% 0 0)");
+		expect(css).toContain("--color-base-200: oklch(97% 0 0)");
+		expect(css).toContain("--color-secondary: oklch(75% 0.183 55.934)");
+		expect(css).toContain("--color-error: oklch(70% 0.191 22.216)");
 	});
 
 	it("keeps buttons and fields gently rounded, cards a little more", () => {

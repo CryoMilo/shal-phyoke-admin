@@ -3,7 +3,7 @@ import { forwardRef } from "react";
 const VARIANTS = {
 	primary: "btn-primary",
 	secondary: "bg-base-300/70 border-0 text-base-content hover:bg-base-300",
-	danger: "bg-[#f8e3dc] border-0 text-base-content hover:bg-[#f3d6cc]",
+	danger: "bg-error/15 border-0 text-error-content hover:bg-error/25",
 	outline: "btn-outline border-base-300 text-base-content hover:bg-base-200 hover:border-base-300",
 	ghost: "btn-ghost",
 };
