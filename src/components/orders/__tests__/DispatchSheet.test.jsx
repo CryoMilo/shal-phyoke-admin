@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 import DispatchSheet from "../DispatchSheet";
 
 const copy = vi.hoisted(() => vi.fn());
+import { riderMessage, PICKUP_DIRECTIONS } from "../../../utils/riderMessage";
 vi.mock("../../../utils/clipboard", () => ({ copyText: copy }));
 vi.mock("../../../api/customers", () => ({ getCustomer: vi.fn(), updateBuildingInfo: vi.fn().mockResolvedValue() }));
 
@@ -29,14 +30,16 @@ describe("DispatchSheet", () => {
 		expect(screen.queryByLabelText(/Rider|Address|Note|Amount/i)).toBeNull();
 	});
 
-	it("the whole instruction is shown, editable, and Copy copies what is in the box", async () => {
+	it("the whole instruction is shown, editable; Copy sends pickup directions, then what is in the box", async () => {
 		copy.mockResolvedValue();
 		render(<DispatchSheet isOpen order={order} onClose={() => {}} />);
 		const box = screen.getByLabelText("Instruction");
 		expect(box.value).toContain("ตึก A 12");
 		fireEvent.change(box, { target: { value: "edited text" } });
 		fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-		await waitFor(() => expect(copy).toHaveBeenCalledWith("edited text"));
+		await waitFor(() => expect(copy).toHaveBeenCalledWith(riderMessage("edited text")));
+		expect(copy.mock.calls[0][0]).toMatch(/^ตอนรับของ:\n/);
+		expect(screen.getByText(PICKUP_DIRECTIONS)).toBeTruthy(); // shown, so staff know what goes out
 	});
 
 	it("changing the building rewrites the instruction", () => {

@@ -3,6 +3,7 @@ import { Copy, Check } from "lucide-react";
 import { getCustomer, updateBuildingInfo } from "../../api/customers";
 import { showToast } from "../../utils/toastUtils";
 import { copyText } from "../../utils/clipboard";
+import { riderMessage, PICKUP_DIRECTIONS } from "../../utils/riderMessage";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -76,9 +77,10 @@ const DispatchSheet = ({ isOpen, onClose, order }) => {
 
 	const copy = async () => {
 		try {
-			await copyText(text);
+			// Pickup directions (how to find the shop) go first, then the delivery instruction.
+			await copyText(riderMessage(text));
 			setCopied(true);
-			showToast.success("Instruction copied");
+			showToast.success("Rider message copied");
 			setTimeout(() => setCopied(false), 2000);
 		} catch (err) {
 			console.error("Failed to copy instruction:", err);
@@ -119,6 +121,10 @@ const DispatchSheet = ({ isOpen, onClose, order }) => {
 				value={mode}
 				onChange={(m) => update({ mode: m })}
 			/>
+			<div className="mb-3">
+				<div className="mb-1.5 text-[13px] font-medium">Pickup (copied first)</div>
+				<p className="rounded-field bg-base-200 px-3 py-2.5 text-sm leading-relaxed text-muted">{PICKUP_DIRECTIONS}</p>
+			</div>
 			<Field label="Instruction" id="dispatch-instruction" className="mb-0">
 				<textarea
 					ref={boxRef}
