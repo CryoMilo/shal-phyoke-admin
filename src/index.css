@@ -3,33 +3,32 @@
 	themes: false;
 }
 
-/* The one theme: warm cream pages, white cards, yellow actions, brown and teal accents. Never red text. */
+/* The one theme: daisyUI bumblebee colours (Damian, 2026-12-11) with our own shapes. Soft red text is fine. */
 @plugin "daisyui/theme" {
 	name: "shal";
 	default: true;
 	prefersdark: false;
 	color-scheme: light;
-	--color-base-100: #fffdf9;
-	--color-base-200: #f3eee6;
-	--color-base-300: #e8e0d4;
-	--color-base-content: #2b2118;
-	--color-primary: #f2c12e;
-	--color-primary-content: #3b2a05;
-	--color-secondary: #a4521c;
-	--color-secondary-content: #ffffff;
-	--color-accent: #2c8073;
-	--color-accent-content: #ffffff;
-	--color-neutral: #2b2118;
-	--color-neutral-content: #fffdf9;
-	--color-info: #2c8073;
-	--color-info-content: #ffffff;
-	--color-success: #3b7d3e;
-	--color-success-content: #ffffff;
-	--color-warning: #b8661d;
-	--color-warning-content: #ffffff;
-	/* A deep rust, not red: errors read as serious without red text. */
-	--color-error: #8f3d1e;
-	--color-error-content: #ffffff;
+	--color-base-100: oklch(100% 0 0);
+	--color-base-200: oklch(97% 0 0);
+	--color-base-300: oklch(92% 0 0);
+	--color-base-content: oklch(20% 0 0);
+	--color-primary: oklch(85% 0.199 91.936);
+	--color-primary-content: oklch(42% 0.095 57.708);
+	--color-secondary: oklch(75% 0.183 55.934);
+	--color-secondary-content: oklch(40% 0.123 38.172);
+	--color-accent: oklch(0% 0 0);
+	--color-accent-content: oklch(100% 0 0);
+	--color-neutral: oklch(37% 0.01 67.558);
+	--color-neutral-content: oklch(92% 0.003 48.717);
+	--color-info: oklch(74% 0.16 232.661);
+	--color-info-content: oklch(39% 0.09 240.876);
+	--color-success: oklch(76% 0.177 163.223);
+	--color-success-content: oklch(37% 0.077 168.94);
+	--color-warning: oklch(82% 0.189 84.429);
+	--color-warning-content: oklch(41% 0.112 45.904);
+	--color-error: oklch(70% 0.191 22.216);
+	--color-error-content: oklch(39% 0.141 25.723);
 	--radius-selector: 6px;
 	--radius-field: 8px;
 	--radius-box: 12px;
@@ -41,11 +40,11 @@
 }
 
 :root {
-	--color-muted: #8b7f71;
-	--shadow-card: 0 1px 2px rgb(60 40 10 / 0.04), 0 2px 10px rgb(60 40 10 / 0.04);
-	--shadow-raised: 0 1px 2px rgb(60 40 10 / 0.1);
-	--shadow-overlay: 0 -8px 30px rgb(60 40 10 / 0.12);
-	--shadow-toast: 0 8px 24px rgb(60 40 10 / 0.18);
+	--color-muted: oklch(55% 0 0);
+	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 10px rgb(0 0 0 / 0.04);
+	--shadow-raised: 0 1px 2px rgb(0 0 0 / 0.1);
+	--shadow-overlay: 0 -8px 30px rgb(0 0 0 / 0.12);
+	--shadow-toast: 0 8px 24px rgb(0 0 0 / 0.18);
 	--ease-press: cubic-bezier(0.2, 0, 0, 1);
 	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 	line-height: 1.5;

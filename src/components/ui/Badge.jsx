@@ -1,8 +1,8 @@
 const TONES = {
-	warning: "bg-[#fbe9d6] text-[#8a4a14]",
-	success: "bg-[#e6f1e4] text-success",
+	warning: "bg-warning/25 text-warning-content",
+	success: "bg-success/20 text-success-content",
 	neutral: "bg-base-200 text-muted",
-	error: "bg-[#f8e3dc] text-base-content",
+	error: "bg-error/15 text-error-content",
 };
 
 export const Badge = ({ tone = "neutral", className = "", children }) => (
