@@ -22,7 +22,7 @@ const stored = {
 	requires_addon: false,
 	extras: [],
 	available_extras: [],
-	combo_members: [],
+	combo_steps: [],
 };
 
 describe("toFormValues", () => {
@@ -40,7 +40,7 @@ describe("toFormValues", () => {
 describe("toPayload", () => {
 	it("never sends the dropped or untouched fields", () => {
 		const p = toPayload({ ...toFormValues(stored), taste_profile: "x", sensitive_ingredients: "y", requires_stock_check: false });
-		for (const k of ["taste_profile", "sensitive_ingredients", "requires_stock_check", "extras", "available_extras", "combo_members", "id"]) expect(p).not.toHaveProperty(k);
+		for (const k of ["taste_profile", "sensitive_ingredients", "requires_stock_check", "extras", "available_extras", "combo_steps", "id"]) expect(p).not.toHaveProperty(k);
 	});
 
 	it("splits search words on commas and marks it a regular dish", () => {

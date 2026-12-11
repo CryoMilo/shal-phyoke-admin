@@ -1,19 +1,19 @@
 import { supabase } from "../services/supabase";
 import { run, ApiError } from "./client";
 
-// Fields screens add to an item; not menu_items columns (combo members are saved with saveComboMembers).
+// Fields screens add to an item; not menu_items columns (combo steps are saved with saveComboSteps).
 const withoutUiFields = (menuData) => {
 	const clean = { ...menuData };
 	delete clean.available_extras;
 	delete clean.extras;
-	delete clean.combo_members;
+	delete clean.combo_steps;
 	return clean;
 };
 
-// The whole menu with structured extras and combo members. Archived items are kept apart: every
+// The whole menu with structured extras and combo steps. Archived items are kept apart: every
 // screen that sells or edits the menu uses `active`; RegularMenu's Archived filter uses `archived`.
 export const listMenuItems = async () => {
-	const [items, links, members] = await Promise.all([
+	const [items, links, steps] = await Promise.all([
 		run(
 			supabase
 				.from("menu_items")
@@ -29,7 +29,12 @@ export const listMenuItems = async () => {
 				.eq("is_active", true)
 				.order("sort_order")
 		),
-		run(supabase.from("combo_members").select("combo_id, member_item_id, quantity, position").order("position")),
+		run(
+			supabase
+				.from("combo_steps")
+				.select("id, combo_id, label, min_pick, max_pick, position, combo_step_options(menu_item_id, extra_price, quantity, is_default, position)")
+				.order("position")
+		),
 	]);
 
 	const byId = Object.fromEntries((items || []).map((i) => [i.id, i]));
@@ -46,19 +51,30 @@ export const listMenuItems = async () => {
 			is_active: x.is_active,
 		});
 	}
-	const membersOf = {};
-	for (const m of members || []) {
-		(membersOf[m.combo_id] ||= []).push({
-			menu_item_id: m.member_item_id,
-			name_burmese: byId[m.member_item_id]?.name_burmese,
-			quantity: m.quantity,
-			position: m.position,
+	const stepsOf = {};
+	for (const st of steps || []) {
+		(stepsOf[st.combo_id] ||= []).push({
+			id: st.id,
+			label: st.label,
+			min_pick: st.min_pick,
+			max_pick: st.max_pick,
+			position: st.position,
+			options: [...(st.combo_step_options || [])]
+				.sort((a, b) => a.position - b.position)
+				.map((o) => ({
+					menu_item_id: o.menu_item_id,
+					name_burmese: byId[o.menu_item_id]?.name_burmese,
+					name_english: byId[o.menu_item_id]?.name_english,
+					extra_price: Number(o.extra_price || 0),
+					quantity: o.quantity,
+					is_default: o.is_default,
+				})),
 		});
 	}
 	const all = (items || []).map((item) => ({
 		...item,
 		extras: extrasOf[item.id] || [],
-		combo_members: membersOf[item.id] || [],
+		combo_steps: stepsOf[item.id] || [],
 	}));
 	return { active: all.filter((i) => !i.archived_at), archived: all.filter((i) => i.archived_at) };
 };
@@ -90,16 +106,26 @@ export const unarchiveMenuItem = (id) => run(supabase.from("menu_items").update(
 export const setMenuItemActive = (id, isActive) =>
 	run(supabase.from("menu_items").update({ is_active: isActive }).eq("id", id));
 
-// Replaces a combo's members: [{ menu_item_id, quantity? }] in order.
-export const saveComboMembers = async (comboId, members) => {
-	await run(supabase.from("combo_members").delete().eq("combo_id", comboId));
-	if (members.length === 0) return;
-	await run(
-		supabase.from("combo_members").insert(
-			members.map((m, i) => ({ combo_id: comboId, member_item_id: m.menu_item_id, quantity: m.quantity || 1, position: i + 1 }))
-		)
+// Saves a combo's steps in one call (steps keep their ids): [{ id?, label, min_pick, max_pick,
+// options: [{ menu_item_id, extra_price, quantity, is_default }] }] in order.
+export const saveComboSteps = (comboId, steps) =>
+	run(
+		supabase.rpc("save_combo_steps", {
+			p_combo_id: comboId,
+			p_steps: steps.map((s) => ({
+				id: s.id || null,
+				label: s.label,
+				min_pick: s.min_pick,
+				max_pick: s.max_pick,
+				options: s.options.map((o) => ({
+					menu_item_id: o.menu_item_id,
+					extra_price: Number(o.extra_price || 0),
+					quantity: o.quantity || 1,
+					is_default: Boolean(o.is_default),
+				})),
+			})),
+		})
 	);
-};
 
 // The extras linked to one item (the dish page's ExtrasSheet), active links to active items only.
 export const listExtras = async (menuItemId) => {

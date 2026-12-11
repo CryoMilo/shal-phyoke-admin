@@ -12,7 +12,7 @@ import RootIndex from "./pages/RootIndex";
 import Dashboard from "./pages/Dashboard";
 import RegularMenu from "./pages/RegularMenu";
 import MenuItemEditor from "./components/menu/MenuItemEditor";
-import DishPage from "./components/menu/DishPage";
+import ItemPage from "./components/menu/ItemPage";
 import QuickNotesPage from "./components/menu/QuickNotesPage";
 import DetailsPage from "./components/menu/DetailsPage";
 import Orders from "./pages/Orders";
@@ -118,9 +118,9 @@ const menuRoute = createRoute({
 });
 
 const menuIndexRoute = createRoute({ path: "/", getParentRoute: () => menuRoute, component: RegularMenu });
-// $itemId is "new" for a new dish. The layout holds the draft its pages share.
+// $itemId is "new" for a new dish (?kind=combo for a new combo). The layout holds the draft its pages share.
 const menuItemRoute = createRoute({ path: "$itemId", getParentRoute: () => menuRoute, component: MenuItemEditor });
-const menuItemIndexRoute = createRoute({ path: "/", getParentRoute: () => menuItemRoute, component: DishPage });
+const menuItemIndexRoute = createRoute({ path: "/", getParentRoute: () => menuItemRoute, component: ItemPage });
 const menuQuickNotesRoute = createRoute({ path: "quick-notes", getParentRoute: () => menuItemRoute, component: QuickNotesPage });
 const menuDetailsRoute = createRoute({ path: "details", getParentRoute: () => menuItemRoute, component: DetailsPage });
 

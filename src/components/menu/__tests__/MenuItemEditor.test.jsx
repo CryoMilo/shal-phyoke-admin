@@ -5,8 +5,10 @@ import { useFormContext } from "react-hook-form";
 import MenuItemEditor from "../MenuItemEditor";
 import { useMenuItemEditor } from "../useMenuItemEditor";
 
-const { state, navigate, update, create, removeImage } = vi.hoisted(() => ({
-	state: { itemId: "m1", outlet: null, blocker: null, menu: null },
+const { state, navigate, update, create, removeImage, saveSteps, toastError } = vi.hoisted(() => ({
+	state: { itemId: "m1", kind: undefined, outlet: null, blocker: null, menu: null },
+	saveSteps: vi.fn(() => Promise.resolve()),
+	toastError: vi.fn(),
 	navigate: vi.fn(),
 	update: vi.fn(() => Promise.resolve({ id: "m1" })),
 	create: vi.fn(() => Promise.resolve({ id: "new1" })),
@@ -15,6 +17,7 @@ const { state, navigate, update, create, removeImage } = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-router", () => ({
 	useParams: () => ({ itemId: state.itemId }),
+	useSearch: () => ({ kind: state.kind }),
 	useNavigate: () => navigate,
 	Outlet: () => state.outlet,
 	useBlocker: (opts) => {
@@ -30,7 +33,9 @@ vi.mock("../../../queries/menu", () => ({
 	useMenuItems: () => state.menu,
 	useUpdateMenuItem: () => ({ mutateAsync: update, isPending: false }),
 	useCreateMenuItem: () => ({ mutateAsync: create, isPending: false }),
+	useSaveComboSteps: () => ({ mutateAsync: saveSteps, isPending: false }),
 }));
+vi.mock("../../../utils/toastUtils", () => ({ showToast: { error: toastError, success: vi.fn() } }));
 vi.mock("../../../api/storage", () => ({ removeImageByUrl: removeImage }));
 
 const DISH = { id: "m1", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 60, category: "Noodles", tags: [], aliases: [], quick_note_ids: [], image_url: "https://x/old.jpg", is_active: true, is_regular: true };
@@ -48,6 +53,7 @@ const Grab = () => {
 beforeEach(() => {
 	vi.clearAllMocks();
 	state.itemId = "m1";
+	state.kind = undefined;
 	state.menu = { items: [DISH], archived: [], isPending: false };
 });
 afterEach(cleanup);
@@ -121,5 +127,37 @@ describe("MenuItemEditor", () => {
 		await act(() => api.save());
 		await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ name_english: "Rice", price: 40, is_regular: true })));
 		expect(navigate).toHaveBeenCalledWith({ to: "/regular-menu" });
+	});
+
+	const STEP = { id: "s1", label: "Main", min_pick: 1, max_pick: 1, options: [{ menu_item_id: "m1", extra_price: 0, quantity: 1, is_default: true }] };
+	const COMBO = { id: "c1", name_burmese: "SET A", name_english: "SET A", price: 99, category: "Rice", tags: [], aliases: [], quick_note_ids: [], is_active: true, is_regular: true, is_combo: true, combo_steps: [STEP] };
+
+	it("a combo saves the item in its first dish's category, then its steps", async () => {
+		state.itemId = "c1";
+		state.menu = { items: [DISH, COMBO], archived: [], isPending: false };
+		update.mockResolvedValueOnce({ id: "c1" });
+		state.outlet = <Grab />;
+		render(<MenuItemEditor />);
+		expect(api.isCombo).toBe(true);
+		act(() => form.setValue("steps", [{ ...STEP, label: "Soup" }], { shouldDirty: true }));
+		await act(() => api.save());
+		expect(update).toHaveBeenCalledWith({ id: "c1", data: expect.objectContaining({ is_combo: true, category: "Noodles" }) });
+		expect(saveSteps).toHaveBeenCalledWith({ comboId: "c1", steps: [expect.objectContaining({ id: "s1", label: "Soup" })] });
+	});
+
+	it("a new combo opens from ?kind=combo and won't save without a step", async () => {
+		state.itemId = "new";
+		state.kind = "combo";
+		state.outlet = <Grab />;
+		render(<MenuItemEditor />);
+		expect(api.isCombo).toBe(true);
+		expect(api.title).toBe("New combo");
+		act(() => {
+			form.setValue("name_burmese", "SET");
+			form.setValue("name_english", "SET");
+		});
+		await act(() => api.save());
+		expect(toastError).toHaveBeenCalledWith("Add at least one step");
+		expect(create).not.toHaveBeenCalled();
 	});
 });

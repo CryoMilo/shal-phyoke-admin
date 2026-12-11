@@ -20,6 +20,6 @@ export const menuSchema = z.object({
 	aliases: z.any().optional().default([]),
 	requires_addon: z.boolean().default(false),
 	requires_stock_check: z.boolean().default(false),
-	// A combo's members live in the combo_members table (api/menu saveComboMembers).
+	// A combo's steps live in the combo_steps tables (api/menu saveComboSteps).
 	is_combo: z.boolean().default(false),
 });
