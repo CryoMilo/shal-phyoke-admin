@@ -15,6 +15,7 @@
 - No database changes. No new dependencies.
 - Only `src/api` imports supabase-js (lint rule).
 - No emoji in the admin UI (menu-tag labels lose their emoji here).
+- Red text is allowed when soft (Damian, 2026-12-11), e.g. the theme's `text-error`; no harsh reds.
 - Keep the stored path `/regular-menu`; `/combo-manager` redirects to it.
 - Dropped form fields (`taste_profile`, `sensitive_ingredients`) and `requires_stock_check` are never sent on update; their stored values stay.
 - The list shows non-archived items with `is_regular || is_combo`; archived ones only under Status → Archived.
@@ -55,12 +56,16 @@ In the `shal` theme block, replace every `--color-*` value with daisyUI's bumble
 Run: `grep -rnE "fffdf9|f3eee6|e8e0d4|2b2118|8b7f71|f2c12e|a4521c|2c8073|3b2a05|60 40 10" src --include=*.jsx --include=*.js --include=*.css | grep -v "^src/track/"`
 Expected: a short list. Change each to the matching theme token class (`bg-base-100`, `text-muted`, `text-primary`, …). Leave `PaidStamp`'s red stamp colour as is (a stamp, not theme).
 
-- [ ] **Step 4: Check**
+- [ ] **Step 4: Update the tests that pin the old palette and the old no-red rule**
+
+`src/__tests__/theme.test.js` pins the old hex values: pin the bumblebee primary (`--color-primary: oklch(85% 0.199 91.936)`) and base-100 (`oklch(100% 0 0)`) instead. `src/components/ui/__tests__/kitStyle.test.js` forbids `text-error` in the kit: Damian (2026-12-11) now allows soft red text, so drop that check and keep the harsh-red one (`text-[#c4291c|e5484d|ff453a]`) and the rounding checks. Update the comment above the theme block and the codebase map's Theme line (no longer "no red text": soft red is fine).
+
+- [ ] **Step 5: Check**
 
 Run: `npm run lint && npm test && npm run build`
 Expected: all pass.
 
-- [ ] **Step 5: Commit, push, PR into develop**
+- [ ] **Step 6: Commit, push, PR into develop**
 
 ```bash
 git commit -am "style: bumblebee colours across the app
@@ -283,10 +288,11 @@ test("no chip for the default status", () => {
 
 **Interfaces:**
 - Consumes: `useMenuItemEditor`, `useFormContext` (Task 6); `MenuTrail`, `useShellHeader` (Tasks 3, 7).
-- Produces: each page sets the phone header `{ backTo: "/regular-menu/{itemId}", backLabel: <dish title>, title: "Quick notes" | "More details" | "Extras / toppings" }` and the desktop trail `Menu / <dish> / <page>`; Quick notes and More details have a Done button back to the dish.
+- Produces: the Quick notes page has a search box at the top (the same look as `SearchFilterBar`'s input, no Filter button), placeholder "Search notes". Each page sets the phone header `{ backTo: "/regular-menu/{itemId}", backLabel: <dish title>, title: "Quick notes" | "More details" | "Extras / toppings" }` and the desktop trail `Menu / <dish> / <page>`; Quick notes and More details have a Done button back to the dish.
 
 - [ ] **Step 1: Tests**
   - Quick notes: lists the active notes with their type ("Single choice" / "Multi-select"); ticking one adds its id to the form's `quick_note_ids`; un-ticking removes it.
+  - Quick notes search: typing "egg" leaves only notes whose label (or option text) contains it, case-insensitive; ticked notes outside the search stay ticked; no match shows "No notes match".
   - More details: has Thai name, Description, Search words, Vegan and "Must have an add-on"; no taste or allergen fields.
 - [ ] **Step 2: Run, expect FAIL.**
 - [ ] **Step 3: Implement.** `ExtrasPage` renders `MenuItemExtrasManager menuItemId={itemId}` (its changes save at once, as today); for `new` it redirects to the dish page.

@@ -73,7 +73,7 @@ For a new dish the sub-pages sit under `/regular-menu/new/…`. Every part of th
 - **An archived dish's page is read-only** except Restore and Delete, so a Save can't undo the archive's sold-out flag. *(Claude's call)*
 - **Footer (phone):** Save. **Desktop:** Cancel and Save at the top right, beside the trail; the form uses two columns (fields on the left; Available, Photo and Archive/Delete on the right), as mocked up.
 
-**Quick notes page:** every active note template (`useQuickNotes`, `activeNotes`) as a row with a checkbox, its label, and its type ("Single choice" / "Multi-select") plus its options. A footer Done returns to the dish page. The ticks are part of the dish form; they save with the dish's Save.
+**Quick notes page:** a search box at the top ("Search notes", matching the label and its options), then every active note template (`useQuickNotes`, `activeNotes`) as a row with a checkbox, its label, and its type ("Single choice" / "Multi-select") plus its options. A footer Done returns to the dish page. The ticks are part of the dish form; they save with the dish's Save.
 
 **More details page:** Thai name, Description, Search words (`aliases`), Vegan, and "Must have an add-on" (`requires_addon`). Done returns to the dish page. Saved with the dish's Save.
 

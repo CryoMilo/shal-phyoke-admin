@@ -689,3 +689,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Design: `docs/overhaul/phase4-menu-page-design.md` (builder check running).
 - Builder check done; its five points settled as marked calls in the doc (combo pop-up gains Archive/Restore/Delete, archive/restore semantics, list = is_regular or is_combo, menuSchema category widened, /combo-manager out of Staff Access and default permissions).
 - Design approved by Damian. Plan: `docs/overhaul/phase4-menu-page-plan.md` (Task 0 bumblebee colours as its own PR, then 9 Menu tasks).
+- Damian: red text is now allowed when soft (theme error colour); Task 0 updates the tests that pinned the old rule. Quick notes page gets a search box.
