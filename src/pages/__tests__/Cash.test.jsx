@@ -68,10 +68,10 @@ describe("Cash page", () => {
 	it("opens a session's sums and saves the admin's note and count", () => {
 		render(<Cash />);
 		fireEvent.click(screen.getByRole("button", { name: "Morning: ฿30 short" }));
-		expect(screen.getByText("Cash sales (1)")).toBeTruthy();
+		expect(screen.getByText("+ Cash sales (1)")).toBeTruthy();
 		fireEvent.change(screen.getByLabelText("Your count of the bag"), { target: { value: "3970" } });
 		fireEvent.change(screen.getByLabelText("Note"), { target: { value: "gave ฿30 extra change" } });
-		fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		expect(update).toHaveBeenCalledWith({ id: "c1", note: "gave ฿30 extra change", recount: "3970" });
 	});
 });

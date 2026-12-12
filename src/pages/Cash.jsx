@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { addDays, format, parseISO, startOfWeek } from "date-fns";
-import { ArrowLeftRight, ChevronRight, MessageSquareText, Plus, Receipt, RotateCcw, Wallet } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { DatePicker } from "../components/ui/DatePicker";
 import { Button } from "../components/ui/Button";
 import { Sheet } from "../components/ui/Sheet";
@@ -49,11 +49,10 @@ const WeekStrip = ({ days, reports, selected, today, onPick }) => (
 					aria-pressed={on}
 					aria-label={`${format(date, "EEE d MMM")}, ${STATUS_WORD[status]}`}
 					onClick={() => onPick(date)}
-					className={`press flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-field text-xs transition-colors disabled:opacity-40 ${
-						on ? "bg-base-100 font-semibold text-base-content shadow-raised" : "text-muted"
+					className={`press flex min-h-12 flex-1 flex-col items-center justify-center gap-1.5 rounded-field text-xs transition-colors disabled:opacity-40 ${
+						on ? "border border-base-300 bg-base-100 text-base-content" : "border border-transparent text-muted"
 					}`}>
 					<span>{format(date, "EEEEE")}</span>
-					<span className="tabular-nums">{format(date, "d")}</span>
 					<span className={`size-2 rounded-full ${DOT[status]}`} aria-hidden />
 				</button>
 			);
@@ -65,30 +64,24 @@ const SessionTile = ({ s, onOpen }) => {
 	const v = verdict(s);
 	const who = s.close ? ` · ${s.close.created_by_name ?? "Staff"} ${formatBangkokTime(s.close.created_at)}` : "";
 	return (
-		<button type="button" onClick={() => onOpen(s)} aria-label={`${s.name}: ${v.text}`} className="press w-full rounded-box bg-base-100 p-4 text-left shadow-card">
+		<button type="button" onClick={() => onOpen(s)} aria-label={`${s.name}: ${v.text}`} className="w-full bg-base-100 px-4 py-3.5 text-left transition-colors hover:bg-base-200/60">
 			<div className="flex items-center justify-between gap-2 text-[13px] text-muted">
 				<span>
 					{s.name}
 					{who}
 				</span>
-				<span className="flex items-center gap-1">
-					{s.close?.note && <MessageSquareText className="size-4" aria-label="Has a note" />}
-					<ChevronRight className="size-4" aria-hidden />
-				</span>
+				<ChevronRight className="size-4" aria-hidden />
 			</div>
-			<div className={`mt-1 text-2xl font-semibold tabular-nums ${v.tone}`}>{v.text}</div>
+			<div className={`mt-0.5 text-2xl font-medium tabular-nums ${v.tone}`}>{v.text}</div>
 			<div className="mt-0.5 text-[13px] text-muted tabular-nums">{v.sub}</div>
 		</button>
 	);
 };
 
-const Line = ({ label, value, sign = "", strong }) => (
-	<div className={`flex justify-between gap-3 py-1.5 ${strong ? "font-semibold" : ""}`}>
+const Line = ({ label, value, strong }) => (
+	<div className={`flex justify-between gap-3 py-1.5 ${strong ? "font-medium" : ""}`}>
 		<span className={strong ? "" : "text-muted"}>{label}</span>
-		<span className="tabular-nums">
-			{sign}
-			{formatBaht(value)}
-		</span>
+		<span className="tabular-nums">{formatBaht(value)}</span>
 	</div>
 );
 
@@ -106,7 +99,7 @@ const SessionSheet = ({ s, onClose }) => {
 			footer={
 				c && (
 					<Button block loading={save.isPending} onClick={() => save.mutate({ id: c.id, ...v }, { onSuccess: onClose })}>
-						Save note
+						Save
 					</Button>
 				)
 			}>
@@ -118,10 +111,10 @@ const SessionSheet = ({ s, onClose }) => {
 						) : (
 							<div className="py-1.5 text-error">No opening count</div>
 						)}
-						{s.refills > 0 && <Line label="Refills" sign="+ " value={s.refills} />}
-						<Line label={`Cash sales (${s.sales.length})`} sign="+ " value={s.cashSales} />
-						{s.refunds > 0 && <Line label={`Refunds (${s.refunded.length})`} sign="− " value={s.refunds} />}
-						{s.expenses > 0 && <Line label={`Drawer expenses (${s.spent.length})`} sign="− " value={s.expenses} />}
+						{s.refills > 0 && <Line label="+ Refill" value={s.refills} />}
+						<Line label={`+ Cash sales (${s.sales.length})`} value={s.cashSales} />
+						{s.refunds > 0 && <Line label={`− Refunds (${s.refunded.length})`} value={s.refunds} />}
+						{s.expenses > 0 && <Line label={`− Drawer expenses (${s.spent.length})`} value={s.expenses} />}
 						{s.expected != null && (
 							<div className="mt-1 border-t border-base-200 pt-1">
 								<Line label={c ? "Should be" : "Should be now"} value={s.expected} strong />
@@ -174,25 +167,24 @@ const RefillSheet = ({ open, onClose }) => {
 // Everything that moved cash besides sales, in time order.
 const events = (data, report) =>
 	[
-		...report.refills.map((r) => ({ id: `r${r.id}`, at: r.created_at, icon: Plus, title: `Refill +${formatBaht(r.amount)}`, sub: r.created_by_name })),
+		...report.refills.map((r) => ({ id: `r${r.id}`, at: r.created_at, title: `Refill +${formatBaht(r.amount)}`, sub: r.created_by_name })),
 		...data.changes.map((c) => ({
 			id: `c${c.id}`,
 			at: c.created_at,
-			icon: ArrowLeftRight,
 			title: `${METHOD[c.from_method]} → ${METHOD[c.to_method]} · ${c.order?.order_number ?? ""}`,
 			sub: [c.changed_by_name, formatBaht(c.order?.total_amount)].filter(Boolean).join(" · "),
 		})),
 		...report.sessions.flatMap((s) => [
-			...s.refunded.map((o) => ({ id: `f${o.id}`, at: o.closed_at, icon: RotateCcw, title: `Refund ${o.order_number} −${formatBaht(o.total_amount)}`, sub: o.cancel_reason })),
-			...s.spent.map((e) => ({ id: `e${e.id}`, at: e.created_at, icon: Receipt, title: `${e.description} −${formatBaht(e.amount)}`, sub: e.recorded_by_name })),
+			...s.refunded.map((o) => ({ id: `f${o.id}`, at: o.closed_at, title: `Refund ${o.order_number} −${formatBaht(o.total_amount)}`, sub: o.cancel_reason })),
+			...s.spent.map((e) => ({ id: `e${e.id}`, at: e.created_at, title: `${e.description} −${formatBaht(e.amount)}`, sub: e.recorded_by_name })),
 		]),
 	].sort((a, b) => new Date(a.at) - new Date(b.at));
 
-const Activity = ({ items, afterClose, onRefill }) => (
+const Activity = ({ title, items, afterClose, onRefill }) => (
 	<section aria-label="Activity" className="rounded-box bg-base-100 shadow-card">
 		<div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
-			<h2 className="font-semibold">Activity</h2>
-			<Button size="sm" variant="secondary" onClick={onRefill}>
+			<h2 className="text-sm font-medium">{title}</h2>
+			<Button size="sm" variant="outline" onClick={onRefill}>
 				<Plus className="size-4" aria-hidden />
 				Refill
 			</Button>
@@ -203,9 +195,8 @@ const Activity = ({ items, afterClose, onRefill }) => (
 		) : (
 			<ul>
 				{items.map((e) => (
-					<li key={e.id} className="flex gap-3 border-t border-base-200 px-4 py-2.5 text-sm">
-						<span className="w-11 shrink-0 pt-px text-[13px] text-muted tabular-nums">{formatBangkokTime(e.at)}</span>
-						<e.icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+					<li key={e.id} className="flex gap-2.5 border-t border-base-200 px-4 py-2.5 text-[13px]">
+						<span className="w-10 shrink-0 pt-px text-[13px] text-muted tabular-nums">{formatBangkokTime(e.at)}</span>
 						<span className="min-w-0">
 							<span className="block tabular-nums">{e.title}</span>
 							{e.sub && <span className="block text-[13px] text-muted">{e.sub}</span>}
@@ -249,30 +240,30 @@ const Cash = () => {
 				<ErrorState title="Couldn't load the cash" onRetry={q.refetch} />
 			) : q.isPending ? (
 				<div className="grid gap-3 lg:grid-cols-3">
-					<div className="skeleton h-28 rounded-box" />
-					<div className="skeleton h-28 rounded-box" />
+					<div className="skeleton h-28 rounded-box lg:col-span-2" />
 					<div className="skeleton h-40 rounded-box" />
 				</div>
 			) : (
-				<div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(280px,380px)]">
-					{sessions.map((s, i) =>
-						s ? (
-							<SessionTile key={s.name} s={s} onOpen={setOpen} />
-						) : (
-							<div key={i} className="rounded-box bg-base-100 p-4 shadow-card" aria-label="Evening: not started">
-								<div className="text-[13px] text-muted">Evening</div>
-								<div className="mt-1 text-2xl font-semibold text-muted">Not started</div>
-								<div className="mt-0.5 text-[13px] text-muted">Starts when the morning is counted</div>
-							</div>
-						)
-					)}
-					<Activity items={events(data, report)} afterClose={report.afterClose} onRefill={() => setRefilling(true)} />
-					{data.records.length === 0 && (
-						<p className="flex items-center gap-2 text-[13px] text-muted lg:col-span-2">
-							<Wallet className="size-4" aria-hidden />
-							No counts yet for this day.
-						</p>
-					)}
+				<div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(280px,380px)]">
+					<div className="grid divide-y divide-base-200 overflow-hidden rounded-box bg-base-100 shadow-card md:grid-cols-2 md:divide-x md:divide-y-0">
+						{sessions.map((s, i) =>
+							s ? (
+								<SessionTile key={s.name} s={s} onOpen={setOpen} />
+							) : (
+								<div key={i} className="px-4 py-3.5" aria-label="Evening: not counted yet">
+									<div className="text-[13px] text-muted">Evening</div>
+									<div className="mt-0.5 text-2xl font-medium text-muted">Not counted yet</div>
+									<div className="mt-0.5 text-[13px] text-muted">Starts after the morning count</div>
+								</div>
+							)
+						)}
+					</div>
+					<Activity
+						title={day === today ? "Today" : format(parseISO(day), "EEE d MMM")}
+						items={events(data, report)}
+						afterClose={report.afterClose}
+						onRefill={() => setRefilling(true)}
+					/>
 				</div>
 			)}
 
