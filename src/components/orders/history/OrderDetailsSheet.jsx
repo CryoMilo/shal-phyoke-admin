@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Building2, MapPin, Phone, X } from "lucide-react";
 import { format } from "date-fns";
 import { Sheet } from "../../ui/Sheet";
@@ -11,6 +12,9 @@ import { PaymentTag, StatusTag } from "./HistoryRow";
 import { itemLines, orderTitle, orderTypeName } from "../../../utils/orderLines";
 import { formatBangkokTime, toBangkokDateString } from "../../../utils/dateUtils";
 import ComboMembers from "../ComboMembers";
+import { Segmented } from "../../ui/Segmented";
+import { useChangePayment } from "../../../queries/orders";
+import { showToast } from "../../../utils/toastUtils";
 
 const Label = ({ icon: Icon, children }) => (
 	<div className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold text-muted">
@@ -18,7 +22,34 @@ const Label = ({ icon: Icon, children }) => (
 	</div>
 );
 
-// A past order, read only, in the Active orders pop-up layout: who, ticket and status, customer, notes, items, totals.
+const METHODS = [
+	{ value: "cash", label: "Cash" },
+	{ value: "qr", label: "QR" },
+];
+
+// Fix a wrong cash/QR tap. Logged; once the session's cash is counted, only admins can switch.
+const PaymentSwitch = ({ order }) => {
+	const [method, setMethod] = useState(order.payment_method);
+	const change = useChangePayment();
+	const pick = (next) => {
+		if (next === method || change.isPending) return;
+		change.mutate(
+			{ id: order.id, method: next },
+			{
+				onSuccess: () => setMethod(next),
+				onError: (e) => showToast.error(e?.message?.includes("closed") ? "That session's cash is counted. Ask an admin." : "Couldn't change the payment"),
+			}
+		);
+	};
+	return (
+		<div className="rounded-xl bg-base-200/60 px-3 py-2">
+			<Label>Paid with</Label>
+			<Segmented options={METHODS} value={method} onChange={pick} className="mt-1 bg-base-100" />
+		</div>
+	);
+};
+
+// A past order, read only (apart from the cash/QR switch), in the Active orders pop-up layout: who, ticket and status, customer, notes, items, totals.
 export const OrderDetailsSheet = ({ order, onClose }) => {
 	const building = order?.building_info || order?.customers?.building_info;
 	return (
@@ -125,6 +156,7 @@ export const OrderDetailsSheet = ({ order, onClose }) => {
 							{format(new Date(`${toBangkokDateString(order.created_at)}T12:00:00`), "d MMM")}, {formatBangkokTime(order.created_at)}
 						</div>
 					</div>
+					{order.payment_status === "paid" && <PaymentSwitch key={order.id} order={order} />}
 				</div>
 			)}
 		</Sheet>

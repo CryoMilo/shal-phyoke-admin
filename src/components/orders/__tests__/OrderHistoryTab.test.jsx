@@ -4,7 +4,10 @@ import { render, screen, fireEvent, cleanup, within } from "@testing-library/rea
 import OrderHistoryTab from "../OrderHistoryTab";
 
 const history = vi.hoisted(() => ({ data: [], isPending: false, isError: false }));
-vi.mock("../../../queries/orders", () => ({ useOrderHistory: () => ({ ...history, refetch: vi.fn() }) }));
+vi.mock("../../../queries/orders", () => ({
+	useOrderHistory: () => ({ ...history, refetch: vi.fn() }),
+	useChangePayment: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 vi.mock("../PrintKitchenTicketButton", () => ({ default: () => null }));
 
 let wide = false;

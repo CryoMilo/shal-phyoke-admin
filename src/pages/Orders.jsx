@@ -12,6 +12,7 @@ import useOrderStore from "../stores/orderStore";
 import { Volume2 } from "lucide-react";
 import SoundAlertsSheet from "../components/orders/SoundAlertsSheet";
 import { TopBarAction } from "../components/shell/TopBarAction";
+import { CashButton } from "../components/cash/CashCount";
 import POSCrashBoundary from "../components/common/POSCrashBoundary";
 import { Segmented } from "../components/ui/Segmented";
 
@@ -86,6 +87,9 @@ export const Orders = () => {
 		<div>
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 				<Segmented className="w-full max-w-sm" options={TABS} value={activeTab} onChange={setActiveTab} />
+				<TopBarAction>
+					<CashButton />
+				</TopBarAction>
 				{activeTab === "active-orders" && (
 					<TopBarAction>
 						<button

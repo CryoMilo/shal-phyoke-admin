@@ -4,6 +4,7 @@ import { toBangkokDateString } from "../utils/dateUtils";
 import { labelRefunds } from "../utils/orderLines";
 import { compressImage } from "../utils/compressImage";
 import { calculateWaitingTime, KITCHEN_ACTIVE_WINDOW_MS } from "../utils/waitingTimeUtils";
+import { changePaymentMethod } from "../api/cash";
 
 // All kept fresh by the shop:orders broadcast (queries/realtime).
 export const orderKeys = {
@@ -39,6 +40,8 @@ const useOrderWrite = (mutationFn) => {
 	});
 };
 
+// Cash ↔ QR on a paid order (logged; staff only until the session's close count).
+export const useChangePayment = () => useOrderWrite(({ id, method }) => changePaymentMethod(id, method));
 export const usePayOrder = () => useOrderWrite(({ id, method }) => api.payOrder(id, method));
 export const useCompleteOrder = () => useOrderWrite((id) => api.completeOrder(id));
 export const useSetOutForDelivery = () => useOrderWrite(({ id, tripId }) => api.setOutForDelivery(id, tripId));
