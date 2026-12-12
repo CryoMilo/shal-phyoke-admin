@@ -820,3 +820,9 @@ Cash page redesign (2026-12-13). Damian found the first Cash page complicated an
 Damian asked why the built Cash page wasn't exactly like the mockup, since he liked the mockup. Claude matched it: letters and dots in the week strip, both sessions in one card, lighter status text, a plain "Today" timeline with an outline Refill button, and a sheet with + and − in the labels and a "Save" button.
 
 Damian asked Claude to remember the lesson and write the design doc. Claude saved a standing rule: once he approves a mockup, the build matches it exactly, and any change goes to him as a proposal first. The Cash page layout, sheet, desktop view, states and data now sit in the cash control design doc under "The Cash page".
+
+Release scope (2026-12-13). Damian decided to release as soon as Monthly overheads is done and wants to launch this week; Dashboard and Settings move to after launch. He is short on tokens this week, so Claude keeps turns lean and skips optional extras.
+
+Damian suggested exporting monthly sales up to the end of November and deleting them, so the move into order_lines would be lighter. Claude explained that the move reads orders, not monthly_sales, which stage 3 drops anyway after a dump, and that 14k orders cost seconds and no extra tokens, while deleting old orders would lose history. Claude proposed keeping the orders and making a spreadsheet hard copy of monthly sales before stage 3.
+
+Overheads design (2026-12-13). Damian set the logic: three sectors (Groceries by vendor with Emergency, Bills, Salaries), each line estimated and carried forward, real paid records counted against it, the higher figure counting while the month runs and only the real ones once it ends; salaries estimated from base pay and paid on Employees; daily expenses at their real value; the Dashboard's money figures hidden for launch. He picked two new tables (lines and records). Claude wrote phase4-overheads-design.md and drew the mockup.
