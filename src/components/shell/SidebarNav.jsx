@@ -6,6 +6,7 @@ import { useAttention, useMyEmployee, usePhotoUrls } from "../../queries/employe
 import { Avatar } from "../employees/Avatar";
 import { allowedPathsFor } from "../../utils/roles";
 import { visibleNav } from "./nav";
+import { useUnpaidOverheads } from "../../queries/overheads";
 
 const row = "press flex w-full items-center gap-3 rounded-field px-3 h-11 text-[15px] text-left transition-colors";
 const idle = "hover:bg-base-200";
@@ -52,6 +53,9 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 	// The red dot: an active employee's document is expired or due within 30 days.
 	const attention = useAttention({ enabled: isAdmin }).data ?? [];
 	const docsDue = attention.some((a) => a.expired > 0 || a.expiring > 0);
+	// And on Monthly overheads while any record is unpaid.
+	const unpaid = (useUnpaidOverheads(isAdmin).data ?? 0) > 0;
+	const dotFor = (path) => (path === "/employees" && docsDue) || (path === "/monthly-overheads" && unpaid);
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
@@ -75,7 +79,7 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 						<ul className="space-y-0.5">
 							{g.items.map((item) => (
 								<li key={item.path}>
-									<NavLink item={item} active={pathname === item.path || pathname.startsWith(`${item.path}/`)} onNavigate={onNavigate} dot={item.path === "/employees" && docsDue} />
+									<NavLink item={item} active={pathname === item.path || pathname.startsWith(`${item.path}/`)} onNavigate={onNavigate} dot={dotFor(item.path)} />
 								</li>
 							))}
 						</ul>
