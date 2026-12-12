@@ -22,7 +22,8 @@ declare
   v_remainder numeric(10,2);
 begin
   select discount_amount, subtotal into v_discount, v_subtotal from public.orders where id = p_order_id;
-  if v_subtotal is null or v_subtotal = 0 or coalesce(v_discount, 0) = 0 then
+  -- A negative discount (one 2026-07-31 order used it as a surcharge) splits as none.
+  if v_subtotal is null or v_subtotal = 0 or coalesce(v_discount, 0) <= 0 then
     update public.order_lines set discount_share = 0 where order_id = p_order_id and discount_share <> 0;
     return;
   end if;

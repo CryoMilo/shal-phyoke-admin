@@ -38,8 +38,22 @@ drop table public.monthly_sales;
 -- Order changes go out on the private shop:orders broadcast only.
 alter publication supabase_realtime drop table public.orders;
 
--- The money rules for every new or changed order. Not valid: 6 old orders already break them
--- (phase3-runbook.md, history backfill).
+-- 9 old orders break the rules below, and any later update to them (such as the paid_at backfill
+-- in 20261213100000) would then fail. Found in the 2026-12-13 rehearsal on production data. Totals stay:
+-- 8 free orders (total 0) had a discount rounded above the subtotal, and one fee waived;
+-- ORD-20260731-010 used a -19 discount as an extra delivery charge.
+with fixed as (
+  update public.orders set discount_amount = subtotal, delivery_fee = 0
+  where total_amount = 0 and discount_amount > subtotal
+  returning id
+), surcharge as (
+  update public.orders set discount_amount = 0, delivery_fee = total_amount - subtotal
+  where discount_amount < 0
+  returning id
+)
+select public.apply_discount_shares(id) from (select id from fixed union all select id from surcharge) x;
+
+-- The money rules for every new or changed order. Not valid: old rows aren't rechecked.
 alter table public.orders
   add constraint orders_total_formula check (total_amount = subtotal - discount_amount + delivery_fee) not valid,
   add constraint orders_discount_range check (discount_amount between 0 and subtotal) not valid;
