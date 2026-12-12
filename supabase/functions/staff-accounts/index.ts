@@ -12,8 +12,11 @@ class HttpError extends Error {
 }
 const fail = (status: number, message: string): never => { throw new HttpError(status, message); };
 
-// birth_date is used once to make the starting PIN and is never stored.
-const EMPLOYEE_FIELDS = ["name", "phone", "address", "position", "daily_rate", "salary", "hire_date", "is_active"];
+// The birthday is stored (employees is private to admins and the person since the Employees page) and makes the starting PIN.
+const EMPLOYEE_FIELDS = [
+	"name", "phone", "address", "position", "daily_rate", "salary", "hire_date", "is_active",
+	"birthday", "shift_start", "shift_end", "bank_name", "bank_account", "photo_path",
+];
 const pick = (o: Record<string, unknown>, keys: string[]) =>
 	Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => keys.includes(k)));
 
@@ -59,7 +62,7 @@ Deno.serve(async (req) => {
 				const wantsSignIn = body.username !== undefined && body.username !== "";
 				let pin = body.pin;
 				if (wantsSignIn) {
-					pin ||= pinFromBirthDate(body.birth_date ?? body.employee?.birth_date);
+					pin ||= pinFromBirthDate(body.birth_date ?? body.employee?.birthday ?? body.employee?.birth_date);
 					if (!isPin(pin)) fail(400, "Enter a birthday (it becomes the starting PIN) or a 6-digit PIN.");
 					if (!isUsername(normUsername(body.username))) fail(400, "Username: 3–20 lowercase letters, numbers, dot, dash or underscore.");
 					await assertUsernameFree(db, normUsername(body.username));
@@ -76,10 +79,10 @@ Deno.serve(async (req) => {
 				}
 			}
 			case "link_employee": {
-				const { data: employee, error } = await db.from("employees").select("id").eq("id", body.employee_id).maybeSingle();
+				const { data: employee, error } = await db.from("employees").select("id, birthday").eq("id", body.employee_id).maybeSingle();
 				if (error) throw error;
 				if (!employee) fail(404, "Employee not found.");
-				const pin = body.pin || pinFromBirthDate(body.birth_date);
+				const pin = body.pin || pinFromBirthDate(body.birth_date ?? employee!.birthday);
 				if (!isPin(pin)) fail(400, "Enter their birthday (it becomes the starting PIN) or a 6-digit PIN.");
 				return json(await createAccount(db, { kind: "staff", username: body.username, pin, employee_id: employee!.id }));
 			}
