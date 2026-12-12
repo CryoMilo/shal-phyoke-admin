@@ -36,10 +36,13 @@ begin
   end if;
   return query
     select e.id, e.name, e.position, e.photo_path, e.is_active,
-      coalesce(to_char(e.birthday, 'MM-DD') = to_char(v_today, 'MM-DD'), false),
-      coalesce(exists (select 1 from generate_series(v_today, v_today + 6, interval '1 day') d
+      coalesce(b.shown and to_char(e.birthday, 'MM-DD') = to_char(v_today, 'MM-DD'), false),
+      coalesce(b.shown and exists (select 1 from generate_series(v_today, v_today + 6, interval '1 day') d
                        where to_char(d, 'MM-DD') = to_char(e.birthday, 'MM-DD')), false)
     from public.employees e
+    -- The birthday is the starting PIN until the first sign-in forces a new one: hide it until then.
+    cross join lateral (select not exists (select 1 from public.shop_accounts a
+                                           where a.employee_id = e.id and a.last_login_at is null) as shown) b
     order by e.name;
 end;
 $$;

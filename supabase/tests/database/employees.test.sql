@@ -2,7 +2,7 @@
 -- payslips and Mark paid deleting the month's trips.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('ba000000-0000-0000-0000-000000000001', 'staffa@local.test'),
@@ -39,7 +39,13 @@ select pg_temp.as_user('ba000000-0000-0000-0000-000000000001', 'staff');
 select is((select count(*)::int from public.employees), 1, 'staff read only their own employee row');
 select is((select bank_account from public.employees), '1110937', 'their own row includes their bank');
 select is((select count(*)::int from public.staff_directory() where name in ('Ma Hnin', 'Ko Zaw')), 2, 'the directory lists everyone');
-select is((select birthday_today from public.staff_directory() where name = 'Ma Hnin'), true, 'the directory knows a birthday is today');
+select is((select birthday_today from public.staff_directory() where name = 'Ma Hnin'), false,
+  'a birthday stays hidden until the first sign-in (it is the starting PIN)');
+reset role;
+update public.shop_accounts set last_login_at = now() where username = 'hnin';
+set local role authenticated;
+select pg_temp.as_user('ba000000-0000-0000-0000-000000000001', 'staff');
+select is((select birthday_today from public.staff_directory() where name = 'Ma Hnin'), true, 'after signing in, the directory shows a birthday is today');
 select lives_ok($$insert into public.employee_absences (employee_id, absence_date, kind, status, reason)
   values ('ea000000-0000-0000-0000-000000000001', '2026-12-26', 'day_off', 'waiting', 'Wedding')$$,
   'staff ask for a day off');
