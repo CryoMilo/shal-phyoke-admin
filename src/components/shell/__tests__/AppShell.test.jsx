@@ -27,6 +27,8 @@ vi.mock("../../../queries/employees", () => ({
 	useMyEmployee: () => ({ data: { id: "e1", name: "Ma Hnin", photo_path: null } }),
 	usePhotoUrls: () => ({}),
 }));
+let unpaidOverheads = 0;
+vi.mock("../../../queries/overheads", () => ({ useUnpaidOverheads: () => ({ data: unpaidOverheads }) }));
 vi.mock("../../accounts/ChangePinModal", () => ({
 	default: ({ forced }) => <div>change pin forced={String(forced)}</div>,
 }));
@@ -105,6 +107,15 @@ describe("AppShell", () => {
 		render(<AppShell />);
 		const employees = screen.getByRole("link", { name: /Employees/ });
 		expect(within(employees).getByLabelText("needs attention")).toBeTruthy();
+	});
+
+	it("admins see a red dot on Monthly overheads while a record is unpaid", () => {
+		setWide(true);
+		auth = authFor("admin");
+		unpaidOverheads = 1;
+		render(<AppShell />);
+		expect(within(screen.getByRole("link", { name: /Monthly overheads/ })).getByLabelText("needs attention")).toBeTruthy();
+		unpaidOverheads = 0;
 	});
 
 	it("a device keeps Change PIN and Sign out", () => {

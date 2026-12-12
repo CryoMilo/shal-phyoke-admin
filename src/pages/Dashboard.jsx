@@ -13,7 +13,6 @@ import {
 	PieChartCard,
 	TrafficAnalyticsCard,
 	PerformanceCard,
-	ExpenseBreakdownCard,
 	ItemDetailsModal,
 } from "../components/dashboard";
 
@@ -120,32 +119,8 @@ export const Dashboard = () => {
 			),
 		];
 
-		// Add expense summary
-		if (salesData.totalDailyExpenses > 0 || salesData.dailyOverheadCost > 0) {
-			csvRows.push("");
-			csvRows.push("Expense Summary");
-			csvRows.push(["Type", "Amount"].join(","));
-			csvRows.push(
-				["Daily Expenses", salesData.totalDailyExpenses.toFixed(2)].join(",")
-			);
-			csvRows.push(
-				[
-					"Overhead Cost (Today's portion)",
-					salesData.dailyOverheadCost.toFixed(2),
-				].join(",")
-			);
-			csvRows.push(
-				[
-					"Total Expenses",
-					(salesData.totalDailyExpenses + salesData.dailyOverheadCost).toFixed(
-						2
-					),
-				].join(",")
-			);
-			csvRows.push(["Net Profit", salesData.netProfit.toFixed(2)].join(","));
-			csvRows.push(
-				["Profit Margin", `${salesData.profitMargin.toFixed(1)}%`].join(",")
-			);
+		if (salesData.totalDailyExpenses > 0) {
+			csvRows.push("", "Expense Summary", ["Type", "Amount"].join(","), ["Daily Expenses", salesData.totalDailyExpenses.toFixed(2)].join(","));
 		}
 
 		const blob = new Blob([csvRows.join("\n")], {
@@ -230,7 +205,7 @@ export const Dashboard = () => {
 					<PerformanceCard salesData={salesData} />
 				</div>
 
-				<ExpenseBreakdownCard salesData={salesData} />
+				{/* Overheads and profit are hidden until the Dashboard reads the new overheads (after launch). */}
 			</div>
 
 			{/* Date picker modal removed as inline datepicker is used */}
