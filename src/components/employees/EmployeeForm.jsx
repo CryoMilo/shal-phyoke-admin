@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Camera } from "lucide-react";
 import { FormPage } from "../ui/FormPage";
 import { Field } from "../ui/Field";
+import { DateField, TimeField } from "../ui/PickerFields";
 import { Segmented } from "../ui/Segmented";
 import { Button } from "../ui/Button";
 import { Avatar } from "./Avatar";
@@ -145,12 +146,12 @@ const EmployeeForm = ({ open, onOpenChange, employee = null, photoUrl }) => {
 				<Field label="Position" value={v.position} onChange={set("position")} placeholder="Cashier" />
 			</div>
 			<div className="grid grid-cols-2 gap-3">
-				<Field label="Birthday" type="date" value={v.birthday} onChange={set("birthday")} />
-				<Field label="Hire date" type="date" value={v.hire_date} onChange={set("hire_date")} />
+				<DateField label="Birthday" optional value={v.birthday} max={toBangkokDateString()} onChange={(birthday) => setV((s) => ({ ...s, birthday }))} />
+				<DateField label="Hire date" value={v.hire_date} onChange={(hire_date) => setV((s) => ({ ...s, hire_date }))} />
 			</div>
 			<div className="grid grid-cols-2 gap-3">
-				<Field label="Shift start" type="time" value={v.shift_start} onChange={set("shift_start")} />
-				<Field label="Shift end" type="time" value={v.shift_end} onChange={set("shift_end")} />
+				<TimeField label="Shift start" optional value={v.shift_start} onChange={(shift_start) => setV((s) => ({ ...s, shift_start }))} />
+				<TimeField label="Shift end" optional initial="17:00" value={v.shift_end} onChange={(shift_end) => setV((s) => ({ ...s, shift_end }))} />
 			</div>
 			<div className="mb-3">
 				<div className="mb-1.5 text-[13px] font-medium">Pay</div>

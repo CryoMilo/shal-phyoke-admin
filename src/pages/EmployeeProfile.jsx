@@ -20,6 +20,7 @@ import { Segmented } from "../components/ui/Segmented";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { Field } from "../components/ui/Field";
+import { DateField } from "../components/ui/PickerFields";
 import { FormPage } from "../components/ui/FormPage";
 import { ErrorState } from "../components/ui/ErrorState";
 import { Skeleton } from "../components/ui/Skeleton";
@@ -212,7 +213,7 @@ const AdvanceForm = ({ open, onOpenChange, employeeId }) => {
 				</>
 			}>
 			<Field label="Amount" prefix="฿" inputMode="decimal" value={v.amount} onChange={(e) => setV((s) => ({ ...s, amount: e.target.value }))} />
-			<Field label="Paid on" type="date" value={v.paidOn} onChange={(e) => setV((s) => ({ ...s, paidOn: e.target.value }))} />
+			<DateField label="Paid on" value={v.paidOn} onChange={(paidOn) => setV((s) => ({ ...s, paidOn }))} />
 			<Field label="Note (optional)" value={v.note} onChange={(e) => setV((s) => ({ ...s, note: e.target.value }))} placeholder="e.g. Rent" />
 		</FormPage>
 	);

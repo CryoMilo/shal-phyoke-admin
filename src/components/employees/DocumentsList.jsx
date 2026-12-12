@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from "react";
 import { Plus } from "lucide-react";
 import { FormPage } from "../ui/FormPage";
 import { Field } from "../ui/Field";
+import { DateField } from "../ui/PickerFields";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { DOC_TYPES } from "../../api/employees";
@@ -97,7 +98,7 @@ const UploadForm = ({ open, onOpenChange, employeeId, replaces }) => {
 				PDF, JPG or PNG · up to 10 MB each
 				<input type="file" multiple accept="application/pdf,image/*" className="sr-only" onChange={(e) => pick(e.target.files ?? [])} />
 			</label>
-			<Field label="Expiry date" type="date" value={expires} disabled={noExpiry} onChange={(e) => setExpires(e.target.value)} />
+			<DateField label="Expiry date" value={expires} disabled={noExpiry} onChange={setExpires} />
 			<label className="-mt-1 mb-3 flex items-center gap-2 text-[13px]">
 				<input type="checkbox" className="checkbox checkbox-sm" checked={noExpiry} onChange={(e) => setNoExpiry(e.target.checked)} />
 				No expiry

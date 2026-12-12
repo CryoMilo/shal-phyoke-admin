@@ -5,6 +5,7 @@ import { toBangkokDateString } from "../../utils/dateUtils";
 import { formatBaht } from "../../utils/money";
 import { Sheet } from "../ui/Sheet";
 import { Field, MoneyInput } from "../ui/Field";
+import { DateField } from "../ui/PickerFields";
 import { Segmented } from "../ui/Segmented";
 import { Button } from "../ui/Button";
 
@@ -137,7 +138,7 @@ const Body = ({ row, isAdmin, onClose }) => {
 				<div className="mb-1.5 text-[13px] font-medium">Paid from</div>
 				<Segmented options={PAID_FROM} value={form.paid_by} onChange={(v) => setForm((f) => ({ ...f, paid_by: v }))} />
 			</div>
-			{isAdmin && <Field label="Date" type="date" value={form.date} onChange={set("date")} />}
+			{isAdmin && <DateField label="Date" value={form.date} onChange={(date) => setForm((f) => ({ ...f, date }))} />}
 			<Field label="Note (optional)" value={form.notes} onChange={set("notes")} />
 			{row &&
 				(confirmDelete ? (

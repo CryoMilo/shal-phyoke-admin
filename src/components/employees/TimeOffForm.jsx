@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FormPage } from "../ui/FormPage";
 import { Field } from "../ui/Field";
+import { DateField } from "../ui/PickerFields";
 import { Segmented } from "../ui/Segmented";
 import { Button } from "../ui/Button";
 import { useAddTimeOff, useRequestDayOff } from "../../queries/employees";
@@ -103,8 +104,8 @@ const TimeOffForm = ({ open, onOpenChange, mode = "admin", employees = [], emplo
 				/>
 			</div>
 			<div className="grid grid-cols-2 gap-3">
-				<Field label={v.points === 0.5 ? "Date" : "From"} type="date" value={v.from ?? ""} min={req ? today : undefined} onChange={(e) => setV((s) => ({ ...s, from: e.target.value, to: s.to < e.target.value ? e.target.value : s.to, error: "" }))} />
-				{v.points !== 0.5 && <Field label="To" type="date" value={v.to ?? ""} min={v.from} onChange={set("to")} />}
+				<DateField label={v.points === 0.5 ? "Date" : "From"} value={v.from ?? ""} min={req ? today : undefined} onChange={(from) => setV((s) => ({ ...s, from, to: s.to < from ? from : s.to, error: "" }))} />
+				{v.points !== 0.5 && <DateField label="To" value={v.to ?? ""} min={v.from} onChange={set("to")} />}
 			</div>
 			<Field label={req ? "Reason" : "Reason (optional)"} value={v.reason ?? ""} onChange={set("reason")} placeholder="e.g. visa appointment" />
 			{!req && <DeductCheck checked={v.deducted} onChange={set("deducted")} />}
