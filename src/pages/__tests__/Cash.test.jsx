@@ -6,6 +6,7 @@ vi.mock("../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "
 const t = (hhmm) => `2026-12-12T${hhmm}:00+07:00`;
 const refill = vi.fn();
 const update = vi.fn();
+const reprint = vi.fn();
 vi.mock("../../queries/cash", () => ({
 	useCashRange: () => ({
 		isPending: false,
@@ -25,6 +26,7 @@ vi.mock("../../queries/cash", () => ({
 	}),
 	useAddRefill: () => ({ mutate: (v, o) => { refill(v); o?.onSuccess?.(); }, isPending: false }),
 	useUpdateCashRecord: () => ({ mutate: (v, o) => { update(v); o?.onSuccess?.(); }, isPending: false }),
+	useReprintCashSlip: () => ({ mutate: reprint, isPending: false }),
 }));
 
 import Cash from "../Cash";
@@ -73,5 +75,12 @@ describe("Cash page", () => {
 		fireEvent.change(screen.getByLabelText("Note"), { target: { value: "gave ฿30 extra change" } });
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		expect(update).toHaveBeenCalledWith({ id: "c1", note: "gave ฿30 extra change", recount: "3970" });
+	});
+
+	it("prints a close's cash slip again", () => {
+		render(<Cash />);
+		fireEvent.click(screen.getByRole("button", { name: "Morning: ฿30 short" }));
+		fireEvent.click(screen.getByRole("button", { name: "Print slip again" }));
+		expect(reprint).toHaveBeenCalledWith("c1");
 	});
 });

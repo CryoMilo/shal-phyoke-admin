@@ -55,6 +55,9 @@ export const updateCashRecord = (id, { note, recount }) =>
 			.eq("id", id)
 	);
 
+// Admins: print a close's cash slip again (paper jam, lost slip).
+export const reprintCashSlip = (recordId) => run(supabase.rpc("reprint_cash_slip", { p_record_id: recordId }));
+
 // Cash ↔ QR on a paid order; staff only until the session closes, then admins.
 export const changePaymentMethod = (orderId, method) =>
 	run(supabase.rpc("change_payment_method", { p_order_id: orderId, p_method: method }));

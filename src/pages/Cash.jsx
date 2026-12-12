@@ -6,7 +6,7 @@ import { Button } from "../components/ui/Button";
 import { Sheet } from "../components/ui/Sheet";
 import { Field, MoneyInput } from "../components/ui/Field";
 import { ErrorState } from "../components/ui/ErrorState";
-import { useAddRefill, useCashRange, useUpdateCashRecord } from "../queries/cash";
+import { useAddRefill, useCashRange, useReprintCashSlip, useUpdateCashRecord } from "../queries/cash";
 import { cashDay, dayStatus, splitByDay } from "../utils/cashLogic";
 import { formatBaht } from "../utils/money";
 import { formatBangkokTime, toBangkokDateString } from "../utils/dateUtils";
@@ -90,6 +90,7 @@ const SessionSheet = ({ s, onClose }) => {
 	const c = s?.close;
 	const [v, setV] = useState({ note: c?.note ?? "", recount: c?.recount != null ? String(c.recount) : "" });
 	const save = useUpdateCashRecord();
+	const reprint = useReprintCashSlip();
 	return (
 		<Sheet
 			open={!!s}
@@ -133,6 +134,9 @@ const SessionSheet = ({ s, onClose }) => {
 						<div className="mt-4 border-t border-base-200 pt-4">
 							<MoneyInput label="Your count of the bag" value={v.recount} onChange={(e) => setV((x) => ({ ...x, recount: digits(e.target.value) }))} />
 							<Field label="Note" value={v.note} placeholder="What you found out" onChange={(e) => setV((x) => ({ ...x, note: e.target.value }))} />
+							<Button variant="outline" size="sm" loading={reprint.isPending} onClick={() => reprint.mutate(c.id)}>
+								Print slip again
+							</Button>
 						</div>
 					)}
 				</>

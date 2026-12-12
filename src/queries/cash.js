@@ -25,3 +25,4 @@ const useWrite = (mutationFn, success) => {
 export const useRecordCashCount = () => useWrite(api.recordCashCount);
 export const useAddRefill = () => useWrite(api.addRefill, "Refill recorded");
 export const useUpdateCashRecord = () => useWrite(({ id, ...v }) => api.updateCashRecord(id, v), "Saved");
+export const useReprintCashSlip = () => useWrite(api.reprintCashSlip, "Slip sent to the printer");
