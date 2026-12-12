@@ -42,9 +42,9 @@ import { showToast } from "../utils/toastUtils";
 const SECTIONS = [
 	{ value: "overview", label: "Overview" },
 	{ value: "documents", label: "Documents" },
-	{ value: "time", label: "Absences & day-offs" },
+	{ value: "time", label: "Absences" },
 	{ value: "trips", label: "Trips" },
-	{ value: "money", label: "Advances & payslips" },
+	{ value: "money", label: "Pay" },
 	{ value: "account", label: "Account" },
 ];
 
@@ -423,8 +423,9 @@ const EmployeeProfile = () => {
 				</section>
 
 				<div className="min-w-0">
-					<div className="mb-3 overflow-x-auto">
-						<Segmented options={SECTIONS} value={section} onChange={setSection} className="w-max min-w-full" />
+					{/* One word each, room around them; on narrow screens it scrolls sideways with no scroll bar. */}
+					<div className="mb-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+						<Segmented options={SECTIONS} value={section} onChange={setSection} className="w-max min-w-full gap-1 [&>button]:whitespace-nowrap [&>button]:px-4" />
 					</div>
 					{section === "overview" && (
 						<Overview month={month} timeOff={timeOff} docs={docs} trips={trips} advances={advances} draft={draft} onDecide={(g, d) => setDeciding({ g, d })} />
