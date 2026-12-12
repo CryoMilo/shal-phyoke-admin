@@ -16,7 +16,7 @@ const ShopRealtime = () => {
 function App() {
 	const { user, loading } = useAuth();
 	const location = useLocation();
-	const isLoginPage = location.pathname === "/login";
+	const isLoginPage = location.pathname === "/login" || location.pathname.startsWith("/payslips/"); // the payslip prints bare
 	const newVersion = useVersionCheck();
 
 	if (loading) {

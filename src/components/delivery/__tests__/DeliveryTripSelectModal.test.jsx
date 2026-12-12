@@ -3,11 +3,11 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 
 vi.mock("../../../queries/employees", () => ({
-	useEmployees: () => ({
+	useStaffDirectory: () => ({
 		data: [
-			{ id: "e1", name: "Ko Min", position: "Rider", is_active: true },
+			{ id: "e1", name: "Ko Min", position: "Cashier", is_active: true },
 			{ id: "e2", name: "Ma Thida", position: "Kitchen", is_active: true },
-			{ id: "e3", name: "Old Hand", position: "Rider", is_active: false },
+			{ id: "e3", name: "Old Hand", position: "Cashier", is_active: false },
 		],
 		isPending: false,
 	}),
@@ -26,7 +26,7 @@ describe("Record delivery trip sheet", () => {
 		expect(screen.queryByRole("button", { name: /Old Hand/ })).toBeNull();
 	});
 
-	it("needs a rider, then starts order selection with the rider and fee", () => {
+	it("needs someone, then starts order selection with the rider and fee", () => {
 		const start = vi.fn();
 		const close = vi.fn();
 		render(<DeliveryTripSelectModal isOpen onClose={close} onStartSelection={start} />);

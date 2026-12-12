@@ -7,7 +7,7 @@ describe("visibleNav", () => {
 	it("keeps the approved order for an admin who sees everything", () => {
 		const all = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.path));
 		const r = visibleNav(all);
-		expect(names(r)).toEqual(["Orders", "Dashboard", "Customers", "Delivery trips", "Menu", "Quick notes", "Daily expenses", "Monthly overheads", "Employees", "Trip summary"]);
+		expect(names(r)).toEqual(["Orders", "Dashboard", "Customers", "Menu", "Quick notes", "Daily expenses", "Monthly overheads", "Employees"]);
 		expect(r.groups.map((g) => g.title)).toEqual([null, "Service", "Menu", "Money", "Team"]);
 		expect(r.showTitles).toBe(true);
 	});
@@ -16,7 +16,7 @@ describe("visibleNav", () => {
 		expect(r.showTitles).toBe(false);
 	});
 	it("shows group titles at 6 pages", () => {
-		expect(visibleNav(["/orders", "/customers", "/regular-menu", "/quick-note-settings", "/daily-expenses", "/trip-summary"]).showTitles).toBe(true);
+		expect(visibleNav(["/orders", "/customers", "/regular-menu", "/quick-note-settings", "/daily-expenses", "/monthly-overheads"]).showTitles).toBe(true);
 	});
 	it("drops groups with nothing allowed", () => {
 		expect(visibleNav(["/regular-menu", "/quick-note-settings"]).groups.map((g) => g.title)).toEqual(["Menu"]);
@@ -31,7 +31,8 @@ describe("visibleNav", () => {
 
 describe("pageTitle", () => {
 	it("names nav pages", () => expect(pageTitle("/quick-note-settings")).toBe("Quick notes"));
-	it("names Staff access", () => expect(pageTitle("/staff-access-settings")).toBe("Staff access"));
+	it("names Settings and My profile", () => (expect(pageTitle("/settings")).toBe("Settings"), expect(pageTitle("/me")).toBe("My profile")));
+	it("titles an employee profile Employees", () => expect(pageTitle("/employees/abc")).toBe("Employees"));
 	it("falls back to the shop name", () => expect(pageTitle("/ui-preview")).toBe("Shal Phyoke"));
 });
 

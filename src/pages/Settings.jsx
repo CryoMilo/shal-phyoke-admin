@@ -16,7 +16,6 @@ import {
 	XCircle,
 	Printer,
 	UserCheck,
-	Bike,
 } from "lucide-react";
 import { useStaffAccess, useSaveStaffAccess, DEFAULT_PERMISSIONS } from "../queries/settings";
 import DeviceAccounts from "../components/accounts/DeviceAccounts";
@@ -29,13 +28,14 @@ const ALL_TABS = [
 	{ name: "Menu (dishes and combos)", path: "/regular-menu", icon: Menu, category: "Menu" },
 	{ name: "Daily Expenses", path: "/daily-expenses", icon: TrendingDown, category: "Finance" },
 	{ name: "Monthly Overheads", path: "/monthly-overheads", icon: FileText, category: "Finance" },
-	{ name: "Employee Management", path: "/employee-management", icon: Users, category: "Employees" },
-	{ name: "Trip Summary", path: "/trip-summary", icon: Bike, category: "Employees" },
-	{ name: "Delivery Trips", path: "/delivery-trips", icon: Bike, category: "Employees" },
+	// Salaries and documents: admins only, never a staff page.
+	{ name: "Employees", path: "/employees", icon: Users, category: "Employees", adminOnly: true },
 	{ name: "Quick Note Settings", path: "/quick-note-settings", icon: Settings2, category: "Settings" },
 ];
 
-const StaffAccessSettings = () => {
+const STAFF_TABS = ALL_TABS.filter((t) => !t.adminOnly);
+
+const Settings = () => {
 	const { data } = useStaffAccess();
 	const permissions = data?.permissions ?? DEFAULT_PERMISSIONS;
 	const autoPrintKitchenTicket = data?.autoPrintKitchenTicket ?? false;
@@ -87,8 +87,8 @@ const StaffAccessSettings = () => {
 	return (
 		<div className="container mx-auto pb-10">
 			<PageHeader
-				title="Staff Access Settings"
-				description="Configure sidebar tabs visibility, printer settings, and weekly opening days."
+				title="Settings"
+				description="Shop tablets, which pages staff can open, opening days and kitchen tickets."
 				buttons={[
 					{
 						label: "Reset to Default",
@@ -258,11 +258,11 @@ const StaffAccessSettings = () => {
 							</div>
 
 							<div className="p-4 space-y-6">
-								{categories.map(category => (
+								{[...new Set(STAFF_TABS.map(t => t.category))].map(category => (
 									<div key={`staff-${category}`} className="space-y-2">
 										<h3 className="text-xs font-bold uppercase tracking-wider text-base-content/50 px-2">{category}</h3>
 										<div className="grid grid-cols-1 gap-1">
-											{ALL_TABS.filter(t => t.category === category).map(tab => {
+											{STAFF_TABS.filter(t => t.category === category).map(tab => {
 												const isEnabled = tempPermissions.staff?.includes(tab.path);
 												const Icon = tab.icon;
 												return (
@@ -300,4 +300,4 @@ const StaffAccessSettings = () => {
 	);
 };
 
-export default StaffAccessSettings;
+export default Settings;

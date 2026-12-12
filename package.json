@@ -15,6 +15,7 @@
 		"test:db": "supabase db reset && docker restart supabase_edge_runtime_shal-phyoke-admin supabase_kong_shal-phyoke-admin && supabase test db && node supabase/tests/accounts.e2e.mjs && node supabase/tests/orders.e2e.mjs && node supabase/tests/status_link.e2e.mjs"
 	},
 	"dependencies": {
+		"@fontsource/noto-sans-myanmar": "^5.3.1",
 		"@google/genai": "^1.13.0",
 		"@hookform/resolvers": "^5.2.0",
 		"@supabase/supabase-js": "^2.57.4",
@@ -32,6 +33,7 @@
 		"react-dom": "^19.1.0",
 		"react-hook-form": "^7.61.1",
 		"react-is": "^19.2.4",
+		"react-pdf": "^10.5.0",
 		"react-toastify": "^11.0.5",
 		"recharts": "^3.7.0",
 		"tailwindcss": "^4.1.11",
