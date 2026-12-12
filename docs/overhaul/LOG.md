@@ -799,3 +799,13 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
   - Release order: the cash_slips migration before the bridge update (the new bridge subscribes to cash_slips). Then on the laptop: `git pull`, `pm2 restart all`, one test ticket and one close slip.
   - Found: `.env` (service key) is tracked in the print-bridge repo (private). Not untracked: a `git pull` would delete it on the laptop. To fix after launch.
 - print-bridge feat/cash-slips pushed to GitHub on Damian's OK (2026-12-13). Not merged into main; the laptop needs main updated (or this branch checked out) on release night.
+- Release prep (2026-12-13), branch chore/release-prep. Damian: Overheads estimates after launch; Burmese payslip wording OK; PR #33 merged.
+  - Housekeeping: PRODUCT.md, Dashboard pace-card screenshot, impeccable skill update committed; `.superpowers/` ignored; mockup server stopped.
+  - Production is at `20261206075558`: 26 migrations go out at release, stage 3 included (24 h gate). Release set for Sunday 20 Dec from ~22:00 so everything goes in one push.
+  - Rehearsal on production data (read-only dump in `exports/2026-12-13-rehearsal/`, restored locally at production's version, then `supabase migration up`) found two real failures, both fixed in unapplied migrations:
+    1. The stage 2 backfill failed on ORD-20260731-010 (discount −19). `apply_discount_shares` now treats a negative discount as none.
+    2. 9 old orders broke stage 3's money rules, so the cash migration's `paid_at` backfill failed on them. Stage 3 now normalizes them first (8 free orders: discount = subtotal, fee 0; ORD-20260731-010: discount 0, fee 39). Totals unchanged.
+    3. A "cache lookup failed for type" stop at the employees migration in the long session; a second push in a new session finishes. In the runbook.
+  - After the push on the copy: orders without lines 0, money-rule breakers 0, line/subtotal mismatches 6 (the known 6), trips before Dec 0 (155 deleted, 59 left), paid without paid_at 0.
+  - `scripts/release/export-monthly-sales.sh`: the monthly sales hard copy to 30 Nov from a dump (rehearsal: 26,983 rows, ฿1,814,101). Trips need no script (the employees migration deletes them).
+  - `docs/overhaul/release-runbook.md`: the release-night steps. pgTAP 381, only the known order_numbers test 7 fails.
