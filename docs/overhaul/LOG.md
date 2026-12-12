@@ -809,3 +809,12 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
   - After the push on the copy: orders without lines 0, money-rule breakers 0, line/subtotal mismatches 6 (the known 6), trips before Dec 0 (155 deleted, 59 left), paid without paid_at 0.
   - `scripts/release/export-monthly-sales.sh`: the monthly sales hard copy to 30 Nov from a dump (rehearsal: 26,983 rows, ฿1,814,101). Trips need no script (the employees migration deletes them).
   - `docs/overhaul/release-runbook.md`: the release-night steps. pgTAP 381, only the known order_numbers test 7 fails.
+- Final whole-release review (2026-12-13, on Damian's go): three Opus reviewers (database and functions; app; print-bridge). No Critical in the database or bridge; one Critical in the app. Fixed, each checked:
+  - App (Critical): the new-version banner's Reload called the router's `location` (no reload), so after any later deploy Process order stayed locked with no way to reload in the installed app. `window.location.reload()`; `newVersionBanner.test.jsx`.
+  - DB: Mark paid deleted every trip of the month, including trips recorded after the payslip was saved (unpaid money lost). Now only trips up to the payslip's last save; pgTAP RED→GREEN (2 tests). Employees test fixtures moved to November so they don't depend on today's date.
+  - DB: a close could be saved twice (lost reply then a second tap, or two tablets at once). `record_cash_count` takes a lock and refuses a close within 5 minutes of the last; pgTAP RED→GREEN.
+  - DB: the push could still stop on an old order written after the 13 Dec copy. Runbook: three read-only gate checks (0 on production today) and a re-rehearsal on the release-night dump; restart the API if calls hit "cache lookup failed".
+  - DB test: order_numbers test 7 depended on the date; fixed. pgTAP 384/384 pass.
+  - print-bridge (b3992fb): claim at print time (a restart left queued jobs stuck in printing); retry a claim that fails on a network blip (the ticket was lost); a partly printed ticket isn't printed again; the chain catches errors; combo items no longer repeat the dish list as a note; .gitignore lines split again.
+  - Re-rehearsed on the production copy: all 26 apply (the employees stop clears on a second run).
+  - Declined / for Damian: delivery fee counted as drawer cash for cash delivery orders; trip fee taken from the POS and an order could be put on two trips; order number gaps on retries; a 99,999,999 amount may clip on the slip.

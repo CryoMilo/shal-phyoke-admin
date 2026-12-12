@@ -2,7 +2,7 @@
 -- payslips and Mark paid deleting the month's trips.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('ba000000-0000-0000-0000-000000000001', 'staffa@local.test'),
@@ -22,12 +22,12 @@ create function pg_temp.as_user(id uuid, role text) returns void language sql as
 $$;
 grant execute on function pg_temp.as_user(uuid, text) to authenticated;
 
--- Trips: one in November (Bangkok), two in December, one for someone else.
+-- Trips: two in November (Bangkok, month edges), one in December, one for someone else.
 insert into public.delivery_trips (employee_id, trip_fee, created_at) values
-  ('ea000000-0000-0000-0000-000000000001', 20, '2026-12-01 00:30:00+07'),
-  ('ea000000-0000-0000-0000-000000000001', 20, '2026-12-31 23:30:00+07'),
-  ('ea000000-0000-0000-0000-000000000001', 20, '2027-01-01 00:10:00+07'),
-  ('ea000000-0000-0000-0000-000000000002', 20, '2026-12-10 12:00:00+07');
+  ('ea000000-0000-0000-0000-000000000001', 20, '2026-11-01 00:30:00+07'),
+  ('ea000000-0000-0000-0000-000000000001', 20, '2026-11-30 23:30:00+07'),
+  ('ea000000-0000-0000-0000-000000000001', 20, '2026-12-01 00:10:00+07'),
+  ('ea000000-0000-0000-0000-000000000002', 20, '2026-11-10 12:00:00+07');
 
 select hasnt_function('public', 'reset_all_trips', 'reset all trips is gone');
 select has_column('public', 'employees', 'bank_account', 'employees have a bank account number');
@@ -74,12 +74,24 @@ insert into public.employee_documents (employee_id, doc_type, title, expires_on)
 select is((select row(expired, expiring, waiting)::text from public.employee_attention()
   where employee_id = 'ea000000-0000-0000-0000-000000000001'), '(1,1,1)', 'attention: expired, expiring, waiting');
 insert into public.payslips (id, employee_id, month, pay_method, net) values
-  ('fa000000-0000-0000-0000-000000000001', 'ea000000-0000-0000-0000-000000000001', '2026-12-01', 'bank', 14040);
-select is((select number from public.payslips), 'PS-2026-12-001', 'payslips are numbered by month');
+  ('fa000000-0000-0000-0000-000000000001', 'ea000000-0000-0000-0000-000000000001', '2026-11-01', 'bank', 14040);
+select is((select number from public.payslips), 'PS-2026-11-001', 'payslips are numbered by month');
 select is(public.mark_payslip_paid('fa000000-0000-0000-0000-000000000001'), 2, 'Mark paid deletes that month''s trips (Bangkok time)');
 select is((select count(*)::int from public.delivery_trips), 2, 'other months and other people keep their trips');
+
+-- A trip recorded after the payslip was last saved isn't in its totals, so Mark paid keeps it.
+insert into public.payslips (id, employee_id, month, pay_method, net) values
+  ('fa000000-0000-0000-0000-000000000002', 'ea000000-0000-0000-0000-000000000002', '2026-11-01', 'bank', 9000);
+reset role;
+set local session_replication_role = replica;
+update public.payslips set updated_at = '2026-11-20 12:00:00+07' where id = 'fa000000-0000-0000-0000-000000000002';
+set local session_replication_role = origin;
+insert into public.delivery_trips (employee_id, trip_fee, created_at) values ('ea000000-0000-0000-0000-000000000002', 20, '2026-11-25 12:00:00+07');
+set local role authenticated;
+select is(public.mark_payslip_paid('fa000000-0000-0000-0000-000000000002'), 1, 'Mark paid deletes only the trips the payslip counted');
+select is((select count(*)::int from public.delivery_trips where employee_id = 'ea000000-0000-0000-0000-000000000002'), 1, 'the later trip stays for the next payslip');
 update public.payslips set net = 14100 where id = 'fa000000-0000-0000-0000-000000000001';
-select isnt((select edited_after_paid_at from public.payslips), null, 'editing a paid payslip is recorded');
+select isnt((select edited_after_paid_at from public.payslips where id = 'fa000000-0000-0000-0000-000000000001'), null, 'editing a paid payslip is recorded');
 
 -- ── The staff member again ──
 select pg_temp.as_user('ba000000-0000-0000-0000-000000000001', 'staff');
