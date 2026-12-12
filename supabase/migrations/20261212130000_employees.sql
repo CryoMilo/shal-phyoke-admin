@@ -228,6 +228,31 @@ drop function public.reset_all_trips();
 -- Damian: trips up to the end of November 2026 go at launch; December is the first month paid on Payslips.
 delete from public.delivery_trips where created_at < '2026-12-01 00:00:00+07';
 
+-- Trip fees now feed payslips. POS accounts keep recording trips (create_staff_trip, definer) and reading
+-- them, but only admins move, delete or edit a trip.
+drop policy "delivery_trips: pos all" on public.delivery_trips;
+create policy "delivery_trips: pos select" on public.delivery_trips for select to authenticated using ((select public.can_use('pos')));
+create policy "delivery_trips: admin all" on public.delivery_trips for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+
+create or replace function public.delete_trip(p_trip_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not (select public.is_admin()) then raise exception 'admins only' using errcode = '42501'; end if;
+  update public.orders
+  set delivery_trip_id = null, delivery_fee_paid = false, delivery_provider = null
+  where delivery_trip_id = p_trip_id;
+  delete from public.delivery_trips where id = p_trip_id;
+end;
+$$;
+
+create or replace function public.transfer_trip(p_trip_id uuid, p_employee_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not (select public.is_admin()) then raise exception 'admins only' using errcode = '42501'; end if;
+  update public.delivery_trips set employee_id = p_employee_id where id = p_trip_id;
+end;
+$$;
+
 -- ── Storage: private buckets ──
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
   ('employee-documents', 'employee-documents', false, 10485760, array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']),

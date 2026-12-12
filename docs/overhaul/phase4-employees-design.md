@@ -213,3 +213,13 @@ File layout, component split, query keys, exact Tailwind classes, empty and load
 - **Holidays** don't change the calendar; only the payslip's working days are overridden.
 - **The ATM card** lists notes from ฿1,000 to ฿20 and then "coins ฿n"; each envelope on its payslip does the same.
 - **Nothing in Employees prints** on the thermal printer; `print_jobs` and `printerService.js` are untouched.
+
+## Build calls (2026-12-12)
+
+- Settings keeps the Staff access layout; Employees is an admin-only page, never offered to staff.
+- Saved permissions are upgraded when read: `/employee-management` becomes `/employees` for admins; the trip pages drop out.
+- The payslip header shows "Shal Phyoke · Bangkok" only: the app stores no address or phone. Add them when Damian gives them.
+- Burmese payslip dates use English month abbreviations; the amount in words comes from `src/utils/burmeseWords.js`. Damian reads the Burmese before release.
+- The Noto Sans Myanmar font is bundled and loaded only on the payslip page; react-pdf loads only when a document opens.
+- Forgiving an absence on the payslip writes `employee_absences.deducted` straight away.
+- Trips: POS accounts record and read trips but can't move, delete or edit them (trip fees feed payslips). The fee typed on the POS is still trusted, as before.

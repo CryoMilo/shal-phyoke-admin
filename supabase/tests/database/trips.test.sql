@@ -1,7 +1,7 @@
 -- Phase 3 stage 2: trip functions are atomic (design 5.2).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(14);
 
 insert into public.employees (id, name, phone, daily_rate) values
   ('e6000000-0000-0000-0000-000000000001', 'Rider A', '000', 1), ('e6000000-0000-0000-0000-000000000002', 'Rider B', '000', 1);
@@ -34,10 +34,19 @@ reset role;
 select is((select count(*)::int from public.delivery_trips), 1, 'a refused trip leaves no trip row');
 select is((select delivery_trip_id from public.orders where id = 'a6000000-0000-0000-0000-000000000004'), null, 'and links no order');
 
+-- Trip fees feed payslips: a POS account can record trips but not move, delete or edit them.
 set local role authenticated;
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
-select public.transfer_trip((select id from t), 'e6000000-0000-0000-0000-000000000002');
+select throws_ok($$select public.transfer_trip((select id from t), 'e6000000-0000-0000-0000-000000000002')$$, '42501', null, 'a POS device cannot move a trip');
+select throws_ok($$select public.delete_trip((select id from t))$$, '42501', null, 'a POS device cannot delete a trip');
+update public.delivery_trips set trip_fee = 999;
 select public.mark_bolt(array['a6000000-0000-0000-0000-000000000004']::uuid[]);
+reset role;
+select is((select trip_fee from public.delivery_trips where id = (select id from t)), 20.00, 'a POS device cannot edit a trip fee directly');
+
+set local role authenticated;
+select pg_temp.as_app('{"role":"admin"}');
+select public.transfer_trip((select id from t), 'e6000000-0000-0000-0000-000000000002');
 reset role;
 select is((select employee_id::text from public.delivery_trips where id = (select id from t)), 'e6000000-0000-0000-0000-000000000002', 'trip transferred');
 select results_eq($$select delivery_provider, delivery_fee_paid, delivery_trip_id from public.orders where id = 'a6000000-0000-0000-0000-000000000004'$$,
@@ -46,6 +55,7 @@ select results_eq($$select delivery_provider, delivery_fee_paid, delivery_trip_i
 set local role authenticated;
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
 select public.unmark_bolt('a6000000-0000-0000-0000-000000000004');
+select pg_temp.as_app('{"role":"admin"}');
 select public.delete_trip((select id from t));
 reset role;
 select results_eq($$select delivery_provider, delivery_fee_paid from public.orders where id = 'a6000000-0000-0000-0000-000000000004'$$,
