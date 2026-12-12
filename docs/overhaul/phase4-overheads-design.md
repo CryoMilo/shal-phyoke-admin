@@ -40,3 +40,29 @@ The old page mixes rent, typed-in salaries and a round ฿200,000 grocery guess 
 - **Daily-rate staff** are estimated at 26 working days a month.
 - **Old `monthly_overheads`:** kept read-only and not shown on the new page. It's exported before release with the other history.
 - **Edits and deletes** of records are open to admins. There is no edit history before launch.
+
+## The page as approved (2026-12-13)
+Direction A from the mockups (`.superpowers/brainstorm/83460-1797099414/content/overheads-a-calendar.html` and `overheads-sheets.html`):
+- **Header row:**
+  - the month stepper;
+  - a **Lines | Calendar** switch;
+  - **Add record**: top right on desktop, and a + in the top bar on phones.
+- **Lines view:**
+  - a month card with the total, one bar for the month (paid, over, still to come), and the first unpaid bill;
+  - Groceries, Bills and Salaries cards side by side on desktop. Each line has a bullet bar filled to what's paid, with a tick at the estimate; it turns soft red with an "over" tag when the paid amount passes the estimate;
+  - Salaries lists each person's base pay and paid amount.
+- **Calendar view:**
+  - **Desktop:** a month grid showing records on their days. Groceries are grey, bills light yellow, and unpaid records are dashed in soft red on their due day. A panel lists the chosen day's records, with "Add record on this day".
+  - **Phones:** a compact grid with dots, and the chosen day's records below it.
+- **One sheet at a time** (a bottom sheet on phones, a centred panel on desktop). Moving between them replaces the sheet's content:
+  - **Add record:** sector, line chips showing what's left, amount with an over warning, Paid or Not yet, the paid or due date, and a note;
+  - **Line:** paid against estimate, what it counts this month, the estimate edited in place, and the records with unpaid ones first and Mark paid;
+  - **Record:** "Mark paid today" first if it's unpaid, then edit, then delete, which asks once.
+- **Red dot** on the Monthly overheads menu item while any record is unpaid.
+- **Dashboard:** the overhead cost and net profit cards, the expense breakdown, and their CSV rows are hidden until the Dashboard reads the new data. The month pace and Coming up cards from mockup C go there later, unchanged.
+
+## Calls made in the build
+- **Switches and sheet segments** use the kit's Segmented, which shows the selected option in yellow. The mockup drew a white selected segment; the kit keeps one look across the app.
+- **All lines show.** The phone mockup's "+ 4 more" for bills isn't used; every line is listed.
+- **Adding or renaming lines** isn't built. The first month starts with Makro, Vegetables, Local dry goods, Packaging and Emergency (110k, 40k, 30k, 15k and 5k), and with Rent, Electricity, Water, Internet, Ads and Gas at ฿0, ready for Damian's real estimates.
+- **Months:** up to one month ahead can be opened, so estimates can be set early.
