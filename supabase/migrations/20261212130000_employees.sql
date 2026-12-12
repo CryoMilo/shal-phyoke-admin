@@ -23,6 +23,12 @@ drop policy "employees: pos select" on public.employees;
 create policy "employees: own select" on public.employees for select to authenticated
   using (id = (select public.my_employee_id()));
 
+-- True while the PIN is still one the admin set (the starting PIN is the birthday); staff-accounts sets
+-- it with must_change_pin and clears it when the person changes their PIN. Existing accounts: from the auth flag.
+alter table public.shop_accounts add column pin_change_required boolean not null default false;
+update public.shop_accounts a set pin_change_required = true
+from auth.users u where u.id = a.id and coalesce((u.raw_app_meta_data ->> 'must_change_pin')::boolean, false);
+
 -- What every shop account may know about the team: names, photos, birthdays without the year.
 create function public.staff_directory() returns table (
   id uuid, name text, "position" text, photo_path text, is_active boolean,
@@ -40,9 +46,9 @@ begin
       coalesce(b.shown and exists (select 1 from generate_series(v_today, v_today + 6, interval '1 day') d
                        where to_char(d, 'MM-DD') = to_char(e.birthday, 'MM-DD')), false)
     from public.employees e
-    -- The birthday is the starting PIN until the first sign-in forces a new one: hide it until then.
+    -- The birthday is the starting PIN: hide it while the person still has to change their PIN.
     cross join lateral (select not exists (select 1 from public.shop_accounts a
-                                           where a.employee_id = e.id and a.last_login_at is null) as shown) b
+                                           where a.employee_id = e.id and a.pin_change_required) as shown) b
     order by e.name;
 end;
 $$;

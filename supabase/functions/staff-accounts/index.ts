@@ -91,7 +91,10 @@ Deno.serve(async (req) => {
 				const account = await getAccount(db, body.id);
 				await setPassword(db, account.id, body.pin);
 				await db.from("shop_accounts").update({ failed_attempts: 0, locked_until: null }).eq("id", account.id);
-				if (account.kind === "staff") await setMetadata(db, account.id, { must_change_pin: true });
+				if (account.kind === "staff") {
+					await setMetadata(db, account.id, { must_change_pin: true });
+					await db.from("shop_accounts").update({ pin_change_required: true }).eq("id", account.id);
+				}
 				await revokeSessions(db, account.id);
 				return json({ ok: true });
 			}
@@ -193,6 +196,7 @@ async function createAccount(
 		await setPassword(db, id, a.pin as string);
 		const { error: rowError } = await db.from("shop_accounts").insert({
 			id, username, kind: a.kind, employee_id: a.employee_id ?? null, allowed_modules: a.allowed_modules ?? [],
+			pin_change_required: a.kind === "staff",
 		});
 		if (rowError) fail(rowError.code === "23505" ? 409 : 400, rowError.message);
 	} catch (e) {
@@ -219,6 +223,7 @@ async function changeOwnPin(db: Db, id: string, oldPin: unknown, newPin: unknown
 	await setPassword(db, id, newPin as string);
 	await db.from("shop_accounts").update({ failed_attempts: 0 }).eq("id", id);
 	await setMetadata(db, id, { must_change_pin: false });
+	await db.from("shop_accounts").update({ pin_change_required: false }).eq("id", id);
 	// A password change ends existing sessions; hand back a fresh one (with the flag cleared).
 	const fresh = await pinSignIn(id, account!.username, newPin as string);
 	return fresh.session

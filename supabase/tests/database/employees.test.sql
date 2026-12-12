@@ -11,8 +11,8 @@ insert into auth.users (id, email) values
 insert into public.employees (id, name, phone, salary, birthday, bank_name, bank_account) values
   ('ea000000-0000-0000-0000-000000000001', 'Ma Hnin', '081', 14000, (now() at time zone 'Asia/Bangkok')::date - interval '25 years', 'SCB', '1110937'),
   ('ea000000-0000-0000-0000-000000000002', 'Ko Zaw', '082', 13000, '1998-01-01', null, null);
-insert into public.shop_accounts (id, username, kind, employee_id) values
-  ('ba000000-0000-0000-0000-000000000001', 'hnin', 'staff', 'ea000000-0000-0000-0000-000000000001');
+insert into public.shop_accounts (id, username, kind, employee_id, pin_change_required) values
+  ('ba000000-0000-0000-0000-000000000001', 'hnin', 'staff', 'ea000000-0000-0000-0000-000000000001', true);
 insert into public.shop_accounts (id, username, kind, allowed_modules) values
   ('ba000000-0000-0000-0000-000000000003', 'tablet', 'device', array['pos']);
 
@@ -40,12 +40,12 @@ select is((select count(*)::int from public.employees), 1, 'staff read only thei
 select is((select bank_account from public.employees), '1110937', 'their own row includes their bank');
 select is((select count(*)::int from public.staff_directory() where name in ('Ma Hnin', 'Ko Zaw')), 2, 'the directory lists everyone');
 select is((select birthday_today from public.staff_directory() where name = 'Ma Hnin'), false,
-  'a birthday stays hidden until the first sign-in (it is the starting PIN)');
+  'a birthday stays hidden while the starting PIN (the birthday) is unchanged');
 reset role;
-update public.shop_accounts set last_login_at = now() where username = 'hnin';
+update public.shop_accounts set pin_change_required = false where username = 'hnin';
 set local role authenticated;
 select pg_temp.as_user('ba000000-0000-0000-0000-000000000001', 'staff');
-select is((select birthday_today from public.staff_directory() where name = 'Ma Hnin'), true, 'after signing in, the directory shows a birthday is today');
+select is((select birthday_today from public.staff_directory() where name = 'Ma Hnin'), true, 'after the PIN change, the directory shows a birthday is today');
 select lives_ok($$insert into public.employee_absences (employee_id, absence_date, kind, status, reason)
   values ('ea000000-0000-0000-0000-000000000001', '2026-12-26', 'day_off', 'waiting', 'Wedding')$$,
   'staff ask for a day off');
