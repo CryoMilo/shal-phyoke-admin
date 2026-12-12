@@ -44,6 +44,7 @@ select enum_has_labels('public', 'menu_category', array['Salad', 'Rice', 'Noodle
 -- CHECKs on new rows.
 select throws_ok($$insert into public.orders (order_number, subtotal, discount_amount, delivery_fee, total_amount)
   values ('z', 100, 0, 0, 90)$$, '23514', null, 'total must be subtotal - discount + delivery fee');
+select set_config('request.jwt.claims', '', true); -- no signed-in user: the admin-only discount check stays out of the way
 select throws_ok($$insert into public.orders (order_number, subtotal, discount_amount, delivery_fee, total_amount)
   values ('z', 100, 120, 0, -20)$$, '23514', null, 'discount can''t exceed the subtotal');
 

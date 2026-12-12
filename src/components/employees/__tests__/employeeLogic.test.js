@@ -50,8 +50,8 @@ describe("upgradePermissions", () => {
 	it("turns the old Employees pages into /employees for admins and drops them for staff", () => {
 		const out = upgradePermissions({
 			admin: ["/orders", "/employee-management", "/delivery-trips", "/trip-summary"],
-			staff: ["/orders", "/trip-summary", "/employees"],
+			staff: ["/orders", "/trip-summary", "/employees", "/cash"],
 		});
-		expect(out).toEqual({ admin: ["/orders", "/employees"], staff: ["/orders"] });
+		expect(out).toEqual({ admin: ["/orders", "/employees", "/cash"], staff: ["/orders"] });
 	});
 });

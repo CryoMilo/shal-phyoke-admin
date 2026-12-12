@@ -13,10 +13,10 @@ const line = (over = {}) => ({
 	cart_id: "l1", menu_item_id: "a", name_burmese: "ရှမ်းခေါက်ဆွဲ", unit_price: 59, quantity: 1, note: "", extras: [], ...over,
 });
 
-const setup = () => {
+const setup = (props = {}) => {
 	const onEditNote = vi.fn();
 	const onPay = vi.fn();
-	render(<OrderPanel onEditNote={onEditNote} onPay={onPay} />);
+	render(<OrderPanel onEditNote={onEditNote} onPay={onPay} {...props} />);
 	return { onEditNote, onPay };
 };
 
@@ -70,8 +70,8 @@ describe("OrderPanel", () => {
 		expect(screen.queryByRole("button", { name: /Copy/ })).toBeNull();
 	});
 
-	it("discount opens a big amount box", () => {
-		setup();
+	it("discount opens a big amount box (admins only)", () => {
+		setup({ isAdmin: true });
 		fireEvent.click(screen.getByRole("button", { name: /Discount/ }));
 		fireEvent.change(screen.getByLabelText("Discount amount"), { target: { value: "20" } });
 		fireEvent.click(screen.getByRole("button", { name: "Done" }));

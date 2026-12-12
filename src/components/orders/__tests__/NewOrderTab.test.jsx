@@ -130,6 +130,17 @@ describe("NewOrderTab", () => {
     expect(screen.queryByRole("button", { name: "Dine in" })).toBeNull();
   });
 
+  it("staff get no Discount box (discounts are admin-only); admins do", () => {
+    render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
+    openBar();
+    expect(screen.queryByRole("button", { name: /Discount/ })).toBeNull();
+    cleanup();
+    auth.isAdmin = true;
+    render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
+    openBar();
+    expect(screen.getByRole("button", { name: /Discount/ })).toBeTruthy();
+  });
+
   it("phone cart sheet: Copy in the sheet header, title shown once", () => {
     render(<NewOrderTab processOrder={vi.fn()} isProcessing={false} />);
     openBar();

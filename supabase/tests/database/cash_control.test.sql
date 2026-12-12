@@ -1,0 +1,50 @@
+-- Cash control: paid time, blind counts, payment switches, admin-only discounts.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(16);
+
+create function pg_temp.as_app(app jsonb) returns void language sql as $$
+  select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000001', 'role', 'authenticated', 'app_metadata', app)::text, true);
+$$;
+grant execute on function pg_temp.as_app(jsonb) to authenticated;
+
+insert into public.orders (id, order_number, order_type) values ('a7000000-0000-0000-0000-000000000001', 'x', 'takeaway');
+select is((select paid_at from public.orders where id = 'a7000000-0000-0000-0000-000000000001'), null, 'an unpaid order has no paid time');
+
+set local role authenticated;
+select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select public.pay_order('a7000000-0000-0000-0000-000000000001', 'cash');
+reset role;
+select isnt((select paid_at from public.orders where id = 'a7000000-0000-0000-0000-000000000001'), null, 'paying sets the paid time');
+
+-- Counts are blind: POS writes, never reads.
+set local role authenticated;
+select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select is(public.cash_next_step() ->> 'next', 'opening', 'the day starts with an opening count');
+select lives_ok($$select public.record_cash_count('opening', 2200, 0)$$, 'POS records the opening count');
+select throws_like($$select public.record_cash_count('opening', 2200, 0)$$, '%already in%', 'only one opening a day');
+select is((select count(*)::int from public.cash_records), 0, 'POS cannot read counts back');
+select throws_ok($$insert into public.cash_records (kind, amount) values ('refill', 500)$$, '42501', null, 'POS cannot record a refill');
+
+-- A switch before the close is fine for staff and is logged.
+select is((public.change_payment_method('a7000000-0000-0000-0000-000000000001', 'qr')).payment_method, 'qr'::public.payment_method, 'staff can switch before the close');
+select lives_ok($$select public.record_cash_count('close', 2100, 4000)$$, 'POS records the morning close');
+select throws_ok($$select public.change_payment_method('a7000000-0000-0000-0000-000000000001', 'cash')$$, '42501', null, 'after the close, staff cannot switch');
+select lives_ok($$select public.record_cash_count('close', 2000, 1500)$$, 'POS records the evening close');
+select is(public.cash_next_step() ->> 'next', 'done', 'two closes finish the day');
+
+select pg_temp.as_app('{"role":"admin"}');
+select is((public.change_payment_method('a7000000-0000-0000-0000-000000000001', 'cash')).payment_method, 'cash'::public.payment_method, 'an admin can switch after the close');
+select results_eq($$select count(*)::int, count(created_by)::int from public.cash_records$$,
+  $$values (3, 3)$$, 'admins read the counts, with who counted');
+reset role;
+select set_eq($$select from_method::text, to_method::text from public.order_payment_changes$$,
+  $$values ('cash', 'qr'), ('qr', 'cash')$$, 'both switches are logged');
+
+-- Discounts: staff cannot give one.
+select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select throws_ok($$update public.orders set discount_amount = 10 where id = 'a7000000-0000-0000-0000-000000000001'$$,
+  '42501', null, 'a POS account cannot give a discount');
+
+select * from finish();
+rollback;

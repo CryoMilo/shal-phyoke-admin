@@ -36,7 +36,8 @@ create temp table ids as select
   pg_temp.new_order('c5000000-0000-0000-0000-000000000003', 'dine_in') as unpaid_cancel,
   pg_temp.new_order('c5000000-0000-0000-0000-000000000004', 'dine_in') as paid_cancel;
 
--- update_order_lines
+-- update_order_lines (the discount needs an admin)
+select set_config('request.jwt.claims', '{"sub":"b5000000-0000-0000-0000-000000000001","role":"authenticated","app_metadata":{"role":"admin"}}', true);
 select is((public.update_order_lines((select dine from ids), '{"order_type":"dine_in","table_number":5,"discount_amount":10,"notes":"edited",
   "lines":[{"menu_item_id":"f5000000-0000-0000-0000-00000000000b","quantity":3}]}'::jsonb)).subtotal, 120.00, 'edit recomputes the subtotal');
 reset role;

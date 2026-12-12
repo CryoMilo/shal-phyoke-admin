@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 
 vi.mock("../../PrintKitchenTicketButton", () => ({ default: () => null }));
 vi.mock("../../../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
+const change = vi.fn();
+vi.mock("../../../../queries/orders", () => ({
+	useChangePayment: () => ({ mutate: (vars, opts) => { change(vars); opts?.onSuccess?.(); }, isPending: false }),
+}));
 
 import { OrderDetailsSheet } from "../OrderDetailsSheet";
 
@@ -37,5 +41,19 @@ describe("History order details", () => {
 	it("a delivered order's Type box says who delivered it", () => {
 		render(<OrderDetailsSheet order={past({ order_type: "delivery", delivered_by_name: "Ko Min" })} onClose={() => {}} />);
 		expect(screen.getByText("Delivered by - Ko Min")).toBeTruthy();
+	});
+
+	it("a paid order can switch between cash and QR", () => {
+		render(<OrderDetailsSheet order={past()} onClose={() => {}} />);
+		const qr = screen.getByRole("radio", { name: "QR" });
+		expect(screen.getByRole("radio", { name: "Cash" }).getAttribute("aria-checked")).toBe("true");
+		fireEvent.click(qr);
+		expect(change).toHaveBeenCalledWith({ id: "o1", method: "qr" });
+		expect(qr.getAttribute("aria-checked")).toBe("true");
+	});
+
+	it("an unpaid or refunded order has no switch", () => {
+		render(<OrderDetailsSheet order={past({ payment_status: "refunded", pos_order_status: "cancelled" })} onClose={() => {}} />);
+		expect(screen.queryByRole("radio", { name: "QR" })).toBeNull();
 	});
 });
