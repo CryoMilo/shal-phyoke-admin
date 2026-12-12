@@ -743,3 +743,11 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Damian asked for main explicitly, an exception to "no main merge until the overhaul is done".
 - Parked: the Telegram expense bot (caption amount first; maybe the self-hosted thai-slip-ocr later after testing on ~20 real slips).
 - Follow-up (Damian): the live app's Dispatch modal (`DeliveryPagerModal.jsx` on main) now matches the new Dispatch sheet: Phone, Building, Drop off / Call, pickup block, editable instruction, Copy, Close. It no longer creates `delivery_pager_jobs` (nothing prints); `print_jobs` and `printerService` untouched. Pushed to PR #28. The instruction builder `dispatchInstruction` moved into the shared `riderMessage.js`, which is now identical on both branches.
+
+## 2026-12-12 — Employees page brainstorm
+- Mockups locked, in this order: Staff (v3), employee profile (v2), Time off (v2, absences merged), Trips (v2), Payslips (v2), payslip PDF (v1), staff profile (v2). Documents tab dropped; Dashboard birthday banner dropped; red dot on Employees for expiring documents.
+- Payslip rules: absences deducted by default (forgivable); salary ÷ days in month, daily rate × shop days; trip fees added; ฿1,000 only for a perfect calendar, admin can untick; manual lines; advances taken off; cash vs bank from the bank fields; ATM total with notes; editable after Generate; trips deleted on Paid. PDF in Burmese.
+- Found while reading for the design: `employees` is readable by every POS account ("employees: pos select"), so salaries are already visible to staff accounts and bank numbers would be too; `shop_accounts` avoided storing birthdays for the same reason. The design locks `employees` to admins plus each person's own row.
+- Next: design doc `phase4-employees-design.md`.
+- Damian: someone starting mid-month is paid salary ÷ days in month × days worked, with no ฿1,000 that month.
+- Damian: trips up to the end of November 2026 are deleted at launch (in the migration). Staff access becomes Settings (gear icon, admins only): devices, staff page access (still one setting for all staff), opening days, auto-print. Staff accounts move to the employee profile.
