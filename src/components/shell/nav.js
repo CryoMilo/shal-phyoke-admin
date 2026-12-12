@@ -1,4 +1,4 @@
-import { ShoppingBasket, Home, UserCheck, Menu, Settings2, TrendingDown, FileText, Users } from "lucide-react";
+import { ShoppingBasket, Home, UserCheck, Menu, Settings2, TrendingDown, FileText, Users, Banknote } from "lucide-react";
 
 // The approved order and grouping; who sees which page is decided by allowedPathsFor.
 export const NAV_GROUPS = [
@@ -25,6 +25,7 @@ export const NAV_GROUPS = [
 	{
 		title: "Money",
 		items: [
+			{ name: "Cash", path: "/cash", icon: Banknote },
 			{ name: "Daily expenses", path: "/daily-expenses", icon: TrendingDown },
 			{ name: "Monthly overheads", path: "/monthly-overheads", icon: FileText },
 		],

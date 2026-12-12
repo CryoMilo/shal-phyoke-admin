@@ -7,7 +7,7 @@ describe("visibleNav", () => {
 	it("keeps the approved order for an admin who sees everything", () => {
 		const all = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.path));
 		const r = visibleNav(all);
-		expect(names(r)).toEqual(["Orders", "Dashboard", "Customers", "Menu", "Quick notes", "Daily expenses", "Monthly overheads", "Employees"]);
+		expect(names(r)).toEqual(["Orders", "Dashboard", "Customers", "Menu", "Quick notes", "Cash", "Daily expenses", "Monthly overheads", "Employees"]);
 		expect(r.groups.map((g) => g.title)).toEqual([null, "Service", "Menu", "Money", "Team"]);
 		expect(r.showTitles).toBe(true);
 	});

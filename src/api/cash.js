@@ -1,0 +1,60 @@
+import { supabase } from "../services/supabase";
+import { run } from "./client";
+
+// POS: what to ask next today ({ next: "opening" | "close" | "done", closes, last_close_at }). No amounts.
+export const cashNextStep = () => run(supabase.rpc("cash_next_step"));
+
+// POS: a blind count. Nothing comes back.
+export const recordCashCount = ({ kind, changeBag, income }) =>
+	run(supabase.rpc("record_cash_count", { p_kind: kind, p_change_bag: Number(changeBag), p_income: Number(income) }));
+
+// Admins: a run of Bangkok days for the cash page (the week strip and the day shown). from/to: "yyyy-mm-dd".
+export const getCashRange = async (from, to) => {
+	const start = new Date(`${from}T00:00:00+07:00`).toISOString();
+	const end = new Date(`${to}T23:59:59.999+07:00`).toISOString();
+	const inRange = (col) => `and(${col}.gte.${start},${col}.lte.${end})`;
+	const [records, orders, expenses, changes] = await Promise.all([
+		run(supabase.from("cash_records").select("*").gte("day", from).lte("day", to).order("created_at")),
+		run(
+			supabase
+				.from("orders")
+				.select("id, order_number, total_amount, payment_method, payment_status, paid_at, closed_at, cancel_reason")
+				.eq("payment_method", "cash")
+				.or(`${inRange("paid_at")},${inRange("closed_at")}`)
+		),
+		run(
+			supabase
+				.from("daily_expenses")
+				.select("id, date, description, amount, paid_by, recorded_by_name, created_at")
+				.eq("paid_by", "cash_drawer")
+				.gte("date", from)
+				.lte("date", to)
+				.order("created_at")
+		),
+		run(
+			supabase
+				.from("order_payment_changes")
+				.select("id, from_method, to_method, changed_by_name, created_at, order:orders(order_number, total_amount)")
+				.gte("created_at", start)
+				.lte("created_at", end)
+				.order("created_at")
+		),
+	]);
+	return { records: records ?? [], orders: orders ?? [], expenses: expenses ?? [], changes: changes ?? [] };
+};
+
+// Admins: a change-bag refill, recorded by whoever refills it.
+export const addRefill = (amount) => run(supabase.from("cash_records").insert({ kind: "refill", amount: Number(amount) }));
+
+// Admins: what they found out about a count, and their own count of the rolled income.
+export const updateCashRecord = (id, { note, recount }) =>
+	run(
+		supabase
+			.from("cash_records")
+			.update({ note: note?.trim() || null, recount: recount === "" || recount == null ? null : Number(recount) })
+			.eq("id", id)
+	);
+
+// Cash ↔ QR on a paid order; staff only until the session closes, then admins.
+export const changePaymentMethod = (orderId, method) =>
+	run(supabase.rpc("change_payment_method", { p_order_id: orderId, p_method: method }));

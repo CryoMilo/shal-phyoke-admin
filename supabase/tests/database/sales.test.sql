@@ -18,7 +18,7 @@ insert into public.shop_accounts (id, username, kind, allowed_modules) values
   ('b6000000-0000-0000-0000-000000000001', 'tab6', 'device', '{pos}');
 
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"b6000000-0000-0000-0000-000000000001","role":"authenticated","app_metadata":{"role":"device","allowed_modules":["pos"]}}', true);
+select set_config('request.jwt.claims', '{"sub":"b6000000-0000-0000-0000-000000000001","role":"authenticated","app_metadata":{"role":"admin"}}', true);
 -- 1: B ×2 with extra E, A ×1, discount 15 (completed). 2: combo C (completed). 3: A (cancelled).
 create temp table ids as select
   (public.create_order('{"client_request_id":"c6000000-0000-0000-0000-000000000001","order_type":"dine_in","table_number":1,

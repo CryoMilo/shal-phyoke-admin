@@ -60,7 +60,17 @@ const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = fa
 					<span className="text-muted">Subtotal</span>
 					<Money value={subtotal} />
 				</div>
-				<AmountRow label="Discount" value={s.discountAmount} onChange={s.setDiscountAmount} />
+				{/* Discounts are admin-only (the database refuses others); staff still see one an admin gave. */}
+				{isAdmin ? (
+					<AmountRow label="Discount" value={s.discountAmount} onChange={s.setDiscountAmount} />
+				) : (
+					s.discountAmount > 0 && (
+						<div className="flex justify-between text-sm">
+							<span className="text-muted">Discount</span>
+							<Money value={-s.discountAmount} />
+						</div>
+					)
+				)}
 				{s.orderType === "delivery" && (
 					<div>
 						<AmountRow label="Delivery fee" value={s.deliveryFee} onChange={s.setDeliveryFee} tone="accent" />

@@ -38,8 +38,9 @@ $$;
 grant execute on function pg_temp.as_user(uuid, jsonb) to authenticated, anon;
 
 -- Order 1: B ×2 with extra E, A ×1, discount 15, delivery fee 20; the client's price is ignored.
+-- Discounts are admin-only (cash control), so the tablet's account is signed in as an admin here.
 set local role authenticated;
-select pg_temp.as_user('b2000000-0000-0000-0000-000000000001', '{"role":"device","allowed_modules":["pos"]}');
+select pg_temp.as_user('b2000000-0000-0000-0000-000000000001', '{"role":"admin"}');
 create temp table o1 as select * from public.create_order('{
   "client_request_id": "c2000000-0000-0000-0000-000000000001", "order_type": "delivery",
   "customer": {"name": "Ma Ma", "phone": "0899999999", "delivery_address": "Rich Park"},

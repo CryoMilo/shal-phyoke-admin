@@ -21,6 +21,7 @@ import QuickNoteSettings from "./pages/QuickNoteSettings";
 import DailyExpenses from "./pages/DailyExpenses";
 import MonthlyOverheads from "./pages/MonthlyOverheads";
 import Settings from "./pages/Settings";
+import Cash from "./pages/Cash";
 import Employees from "./pages/Employees";
 import EmployeeProfile from "./pages/EmployeeProfile";
 import MyProfile from "./pages/MyProfile";
@@ -164,6 +165,7 @@ const redirect = (path, to, search) => createRoute({ path, getParentRoute: () =>
 const employeesRoute = adminPage("/employees", <Employees />);
 const employeeProfileRoute = adminPage("/employees/$employeeId", <EmployeeProfile />);
 const settingsRoute = adminPage("/settings", <Settings />);
+const cashRoute = adminPage("/cash", <Cash />);
 const oldEmployeesRoute = redirect("/employee-management", "/employees");
 const oldDeliveryTripsRoute = redirect("/delivery-trips", "/employees", { tab: "trips" });
 const oldTripSummaryRoute = redirect("/trip-summary", "/employees", { tab: "trips" });
@@ -206,6 +208,7 @@ const routeTree = rootRoute.addChildren([
 	employeesRoute,
 	employeeProfileRoute,
 	settingsRoute,
+	cashRoute,
 	myProfileRoute,
 	payslipRoute,
 	oldEmployeesRoute,
