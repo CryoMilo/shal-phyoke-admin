@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../api/cash";
 import { showToast } from "../utils/toastUtils";
 
-export const cashKeys = { next: ["cash", "next"], day: (day) => ["cash", "day", day] };
+export const cashKeys = { next: ["cash", "next"], range: (from, to) => ["cash", "range", from, to] };
 
 // Checked once a minute so the reminder dot appears on time.
 export const useCashNextStep = (enabled = true) =>
 	useQuery({ queryKey: cashKeys.next, queryFn: api.cashNextStep, enabled, refetchInterval: 60_000, staleTime: 30_000 });
 
-export const useCashDay = (day) => useQuery({ queryKey: cashKeys.day(day), queryFn: () => api.getCashDay(day), staleTime: 60_000 });
+export const useCashRange = (from, to) =>
+	useQuery({ queryKey: cashKeys.range(from, to), queryFn: () => api.getCashRange(from, to), staleTime: 60_000 });
 
 const useWrite = (mutationFn, success) => {
 	const client = useQueryClient();

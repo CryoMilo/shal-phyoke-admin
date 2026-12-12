@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cashDay, reminderDue } from "../cashLogic";
+import { cashDay, dayStatus, reminderDue, splitByDay } from "../cashLogic";
 
 const t = (hhmm) => `2026-12-12T${hhmm}:00+07:00`;
 const order = (o) => ({ payment_method: "cash", payment_status: "paid", total_amount: 100, closed_at: null, ...o });
@@ -71,5 +71,29 @@ describe("reminderDue", () => {
 		expect(reminderDue({ next: "close", closes: 1 }, at("21:00"))).toBe(false);
 		expect(reminderDue({ next: "close", closes: 1 }, at("21:50"))).toBe(true);
 		expect(reminderDue({ next: "done", closes: 2 }, at("23:00"))).toBe(false);
+	});
+});
+
+describe("splitByDay and dayStatus", () => {
+	it("puts a sale on the day it was paid and its refund on the day it was refunded", () => {
+		const days = splitByDay({
+			records: [{ id: "c", kind: "close", day: "2026-12-12", change_bag: 0, income: 0, created_at: t("18:00") }],
+			orders: [order({ id: "a", paid_at: t("10:00"), payment_status: "refunded", closed_at: "2026-12-13T09:00:00+07:00" })],
+			expenses: [{ date: "2026-12-13", paid_by: "cash_drawer", amount: 5, created_at: "2026-12-13T09:30:00+07:00" }],
+			changes: [],
+		});
+		expect(days["2026-12-12"].orders[0]).toMatchObject({ paid_at: t("10:00"), closed_at: null });
+		expect(days["2026-12-13"].orders[0]).toMatchObject({ paid_at: null, closed_at: "2026-12-13T09:00:00+07:00" });
+		expect(days["2026-12-13"].expenses).toHaveLength(1);
+		expect(cashDay(days["2026-12-13"]).sessions[0]).toMatchObject({ cashSales: 0, refunds: 100 });
+	});
+
+	it("rates a day by its worst session", () => {
+		const s = (variance, close = {}) => ({ variance, close });
+		expect(dayStatus({ sessions: [s(0), s(-30)] })).toBe("short");
+		expect(dayStatus({ sessions: [s(0), s(20)] })).toBe("over");
+		expect(dayStatus({ sessions: [s(0), s(0)] })).toBe("balanced");
+		expect(dayStatus({ sessions: [s(0), s(null, null)] })).toBe("open");
+		expect(dayStatus(null)).toBe("none");
 	});
 });

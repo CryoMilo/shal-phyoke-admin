@@ -70,3 +70,31 @@ export const reminderDue = (step, now = new Date()) => {
 	if (step?.next !== "close") return false;
 	return bangkokMinutes(now) >= (step.closes === 0 ? 18 * 60 + 15 : 21 * 60 + 45);
 };
+
+const bangkokDay = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+
+// A week's rows into Bangkok days. An order shows on the day it was paid (as a sale) and on the
+// day it was refunded (as a refund); the other timestamp is cleared so it never counts twice.
+export const splitByDay = ({ records = [], orders = [], expenses = [], changes = [] }) => {
+	const days = {};
+	const day = (d) => (days[d] ??= { records: [], orders: [], expenses: [], changes: [] });
+	records.forEach((r) => day(r.day).records.push(r));
+	expenses.forEach((e) => day(e.date).expenses.push(e));
+	changes.forEach((c) => day(bangkokDay(c.created_at)).changes.push(c));
+	orders.forEach((o) => {
+		const paid = o.paid_at ? bangkokDay(o.paid_at) : null;
+		const closed = o.closed_at ? bangkokDay(o.closed_at) : null;
+		if (paid) day(paid).orders.push({ ...o, closed_at: closed === paid ? o.closed_at : null });
+		if (closed && closed !== paid) day(closed).orders.push({ ...o, paid_at: null });
+	});
+	return days;
+};
+
+// The week strip's dot: the worst session decides; "open" while a session is still uncounted.
+export const dayStatus = (report) => {
+	if (!report) return "none";
+	const v = report.sessions.map((s) => s.variance);
+	if (v.some((x) => x < 0)) return "short";
+	if (v.some((x) => x > 0)) return "over";
+	return report.sessions.length === 2 && report.sessions.every((s) => s.close && s.variance === 0) ? "balanced" : "open";
+};

@@ -1,6 +1,5 @@
 import { supabase } from "../services/supabase";
 import { run } from "./client";
-import { getBangkokDayRange } from "../utils/dateUtils";
 
 // POS: what to ask next today ({ next: "opening" | "close" | "done", closes, last_close_at }). No amounts.
 export const cashNextStep = () => run(supabase.rpc("cash_next_step"));
@@ -9,23 +8,27 @@ export const cashNextStep = () => run(supabase.rpc("cash_next_step"));
 export const recordCashCount = ({ kind, changeBag, income }) =>
 	run(supabase.rpc("record_cash_count", { p_kind: kind, p_change_bag: Number(changeBag), p_income: Number(income) }));
 
-// Admins: everything one Bangkok day's cash report needs. day: "yyyy-mm-dd".
-export const getCashDay = async (day) => {
-	const { start, end } = getBangkokDayRange(new Date(`${day}T12:00:00+07:00`));
-	const inDay = (col) => `and(${col}.gte.${start},${col}.lte.${end})`;
+// Admins: a run of Bangkok days for the cash page (the week strip and the day shown). from/to: "yyyy-mm-dd".
+export const getCashRange = async (from, to) => {
+	const start = new Date(`${from}T00:00:00+07:00`).toISOString();
+	const end = new Date(`${to}T23:59:59.999+07:00`).toISOString();
+	const inRange = (col) => `and(${col}.gte.${start},${col}.lte.${end})`;
 	const [records, orders, expenses, changes] = await Promise.all([
-		run(supabase.from("cash_records").select("*").eq("day", day).order("created_at")),
+		run(supabase.from("cash_records").select("*").gte("day", from).lte("day", to).order("created_at")),
 		run(
 			supabase
 				.from("orders")
 				.select("id, order_number, total_amount, payment_method, payment_status, paid_at, closed_at, cancel_reason")
-				.or(`${inDay("paid_at")},${inDay("closed_at")}`)
+				.eq("payment_method", "cash")
+				.or(`${inRange("paid_at")},${inRange("closed_at")}`)
 		),
 		run(
 			supabase
 				.from("daily_expenses")
-				.select("id, description, amount, paid_by, recorded_by_name, created_at")
-				.eq("date", day)
+				.select("id, date, description, amount, paid_by, recorded_by_name, created_at")
+				.eq("paid_by", "cash_drawer")
+				.gte("date", from)
+				.lte("date", to)
 				.order("created_at")
 		),
 		run(
