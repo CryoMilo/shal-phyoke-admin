@@ -37,4 +37,3 @@ export const useUnmarkBolt = () => useTripWrite(api.unmarkBoltDelivery, "Removed
 export const useDeleteTrip = () => useTripWrite(api.deleteTrip, "Trip deleted successfully");
 export const useTransferTrip = () =>
 	useTripWrite(({ id, employeeId }) => api.transferTrip(id, employeeId), "Trip transferred successfully");
-export const useResetTrips = () => useTripWrite(api.resetAllTrips, "All delivery trips have been reset successfully");

@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { X, Bike } from "lucide-react";
 import { useTodayTrips } from "../../queries/trips";
+import { useStaffDirectory } from "../../queries/employees";
 import { format } from "date-fns";
 import { DEFAULT_TRIP_FEE } from "../../constants";
 
@@ -8,6 +9,7 @@ const NO_TRIPS = [];
 
 const TodayTripsModal = ({ isOpen, onClose }) => {
 	const { data: todayTrips = NO_TRIPS } = useTodayTrips({ enabled: isOpen });
+	const names = Object.fromEntries((useStaffDirectory().data ?? []).map((e) => [e.id, e.name]));
 
 	// Calculate total trips completed today per staff member
 	const staffTripCounts = useMemo(() => {
@@ -82,14 +84,14 @@ const TodayTripsModal = ({ isOpen, onClose }) => {
 									<div className="flex items-start justify-between gap-3">
 										<div className="flex items-start gap-3 min-w-0">
 											<div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0 text-sm">
-												{trip.employees?.name
-													? trip.employees.name.slice(0, 2).toUpperCase()
+												{names[trip.employee_id]
+													? names[trip.employee_id].slice(0, 2).toUpperCase()
 													: "?"}
 											</div>
 											<div className="min-w-0">
 												<div className="flex items-center gap-2">
 													<span className="font-bold text-sm text-base-content truncate">
-														{trip.employees?.name || "Unknown Staff"}
+														{names[trip.employee_id] || "Unknown Staff"}
 													</span>
 													<span className="text-[10px] opacity-40 font-mono">
 														{formattedTime}

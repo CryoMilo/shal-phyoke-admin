@@ -54,7 +54,7 @@ describe("ExpenseSheet", () => {
 		render(<ExpenseSheet open={row} isAdmin onClose={vi.fn()} />);
 		expect(screen.getByText("2026-12-11")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-		expect(screen.getByLabelText("Date").value).toBe("2026-12-11");
+		expect(screen.getByRole("button", { name: "Date: Fri 11 Dec 2026" })).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Delete expense" }));
 		expect(remove).not.toHaveBeenCalled();
 		fireEvent.click(screen.getByRole("button", { name: "Delete" }));

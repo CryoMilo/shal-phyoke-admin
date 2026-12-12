@@ -1,7 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { ShieldCheck, KeyRound, LogOut } from "lucide-react";
+import { Settings, KeyRound, LogOut, ChevronRight } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useStaffAccess, DEFAULT_PERMISSIONS } from "../../queries/settings";
+import { useAttention, useMyEmployee, usePhotoUrls } from "../../queries/employees";
+import { Avatar } from "../employees/Avatar";
 import { allowedPathsFor } from "../../utils/roles";
 import { visibleNav } from "./nav";
 
@@ -9,7 +11,7 @@ const row = "press flex w-full items-center gap-3 rounded-field px-3 h-11 text-[
 const idle = "hover:bg-base-200";
 const current = "bg-primary text-primary-content font-semibold";
 
-const NavLink = ({ item, active, onNavigate }) => {
+const NavLink = ({ item, active, onNavigate, dot = false }) => {
 	const Icon = item.icon;
 	return (
 		<Link
@@ -19,6 +21,23 @@ const NavLink = ({ item, active, onNavigate }) => {
 			className={`${row} ${active ? current : idle}`}>
 			<Icon className="size-5 shrink-0" aria-hidden />
 			<span>{item.name}</span>
+			{dot && <span className="ml-auto size-2 rounded-full bg-error" role="img" aria-label="needs attention" />}
+		</Link>
+	);
+};
+
+// Staff: their photo and name, opening My profile (Change PIN and Log out live there).
+const ProfileRow = ({ active, onNavigate }) => {
+	const me = useMyEmployee().data;
+	const photos = usePhotoUrls([me?.photo_path]);
+	return (
+		<Link to="/me" onClick={onNavigate} aria-current={active ? "page" : undefined} className={`${row} h-14 ${active ? current : idle}`}>
+			<Avatar person={me ?? { id: "me", name: "?" }} url={photos[me?.photo_path]} size="sm" />
+			<span className="min-w-0 flex-1">
+				<span className="block truncate font-semibold">{me?.name ?? "My profile"}</span>
+				<span className="block text-xs opacity-70">My profile</span>
+			</span>
+			<ChevronRight className="size-4 shrink-0 opacity-60" aria-hidden />
 		</Link>
 	);
 };
@@ -29,7 +48,10 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 	const { profile, signOut, isAdmin, role, modules } = useAuth();
 	const permissions = useStaffAccess().data?.permissions ?? DEFAULT_PERMISSIONS;
 	const { groups, showTitles } = visibleNav(allowedPathsFor(role, modules, permissions));
-	const hasPin = role === "staff" || role === "device";
+	const isDevice = role === "device";
+	// The red dot: an active employee's document is expired or due within 30 days.
+	const attention = useAttention({ enabled: isAdmin }).data ?? [];
+	const docsDue = attention.some((a) => a.expired > 0 || a.expiring > 0);
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
@@ -53,7 +75,7 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 						<ul className="space-y-0.5">
 							{g.items.map((item) => (
 								<li key={item.path}>
-									<NavLink item={item} active={pathname === item.path} onNavigate={onNavigate} />
+									<NavLink item={item} active={pathname === item.path || pathname.startsWith(`${item.path}/`)} onNavigate={onNavigate} dot={item.path === "/employees" && docsDue} />
 								</li>
 							))}
 						</ul>
@@ -62,14 +84,9 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 			</nav>
 
 			<div className="space-y-0.5 border-t border-base-300 px-3 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
-				{isAdmin && (
-					<NavLink
-						item={{ name: "Staff access", path: "/staff-access-settings", icon: ShieldCheck }}
-						active={pathname === "/staff-access-settings"}
-						onNavigate={onNavigate}
-					/>
-				)}
-				{hasPin && (
+				{isAdmin && <NavLink item={{ name: "Settings", path: "/settings", icon: Settings }} active={pathname === "/settings"} onNavigate={onNavigate} />}
+				{role === "staff" && <ProfileRow active={pathname === "/me"} onNavigate={onNavigate} />}
+				{isDevice && (
 					<button
 						type="button"
 						className={`${row} ${idle}`}
@@ -81,10 +98,12 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 						<span>Change PIN</span>
 					</button>
 				)}
-				<button type="button" className={`${row} ${idle}`} onClick={() => signOut()}>
-					<LogOut className="size-5 shrink-0" aria-hidden />
-					<span>Sign out</span>
-				</button>
+				{role !== "staff" && (
+					<button type="button" className={`${row} ${idle}`} onClick={() => signOut()}>
+						<LogOut className="size-5 shrink-0" aria-hidden />
+						<span>Sign out</span>
+					</button>
+				)}
 			</div>
 		</div>
 	);

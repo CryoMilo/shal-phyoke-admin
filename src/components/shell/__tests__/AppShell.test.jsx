@@ -21,6 +21,12 @@ vi.mock("../../../queries/settings", () => ({
 	useStaffAccess: () => ({ data: { permissions } }),
 	DEFAULT_PERMISSIONS: { admin: [], staff: [] },
 }));
+let attention = [];
+vi.mock("../../../queries/employees", () => ({
+	useAttention: () => ({ data: attention }),
+	useMyEmployee: () => ({ data: { id: "e1", name: "Ma Hnin", photo_path: null } }),
+	usePhotoUrls: () => ({}),
+}));
 vi.mock("../../accounts/ChangePinModal", () => ({
 	default: ({ forced }) => <div>change pin forced={String(forced)}</div>,
 }));
@@ -36,10 +42,7 @@ const setWide = (wide) => {
 	});
 };
 
-const ALL = [
-	"/orders", "/dashboard", "/customers", "/delivery-trips", "/regular-menu",
-	"/quick-note-settings", "/daily-expenses", "/monthly-overheads", "/employee-management", "/trip-summary",
-];
+const ALL = ["/orders", "/dashboard", "/customers", "/regular-menu", "/quick-note-settings", "/daily-expenses", "/monthly-overheads", "/employees"];
 
 const authFor = (role, extra = {}) => ({
 	profile: { full_name: "Mya", email: "mya@x", role },
@@ -64,16 +67,18 @@ beforeAll(() => {
 beforeEach(() => {
 	pathname = "/orders";
 	permissions = { admin: ALL, staff: [] };
+	attention = [];
 });
 afterEach(cleanup);
 
 describe("AppShell", () => {
-	it("admin on desktop sees every page, Staff access and Sign out, no Change PIN", () => {
+	it("admin on desktop sees every page, Settings and Sign out, no Change PIN", () => {
 		setWide(true);
 		auth = authFor("admin");
 		render(<AppShell />);
-		expect(navLinks()).toHaveLength(10);
-		expect(screen.getByText("Staff access")).toBeTruthy();
+		expect(navLinks()).toHaveLength(8);
+		expect(screen.getByText("Settings")).toBeTruthy();
+		expect(screen.queryByLabelText("needs attention")).toBeNull();
 		expect(screen.getByText("Sign out")).toBeTruthy();
 		expect(screen.queryByText("Change PIN")).toBeNull();
 		expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
@@ -86,8 +91,28 @@ describe("AppShell", () => {
 		render(<AppShell />);
 		expect(navLinks()).toEqual(["Orders", "Daily expenses"]);
 		expect(screen.queryByText("Money")).toBeNull();
+		// Staff: one profile row to /me replaces Change PIN and Sign out.
+		expect(screen.getByRole("link", { name: /Ma Hnin/ }).getAttribute("href")).toBe("/me");
+		expect(screen.queryByText("Change PIN")).toBeNull();
+		expect(screen.queryByText("Sign out")).toBeNull();
+		expect(screen.queryByText("Settings")).toBeNull();
+	});
+
+	it("admins see a red dot on Employees when a document is expired or due", () => {
+		setWide(true);
+		auth = authFor("admin");
+		attention = [{ employee_id: "e1", expired: 0, expiring: 1, waiting: 0 }];
+		render(<AppShell />);
+		const employees = screen.getByRole("link", { name: /Employees/ });
+		expect(within(employees).getByLabelText("needs attention")).toBeTruthy();
+	});
+
+	it("a device keeps Change PIN and Sign out", () => {
+		setWide(true);
+		auth = authFor("device", { modules: ["pos"] });
+		render(<AppShell />);
 		expect(screen.getByText("Change PIN")).toBeTruthy();
-		expect(screen.queryByText("Staff access")).toBeNull();
+		expect(screen.getByText("Sign out")).toBeTruthy();
 	});
 
 	it("a menu device sees Menu", () => {

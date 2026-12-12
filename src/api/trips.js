@@ -10,7 +10,7 @@ export const listTodayTrips = () => {
 		supabase
 			.from("delivery_trips")
 			.select(
-				"id, employee_id, trip_fee, order_count, notes, created_at, employees (id, name, phone), orders (id, order_number, customer_name, total_amount, pos_order_status)"
+				"id, employee_id, trip_fee, order_count, notes, created_at, orders (id, order_number, customer_name, total_amount, pos_order_status)"
 			)
 			.gte("created_at", start)
 			.lte("created_at", end)
@@ -27,7 +27,7 @@ export const listMonthTrips = async (date) => {
 			supabase
 				.from("delivery_trips")
 				.select(
-					"id, employee_id, trip_fee, order_count, notes, created_at, employees (id, name, phone, is_active), orders (id, order_number, customer_name, total_amount, pos_order_status, created_at)"
+					"id, employee_id, trip_fee, order_count, notes, created_at, orders (id, order_number, customer_name, total_amount, pos_order_status, created_at)"
 				)
 				.gte("created_at", from)
 				.lte("created_at", to)
@@ -68,4 +68,3 @@ export const transferTrip = async (id, employeeId) => {
 	return rpc("transfer_trip", { p_trip_id: id, p_employee_id: employeeId });
 };
 
-export const resetAllTrips = () => rpc("reset_all_trips");

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 import { addDays, addMonths, addYears, eachDayOfInterval, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek } from "date-fns";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { Sheet } from "./Sheet";
 import { fieldBox } from "./fieldStyles";
+import { Wheel, Wheels } from "./PickerSheet";
 
 // Everything works on Bangkok day keys ("2026-12-07"), so the phone's own time zone never shifts a day.
 const keyOf = (date) => (date ? toBangkokDateString(date) : null);
@@ -47,7 +48,7 @@ export const DatePicker = ({
 		if (allowed(k)) onChange(bangkokNoon(mode === "month" ? `${k.slice(0, 7)}-01` : k));
 	};
 
-	const calendar = <Calendar_ selected={key} mode={mode} allowed={allowed} onPick={pick} />;
+	const calendar = <CalendarGrid selected={key} mode={mode} allowed={allowed} onPick={pick} />;
 
 	if (variant === "field") {
 		return (
@@ -99,9 +100,15 @@ export const DatePicker = ({
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
-const Calendar_ = ({ selected, mode, allowed, onPick }) => {
+const MONTHS = Array.from({ length: 12 }, (_, m) => ({ value: m, label: format(new Date(2026, m, 1), "MMMM") }));
+const THIS_YEAR = new Date().getFullYear();
+const YEARS = Array.from({ length: THIS_YEAR + 11 - 1940 }, (_, i) => ({ value: 1940 + i, label: String(1940 + i) }));
+
+// The month grid (or the 12 months in month mode). Day mode: the month title opens month and year wheels.
+export const CalendarGrid = ({ selected, mode, allowed, onPick }) => {
 	const today = keyOf(new Date());
 	const [view, setView] = useState(() => localNoon(selected ?? today));
+	const [wheels, setWheels] = useState(false);
 	const navBtn = "btn btn-ghost btn-square btn-sm press";
 
 	if (mode === "month") {
@@ -145,15 +152,33 @@ const Calendar_ = ({ selected, mode, allowed, onPick }) => {
 	return (
 		<div>
 			<div className="flex items-center justify-between mb-2">
-				<button type="button" aria-label="Previous month" className={navBtn} onClick={() => setView(addMonths(view, -1))}>
-					<ChevronLeft size={18} />
+				<button
+					type="button"
+					aria-label={`Choose month and year, ${format(view, "MMMM yyyy")}`}
+					aria-expanded={wheels}
+					className="flex items-center gap-1 rounded-selector px-2 py-1 font-semibold press hover:bg-base-200"
+					onClick={() => setWheels((w) => !w)}>
+					{format(view, "MMMM yyyy")}
+					<ChevronDown size={16} className={`transition-transform ${wheels ? "rotate-180" : "-rotate-90"}`} aria-hidden />
 				</button>
-				<span className="font-semibold">{format(view, "MMMM yyyy")}</span>
-				<button type="button" aria-label="Next month" className={navBtn} onClick={() => setView(addMonths(view, 1))}>
-					<ChevronRight size={18} />
-				</button>
+				{!wheels && (
+					<span className="flex">
+						<button type="button" aria-label="Previous month" className={navBtn} onClick={() => setView(addMonths(view, -1))}>
+							<ChevronLeft size={18} />
+						</button>
+						<button type="button" aria-label="Next month" className={navBtn} onClick={() => setView(addMonths(view, 1))}>
+							<ChevronRight size={18} />
+						</button>
+					</span>
+				)}
 			</div>
-			<div role="grid" className="grid grid-cols-7 gap-1 text-center">
+			{wheels && (
+				<Wheels>
+					<Wheel label="Month" className="flex-[3]" items={MONTHS} value={view.getMonth()} onChange={(m) => setView(new Date(view.getFullYear(), m, 1, 12))} />
+					<Wheel label="Year" className="flex-[2]" items={YEARS} value={view.getFullYear()} onChange={(y) => setView(new Date(y, view.getMonth(), 1, 12))} />
+				</Wheels>
+			)}
+			<div role="grid" hidden={wheels} className="grid grid-cols-7 gap-1 text-center">
 				{WEEKDAYS.map((d) => (
 					<div key={d} className="text-[11px] font-medium text-muted py-1">
 						{d}

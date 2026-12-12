@@ -13,6 +13,7 @@ import { useOverheads, useAddOverhead, useSetOverheadPaid, useDeleteOverhead, us
 import { overheadStats } from "../utils/expenseTotals";
 import { PageHeader } from "../components/common/PageHeader";
 import { useForm } from "react-hook-form";
+import { DateField } from "../components/ui/PickerFields";
 import { showToast } from "../utils/toastUtils";
 import DeleteConfirmationModal from "../components/common/DeleteConfirmationModal";
 
@@ -554,16 +555,7 @@ const MonthlyOverheads = () => {
 								</div>
 
 								<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-									<div className="form-control">
-										<label className="label">
-											<span className="label-text">Due Date</span>
-										</label>
-										<input
-											type="date"
-											{...register("due_date")}
-											className="input input-bordered"
-										/>
-									</div>
+									<DateField label="Due Date" optional value={watch("due_date") ?? ""} onChange={(d) => setValue("due_date", d, { shouldDirty: true })} />
 
 									<div className="form-control">
 										<label className="label cursor-pointer justify-start gap-2">

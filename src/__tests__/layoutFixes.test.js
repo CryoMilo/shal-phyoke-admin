@@ -11,11 +11,6 @@ describe("review layout fixes", () => {
 		expect(dash).not.toMatch(/<DatePicker[^>]*w-64/);
 	});
 
-	it("the absence form stacks on phones, so the inline calendar gets full width", () => {
-		const absence = src("components/employees/AbsenceTab.jsx");
-		expect(absence).not.toMatch(/"grid grid-cols-2 gap-4"/);
-	});
-
 	it("the Bolt button keeps the theme's readable text on warning", () => {
 		expect(src("components/orders/ActiveOrdersTab.jsx")).not.toMatch(/btn-warning text-black/);
 	});

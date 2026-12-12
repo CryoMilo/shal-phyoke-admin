@@ -37,8 +37,6 @@ describe("api/trips", () => {
 		expect(supabase.rpc).toHaveBeenLastCalledWith("delete_trip", { p_trip_id: "trip-1" });
 		await trips.transferTrip("trip-1", "emp-2");
 		expect(supabase.rpc).toHaveBeenLastCalledWith("transfer_trip", { p_trip_id: "trip-1", p_employee_id: "emp-2" });
-		await trips.resetAllTrips();
-		expect(supabase.rpc).toHaveBeenLastCalledWith("reset_all_trips", undefined);
 	});
 
 	it("refuses a transfer without a trip or a staff member", async () => {

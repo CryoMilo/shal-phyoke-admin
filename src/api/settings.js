@@ -10,9 +10,7 @@ export const DEFAULT_PERMISSIONS = {
 		"/regular-menu",
 		"/daily-expenses",
 		"/monthly-overheads",
-		"/employee-management",
-		"/delivery-trips",
-		"/trip-summary",
+		"/employees",
 		"/quick-note-settings",
 	],
 	staff: [
@@ -20,10 +18,16 @@ export const DEFAULT_PERMISSIONS = {
 		"/customers",
 		"/regular-menu",
 		"/daily-expenses",
-		"/trip-summary",
 		"/quick-note-settings",
 	],
 };
+
+// Saved permissions from before the Employees page: its old pages become /employees (admins only) or go.
+const LEGACY = { "/employee-management": "/employees", "/delivery-trips": null, "/trip-summary": null };
+export const upgradePermissions = (p) => ({
+	admin: [...new Set((p.admin ?? DEFAULT_PERMISSIONS.admin).map((x) => (x in LEGACY ? LEGACY[x] : x)).filter(Boolean))],
+	staff: (p.staff ?? DEFAULT_PERMISSIONS.staff).filter((x) => !(x in LEGACY) && x !== "/employees"),
+});
 
 const KEY = "sidebar_permissions";
 
@@ -32,7 +36,7 @@ export const getStaffAccess = async () => {
 	const row = await run(supabase.from("app_settings").select("value").eq("key", KEY).maybeSingle());
 	const v = row?.value ?? {};
 	return {
-		permissions: v.permissions ?? DEFAULT_PERMISSIONS,
+		permissions: v.permissions ? upgradePermissions(v.permissions) : DEFAULT_PERMISSIONS,
 		autoPrintKitchenTicket: v.autoPrintKitchenTicket ?? false,
 		openingDays: v.openingDays ?? DEFAULT_OPENING_DAYS,
 	};

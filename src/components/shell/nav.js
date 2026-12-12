@@ -1,4 +1,4 @@
-import { ShoppingBasket, Home, UserCheck, Bike, Menu, Settings2, TrendingDown, FileText, Users } from "lucide-react";
+import { ShoppingBasket, Home, UserCheck, Menu, Settings2, TrendingDown, FileText, Users } from "lucide-react";
 
 // The approved order and grouping; who sees which page is decided by allowedPathsFor.
 export const NAV_GROUPS = [
@@ -13,7 +13,6 @@ export const NAV_GROUPS = [
 		title: "Service",
 		items: [
 			{ name: "Customers", path: "/customers", icon: UserCheck },
-			{ name: "Delivery trips", path: "/delivery-trips", icon: Bike },
 		],
 	},
 	{
@@ -33,8 +32,7 @@ export const NAV_GROUPS = [
 	{
 		title: "Team",
 		items: [
-			{ name: "Employees", path: "/employee-management", icon: Users },
-			{ name: "Trip summary", path: "/trip-summary", icon: Bike },
+			{ name: "Employees", path: "/employees", icon: Users },
 		],
 	},
 ];
@@ -48,7 +46,7 @@ export const visibleNav = (allowedPaths) => {
 	return { groups, showTitles: count > 5 };
 };
 
-const TITLES = { "/staff-access-settings": "Staff access" };
+const TITLES = { "/settings": "Settings", "/me": "My profile", "/payslips": "Payslip" };
 NAV_GROUPS.forEach((g) => g.items.forEach((i) => (TITLES[i.path] = i.name)));
 
 // Nested pages (/regular-menu/abc) take their section's title.

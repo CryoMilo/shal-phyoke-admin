@@ -50,7 +50,7 @@ select throws_ok($$insert into public.orders (order_number) values ('T-0002')$$,
 select lives_ok($$insert into public.print_jobs (order_no, items) values ('T-0002', '[]')$$, 'device pos: queues print jobs');
 select is((select count(*) from public.print_jobs)::int, 0, 'device pos: print_jobs are insert-only');
 select isnt((select count(*) from public.menu_items)::int, 0, 'device pos: reads menu');
-select isnt((select count(*) from public.employees)::int, 0, 'device pos: reads employees (trip assignment)');
+select is((select count(*) from public.employees)::int, 0, 'device pos: no employee rows (trips use staff_directory)');
 select isnt((select count(*) from public.customers)::int, 0, 'device pos: reads customers');
 select throws_ok($$insert into public.menu_items (name_burmese, name_english, price, category) values ('x','x',1,'Rice')$$, '42501', null, 'device pos: cannot add menu items');
 select is((select count(*) from public.monthly_overheads)::int, 0, 'device pos: no overheads');
