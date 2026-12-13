@@ -48,7 +48,7 @@ export const getCashRange = async (from, to) => {
 	const start = new Date(`${from}T00:00:00+07:00`).toISOString();
 	const end = new Date(`${to}T23:59:59.999+07:00`).toISOString();
 	const inRange = (col) => `and(${col}.gte.${start},${col}.lte.${end})`;
-	const [records, orders, expenses, changes] = await Promise.all([
+	const [records, orders, expenses, changes, undos] = await Promise.all([
 		run(supabase.from("cash_records").select("*").gte("day", from).lte("day", to).order("created_at")),
 		run(
 			supabase
@@ -74,8 +74,10 @@ export const getCashRange = async (from, to) => {
 				.lte("created_at", end)
 				.order("created_at")
 		),
+		// Counts staff undid: kept so a recount can't hide the first one.
+		run(supabase.from("cash_undos").select("id, day, kind, record, undone_by_name, undone_at").gte("day", from).lte("day", to)),
 	]);
-	return { records: records ?? [], orders: orders ?? [], expenses: expenses ?? [], changes: changes ?? [] };
+	return { records: records ?? [], orders: orders ?? [], expenses: expenses ?? [], changes: changes ?? [], undos: undos ?? [] };
 };
 
 // Admins: what they found out about a count, and their own count of the rolled income.

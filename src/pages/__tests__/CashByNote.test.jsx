@@ -25,6 +25,7 @@ vi.mock("../../queries/cash", () => ({
 			],
 			expenses: [{ id: "e", date: "2026-12-19", description: "Coins", amount: 200, paid_by: "cash_drawer", created_at: t("19:30"), recorded_by_name: "Ko Thu" }],
 			changes: [],
+			undos: [{ id: "u", day: "2026-12-19", kind: "close", record: { income: 3200, change_bag: 2200, created_at: t("21:20"), created_by_name: "Ko Thu" }, undone_by_name: "Ko Thu", undone_at: t("21:30") }],
 		},
 	}),
 	useUpdateCashRecord: () => ({ mutate: vi.fn(), isPending: false }),
@@ -129,5 +130,11 @@ describe("Cash page, counted by note", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Fix opening count" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save fix" }));
 		expect(fix).toHaveBeenCalledWith(expect.objectContaining({ id: "o", drawerNotes: null, print: false }));
+	});
+
+	it("lists an undone count with what it said, for admins", () => {
+		render(<Cash />);
+		expect(screen.getByText("Close count undone")).toBeTruthy();
+		expect(screen.getByText("Ko Thu counted drawer ฿3,200, bag ฿2,200 at 21:20 · undone by Ko Thu")).toBeTruthy();
 	});
 });

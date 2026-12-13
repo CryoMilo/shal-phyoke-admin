@@ -128,12 +128,13 @@ const bangkokDay = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone
 
 // A week's rows into Bangkok days. An order shows on the day it was paid (as a sale) and on the
 // day it was refunded (as a refund); the other timestamp is cleared so it never counts twice.
-export const splitByDay = ({ records = [], orders = [], expenses = [], changes = [] }) => {
+export const splitByDay = ({ records = [], orders = [], expenses = [], changes = [], undos = [] }) => {
 	const days = {};
-	const day = (d) => (days[d] ??= { records: [], orders: [], expenses: [], changes: [] });
+	const day = (d) => (days[d] ??= { records: [], orders: [], expenses: [], changes: [], undos: [] });
 	records.forEach((r) => day(r.day).records.push(r));
 	expenses.forEach((e) => day(e.date).expenses.push(e));
 	changes.forEach((c) => day(bangkokDay(c.created_at)).changes.push(c));
+	undos.forEach((u) => day(u.day).undos.push(u));
 	orders.forEach((o) => {
 		const paid = o.paid_at ? bangkokDay(o.paid_at) : null;
 		const closed = o.closed_at ? bangkokDay(o.closed_at) : null;

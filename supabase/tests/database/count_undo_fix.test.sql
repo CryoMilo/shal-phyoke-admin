@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 delete from public.cash_records; -- counts made on this stack by hand; rolled back at the end
-select plan(14);
+select plan(17);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000003', 'role', 'authenticated', 'email', 'till@shop.test', 'app_metadata', app)::text, true);
@@ -26,8 +26,11 @@ select throws_like($$select public.undo_cash_count((select id from public.todays
   '%latest%', 'an earlier count cannot be undone');
 select lives_ok($$select public.undo_cash_count((select id from public.todays_cash_counts() where kind = 'close'))$$, 'the latest count is undone');
 select is(public.cash_next_step() ->> 'next', 'close', 'the close is counted again');
+select is_empty($$select * from public.cash_undos$$, 'POS cannot read undone counts');
 reset role;
 select is((select count(*)::int from public.cash_slips), 0, 'its slip goes with it');
+select results_eq($$select day = (now() at time zone 'Asia/Bangkok')::date, kind, (record ->> 'income')::numeric::int, undone_by_name from public.cash_undos$$,
+  $$values (true, 'close', 3000, 'till@shop.test')$$, 'the undone count is kept for admins');
 
 set local role authenticated;
 select pg_temp.pos();
@@ -56,6 +59,13 @@ select pg_temp.admin();
 select public.fix_cash_count((select id from public.cash_records where kind = 'close'), '{"1000":3}', '{"100":22}', false);
 reset role;
 select is((select first_income::int from public.cash_records where kind = 'close'), 3000, 'a second fix keeps the staff''s first count');
+reset role;
+update public.cash_records set created_at = now() where kind = 'close';
+set local role authenticated;
+select pg_temp.pos();
+select throws_like($$select public.undo_cash_count((select id from public.todays_cash_counts() where kind = 'close'))$$,
+  '%admin fixed%', 'a count an admin fixed cannot be undone');
+reset role;
 
 set local role authenticated;
 select pg_temp.admin();

@@ -18,7 +18,7 @@ import { formatBangkokTime, toBangkokDateString } from "../utils/dateUtils";
 
 const digits = (v) => v.replace(/[^\d.]/g, "");
 const METHOD = { cash: "Cash", qr: "QR" };
-const EMPTY = { records: [], orders: [], expenses: [], changes: [] };
+const EMPTY = { records: [], orders: [], expenses: [], changes: [], undos: [] };
 const DEFAULT_SETTINGS = { bagAmount: 2200, coinMargin: 100, smallNotesLevel: 1000 };
 
 // One answer per session: how far off the count was, or why there's no answer yet.
@@ -436,6 +436,14 @@ const SettingsSheet = ({ open, settings, onClose }) => {
 const events = (data, report) =>
 	[
 		...report.refills.map((r) => ({ id: `r${r.id}`, at: r.created_at, title: `Refill +${formatBaht(r.amount)}`, sub: r.created_by_name })),
+		...(data.undos ?? []).map((u) => ({
+			id: `u${u.id}`,
+			at: u.undone_at,
+			title: `${u.kind === "opening" ? "Opening" : "Close"} count undone`,
+			sub: `${u.record.created_by_name ?? "Staff"} counted ${u.kind === "close" ? `drawer ${formatBaht(u.record.income)}, ` : ""}bag ${formatBaht(
+				u.record.change_bag
+			)} at ${formatBangkokTime(u.record.created_at)} · undone by ${u.undone_by_name ?? "staff"}`,
+		})),
 		...data.changes.map((c) => ({
 			id: `c${c.id}`,
 			at: c.created_at,
