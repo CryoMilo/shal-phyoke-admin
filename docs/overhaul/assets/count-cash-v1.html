@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Count cash — mockup v1</title>
+<style>
+:root{
+  --base-100:oklch(100% 0 0);--base-200:oklch(97% 0 0);--base-300:oklch(92% 0 0);--ink:oklch(20% 0 0);
+  --primary:oklch(85% 0.199 91.936);--primary-ink:oklch(42% 0.095 57.708);
+  --muted:oklch(52% 0 0);--success:oklch(76% 0.177 163.223);--success-ink:oklch(37% 0.077 168.94);
+  --error:oklch(70% 0.191 22.216);
+  --r-field:8px;--r-box:12px;
+  /* Thai note colours, softened so the screen stays calm */
+  --n1000:oklch(52% 0.06 60);--n500:oklch(50% 0.11 305);--n100:oklch(55% 0.15 27);--n50:oklch(52% 0.11 255);--n20:oklch(55% 0.1 155);
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:oklch(93% 0 0);color:var(--ink);
+  min-height:100vh;display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:40px 24px;flex-wrap:wrap;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+.frame-wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+.caption{font-size:13px;color:var(--muted);max-width:360px;text-align:center;line-height:1.45}
+.caption b{color:var(--ink);font-weight:600}
+.phone{width:375px;height:780px;background:var(--base-100);border-radius:36px;box-shadow:0 20px 50px -12px oklch(30% 0.03 70/.28),0 0 0 10px oklch(22% 0 0);
+  overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:34px;flex:none}
+.topbar{height:52px;display:flex;align-items:center;gap:8px;padding:0 12px;flex:none}
+.iconbtn{width:44px;height:44px;border-radius:var(--r-field);display:grid;place-items:center;border:0;background:none;color:var(--ink)}
+.title{font-size:17px;font-weight:600}
+.head{padding:4px 20px 12px}
+.step{font-size:22px;font-weight:700;letter-spacing:-0.01em}
+.hint{font-size:14px;color:var(--muted);margin-top:4px;line-height:1.4}
+
+.seg{margin:0 20px;display:grid;grid-template-columns:1fr 1fr;background:var(--base-200);border-radius:var(--r-field);padding:3px}
+.seg button{border:0;background:none;height:40px;border-radius:6px;font:inherit;font-size:15px;font-weight:500;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.seg button small{font-size:12px;font-weight:500;color:var(--muted)}
+.seg button[aria-selected=true]{background:var(--base-100);color:var(--ink);box-shadow:0 1px 3px oklch(0% 0 0/.12)}
+.seg button[aria-selected=true] small{color:var(--ink)}
+
+/* the pile: where notes are dropped */
+.pile{margin:14px 20px 0;flex:1;min-height:0;border-radius:var(--r-box);background:var(--base-200);border:2px dashed transparent;
+  padding:10px 12px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,background .15s;position:relative}
+.pile.hot{border-color:var(--primary);background:oklch(97% 0.04 92)}
+.row{display:flex;align-items:center;gap:10px;height:54px}
+.stack{position:relative;width:118px;height:46px;flex:none}
+.stack .ghost{position:absolute;inset:6px 0 0 0;border:1.5px dashed var(--base-300);border-radius:6px}
+.stack .note{position:absolute;left:0;top:6px;width:96px;height:40px}
+.row .qty{font-size:17px;font-weight:600;min-width:52px}
+.row .qty.zero{color:var(--base-300)}
+.row .sum{font-size:13px;color:var(--muted);flex:1}
+.minus{width:36px;height:36px;border-radius:50%;border:1px solid var(--base-300);background:var(--base-100);display:grid;place-items:center;color:var(--ink)}
+.minus:disabled{opacity:.3}
+
+/* a banknote */
+.note{border-radius:5px;color:oklch(98% 0 0);display:flex;align-items:center;justify-content:space-between;padding:0 8px;
+  box-shadow:0 1px 2px oklch(0% 0 0/.25);font-weight:700;font-size:15px;overflow:hidden;position:relative}
+.note::before{content:"";position:absolute;right:10px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;border:1.5px solid oklch(100% 0 0/.35)}
+.note::after{content:"";position:absolute;inset:3px;border:1px solid oklch(100% 0 0/.25);border-radius:3px}
+.note span{position:relative;z-index:1}
+.n1000{background:var(--n1000)}.n500{background:var(--n500)}.n100{background:var(--n100)}.n50{background:var(--n50)}.n20{background:var(--n20)}
+
+.coins{font-size:12.5px;color:var(--muted);padding:6px 2px 0;line-height:1.35}
+
+/* the rail of notes to drag from */
+.rail{flex:none;padding:12px 20px 0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rail .note{height:62px;width:100%;flex-direction:column;justify-content:center;font-size:16px;touch-action:none;cursor:grab;padding:0}
+.rail .note::before{display:none}
+.rail .note:active{cursor:grabbing}
+.railhint{font-size:12.5px;color:var(--muted);text-align:center;padding:8px 20px 0}
+
+.foot{flex:none;padding:12px 20px 22px;display:flex;flex-direction:column;gap:10px}
+.total{display:flex;justify-content:space-between;align-items:baseline}
+.total .lbl{font-size:14px;color:var(--muted)}
+.total .val{font-size:26px;font-weight:700;letter-spacing:-0.01em}
+.btn{height:52px;border:0;border-radius:var(--r-field);background:var(--primary);color:var(--primary-ink);font:inherit;font-size:16px;font-weight:600;width:100%}
+.btn.secondary{background:var(--base-200);color:var(--ink)}
+
+/* floating dragged note */
+.drag{position:fixed;width:96px;height:46px;pointer-events:none;z-index:50;transform:translate(-50%,-50%) rotate(-4deg);box-shadow:0 12px 24px -6px oklch(0% 0 0/.35);transition:transform .08s}
+.badge{position:fixed;z-index:51;pointer-events:none;background:var(--ink);color:var(--base-100);font-size:13px;font-weight:700;border-radius:999px;padding:3px 9px;transform:translate(10px,-46px)}
+@keyframes land{from{transform:translateY(-10px) scale(1.06)}to{transform:none}}
+.landed{animation:land .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes bump{50%{transform:scale(1.12)}}
+.bump{animation:bump .18s ease-out}
+
+/* saved */
+.saved{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 32px;text-align:center}
+.tick{width:64px;height:64px;border-radius:50%;background:oklch(94% 0.06 165);display:grid;place-items:center;color:var(--success-ink)}
+.saved h2{font-size:22px}
+.saved p{color:var(--muted);font-size:14.5px;line-height:1.45}
+.saved .recap{margin-top:10px;width:100%;border-radius:var(--r-box);background:var(--base-200);padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.recap div{display:flex;justify-content:space-between}
+.recap span:first-child{color:var(--muted)}
+
+/* sidebar */
+.side{flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:2px;background:var(--base-100)}
+.grp{font-size:12px;font-weight:600;color:var(--muted);padding:14px 12px 6px}
+.item{height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:var(--r-field);font-size:15px;position:relative}
+.item.on{background:oklch(95% 0.06 92);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--error);margin-left:auto}
+.dim{position:absolute;inset:0;background:oklch(20% 0 0/.35)}
+.drawer{position:absolute;left:0;top:0;bottom:0;width:290px;background:var(--base-100);display:flex;flex-direction:column;box-shadow:8px 0 30px oklch(0% 0 0/.2)}
+.who{padding:48px 24px 8px;font-size:15px;font-weight:600}
+.who small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- 1. the count -->
+<div class="frame-wrap">
+  <div class="phone" id="app">
+    <div class="status"></div>
+    <div class="topbar">
+      <button class="iconbtn" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="title">Count cash</div>
+    </div>
+    <div class="head">
+      <div class="step">Close the evening</div>
+      <div class="hint">Drag each note into the box. Hold it there to keep adding.</div>
+    </div>
+    <div class="seg" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="drawer">Drawer<small id="t-drawer">฿0</small></button>
+      <button role="tab" aria-selected="false" data-tab="bag">Change bag<small id="t-bag">฿0</small></button>
+    </div>
+    <div class="pile" id="pile"></div>
+    <div class="rail" id="rail"></div>
+    <div class="railhint">Coins aren't counted.</div>
+    <div class="foot">
+      <div class="total"><span class="lbl" id="totlbl">Drawer counted</span><span class="val" id="tot">฿0</span></div>
+      <button class="btn" id="next">Next: change bag</button>
+    </div>
+  </div>
+  <div class="caption"><b>Try it.</b> Drag a note from the bottom row into the grey box. Keep holding it in the box and it keeps adding, faster the longer you hold. Tap − to take one back.</div>
+</div>
+
+<!-- 2. saved -->
+<div class="frame-wrap">
+  <div class="phone">
+    <div class="status"></div>
+    <div class="topbar">
+      <button class="iconbtn" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="title">Count cash</div>
+    </div>
+    <div class="saved">
+      <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h2>Evening count saved</h2>
+      <p>The slip is printing. Roll the drawer money with it.</p>
+      <div class="recap">
+        <div><span>Drawer</span><b>฿3,090</b></div>
+        <div><span>Change bag</span><b>฿2,200</b></div>
+        <div><span>Counted by</span><span style="color:var(--ink)">Su Su</span></div>
+      </div>
+    </div>
+    <div class="foot"><button class="btn secondary">Back to orders</button></div>
+  </div>
+  <div class="caption"><b>After saving.</b> Staff see their own totals, never what the drawer should hold or whether it's short. That stays on your Cash page.</div>
+</div>
+
+<!-- 3. sidebar -->
+<div class="frame-wrap">
+  <div class="phone">
+    <div class="status"></div>
+    <div class="topbar"><div class="title" style="padding-left:56px">Orders</div></div>
+    <div class="dim"></div>
+    <div class="drawer">
+      <div class="who">Su Su<small>Staff</small></div>
+      <div class="side">
+        <div class="item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5 8h11L19 11M3 11h18M9 11l2-6M15 11l-2-6"/></svg>Orders</div>
+        <div class="grp">Money</div>
+        <div class="item on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>Count cash<span class="dot" aria-label="due"></span></div>
+        <div class="item"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17l-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg>Daily expenses</div>
+      </div>
+    </div>
+  </div>
+  <div class="caption"><b>Sidebar.</b> "Count cash" gets its own page under Money. The red dot shows when a count is due, like the dot on today's POS button, which goes away.</div>
+</div>
+
+<script>
+const DENOMS=[1000,500,100,50,20];
+const fmt=n=>"฿"+n.toLocaleString("en-US");
+const counts={drawer:{1000:2,500:1,100:3,50:5,20:2},bag:{1000:0,500:2,100:8,50:6,20:5}};
+let tab="drawer";
+const pile=document.getElementById("pile"),rail=document.getElementById("rail");
+const noteEl=(d,cls="")=>{const n=document.createElement("div");n.className=`note n${d} ${cls}`;n.innerHTML=`<span>${d.toLocaleString("en-US")}</span>`;return n};
+const total=t=>DENOMS.reduce((s,d)=>s+d*counts[t][d],0);
+
+function render(bumpD){
+  pile.innerHTML="";
+  DENOMS.forEach(d=>{
+    const c=counts[tab][d];
+    const row=document.createElement("div");row.className="row";row.dataset.d=d;
+    const st=document.createElement("div");st.className="stack";
+    if(!c){const g=document.createElement("div");g.className="ghost";st.append(g)}
+    const show=Math.min(c,6);
+    for(let i=0;i<show;i++){const n=noteEl(d);n.style.left=(i*4)+"px";n.style.top=(6-i*1.2)+"px";if(i<show-1)n.firstChild.style.visibility="hidden";if(bumpD===d&&i===show-1)n.classList.add("landed");st.append(n)}
+    const q=document.createElement("div");q.className="qty"+(c?"":" zero");q.textContent="× "+c;if(bumpD===d)q.classList.add("bump");
+    const s=document.createElement("div");s.className="sum";s.textContent=c?fmt(c*d):"";
+    const m=document.createElement("button");m.className="minus";m.disabled=!c;m.setAttribute("aria-label",`Take one ${d} out`);
+    m.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg>';
+    m.onclick=()=>{counts[tab][d]=Math.max(0,c-1);render()};
+    row.append(st,q,s,m);pile.append(row);
+  });
+  const c=document.createElement("div");c.className="coins";
+  pile.append(c);
+  document.getElementById("t-drawer").textContent=fmt(total("drawer"));
+  document.getElementById("t-bag").textContent=fmt(total("bag"));
+  document.getElementById("tot").textContent=fmt(total(tab));
+  document.getElementById("totlbl").textContent=tab==="drawer"?"Drawer counted":"Change bag counted";
+  document.getElementById("next").textContent=tab==="drawer"?"Next: change bag":"Save count";
+}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-selected",x===b));render()});
+document.getElementById("next").onclick=()=>{if(tab==="drawer"){document.querySelector('[data-tab=bag]').click()}};
+
+DENOMS.forEach(d=>{
+  const n=noteEl(d);rail.append(n);
+  n.addEventListener("pointerdown",e=>{
+    e.preventDefault();n.setPointerCapture(e.pointerId);
+    const ghost=noteEl(d,"drag");document.body.append(ghost);
+    const badge=document.createElement("div");badge.className="badge";badge.hidden=true;document.body.append(badge);
+    let x=e.clientX,y=e.clientY,inside=false,added=0,timer=null,delay=550;
+    const place=()=>{ghost.style.left=x+"px";ghost.style.top=y+"px";badge.style.left=x+"px";badge.style.top=y+"px"};
+    const r=()=>pile.getBoundingClientRect();
+    const add=()=>{counts[tab][d]++;added++;badge.hidden=false;badge.textContent="+"+added;render(d);if(navigator.vibrate)navigator.vibrate(8)};
+    const tick=()=>{add();delay=Math.max(90,delay*0.8);timer=setTimeout(tick,delay)};
+    place();
+    const move=ev=>{x=ev.clientX;y=ev.clientY;place();const b=r();const now=x>b.left&&x<b.right&&y>b.top&&y<b.bottom;
+      if(now!==inside){inside=now;pile.classList.toggle("hot",inside);
+        if(inside){add();delay=550;timer=setTimeout(tick,delay)}else{clearTimeout(timer)}}};
+    const up=()=>{clearTimeout(timer);pile.classList.remove("hot");ghost.remove();badge.remove();n.removeEventListener("pointermove",move);n.removeEventListener("pointerup",up);n.removeEventListener("pointercancel",up)};
+    n.addEventListener("pointermove",move);n.addEventListener("pointerup",up);n.addEventListener("pointercancel",up);
+  });
+});
+render();
+</script>
+</body>
+</html>
