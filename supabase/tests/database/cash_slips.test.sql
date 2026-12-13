@@ -1,6 +1,7 @@
 -- Cash slips: a close queues one slip; openings don't; admins can reprint; POS can't read them.
 begin;
 create extension if not exists pgtap with schema extensions;
+delete from public.cash_records; -- counts made on this stack by hand; rolled back at the end
 select plan(8);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$

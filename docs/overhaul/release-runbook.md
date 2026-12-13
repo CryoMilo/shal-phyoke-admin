@@ -36,7 +36,7 @@ A non-zero count means a new kind of old order: stop and fix it in a migration f
 
 | # | Step | Who | Check |
 |---|---|---|---|
-| 1 | `supabase db push --dry-run` lists the 28 migrations `20261206104739` … `20261213230000`; then `supabase db push`. | Claude | No error. **If it stops at `20261212130000_employees` with "cache lookup failed for type"**, run `supabase db push` again: each migration is its own transaction, and a new session finishes (seen in the rehearsal: a cached plan from earlier migrations in the same session). |
+| 1 | `supabase db push --dry-run` lists the 29 migrations `20261206104739` … `20261213240000`; then `supabase db push`. | Claude | No error. **If it stops at `20261212130000_employees` with "cache lookup failed for type"**, run `supabase db push` again: each migration is its own transaction, and a new session finishes (seen in the rehearsal: a cached plan from earlier migrations in the same session). |
 | 2 | Read-only checks. | Claude | Orders without lines = 0. Orders breaking the money rules = 0. Orders whose lines don't add up to the subtotal = 6 (the 6 known from phase 3). Trips before 1 Dec = 0. Paid orders without `paid_at` = 0. Bucket `refund-photos` exists and is private; `cash_settings` = bag ฿2,200, coin margin ฿100, small notes ฿1,000. |
 | 3 | Vault and secrets for the photo purge: `select vault.create_secret('https://<ref>.supabase.co','project_url'); select vault.create_secret('<random>','purge_proofs_secret');` then `supabase secrets set PURGE_PROOFS_SECRET=<same random>`. | Claude, Damian's OK | Both secrets listed. |
 | 4 | `supabase functions deploy purge-proofs staff-accounts staff-login` (purge-proofs now also removes refund photos after 60 days) | Claude | All three deployed. |

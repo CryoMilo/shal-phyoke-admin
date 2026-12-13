@@ -4,7 +4,9 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 
 let step;
 let fail = null;
+let today = [];
 const record = vi.fn();
+const undo = vi.fn();
 vi.mock("../../queries/cash", () => ({
 	useCashNextStep: () => ({ data: step }),
 	useRecordCashCount: () => ({
@@ -15,6 +17,8 @@ vi.mock("../../queries/cash", () => ({
 		},
 		isPending: false,
 	}),
+	useTodaysCounts: () => ({ data: today }),
+	useUndoCashCount: () => ({ mutate: (v, o) => { undo(v); o?.onSuccess?.(); }, isPending: false }),
 }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ profile: { full_name: "Su Su" } }) }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to, ...p }) => <a href={to} {...p}>{children}</a> }));
@@ -26,6 +30,8 @@ import CountCash from "../CountCash";
 afterEach(cleanup);
 beforeEach(() => {
 	record.mockClear();
+	undo.mockClear();
+	today = [];
 	toastError.mockClear();
 	fail = null;
 });
@@ -92,5 +98,43 @@ describe("Count cash", () => {
 		click("Save count");
 		expect(toastError).toHaveBeenCalledWith("this close is already saved");
 		expect(screen.getAllByText("฿200").length).toBeGreaterThan(0);
+	});
+
+	describe("today's counts", () => {
+		const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
+		const counts = (closeAgo) => [
+			{ id: "c", kind: "close", income: 3000, change_bag: 2200, drawer_notes: { 1000: 3 }, bag_notes: { 100: 22 }, created_at: ago(closeAgo), created_by_name: "Su Su", can_undo: closeAgo < 20 },
+			{ id: "o", kind: "opening", income: 0, change_bag: 2200, bag_notes: { 100: 22 }, created_at: ago(500), created_by_name: "Ko Thu", can_undo: false },
+		];
+
+		it("lists them, with only their counted totals", () => {
+			step = { next: "close", closes: 1 };
+			today = counts(1);
+			render(<CountCash />);
+			const list = screen.getByRole("region", { name: "Today's counts" });
+			expect(list.textContent).toContain("Morning close");
+			expect(list.textContent).toContain("Opening");
+			expect(list.textContent).toContain("฿3,000");
+			expect(list.textContent).not.toMatch(/should|short|over/i);
+		});
+
+		it("undoes the latest count after asking, then counts it again with its notes", () => {
+			step = { next: "close", closes: 1 };
+			today = counts(1);
+			render(<CountCash />);
+			expect(screen.getByText("You can undo for 19 more minutes")).toBeTruthy();
+			click("Undo");
+			click("Undo and count again");
+			expect(undo).toHaveBeenCalledWith("c");
+			expect(screen.getByRole("tab", { name: /Drawer/, hidden: true }).textContent).toContain("฿3,000"); // the closing sheet still hides the page from the tree
+		});
+
+		it("has no undo after 20 minutes", () => {
+			step = { next: "close", closes: 1 };
+			today = counts(25);
+			render(<CountCash />);
+			expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+			expect(screen.getByText("Counted wrong earlier? Ask an admin to fix it.")).toBeTruthy();
+		});
 	});
 });

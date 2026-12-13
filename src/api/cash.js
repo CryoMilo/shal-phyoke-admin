@@ -15,6 +15,20 @@ export const recordCashCount = ({ kind, drawerNotes, bagNotes }) =>
 		})
 	);
 
+// POS: today's openings and closes, newest first, with what was counted only; can_undo marks the latest within 20 minutes.
+export const getTodaysCounts = () => run(supabase.rpc("todays_cash_counts"));
+export const undoCashCount = (id) => run(supabase.rpc("undo_cash_count", { p_id: id }));
+// Admins: fix a count, any time; the first staff count stays on the record. print: queue a new slip (closes).
+export const fixCashCount = ({ id, drawerNotes, bagNotes, print }) =>
+	run(
+		supabase.rpc("fix_cash_count", {
+			p_id: id,
+			p_drawer_notes: drawerNotes ? toNotesPayload(drawerNotes) : null,
+			p_bag_notes: toNotesPayload(bagNotes),
+			p_print: Boolean(print),
+		})
+	);
+
 // Admins: their own count of the change bag, by note.
 export const recordBagCheck = (bagNotes) => run(supabase.rpc("record_bag_check", { p_bag_notes: toNotesPayload(bagNotes) }));
 
@@ -63,8 +77,6 @@ export const getCashRange = async (from, to) => {
 	]);
 	return { records: records ?? [], orders: orders ?? [], expenses: expenses ?? [], changes: changes ?? [] };
 };
-
-// Admins: a change-bag refill, recorded by whoever refills it.
 
 // Admins: what they found out about a count, and their own count of the rolled income.
 export const updateCashRecord = (id, { note, recount }) =>

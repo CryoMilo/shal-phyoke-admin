@@ -1,12 +1,15 @@
 import { useMemo, useState } from "react";
 import { addDays, format, parseISO, startOfWeek } from "date-fns";
-import { ChevronRight } from "lucide-react";
+import { Banknote, ChevronRight } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { TopBarAction } from "../components/shell/TopBarAction";
+import { Segmented } from "../components/ui/Segmented";
 import { DatePicker } from "../components/ui/DatePicker";
 import { Button } from "../components/ui/Button";
 import { Sheet } from "../components/ui/Sheet";
 import { Field, MoneyInput } from "../components/ui/Field";
 import { ErrorState } from "../components/ui/ErrorState";
-import { useCashRange, useCashSettings, useRecordBagCheck, useReprintCashSlip, useSaveCashSettings, useUpdateCashRecord } from "../queries/cash";
+import { useCashRange, useCashSettings, useFixCashCount, useRecordBagCheck, useReprintCashSlip, useSaveCashSettings, useUpdateCashRecord } from "../queries/cash";
 import { bagCheckWindow, cashDay, dayStatus, splitByDay } from "../utils/cashLogic";
 import { NOTES, emptyNotes, isCoinBuy, notesTotal } from "../utils/cashNotes";
 import { NoteCounter, Note } from "../components/cash/NoteCounter";
@@ -123,7 +126,69 @@ const Line = ({ label, value, strong }) => (
 );
 
 // The sums behind a session, and the admin's note and own count of the rolled bag.
-const SessionSheet = ({ s, onClose }) => {
+// "Fixed by Damian at 22:10. Su Su counted drawer ฿3,000, bag ฿2,200."
+const FixedNote = ({ r }) =>
+	r?.fixed_at ? (
+		<p className="mt-1 border-t border-base-200 pt-2 text-[12.5px] text-muted">
+			{`Fixed by ${r.fixed_by_name ?? "an admin"} at ${formatBangkokTime(r.fixed_at)}. ${r.created_by_name ?? "Staff"} counted ${
+				r.kind === "close" ? `drawer ${formatBaht(r.first_income)}, ` : ""
+			}bag ${formatBaht(r.first_change_bag)}.`}
+		</p>
+	) : null;
+
+// An admin's fix of a staff count, any time, with the staff notes filled in. The day's check uses the fix.
+const FixCountSheet = ({ record, onClose }) => {
+	const isClose = record?.kind === "close";
+	const [notes, setNotes] = useState(() => ({
+		drawer: { ...emptyNotes(), ...(record?.drawer_notes ?? {}) },
+		bag: { ...emptyNotes(), ...(record?.bag_notes ?? {}) },
+	}));
+	const [tab, setTab] = useState(isClose ? "drawer" : "bag");
+	const [print, setPrint] = useState(true);
+	const fix = useFixCashCount();
+	const set = (v) => setNotes((n) => ({ ...n, [tab]: typeof v === "function" ? v(n[tab]) : v }));
+	const name = isClose ? "count" : "opening count";
+	const save = () =>
+		fix.mutate(
+			{ id: record.id, drawerNotes: isClose ? notes.drawer : null, bagNotes: notes.bag, print: isClose && print },
+			{ onSuccess: onClose }
+		);
+	return (
+		<Sheet
+			open={!!record}
+			onOpenChange={(o) => !o && onClose()}
+			title={`Fix the ${name}`}
+			description={record ? `Counted by ${record.created_by_name ?? "staff"} at ${formatBangkokTime(record.created_at)}. The day's check uses your numbers.` : ""}
+			footer={
+				<div className="flex flex-col gap-2">
+					{isClose && (
+						<label className="flex items-center gap-2 text-[13px]">
+							<input type="checkbox" className="checkbox checkbox-sm" checked={print} onChange={(e) => setPrint(e.target.checked)} />
+							Print a new slip
+						</label>
+					)}
+					<Button block loading={fix.isPending} onClick={save}>
+						Save fix
+					</Button>
+				</div>
+			}>
+			{isClose && (
+				<Segmented
+					className="mb-3"
+					options={[
+						{ value: "drawer", label: `Drawer ${formatBaht(notesTotal(notes.drawer))}` },
+						{ value: "bag", label: `Change bag ${formatBaht(notesTotal(notes.bag))}` },
+					]}
+					value={tab}
+					onChange={setTab}
+				/>
+			)}
+			<NoteCounter value={notes[tab]} onChange={set} />
+		</Sheet>
+	);
+};
+
+const SessionSheet = ({ s, opening, onFix, onClose }) => {
 	const c = s?.close;
 	const [v, setV] = useState({ note: c?.note ?? "", recount: c?.recount != null ? String(c.recount) : "" });
 	const save = useUpdateCashRecord();
@@ -162,15 +227,32 @@ const SessionSheet = ({ s, onClose }) => {
 								<p className="text-[13px] text-muted">
 									<span className={bagWord(s.bag).tone}>{bagWord(s.bag).text}</span> · {mixText(c.bag_notes)}
 								</p>
+								<FixedNote r={c} />
+							</>
+						)}
+						{opening && (
+							<>
+								<h3 className="mb-1 mt-4 text-xs font-semibold text-muted">Opening count</h3>
+								<Line label={`Bag · ${opening.created_by_name ?? "staff"} ${formatBangkokTime(opening.created_at)}`} value={opening.change_bag} />
+								<p className="text-[13px] text-muted">{mixText(opening.bag_notes)}</p>
+								<FixedNote r={opening} />
+								<Button variant="outline" size="sm" className="mt-2" onClick={() => onFix(opening)}>
+									Fix opening count
+								</Button>
 							</>
 						)}
 					</div>
 					{c && (
 						<div className="mt-4 border-t border-base-200 pt-4">
 							<Field label="Note" value={v.note} placeholder="What you found out" onChange={(e) => setV((x) => ({ ...x, note: e.target.value }))} />
-							<Button variant="outline" size="sm" loading={reprint.isPending} onClick={() => reprint.mutate(c.id)}>
-								Print slip again
-							</Button>
+							<div className="flex gap-2">
+								<Button variant="outline" size="sm" onClick={() => onFix(c)}>
+									Fix count
+								</Button>
+								<Button variant="outline" size="sm" loading={reprint.isPending} onClick={() => reprint.mutate(c.id)}>
+									Print slip again
+								</Button>
+							</div>
 						</div>
 					)}
 				</>
@@ -412,6 +494,7 @@ const Cash = () => {
 	const report = useMemo(() => cashDay({ ...data, settings }), [data, settings]);
 	const [sheet, setSheet] = useState(null); // "bag" | "settings"
 	const [open, setOpen] = useState(null);
+	const [fixing, setFixing] = useState(null);
 	// The evening exists once the morning closes; until then it's a quiet placeholder.
 	const sessions = report.sessions.length === 2 ? report.sessions : [report.sessions[0], null];
 
@@ -419,6 +502,13 @@ const Cash = () => {
 		<div>
 			<div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center">
 				<DatePicker value={date} maxDate={new Date()} onChange={setDate} className="w-full md:w-72" />
+				{/* Admins count rarely: a top-bar button on phones, beside the date on wide screens. No reminder dot. */}
+				<TopBarAction>
+					<Link to="/count-cash" aria-label="Count cash" className="press flex size-12 flex-none items-center justify-center gap-2 rounded-field lg:order-last lg:ml-auto lg:w-auto lg:border lg:border-base-300 lg:bg-base-100 lg:px-4 lg:text-sm lg:font-semibold">
+						<Banknote className="size-5" aria-hidden />
+						<span className="hidden lg:inline">Count cash</span>
+					</Link>
+				</TopBarAction>
 				<div className="rounded-box bg-base-200 p-1 md:min-w-96">
 					<WeekStrip days={week} reports={reports} selected={day} today={today} onPick={setDate} />
 				</div>
@@ -455,7 +545,17 @@ const Cash = () => {
 
 			<BagCheckSheet open={sheet === "bag"} records={q.data?.records ?? []} bagAmount={Number(settings.bagAmount)} onClose={() => setSheet(null)} />
 			<SettingsSheet open={sheet === "settings"} settings={settings} onClose={() => setSheet(null)} />
-			<SessionSheet key={open?.close?.id ?? open?.name ?? "none"} s={open} onClose={() => setOpen(null)} />
+			<SessionSheet
+				key={open?.close?.id ?? open?.name ?? "none"}
+				s={open}
+				opening={open?.drawer && open.name === report.sessions[0]?.name ? report.opening : null}
+				onFix={(r) => {
+					setOpen(null);
+					setFixing(r);
+				}}
+				onClose={() => setOpen(null)}
+			/>
+			<FixCountSheet key={fixing?.id ?? "none"} record={fixing} onClose={() => setFixing(null)} />
 		</div>
 	);
 };

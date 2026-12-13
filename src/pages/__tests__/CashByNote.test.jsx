@@ -3,17 +3,19 @@ import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 
 vi.mock("../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to, ...p }) => <a href={to} {...p}>{children}</a> }));
 const t = (hhmm) => `2026-12-19T${hhmm}:00+07:00`;
 const bag = { 500: 2, 100: 8, 50: 6, 20: 5 };
 const saveSettings = vi.fn();
 const bagCheck = vi.fn();
+const fix = vi.fn();
 vi.mock("../../queries/cash", () => ({
 	useCashRange: () => ({
 		isPending: false,
 		data: {
 			records: [
 				{ id: "o", day: "2026-12-19", kind: "opening", change_bag: 2200, income: 0, bag_target: 2200, bag_notes: bag, created_at: t("09:20"), created_by_name: "Su Su" },
-				{ id: "c1", day: "2026-12-19", kind: "close", change_bag: 2200, income: 3090, bag_target: 2200, bag_notes: bag, drawer_notes: { 1000: 2, 500: 1, 100: 3, 50: 5, 20: 2 }, created_at: t("18:02"), created_by_name: "Su Su" },
+				{ id: "c1", day: "2026-12-19", kind: "close", change_bag: 2200, income: 3090, first_income: 3190, first_change_bag: 2200, fixed_by_name: "Damian", fixed_at: t("22:10"), bag_target: 2200, bag_notes: bag, drawer_notes: { 1000: 2, 500: 1, 100: 3, 50: 5, 20: 2 }, created_at: t("18:02"), created_by_name: "Su Su" },
 				{ id: "c2", day: "2026-12-19", kind: "close", change_bag: 1900, income: 2640, bag_target: 2200, bag_notes: { 1000: 1, 500: 1, 100: 3, 50: 2 }, drawer_notes: { 1000: 2, 500: 1, 100: 1, 20: 2 }, created_at: t("21:35"), created_by_name: "Ko Thu" },
 			],
 			orders: [
@@ -30,6 +32,7 @@ vi.mock("../../queries/cash", () => ({
 	useCashSettings: () => ({ data: { bagAmount: 2200, coinMargin: 100, smallNotesLevel: 1000 } }),
 	useSaveCashSettings: () => ({ mutate: (v, o) => { saveSettings(v); o?.onSuccess?.(); }, isPending: false }),
 	useRecordBagCheck: () => ({ mutate: (v, o) => { bagCheck(v); o?.onSuccess?.(); }, isPending: false }),
+	useFixCashCount: () => ({ mutate: (v, o) => { fix(v); o?.onSuccess?.(); }, isPending: false }),
 }));
 
 import Cash from "../Cash";
@@ -93,5 +96,38 @@ describe("Cash page, counted by note", () => {
 		fireEvent.change(screen.getByLabelText("Bag amount"), { target: { value: "3000" } });
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		expect(saveSettings).toHaveBeenCalledWith({ bagAmount: "3000", coinMargin: "100", smallNotesLevel: "1000" });
+	});
+
+	it("opens Count cash from the top bar", () => {
+		render(<Cash />);
+		expect(screen.getByRole("link", { name: "Count cash" }).getAttribute("href")).toBe("/count-cash");
+	});
+
+	it("says who fixed a count and what staff first counted", () => {
+		render(<Cash />);
+		fireEvent.click(screen.getByRole("button", { name: "Morning: Balanced" }));
+		expect(screen.getByText("Fixed by Damian at 22:10. Su Su counted drawer ฿3,190, bag ฿2,200.")).toBeTruthy();
+	});
+
+	it("fixes a close with the staff notes filled in, and prints a new slip", () => {
+		render(<Cash />);
+		fireEvent.click(screen.getByRole("button", { name: "Evening: Within coin margin" }));
+		fireEvent.click(screen.getByRole("button", { name: "Fix count" }));
+		fireEvent.click(screen.getByRole("button", { name: "Take one 20 out" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save fix" }));
+		expect(fix).toHaveBeenCalledWith({
+			id: "c2",
+			drawerNotes: expect.objectContaining({ 1000: 2, 500: 1, 100: 1, 20: 1 }),
+			bagNotes: expect.objectContaining({ 100: 3 }),
+			print: true,
+		});
+	});
+
+	it("fixes the opening's bag from the morning", () => {
+		render(<Cash />);
+		fireEvent.click(screen.getByRole("button", { name: "Morning: Balanced" }));
+		fireEvent.click(screen.getByRole("button", { name: "Fix opening count" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save fix" }));
+		expect(fix).toHaveBeenCalledWith(expect.objectContaining({ id: "o", drawerNotes: null, print: false }));
 	});
 });

@@ -50,7 +50,9 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 	const { pathname } = useLocation();
 	const { profile, signOut, isAdmin, role, modules } = useAuth();
 	const permissions = useStaffAccess().data?.permissions ?? DEFAULT_PERMISSIONS;
-	const { groups, showTitles } = visibleNav(allowedPathsFor(role, modules, permissions));
+	// Admins count rarely: they open Count cash from the Cash page's top bar, so it isn't listed (nor dotted) here.
+	const paths = allowedPathsFor(role, modules, permissions).filter((p) => !(isAdmin && p === "/count-cash"));
+	const { groups, showTitles } = visibleNav(paths);
 	const isDevice = role === "device";
 	// The red dot: an active employee's document is expired or due within 30 days.
 	const attention = useAttention({ enabled: isAdmin }).data ?? [];

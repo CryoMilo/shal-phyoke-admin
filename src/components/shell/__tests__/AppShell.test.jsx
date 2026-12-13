@@ -80,7 +80,7 @@ describe("AppShell", () => {
 		setWide(true);
 		auth = authFor("admin");
 		render(<AppShell />);
-		expect(navLinks()).toHaveLength(9);
+		expect(navLinks()).toHaveLength(8); // every page but Count cash, which is on the Cash page
 		expect(screen.getByText("Settings")).toBeTruthy();
 		expect(screen.queryByLabelText("needs attention")).toBeNull();
 		expect(screen.getByText("Sign out")).toBeTruthy();
@@ -109,6 +109,16 @@ describe("AppShell", () => {
 		render(<AppShell />);
 		const employees = screen.getByRole("link", { name: /Employees/ });
 		expect(within(employees).getByLabelText("needs attention")).toBeTruthy();
+	});
+
+	it("admins open Count cash from the Cash page, not the sidebar, and get no dot", () => {
+		setWide(true);
+		auth = authFor("admin");
+		cashStep = { next: "opening", closes: 0 };
+		render(<AppShell />);
+		expect(navLinks()).not.toContain("Count cash");
+		expect(screen.queryByLabelText("needs attention")).toBeNull();
+		cashStep = { next: "done", closes: 2 };
 	});
 
 	it("shows a red dot on Count cash while the opening count is missing", () => {

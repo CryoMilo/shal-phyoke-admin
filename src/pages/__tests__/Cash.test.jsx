@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 
 vi.mock("../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to, ...p }) => <a href={to} {...p}>{children}</a> }));
 const t = (hhmm) => `2026-12-12T${hhmm}:00+07:00`;
 const update = vi.fn();
 const reprint = vi.fn();
@@ -28,6 +29,7 @@ vi.mock("../../queries/cash", () => ({
 	useCashSettings: () => ({ data: { bagAmount: 2200, coinMargin: 100, smallNotesLevel: 1000 } }),
 	useSaveCashSettings: () => ({ mutate: vi.fn(), isPending: false }),
 	useRecordBagCheck: () => ({ mutate: vi.fn(), isPending: false }),
+	useFixCashCount: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 import Cash from "../Cash";

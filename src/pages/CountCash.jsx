@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { NoteCounter } from "../components/cash/NoteCounter";
+import { TodayCounts } from "../components/cash/TodayCounts";
 import { useCashNextStep, useRecordCashCount } from "../queries/cash";
 import { useAuth } from "../contexts/AuthContext";
 import { emptyNotes, notesTotal } from "../utils/cashNotes";
@@ -20,6 +21,14 @@ const CountCash = () => {
 	const [notes, setNotes] = useState({ drawer: emptyNotes(), bag: emptyNotes() });
 	const [picked, setPicked] = useState("drawer");
 	const [saved, setSaved] = useState(null);
+
+	// An undone count comes back to count again, its notes filled in.
+	const recount = (c) => {
+		setNotes({ drawer: { ...emptyNotes(), ...(c.drawer_notes ?? {}) }, bag: { ...emptyNotes(), ...(c.bag_notes ?? {}) } });
+		setPicked(c.kind === "close" ? "drawer" : "bag");
+		setSaved(null);
+	};
+	const today = <TodayCounts onUndone={recount} />;
 
 	if (!step) return null;
 	const key = step.next === "close" ? `close${Math.min(step.closes, 1)}` : step.next;
@@ -63,13 +72,20 @@ const CountCash = () => {
 						</div>
 					</dl>
 				</div>
+				<div className="pb-4">{today}</div>
 				<Link to="/orders" className="btn btn-block h-13 border-0 bg-base-200 font-semibold shadow-none press">
 					Back to orders
 				</Link>
 			</div>
 		);
 
-	if (step.next === "done") return <p className="px-5 py-10 text-center text-muted">Both sessions are counted today.</p>;
+	if (step.next === "done")
+		return (
+			<div className="mx-auto max-w-md px-5 pb-6">
+				<p className="py-10 text-center text-muted">Both sessions are counted today.</p>
+				{today}
+			</div>
+		);
 
 	return (
 		<div className="mx-auto flex min-h-full max-w-md flex-col px-5 pb-6">
@@ -114,6 +130,7 @@ const CountCash = () => {
 					</Button>
 				)}
 			</div>
+			{today}
 		</div>
 	);
 };
