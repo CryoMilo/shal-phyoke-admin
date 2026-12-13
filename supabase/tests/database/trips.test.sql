@@ -2,6 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(14);
+delete from public.delivery_trips; -- the local seed's demo data; rolled back with the test
 
 insert into public.employees (id, name, phone, daily_rate) values
   ('e6000000-0000-0000-0000-000000000001', 'Rider A', '000', 1), ('e6000000-0000-0000-0000-000000000002', 'Rider B', '000', 1);
@@ -60,7 +61,7 @@ select public.delete_trip((select id from t));
 reset role;
 select results_eq($$select delivery_provider, delivery_fee_paid from public.orders where id = 'a6000000-0000-0000-0000-000000000004'$$,
   $$values (null::text, false)$$, 'Bolt unmarked');
-select is((select count(*)::int from public.orders where delivery_trip_id is not null or delivery_fee_paid), 0, 'deleting the trip unlinks its orders');
+select is((select count(*)::int from public.orders where id::text like 'a6000000-%' and (delivery_trip_id is not null or delivery_fee_paid)), 0, 'deleting the trip unlinks its orders');
 select is((select count(*)::int from public.delivery_trips), 0, 'trip deleted');
 
 set local role authenticated;
