@@ -1,4 +1,5 @@
 import { expenseBreakdown } from "./expenseLogic";
+import { isCoinBuy } from "./cashNotes";
 import { startOfMonth, endOfMonth } from "date-fns";
 import { DEFAULT_OPENING_DAYS } from "../constants";
 
@@ -144,7 +145,9 @@ export const processSalesData = (orders, salesByItem, dateStr) => {
 	};
 };
 
-export const processDailyExpenses = (dailyExpenses) => {
+export const processDailyExpenses = (allExpenses) => {
+	// Coin buys aren't spending: the money is still in the shop, as coins.
+	const dailyExpenses = allExpenses.filter((e) => !isCoinBuy(e));
 	const totalDailyExpenses = dailyExpenses.reduce(
 		(sum, expense) => sum + getSafeNumber(expense.amount),
 		0

@@ -64,3 +64,12 @@ describe("labels and dashboard", () => {
 		expect(expenseBreakdown([...many, { description: "gas ", amount: 5 }])).toEqual({ Gas: 75, Ice: 60, Egg: 50, Oil: 40, Rice: 30, Other: 30 });
 	});
 });
+
+describe("coin buys", () => {
+	const rows = [
+		{ date: "2026-12-13", description: "Gas", amount: "300", paid_by: "cash_drawer", created_at: "1" },
+		{ date: "2026-12-13", description: "Coins", amount: "200", paid_by: "cash_drawer", created_at: "2" },
+	];
+	it("leave the totals, since the money is still in the shop", () => expect(rangeTotals(rows)).toEqual({ total: 300, count: 1 }));
+	it("still show in the day's rows", () => expect(groupByDay(rows)[0]).toMatchObject({ total: 300, count: 1, rows: expect.arrayContaining([rows[1]]) }));
+});

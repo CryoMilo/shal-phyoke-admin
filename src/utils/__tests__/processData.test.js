@@ -196,3 +196,15 @@ describe("processData.js - Financial Calculations", () => {
 		});
 	});
 });
+
+describe("coin buys on the Dashboard", () => {
+	it("are left out of the day's expenses", async () => {
+		const { processDailyExpenses } = await import("../processData");
+		const r = processDailyExpenses([
+			{ description: "Gas", amount: 300, paid_by: "cash_drawer" },
+			{ description: "Coins", amount: 200, paid_by: "cash_drawer" },
+		]);
+		expect(r.totalDailyExpenses).toBe(300);
+		expect(Object.keys(r.dailyExpenseByCategory)).toEqual(["Gas"]);
+	});
+});

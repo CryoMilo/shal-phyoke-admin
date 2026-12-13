@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAddExpense, useDeleteExpense, useExpenseSuggestions, useUpdateExpense } from "../../queries/expenses";
 import { paidFromLabel } from "../../utils/expenseLogic";
+import { COIN_NAME } from "../../utils/cashNotes";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { formatBaht } from "../../utils/money";
 import { Sheet } from "../ui/Sheet";
@@ -18,8 +19,10 @@ const PAID_FROM = [
 // last amount if the amount is still empty.
 export const SuggestionStrip = ({ onPick }) => {
 	const { data = [] } = useExpenseSuggestions();
-	const top = data.filter((s) => !s.hidden).slice(0, 10);
-	if (top.length === 0) return null;
+	// Coins comes first, always: a coin buy is recognised by this exact name.
+	const past = data.filter((s) => !s.hidden && s.name.trim().toLowerCase() !== "coins").slice(0, 9);
+	const coins = data.find((s) => s.name.trim().toLowerCase() === "coins");
+	const top = [{ name: COIN_NAME, last_amount: coins?.last_amount ?? null, coins: true }, ...past];
 	return (
 		<div className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" role="group" aria-label="Past expenses">
 			{top.map((s) => (
@@ -29,7 +32,7 @@ export const SuggestionStrip = ({ onPick }) => {
 					onClick={() => onPick(s)}
 					className="press flex-none rounded-selector border border-base-300 bg-base-100 px-3 py-1.5 text-sm">
 					{s.name}
-					<span className="ml-1 text-xs text-muted">฿{Number(s.last_amount)}</span>
+					{s.last_amount != null && <span className="ml-1 text-xs text-muted">฿{Number(s.last_amount)}</span>}
 				</button>
 			))}
 		</div>
@@ -133,7 +136,16 @@ const Body = ({ row, isAdmin, onClose }) => {
 			}>
 			<MoneyInput label="Amount" autoFocus={!row} value={form.amount} onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value.replace(/[^\d.]/g, "") }))} />
 			<Field label="What for" value={form.description} onChange={set("description")} placeholder="e.g. Ice" />
-			<SuggestionStrip onPick={(s) => setForm((f) => ({ ...f, description: s.name, amount: f.amount || String(Number(s.last_amount)) }))} />
+			<SuggestionStrip
+				onPick={(s) =>
+					setForm((f) => ({
+						...f,
+						description: s.name,
+						amount: f.amount || (s.last_amount != null ? String(Number(s.last_amount)) : ""),
+						...(s.coins ? { paid_by: "cash_drawer" } : {}),
+					}))
+				}
+			/>
 			<div className="mb-3">
 				<div className="mb-1.5 text-[13px] font-medium">Paid from</div>
 				<Segmented options={PAID_FROM} value={form.paid_by} onChange={(v) => setForm((f) => ({ ...f, paid_by: v }))} />
