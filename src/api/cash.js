@@ -65,7 +65,6 @@ export const getCashRange = async (from, to) => {
 };
 
 // Admins: a change-bag refill, recorded by whoever refills it.
-export const addRefill = (amount) => run(supabase.from("cash_records").insert({ kind: "refill", amount: Number(amount) }));
 
 // Admins: what they found out about a count, and their own count of the rolled income.
 export const updateCashRecord = (id, { note, recount }) =>
