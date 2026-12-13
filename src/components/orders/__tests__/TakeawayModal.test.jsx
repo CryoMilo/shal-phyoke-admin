@@ -4,6 +4,8 @@ import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/re
 
 const m = vi.hoisted(() => ({ link: vi.fn(), ready: vi.fn(), undo: vi.fn(), complete: vi.fn(), cancel: vi.fn(), copy: vi.fn() }));
 const hook = vi.hoisted(() => (fn) => () => ({ mutateAsync: fn, isPending: false }));
+const auth = vi.hoisted(() => ({ isAdmin: false }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 vi.mock("../../../queries/orders", () => ({
 	useOrderLink: hook(m.link),
 	useMarkReady: hook(m.ready),
@@ -83,6 +85,15 @@ describe("Takeaway pop-up (legacy modal)", () => {
 		fireEvent.click(screen.getByRole("button", { name: /Complete/ }));
 		await waitFor(() => expect(m.complete).toHaveBeenCalledWith("o1"));
 		await waitFor(() => expect(props.onClose).toHaveBeenCalled());
+	});
+
+	it("staff refunding a paid takeaway must give a reason", async () => {
+		show({ payment_status: "paid", payment_method: "cash" });
+		fireEvent.click(screen.getByRole("button", { name: "Refund bill" }));
+		expect(screen.getByRole("button", { name: "Confirm refund" }).disabled).toBe(true);
+		fireEvent.change(screen.getByLabelText("Reason for the refund"), { target: { value: "wrong order" } });
+		fireEvent.click(screen.getByRole("button", { name: "Confirm refund" }));
+		await waitFor(() => expect(m.cancel).toHaveBeenCalledWith({ id: "o1", reason: "wrong order" }));
 	});
 
 	it("cancel asks first", async () => {

@@ -27,6 +27,8 @@ import { needsTrip } from "../../utils/orderMath";
 import { itemLines } from "../../utils/orderLines";
 import PaymentModal from "../common/PaymentModal";
 import { useAuth } from "../../contexts/AuthContext";
+import { RefundReason } from "./RefundReason";
+import { cancelArgs, needsRefundReason } from "../../utils/refundReason";
 import { useRecordStaffTrip, useRecordBolt } from "../../queries/trips";
 import CopyableText from "../common/CopyableText";
 import { Badge } from "../ui/Badge";
@@ -535,6 +537,8 @@ const SingularOrderModal = ({ order, onClose, onUpdate }) => {
 
 const TableBillsModal = ({ table, onClose, onUpdate }) => {
 	const [confirmAction, setConfirmAction] = useState(null);
+	const [reason, setReason] = useState("");
+	const { isAdmin } = useAuth();
 	const [processingOrders, setProcessingOrders] = useState(new Set());
 	const [isPaymentProcessing, setIsPaymentProcessing] = useState(false);
 
@@ -637,7 +641,7 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 				showToast.success("Payment recorded successfully");
 			} else if (updates.pos_order_status === "cancelled" || updates.pos_order_status === "refunded") {
 				// cancel_order turns a paid order's payment into refunded.
-				await cancelOrder.mutateAsync({ id: orderId });
+				await cancelOrder.mutateAsync(cancelArgs(orderId, updates.needsReason, updates.reason ?? ""));
 				showToast.success(`Order ${updates.pos_order_status === "cancelled" ? "cancelled" : "refunded"} successfully`);
 			}
 			onUpdate();
@@ -788,15 +792,20 @@ const TableBillsModal = ({ table, onClose, onUpdate }) => {
 									)}
 
 									{confirmAction?.orderId === order.id ? (
-										<div className="col-span-2 mt-2 flex gap-2">
+										<div className="col-span-2 mt-2 flex flex-wrap gap-2">
+											{needsRefundReason(order, isAdmin) && <RefundReason value={reason} onChange={setReason} />}
 											<button
 												className="btn btn-xs btn-error flex-1 rounded-field press font-medium"
+												disabled={needsRefundReason(order, isAdmin) && !reason.trim()}
 												onClick={() => {
 													const isPaid = order.payment_status === "paid";
 													handleAction(order.id, {
 														pos_order_status: isPaid ? "refunded" : "cancelled",
+														needsReason: needsRefundReason(order, isAdmin),
+														reason,
 													});
 													setConfirmAction(null);
+													setReason("");
 												}}>
 												Confirm{" "}
 												{order.payment_status === "paid" ? "Refund" : "Cancel"}

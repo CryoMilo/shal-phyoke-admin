@@ -6,11 +6,12 @@ import ActiveOrdersTab from "../ActiveOrdersTab";
 const orders = vi.hoisted(() => ({ list: [] }));
 const pay = vi.hoisted(() => vi.fn());
 const mutation = vi.hoisted(() => () => ({ mutateAsync: vi.fn(), isPending: false }));
+const cancel = vi.hoisted(() => vi.fn());
 vi.mock("../../../queries/orders", () => ({
 	useActiveOrders: () => ({ data: orders.list, refetch: vi.fn() }),
 	usePayOrder: () => ({ mutateAsync: pay }),
 	useCompleteOrder: mutation,
-	useCancelOrder: mutation,
+	useCancelOrder: () => ({ mutateAsync: cancel, isPending: false }),
 	useOrderLink: mutation,
 	useMarkReady: mutation,
 	useSetOutForDelivery: mutation,
@@ -112,5 +113,16 @@ describe("Active orders pop-ups", () => {
 		openTable();
 		const dialog = document.querySelector(".modal-open");
 		expect(within(dialog).queryByText(/[✀-➿\u{1F300}-\u{1FAFF}☀-⛿]/u)).toBeNull();
+	});
+
+	it("staff refunding a paid table bill must give a reason", async () => {
+		orders.list = [order({ payment_status: "paid", payment_method: "cash" })];
+		render(<ActiveOrdersTab />);
+		openTable();
+		fireEvent.click(screen.getByRole("button", { name: "Refund Bill" }));
+		expect(screen.getByRole("button", { name: /Confirm\s+Refund/ }).disabled).toBe(true);
+		fireEvent.change(screen.getByLabelText("Reason for the refund"), { target: { value: "spilled" } });
+		fireEvent.click(screen.getByRole("button", { name: /Confirm\s+Refund/ }));
+		await waitFor(() => expect(cancel).toHaveBeenCalledWith({ id: "o1", reason: "spilled" }));
 	});
 });
