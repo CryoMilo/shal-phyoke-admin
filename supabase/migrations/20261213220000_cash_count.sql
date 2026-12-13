@@ -56,7 +56,7 @@ $$;
 revoke execute on function public.cash_settings() from public, anon;
 grant execute on function public.cash_settings() to authenticated;
 
--- ── Counts by note. Same rules as before: one count at a time, one opening, two closes, no double close. ──
+-- ── Counts by note. Same rules as before: one count at a time, one opening, two closes, a repeated close ignored. ──
 drop function public.record_cash_count(text, numeric, numeric);
 create function public.record_cash_count(p_kind text, p_drawer_notes jsonb, p_bag_notes jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -80,8 +80,13 @@ begin
   if p_kind = 'close' and v_step ->> 'next' = 'done' then
     raise exception 'both sessions are already closed' using errcode = 'P0001';
   end if;
-  if p_kind = 'close' and (v_step ->> 'last_close_at')::timestamptz > now() - interval '5 minutes' then
-    raise exception 'this close is already saved' using errcode = 'P0001';
+  -- The same notes again within 5 minutes is the same close sent twice (a lost reply, a second tap):
+  -- answer as saved. Different notes are the next session's close, however soon.
+  if p_kind = 'close' and exists (
+    select 1 from public.cash_records r
+    where r.kind = 'close' and r.created_at > now() - interval '5 minutes'
+      and r.drawer_notes = p_drawer_notes and r.bag_notes = p_bag_notes) then
+    return;
   end if;
   -- The drawer is empty at opening: everything is rolled at the evening close.
   insert into public.cash_records (kind, change_bag, income, bag_notes, drawer_notes, bag_target)

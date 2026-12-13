@@ -7,7 +7,9 @@ const history = vi.hoisted(() => ({ data: [], isPending: false, isError: false }
 vi.mock("../../../queries/orders", () => ({
 	useOrderHistory: () => ({ ...history, refetch: vi.fn() }),
 	useChangePayment: () => ({ mutate: vi.fn(), isPending: false }),
+	useRefundPhotoUrl: () => ({ data: undefined }),
 }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ isAdmin: true }) }));
 vi.mock("../PrintKitchenTicketButton", () => ({ default: () => null }));
 
 let wide = false;

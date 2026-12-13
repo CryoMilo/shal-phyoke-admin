@@ -7,7 +7,10 @@ vi.mock("../../../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, W
 const change = vi.fn();
 vi.mock("../../../../queries/orders", () => ({
 	useChangePayment: () => ({ mutate: (vars, opts) => { change(vars); opts?.onSuccess?.(); }, isPending: false }),
+	useRefundPhotoUrl: (path, enabled) => ({ data: enabled && path ? `https://signed/${path}` : undefined }),
 }));
+const auth = { isAdmin: true };
+vi.mock("../../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 
 import { OrderDetailsSheet } from "../OrderDetailsSheet";
 
@@ -55,5 +58,18 @@ describe("History order details", () => {
 	it("an unpaid or refunded order has no switch", () => {
 		render(<OrderDetailsSheet order={past({ payment_status: "refunded", pos_order_status: "cancelled" })} onClose={() => {}} />);
 		expect(screen.queryByRole("radio", { name: "QR" })).toBeNull();
+	});
+
+	it("shows a refund's reason, who refunded it and, to admins, its photo", () => {
+		const refunded = past({ pos_order_status: "cancelled", payment_status: "refunded", cancel_reason: "spilled", cancelled_by_name: "Su Su", refund_photo_path: "o1/p.jpg" });
+		render(<OrderDetailsSheet order={refunded} onClose={() => {}} />);
+		expect(screen.getByText("spilled")).toBeTruthy();
+		expect(screen.getByText("Refunded by Su Su")).toBeTruthy();
+		expect(screen.getByRole("img", { name: "Refund photo" }).getAttribute("src")).toBe("https://signed/o1/p.jpg");
+		cleanup();
+		auth.isAdmin = false;
+		render(<OrderDetailsSheet order={refunded} onClose={() => {}} />);
+		expect(screen.queryByRole("img", { name: "Refund photo" })).toBeNull();
+		auth.isAdmin = true;
 	});
 });

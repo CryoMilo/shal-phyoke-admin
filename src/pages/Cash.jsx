@@ -288,7 +288,7 @@ const BagCheckSheet = ({ open, records, bagAmount, onClose }) => {
 						Done
 					</Button>
 				) : (
-					<Button block loading={save.isPending} disabled={total === 0} onClick={submit}>
+					<Button block loading={save.isPending} onClick={submit}>
 						Save bag count
 					</Button>
 				)

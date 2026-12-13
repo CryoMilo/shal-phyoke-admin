@@ -75,7 +75,7 @@ const CountCash = () => {
 		<div className="mx-auto flex min-h-full max-w-md flex-col px-5 pb-6">
 			<div className="pb-3 pt-1">
 				<h2 className="text-[22px] font-bold tracking-[-0.01em]">{TITLES[key]}</h2>
-				<p className="mt-1 text-sm text-muted">Drag each note into the box. Hold it there to keep adding.</p>
+				<p className="mt-1 text-sm text-muted">Tap a note to add it. Hold it to keep adding.</p>
 			</div>
 			{!isOpening && (
 				<div role="tablist" className="mb-3.5 grid grid-cols-2 rounded-field bg-base-200 p-[3px]">
@@ -109,7 +109,7 @@ const CountCash = () => {
 						Next: change bag
 					</Button>
 				) : (
-					<Button block loading={record.isPending} disabled={totals.bag === 0} onClick={save}>
+					<Button block loading={record.isPending} onClick={save}>
 						Save count
 					</Button>
 				)}

@@ -17,6 +17,8 @@ export const setOutForDelivery = (id, tripId = null) => rpc("set_out_for_deliver
 export const cancelOrder = (id, reason = null, photoPath = null) =>
 	rpc("cancel_order", { p_order_id: id, p_reason: reason, p_photo_path: photoPath });
 // Private: only admins can look at refund photos.
+export const refundPhotoUrl = async (path) =>
+	(await run(supabase.storage.from("refund-photos").createSignedUrl(path, 3600))).signedUrl;
 export const uploadRefundPhoto = async (orderId, blob) => {
 	const path = `${orderId}/${uuid()}.jpg`;
 	await run(supabase.storage.from("refund-photos").upload(path, blob, { contentType: "image/jpeg" }));

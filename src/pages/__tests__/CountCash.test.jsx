@@ -52,7 +52,6 @@ describe("Count cash", () => {
 		add(1000, 3);
 		expect(screen.getByText("Drawer counted")).toBeTruthy();
 		click("Next: change bag");
-		expect(screen.getByRole("button", { name: "Save count" }).disabled).toBe(true);
 		add(100, 22);
 		click("Save count");
 		expect(record).toHaveBeenCalledWith(expect.objectContaining({ kind: "close", drawerNotes: expect.objectContaining({ 1000: 3 }) }));
@@ -63,6 +62,14 @@ describe("Count cash", () => {
 		expect(screen.getByText("Su Su")).toBeTruthy();
 		expect(screen.getByText("Back to orders")).toBeTruthy();
 		expect(screen.queryByText(/expected|short|over|should/i)).toBeNull();
+	});
+
+	it("saves a count of ฿0", () => {
+		step = { next: "close", closes: 0 };
+		render(<CountCash />);
+		click("Next: change bag");
+		click("Save count");
+		expect(record).toHaveBeenCalledWith(expect.objectContaining({ kind: "close" }));
 	});
 
 	it("the morning close is titled for the morning", () => {

@@ -16,12 +16,6 @@ const Harness = ({ start = emptyNotes() }) => {
 	latest = v;
 	return <NoteCounter value={v} onChange={setV} />;
 };
-const box = () => {
-	const el = screen.getByRole("group", { name: "Notes counted" });
-	el.getBoundingClientRect = () => ({ left: 0, right: 300, top: 0, bottom: 300 });
-	return el;
-};
-const pointer = (type, el, x, y) => fireEvent[type](el, { clientX: x, clientY: y, pointerId: 1 });
 
 describe("NoteCounter", () => {
 	it("adds one note when its button is tapped", () => {
@@ -37,31 +31,35 @@ describe("NoteCounter", () => {
 		expect(latest[50]).toBe(1);
 	});
 
-	it("adds while a dragged note is held in the box, and stops when it leaves", () => {
+	it("adds one on press, then keeps adding while held, and stops on release", () => {
 		vi.useFakeTimers();
 		render(<Harness />);
-		box();
 		const note = screen.getByRole("button", { name: "Add one 20" });
-		pointer("pointerDown", note, 150, 400);
-		pointer("pointerMove", note, 150, 150);
+		fireEvent.pointerDown(note, { pointerId: 1 });
+		fireEvent.click(note, { detail: 1 }); // the tap's own click adds nothing more
 		expect(latest[20]).toBe(1);
 		act(() => vi.advanceTimersByTime(550));
 		act(() => vi.advanceTimersByTime(440));
 		expect(latest[20]).toBe(3);
-		pointer("pointerMove", note, 150, 400);
+		fireEvent.pointerUp(note, { pointerId: 1 });
 		act(() => vi.advanceTimersByTime(2000));
 		expect(latest[20]).toBe(3);
-		pointer("pointerUp", note, 150, 400);
-		expect(document.querySelector(".drag")).toBeNull();
 	});
 
-	it("leaves no floating note behind when the phone cancels the drag", () => {
+	it("stops adding when the phone cancels the press", () => {
+		vi.useFakeTimers();
 		render(<Harness />);
-		box();
 		const note = screen.getByRole("button", { name: "Add one 500" });
-		pointer("pointerDown", note, 150, 400);
-		expect(document.querySelector(".drag")).not.toBeNull();
-		pointer("pointerCancel", note, 150, 400);
-		expect(document.querySelector(".drag")).toBeNull();
+		fireEvent.pointerDown(note, { pointerId: 1 });
+		fireEvent.pointerCancel(note, { pointerId: 1 });
+		act(() => vi.advanceTimersByTime(2000));
+		expect(latest[500]).toBe(1);
+	});
+
+	it("draws each stack's notes on top of each other, inside their row", () => {
+		render(<Harness start={{ ...emptyNotes(), 100: 3 }} />);
+		const notes = screen.getByRole("group", { name: "Notes counted" }).querySelectorAll("[data-stacked]");
+		expect(notes).toHaveLength(3);
+		notes.forEach((n) => expect(n.style.position).toBe("absolute"));
 	});
 });

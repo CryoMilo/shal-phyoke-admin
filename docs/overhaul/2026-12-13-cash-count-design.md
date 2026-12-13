@@ -117,3 +117,10 @@ The approved Cash page layout stays. Each session row gains a second answer (bag
 - **If the kitchen ticket never printed** (failed), nothing prints.
 - **How:** a new table `cancel_tickets`, like `cash_slips`, so a bridge that hasn't been updated ignores it rather than misprinting it as an order. The bridge (branch `feat/cash-slips`, not yet on the laptop) gets `printCancelTicket` beside `printCashSlip`. No npm changes. Until the laptop is updated, cancels simply print nothing, as today.
 - Applies to both staff and admin cancels and refunds.
+
+### Changes after Damian's phone test (2026-12-13)
+- No drag and drop: tap a note to add one, hold it to keep adding (Damian). The stacks were broken on phones (each note's `relative` class beat `absolute`); now positioned inline.
+- A count of ฿0 can be saved (Damian: the morning drawer often starts at 0). Admin bag counts too.
+- A close is refused as a repeat only when its notes match the last close's within 5 minutes; then it answers as saved. Different notes are the next close however soon (the old 5-minute refusal blocked a quick evening close).
+- Cancel ticket, delivery: the customer's name, else the address, else "Delivery" (Damian). Takeaway: the name, else "Takeaway". Dine-in: the table.
+- The refund's reason, who refunded it, and (admins only) the photo show in the order's details on Order history (Damian), not on the Cash page.
