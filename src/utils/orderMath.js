@@ -14,11 +14,5 @@ export const cartSubtotal = (lines = []) => round2(lines.reduce((sum, l) => sum 
 export const orderTotal = ({ subtotal, discount = 0, deliveryFee = 0 }) =>
 	round2(Number(subtotal) - Number(discount || 0) + Number(deliveryFee || 0));
 
-export const tableLabel = (orderType, tableNumber) => {
-	if (orderType === "dine_in") return `T-${tableNumber}`;
-	if (orderType === "takeaway") return tableNumber ? `TA-T${tableNumber}` : "Takeaway";
-	return "Delivery";
-};
-
 export const needsTrip = (order) =>
 	order.order_type === "delivery" && !order.delivery_trip_id && order.delivery_provider !== "bolt";

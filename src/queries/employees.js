@@ -69,8 +69,6 @@ export const useCreateEmployee = () =>
 		["employees", "accounts"]
 	);
 export const useUpdateEmployee = () => useWrite(({ id, updates }) => api.updateEmployee(id, updates), (d) => `Saved: ${d.name}`, ["employees"]);
-export const useLinkAccount = () =>
-	useWrite(({ id, username, pin }) => api.linkEmployeeAccount(id, username, pin), (d) => `Sign-in created: ${d.username}`, ["accounts", "employees"]);
 export const useUploadPhoto = () =>
 	useWrite(({ id, file, own }) => api.uploadPhoto(id, file, { own }), "Photo updated", ["employees"]);
 

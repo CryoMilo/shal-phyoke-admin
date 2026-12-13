@@ -48,7 +48,6 @@ export const listActiveOrders = () =>
 		supabase.from("orders").select(ORDER_SELECT).in("pos_order_status", OPEN_STATUSES).order("created_at", { ascending: true })
 	);
 
-export const getOrder = (id) => run(supabase.from("orders").select(ORDER_SELECT).eq("id", id).maybeSingle());
 
 // The whole Bangkok day at once (busiest day so far: 159 orders).
 export const listOrdersForDay = (date) => {
