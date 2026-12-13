@@ -10,8 +10,8 @@ grant execute on function pg_temp.as_app(jsonb) to authenticated;
 
 set local role authenticated;
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
-select public.record_cash_count('opening', 2200, 0);
-select public.record_cash_count('close', 2100, 4000);
+select public.record_cash_count('opening', null, '{"100":22}');
+select public.record_cash_count('close', '{"1000":4}', '{"100":21}');
 select is((select count(*)::int from public.cash_slips), 0, 'POS cannot read slips');
 reset role;
 select is((select count(*)::int from public.cash_slips), 1, 'the opening prints nothing; the close queues one slip');
@@ -20,12 +20,12 @@ select results_eq($$select label, drawer_cash::int, change_bag::int, status from
 
 set local role authenticated;
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
-select throws_like($$select public.record_cash_count('close', 2100, 4000)$$, '%already saved%', 'a close saved again within minutes (lost reply, second tap) is refused');
+select throws_like($$select public.record_cash_count('close', '{"1000":4}', '{"100":21}')$$, '%already saved%', 'a close saved again within minutes (lost reply, second tap) is refused');
 reset role;
 update public.cash_records set created_at = created_at - interval '1 hour' where kind = 'close'; -- the next close comes hours later
 set local role authenticated;
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
-select public.record_cash_count('close', 2200, 3000);
+select public.record_cash_count('close', '{"1000":3}', '{"100":22}');
 select throws_ok($$select public.reprint_cash_slip((select id from public.cash_records where kind = 'close' limit 1))$$, '42501', null, 'POS cannot reprint');
 select pg_temp.as_app('{"role":"admin"}');
 select lives_ok($$select public.reprint_cash_slip((select cash_record_id from public.cash_slips where label = 'Evening close'))$$, 'an admin reprints');
