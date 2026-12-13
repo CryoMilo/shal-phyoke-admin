@@ -52,7 +52,8 @@ select is((select bag_target::int from public.cash_records where kind = 'close' 
 set local role authenticated;
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
 select throws_like($$select public.cancel_order('c9000000-0000-0000-0000-000000000001', '  ')$$, '%reason%', 'staff refunding a paid order must give a reason');
-select lives_ok($$select public.cancel_order('c9000000-0000-0000-0000-000000000002', 'customer left');
+insert into storage.objects (bucket_id, name) values ('refund-photos', 'c9000000-0000-0000-0000-000000000002/p.jpg');
+select lives_ok($$select public.cancel_order('c9000000-0000-0000-0000-000000000002', 'customer left', 'c9000000-0000-0000-0000-000000000002/p.jpg');
                   select public.cancel_order('c9000000-0000-0000-0000-000000000003', null)$$,
   'a refund with a reason works, and an unpaid cancel needs none');
 

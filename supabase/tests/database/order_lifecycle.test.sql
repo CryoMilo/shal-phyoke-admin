@@ -78,7 +78,8 @@ select pg_temp.pos();
 
 -- cancel_order
 select public.pay_order((select paid_cancel from ids), 'cash');
-select results_eq($$select pos_order_status::text, payment_status::text, payment_method::text from public.cancel_order((select paid_cancel from ids), 'customer left')$$,
+insert into storage.objects (bucket_id, name) select 'refund-photos', paid_cancel || '/p.jpg' from ids;
+select results_eq($$select pos_order_status::text, payment_status::text, payment_method::text from public.cancel_order((select paid_cancel from ids), 'customer left', (select paid_cancel || '/p.jpg' from ids))$$,
   $$values ('cancelled', 'refunded', 'cash')$$, 'cancel a paid order: refunded');
 select results_eq($$select pos_order_status::text, payment_status::text from public.cancel_order((select unpaid_cancel from ids))$$,
   $$values ('cancelled', 'unpaid')$$, 'cancel an unpaid order: stays unpaid');
