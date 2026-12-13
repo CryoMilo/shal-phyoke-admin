@@ -1,12 +1,33 @@
 import { supabase } from "../services/supabase";
 import { run } from "./client";
+import { toNotesPayload } from "../utils/cashNotes";
 
 // POS: what to ask next today ({ next: "opening" | "close" | "done", closes, last_close_at }). No amounts.
 export const cashNextStep = () => run(supabase.rpc("cash_next_step"));
 
-// POS: a blind count. Nothing comes back.
-export const recordCashCount = ({ kind, changeBag, income }) =>
-	run(supabase.rpc("record_cash_count", { p_kind: kind, p_change_bag: Number(changeBag), p_income: Number(income) }));
+// POS: a blind count by note ({ 1000: 2, … }); the opening sends no drawer. Nothing comes back.
+export const recordCashCount = ({ kind, drawerNotes, bagNotes }) =>
+	run(
+		supabase.rpc("record_cash_count", {
+			p_kind: kind,
+			p_drawer_notes: drawerNotes ? toNotesPayload(drawerNotes) : null,
+			p_bag_notes: toNotesPayload(bagNotes),
+		})
+	);
+
+// Admins: their own count of the change bag, by note.
+export const recordBagCheck = (bagNotes) => run(supabase.rpc("record_bag_check", { p_bag_notes: toNotesPayload(bagNotes) }));
+
+// { bagAmount, coinMargin, smallNotesLevel }, defaults filled in by the database.
+export const getCashSettings = () => run(supabase.rpc("cash_settings"));
+export const saveCashSettings = ({ bagAmount, coinMargin, smallNotesLevel }) =>
+	run(
+		supabase.from("app_settings").upsert({
+			key: "cash_settings",
+			value: { bagAmount: Number(bagAmount), coinMargin: Number(coinMargin), smallNotesLevel: Number(smallNotesLevel) },
+			updated_at: new Date().toISOString(),
+		})
+	);
 
 // Admins: a run of Bangkok days for the cash page (the week strip and the day shown). from/to: "yyyy-mm-dd".
 export const getCashRange = async (from, to) => {
