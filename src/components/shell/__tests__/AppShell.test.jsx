@@ -28,6 +28,8 @@ vi.mock("../../../queries/employees", () => ({
 	usePhotoUrls: () => ({}),
 }));
 let unpaidOverheads = 0;
+let cashStep = { next: "done", closes: 2 };
+vi.mock("../../../queries/cash", () => ({ useCashNextStep: () => ({ data: cashStep }) }));
 vi.mock("../../../queries/overheads", () => ({ useUnpaidOverheads: () => ({ data: unpaidOverheads }) }));
 vi.mock("../../accounts/ChangePinModal", () => ({
 	default: ({ forced }) => <div>change pin forced={String(forced)}</div>,
@@ -78,7 +80,7 @@ describe("AppShell", () => {
 		setWide(true);
 		auth = authFor("admin");
 		render(<AppShell />);
-		expect(navLinks()).toHaveLength(8);
+		expect(navLinks()).toHaveLength(9);
 		expect(screen.getByText("Settings")).toBeTruthy();
 		expect(screen.queryByLabelText("needs attention")).toBeNull();
 		expect(screen.getByText("Sign out")).toBeTruthy();
@@ -91,7 +93,7 @@ describe("AppShell", () => {
 		auth = authFor("staff");
 		permissions = { admin: ALL, staff: ["/orders", "/daily-expenses"] };
 		render(<AppShell />);
-		expect(navLinks()).toEqual(["Orders", "Daily expenses"]);
+		expect(navLinks()).toEqual(["Orders", "Count cash", "Daily expenses"]);
 		expect(screen.queryByText("Money")).toBeNull();
 		// Staff: one profile row to /me replaces Change PIN and Sign out.
 		expect(screen.getByRole("link", { name: /Ma Hnin/ }).getAttribute("href")).toBe("/me");
@@ -107,6 +109,16 @@ describe("AppShell", () => {
 		render(<AppShell />);
 		const employees = screen.getByRole("link", { name: /Employees/ });
 		expect(within(employees).getByLabelText("needs attention")).toBeTruthy();
+	});
+
+	it("shows a red dot on Count cash while the opening count is missing", () => {
+		setWide(true);
+		auth = authFor("staff");
+		permissions = { admin: ALL, staff: ["/orders"] };
+		cashStep = { next: "opening", closes: 0 };
+		render(<AppShell />);
+		expect(within(screen.getByRole("link", { name: /Count cash/ })).getByLabelText("needs attention")).toBeTruthy();
+		cashStep = { next: "done", closes: 2 };
 	});
 
 	it("admins see a red dot on Monthly overheads while a record is unpaid", () => {

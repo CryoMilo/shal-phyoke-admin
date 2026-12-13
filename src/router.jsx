@@ -22,6 +22,7 @@ import DailyExpenses from "./pages/DailyExpenses";
 import MonthlyOverheads from "./pages/MonthlyOverheads";
 import Settings from "./pages/Settings";
 import Cash from "./pages/Cash";
+import CountCash from "./pages/CountCash";
 import Employees from "./pages/Employees";
 import EmployeeProfile from "./pages/EmployeeProfile";
 import MyProfile from "./pages/MyProfile";
@@ -99,6 +100,17 @@ const ordersRoute = createRoute({
 	component: () => (
 		<ProtectedRoute>
 			<Orders />
+		</ProtectedRoute>
+	),
+});
+
+// Whoever takes orders counts the cash (allowedPathsFor adds it to the POS).
+const countCashRoute = createRoute({
+	path: "/count-cash",
+	getParentRoute: () => rootRoute,
+	component: () => (
+		<ProtectedRoute>
+			<CountCash />
 		</ProtectedRoute>
 	),
 });
@@ -201,6 +213,7 @@ const routeTree = rootRoute.addChildren([
 	menuRoute.addChildren([menuIndexRoute, menuItemRoute.addChildren([menuItemIndexRoute, menuQuickNotesRoute, menuDetailsRoute])]),
 	comboManagerRoute,
 	ordersRoute,
+	countCashRoute,
 	customersRoute,
 	quickNoteSettingsRoute,
 	dailyExpensesRoute,

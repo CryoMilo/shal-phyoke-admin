@@ -25,6 +25,7 @@ export const NAV_GROUPS = [
 	{
 		title: "Money",
 		items: [
+			{ name: "Count cash", path: "/count-cash", icon: Banknote },
 			{ name: "Cash", path: "/cash", icon: Banknote },
 			{ name: "Daily expenses", path: "/daily-expenses", icon: TrendingDown },
 			{ name: "Monthly overheads", path: "/monthly-overheads", icon: FileText },
