@@ -18,7 +18,7 @@ create table public.cancel_tickets (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders (id) on delete cascade,
   order_no text not null,
-  table_no text,
+  table_no text, -- dine-in only; other orders show the customer's name
   customer_name text,
   ordered_at timestamptz not null,
   submitted_by text,
@@ -71,7 +71,7 @@ begin
   update public.print_jobs set status = 'failed' where order_no = o.order_number and status = 'pending';
   if exists (select 1 from public.print_jobs where order_no = o.order_number and status in ('printing', 'done')) then
     insert into public.cancel_tickets (order_id, order_no, table_no, customer_name, ordered_at, submitted_by, cancelled_by)
-    values (o.id, o.order_number, public.table_label(o.order_type, o.table_number), o.customer_name, o.created_at,
+    values (o.id, o.order_number, case when o.order_type = 'dine_in' then public.table_label(o.order_type, o.table_number) end, o.customer_name, o.created_at,
             o.created_by_name, v_name);
   end if;
   return o;
