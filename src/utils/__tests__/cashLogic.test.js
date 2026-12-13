@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cashDay, dayStatus, reminderDue, splitByDay } from "../cashLogic";
+import { bagCheckWindow, cashDay, dayStatus, reminderDue, splitByDay } from "../cashLogic";
 
 const t = (hhmm) => `2026-12-12T${hhmm}:00+07:00`;
 const order = (o) => ({ payment_method: "cash", payment_status: "paid", total_amount: 100, closed_at: null, ...o });
@@ -95,5 +95,74 @@ describe("splitByDay and dayStatus", () => {
 		expect(dayStatus({ sessions: [s(0), s(0)] })).toBe("balanced");
 		expect(dayStatus({ sessions: [s(0), s(null, null)] })).toBe("open");
 		expect(dayStatus(null)).toBe("none");
+	});
+});
+
+describe("cashDay by note", () => {
+	const settings = { bagAmount: 2200, coinMargin: 100, smallNotesLevel: 1000 };
+	const bag = { 500: 2, 100: 8, 50: 6, 20: 5 };
+	const open = { id: "o", kind: "opening", change_bag: 2200, income: 0, bag_target: 2200, bag_notes: bag, created_at: t("09:20") };
+	const close = (income, extra = {}) => ({
+		id: "c1", kind: "close", change_bag: 2200, income, bag_target: 2200, bag_notes: bag, drawer_notes: { 1000: 1 }, created_at: t("18:02"), ...extra,
+	});
+	const day = (income, extra) =>
+		cashDay({
+			records: [open, close(income, extra)],
+			orders: [order({ paid_at: t("10:00"), total_amount: 4000 })],
+			expenses: [
+				{ paid_by: "cash_drawer", description: "Gas", amount: 300, created_at: t("11:00") },
+				{ paid_by: "cash_drawer", description: "Coins", amount: 200, created_at: t("12:00") },
+			],
+			settings,
+		});
+
+	it("checks the drawer from ฿0: sales less drawer expenses, coin buys included", () => {
+		const [m] = day(3500).sessions;
+		expect(m.drawer).toEqual({ expected: 3500, counted: 3500, variance: 0, status: "balanced" });
+		expect(m.coinBuys).toBe(200);
+	});
+
+	it("calls a difference under the coin margin 'margin', and exactly the margin over or short", () => {
+		expect(day(3560).sessions[0].drawer.status).toBe("margin");
+		expect(day(3600).sessions[0].drawer.status).toBe("over");
+		expect(day(3390).sessions[0].drawer.status).toBe("short");
+	});
+
+	it("checks the bag against the amount copied onto the count", () => {
+		const [m] = day(3500, { change_bag: 2000 }).sessions;
+		expect(m.bag).toEqual({ target: 2200, counted: 2000, variance: -200, status: "short" });
+	});
+
+	it("keeps the old combined check for days counted before notes", () => {
+		const old = cashDay({ records: [opening, morningClose], orders: [], expenses: [] });
+		expect(old.byNote).toBe(false);
+		expect(old.sessions[0].drawer).toBeUndefined();
+		expect(old.sessions[0]).toMatchObject({ expected: 2200, counted: 6100, variance: 3900 });
+	});
+
+	it("warns when the bag's small notes fall under the level", () => {
+		const d = cashDay({ records: [{ ...open, bag_notes: { 1000: 1, 500: 1, 100: 5 } }], orders: [], expenses: [], settings });
+		expect(d.smallNotes).toBe(500);
+		expect(d.lowSmallNotes).toBe(true);
+		expect(day(3500).lowSmallNotes).toBe(false);
+	});
+
+	it("rates a day by note on the worst of drawer and bag", () => {
+		expect(dayStatus(day(3560))).toBe("open");
+		expect(dayStatus(day(3500, { change_bag: 2000 }))).toBe("short");
+	});
+});
+
+describe("bagCheckWindow", () => {
+	it("lists the staff counts that claimed the full bag since the last admin check", () => {
+		const r = (id, kind, at, change_bag) => ({ id, kind, created_at: t(at), change_bag, bag_target: 2200 });
+		const records = [
+			r("a1", "bag_check", "08:00", 2200),
+			r("s1", "opening", "09:20", 2200),
+			r("s2", "close", "18:02", 2100),
+			r("s3", "close", "21:35", 2200),
+			r("a2", "bag_check", "22:00", 1700),
+		];
+		expect(bagCheckWindow(records, records[4]).map((x) => x.id)).toEqual(["s1", "s3"]);
 	});
 });
