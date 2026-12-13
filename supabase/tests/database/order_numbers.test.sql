@@ -19,9 +19,10 @@ select matches((select order_number from public.orders where id = 'cccccccc-0000
   '^ORD-20261208-\d{3,}$', 'Bangkok date, not UTC date');
 
 -- The trigger overwrites order_number on insert, so the duplicate is forced by an update.
-insert into public.orders (id, order_number) values ('cccccccc-0000-0000-0000-000000000002', 'x');
+-- Both made now: the index only covers orders after the cut-over (when the migration ran).
+insert into public.orders (id, order_number) values ('cccccccc-0000-0000-0000-000000000002', 'x'), ('cccccccc-0000-0000-0000-000000000003', 'x');
 select throws_ok(
-  $$update public.orders set order_number = (select order_number from public.orders where id = 'cccccccc-0000-0000-0000-000000000001')
+  $$update public.orders set order_number = (select order_number from public.orders where id = 'cccccccc-0000-0000-0000-000000000003')
     where id = 'cccccccc-0000-0000-0000-000000000002'$$,
   '23505', null, 'order numbers are unique from the cut-over on');
 

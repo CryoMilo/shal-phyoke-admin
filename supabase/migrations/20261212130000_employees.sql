@@ -170,16 +170,20 @@ create trigger payslips_number before insert or update on public.payslips
   for each row execute function public.payslips_number();
 
 -- Paid: the payslip keeps the trip totals, so the month's trips for that person can go. Deleted directly,
--- not through delete_trip(), so the orders keep delivery_fee_paid and delivery_provider.
+-- not through delete_trip(), so the orders keep delivery_fee_paid and delivery_provider. Only trips recorded
+-- before the payslip was last saved (its totals): a later trip stays for the next payslip.
 create function public.mark_payslip_paid(p_payslip_id uuid) returns int
 language plpgsql security definer set search_path = '' as $$
 declare
   v_slip public.payslips;
+  v_saved timestamptz;
   v_deleted int;
 begin
   if not public.is_admin() then
     raise exception 'not allowed' using errcode = '42501';
   end if;
+  -- Read before the update: payslips_number() sets updated_at to now() on it.
+  select updated_at into v_saved from public.payslips where id = p_payslip_id;
   update public.payslips set status = 'paid', paid_at = now()
   where id = p_payslip_id and status = 'generated'
   returning * into v_slip;
@@ -189,7 +193,8 @@ begin
   delete from public.delivery_trips t
   where t.employee_id = v_slip.employee_id
     and t.created_at >= (v_slip.month::timestamp at time zone 'Asia/Bangkok')
-    and t.created_at < ((v_slip.month + interval '1 month')::timestamp at time zone 'Asia/Bangkok');
+    and t.created_at < ((v_slip.month + interval '1 month')::timestamp at time zone 'Asia/Bangkok')
+    and t.created_at <= v_saved;
   get diagnostics v_deleted = row_count;
   return v_deleted;
 end;

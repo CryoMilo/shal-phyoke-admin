@@ -30,6 +30,10 @@ select throws_ok($$insert into public.cash_records (kind, amount) values ('refil
 select is((public.change_payment_method('a7000000-0000-0000-0000-000000000001', 'qr')).payment_method, 'qr'::public.payment_method, 'staff can switch before the close');
 select lives_ok($$select public.record_cash_count('close', 2100, 4000)$$, 'POS records the morning close');
 select throws_ok($$select public.change_payment_method('a7000000-0000-0000-0000-000000000001', 'cash')$$, '42501', null, 'after the close, staff cannot switch');
+reset role;
+update public.cash_records set created_at = created_at - interval '1 hour' where kind = 'close'; -- the next close comes hours later
+set local role authenticated;
+select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
 select lives_ok($$select public.record_cash_count('close', 2000, 1500)$$, 'POS records the evening close');
 select is(public.cash_next_step() ->> 'next', 'done', 'two closes finish the day');
 

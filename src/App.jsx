@@ -13,6 +13,16 @@ const ShopRealtime = () => {
 	return null;
 };
 
+// window.location: inside App, `location` is the router's, which has no reload().
+export const NewVersionBanner = () => (
+	<div role="status" className="alert alert-info rounded-none flex justify-between py-2">
+		<span>A new version is ready</span>
+		<button className="btn btn-sm" onClick={() => window.location.reload()}>
+			Reload
+		</button>
+	</div>
+);
+
 function App() {
 	const { user, loading } = useAuth();
 	const location = useLocation();
@@ -33,14 +43,7 @@ function App() {
 
 	return (
 		<div className="min-h-screen bg-base-100">
-			{newVersion && (
-				<div role="status" className="alert alert-info rounded-none flex justify-between py-2">
-					<span>A new version is ready</span>
-					<button className="btn btn-sm" onClick={() => location.reload()}>
-						Reload
-					</button>
-				</div>
-			)}
+			{newVersion && <NewVersionBanner />}
 			<POSCrashBoundary title="Application Screen Issue">
 				{user ? <AppShell /> : <Outlet />}
 				{user && <ShopRealtime />}

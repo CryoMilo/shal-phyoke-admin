@@ -8,17 +8,29 @@ Rehearsed on 2026-12-13 on a copy of production (schema and data dumped read-onl
 
 Why Sunday: production is at `20261206075558`, so 26 migrations go out together, Phase 3's stage 3 lockdown among them. It refuses to run if any order was written the old way in the last 24 hours. The shop is closed on Sunday, so by Sunday night Saturday's last order is over 24 hours old and everything goes in one push. On another night the push stops at stage 3 and the rest waits a day, and the new frontend can't go out without it.
 
-Gate check (read-only), right before the push. It must return 0:
+Gate checks (read-only), right before the push. Each must return 0:
 
 ```sql
+-- stage 3's own gate: no order written the old way in 24 h
 select count(*) from orders where order_items <> '[]' and updated_at > now() - interval '24 hours';
+-- orders the push would trip on (money rules), apart from the two patterns stage 3 fixes itself
+select count(*) from orders
+where not (discount_amount < 0 or (total_amount = 0 and discount_amount > subtotal))
+  and (not (discount_amount between 0 and subtotal) or total_amount <> subtotal - discount_amount + coalesce(delivery_fee, 0));
+-- stage 1's payment rule (unpaid ⇔ no method), after its own clean-up
+select count(*) from orders
+where ((case when pos_order_status::text = 'refunded' then 'refunded' else payment_status::text end) = 'unpaid')
+   <> (nullif(payment_method::text, 'unpaid') is null);
 ```
+
+A non-zero count means a new kind of old order: stop and fix it in a migration first. The old pages keep writing orders until the push, so the rehearsal's copy (13 Dec) doesn't cover the last week.
 
 ## Before (Claude, read-only)
 
 1. Dump production: `D=exports/2026-12-20-release; mkdir -p $D && supabase db dump --linked -f $D/schema.sql && supabase db dump --linked --data-only -f $D/data.sql`. This is the only copy of what stage 3 drops (`monthly_sales`, the JSON columns).
 2. Monthly sales hard copy: `scripts/release/export-monthly-sales.sh $D` writes `$D/monthly_sales_to_2026-11-30.csv` (rehearsal: 26,983 rows, ฿1,814,101). Damian keeps it outside the repo (it holds sales data).
 3. Realtime settings in the dashboard allow public channels (the customer status page needs them).
+4. Rehearse again on tonight's dump (about 10 minutes): restore it locally at production's version, `supabase migration up --local` (twice if it stops at the employees migration), then step 2's checks. Same as the 13 Dec rehearsal; the script is in LOG.md's release-prep entry.
 
 ## Steps
 
@@ -29,6 +41,7 @@ select count(*) from orders where order_items <> '[]' and updated_at > now() - i
 | 3 | Vault and secrets for the photo purge: `select vault.create_secret('https://<ref>.supabase.co','project_url'); select vault.create_secret('<random>','purge_proofs_secret');` then `supabase secrets set PURGE_PROOFS_SECRET=<same random>`. | Claude, Damian's OK | Both secrets listed. |
 | 4 | `supabase functions deploy purge-proofs staff-accounts staff-login` | Claude | All three deployed. |
 | 5 | Security advisors. | Claude | Nothing new above the known list. |
+| 5b | If the app's first calls fail with "cache lookup failed" (stale plans in API connections opened before the push), restart the API: Dashboard → Project Settings → Restart project. | Claude | Calls work. |
 | 6 | Merge `develop` into `main`: Netlify deploys. | Damian | The deploy is green; `version.json` is served. |
 | 7 | Reload every shop device. | Damian | Each shows the new login. |
 | 8 | Shop laptop (print-bridge): merge `feat/cash-slips` into `main` on GitHub, then on the laptop `git pull` and `pm2 restart all`. | Damian | `pm2 logs` shows "Bridge connected". |

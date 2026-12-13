@@ -37,13 +37,16 @@ language sql security definer set search_path = '' as $$
 $$;
 revoke execute on function public.queue_cash_slip(uuid, text) from public, anon, authenticated;
 
--- Same checks as before; a close now also queues its slip.
+-- Same checks as before; a close now also queues its slip. One count at a time (two tablets saving
+-- together), and a close within 5 minutes of the last is the same close sent twice (a lost reply, a second tap).
 create or replace function public.record_cash_count(p_kind text, p_change_bag numeric, p_income numeric) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_step jsonb := public.cash_next_step();
+  v_step jsonb;
   v_id uuid;
 begin
+  perform pg_advisory_xact_lock(hashtext('record_cash_count'));
+  v_step := public.cash_next_step();
   if p_kind not in ('opening', 'close') then
     raise exception 'unknown count' using errcode = 'P0001';
   end if;
@@ -55,6 +58,9 @@ begin
   end if;
   if p_kind = 'close' and v_step ->> 'next' = 'done' then
     raise exception 'both sessions are already closed' using errcode = 'P0001';
+  end if;
+  if p_kind = 'close' and (v_step ->> 'last_close_at')::timestamptz > now() - interval '5 minutes' then
+    raise exception 'this close is already saved' using errcode = 'P0001';
   end if;
   insert into public.cash_records (kind, change_bag, income) values (p_kind, p_change_bag, p_income) returning id into v_id;
   if p_kind = 'close' then
