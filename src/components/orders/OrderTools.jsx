@@ -10,7 +10,7 @@ import { Button } from "../ui/Button";
 // The order sheet's tools: the customer's status link, the Bolt / Grab ride link and the proof photo.
 const fail = (what) => (e) => showToast.error(`${what}: ${e.message}`);
 
-const PhotoInput = ({ label, icon, capture, onFile, disabled }) => (
+export const PhotoInput = ({ label, icon, capture, onFile, disabled }) => (
 	<label className={`btn btn-sm flex-1 gap-1.5 border-0 bg-base-300/70 ${disabled ? "btn-disabled" : ""}`}>
 		{icon}
 		{label}

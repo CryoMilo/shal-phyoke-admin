@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { RefundReason } from "./RefundReason";
-import { cancelArgs, needsRefundReason } from "../../utils/refundReason";
+import { EMPTY_REFUND, cancelArgs, needsRefundReason, refundReady } from "../../utils/refundReason";
 import { Banknote, CheckCircle2, CreditCard, PackageCheck, Undo2, X, XCircle } from "lucide-react";
 import { useCancelOrder, useCompleteOrder, useMarkReady, useUndoStatus } from "../../queries/orders";
 import { itemLines } from "../../utils/orderLines";
@@ -23,7 +23,7 @@ export const TakeawayModal = ({ order, onClose, onPay }) => {
 	const complete = useCompleteOrder();
 	const cancel = useCancelOrder();
 	const [confirm, setConfirm] = useState(false);
-	const [reason, setReason] = useState("");
+	const [refund, setRefund] = useState(EMPTY_REFUND);
 	const { isAdmin } = useAuth();
 	const paid = order.payment_status === "paid";
 	const needsReason = needsRefundReason(order, isAdmin);
@@ -39,7 +39,7 @@ export const TakeawayModal = ({ order, onClose, onPay }) => {
 			.catch(fail("Couldn't complete"));
 	const onCancel = () =>
 		cancel
-			.mutateAsync(cancelArgs(order.id, needsReason, reason))
+			.mutateAsync(cancelArgs(order.id, needsReason, refund))
 			.then(() => {
 				showToast.success(paid ? "Order refunded" : "Order cancelled");
 				onClose();
@@ -141,8 +141,8 @@ export const TakeawayModal = ({ order, onClose, onPay }) => {
 
 					{confirm ? (
 						<div className="flex flex-wrap gap-2">
-							{needsReason && <RefundReason value={reason} onChange={setReason} />}
-							<Button variant="danger" size="sm" className="flex-1" onClick={onCancel} disabled={cancel.isPending || (needsReason && !reason.trim())}>
+							{needsReason && <RefundReason value={refund} onChange={setRefund} />}
+							<Button variant="danger" size="sm" className="flex-1" onClick={onCancel} disabled={cancel.isPending || (needsReason && !refundReady(refund))}>
 								{paid ? "Confirm refund" : "Confirm cancel"}
 							</Button>
 							<Button variant="secondary" size="sm" className="flex-1" onClick={() => setConfirm(false)}>

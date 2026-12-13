@@ -87,13 +87,16 @@ describe("Takeaway pop-up (legacy modal)", () => {
 		await waitFor(() => expect(props.onClose).toHaveBeenCalled());
 	});
 
-	it("staff refunding a paid takeaway must give a reason", async () => {
+	it("staff refunding a paid takeaway must give a reason and a photo", async () => {
 		show({ payment_status: "paid", payment_method: "cash" });
 		fireEvent.click(screen.getByRole("button", { name: "Refund bill" }));
 		expect(screen.getByRole("button", { name: "Confirm refund" }).disabled).toBe(true);
+		const photo = new File(["x"], "refund.jpg", { type: "image/jpeg" });
+		fireEvent.change(screen.getByLabelText("Take a photo"), { target: { files: [photo] } });
+		expect(screen.getByRole("button", { name: "Confirm refund" }).disabled).toBe(true);
 		fireEvent.change(screen.getByLabelText("Reason for the refund"), { target: { value: "wrong order" } });
 		fireEvent.click(screen.getByRole("button", { name: "Confirm refund" }));
-		await waitFor(() => expect(m.cancel).toHaveBeenCalledWith({ id: "o1", reason: "wrong order" }));
+		await waitFor(() => expect(m.cancel).toHaveBeenCalledWith({ id: "o1", reason: "wrong order", photo }));
 	});
 
 	it("cancel asks first", async () => {

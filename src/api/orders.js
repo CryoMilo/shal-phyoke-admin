@@ -14,7 +14,14 @@ export const updateOrderLines = (orderId, p) => rpc("update_order_lines", { p_or
 export const payOrder = (id, method) => rpc("pay_order", { p_order_id: id, p_method: method });
 export const completeOrder = (id) => rpc("complete_order", { p_order_id: id });
 export const setOutForDelivery = (id, tripId = null) => rpc("set_out_for_delivery", { p_order_id: id, p_trip_id: tripId });
-export const cancelOrder = (id, reason = null) => rpc("cancel_order", { p_order_id: id, p_reason: reason });
+export const cancelOrder = (id, reason = null, photoPath = null) =>
+	rpc("cancel_order", { p_order_id: id, p_reason: reason, p_photo_path: photoPath });
+// Private: only admins can look at refund photos.
+export const uploadRefundPhoto = async (orderId, blob) => {
+	const path = `${orderId}/${uuid()}.jpg`;
+	await run(supabase.storage.from("refund-photos").upload(path, blob, { contentType: "image/jpeg" }));
+	return path;
+};
 export const markReady = (id) => rpc("mark_ready", { p_order_id: id });
 export const markDelivered = (id) => rpc("mark_delivered", { p_order_id: id });
 export const undoOrderStatus = (id) => rpc("undo_order_status", { p_order_id: id });

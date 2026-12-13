@@ -115,14 +115,17 @@ describe("Active orders pop-ups", () => {
 		expect(within(dialog).queryByText(/[✀-➿\u{1F300}-\u{1FAFF}☀-⛿]/u)).toBeNull();
 	});
 
-	it("staff refunding a paid table bill must give a reason", async () => {
+	it("staff refunding a paid table bill must give a reason and a photo", async () => {
 		orders.list = [order({ payment_status: "paid", payment_method: "cash" })];
 		render(<ActiveOrdersTab />);
 		openTable();
 		fireEvent.click(screen.getByRole("button", { name: "Refund Bill" }));
 		expect(screen.getByRole("button", { name: /Confirm\s+Refund/ }).disabled).toBe(true);
+		const photo = new File(["x"], "refund.jpg", { type: "image/jpeg" });
+		fireEvent.change(screen.getByLabelText("Take a photo"), { target: { files: [photo] } });
+		expect(screen.getByRole("button", { name: /Confirm\s+Refund/ }).disabled).toBe(true);
 		fireEvent.change(screen.getByLabelText("Reason for the refund"), { target: { value: "spilled" } });
 		fireEvent.click(screen.getByRole("button", { name: /Confirm\s+Refund/ }));
-		await waitFor(() => expect(cancel).toHaveBeenCalledWith({ id: "o1", reason: "spilled" }));
+		await waitFor(() => expect(cancel).toHaveBeenCalledWith({ id: "o1", reason: "spilled", photo }));
 	});
 });

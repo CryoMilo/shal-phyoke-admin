@@ -4,7 +4,7 @@ import { useCancelOrder, useCompleteOrder, useMarkDelivered, useMarkReady, useRe
 import { useRecordBolt, useUnmarkBolt } from "../../queries/trips";
 import { useAuth } from "../../contexts/AuthContext";
 import { RefundReason } from "./RefundReason";
-import { cancelArgs, needsRefundReason } from "../../utils/refundReason";
+import { EMPTY_REFUND, cancelArgs, needsRefundReason, refundReady } from "../../utils/refundReason";
 import { itemLines } from "../../utils/orderLines";
 import { needsTrip } from "../../utils/orderMath";
 import { formatBaht } from "../../utils/money";
@@ -58,7 +58,7 @@ const More = ({ order, onClose }) => {
 	const cancel = useCancelOrder();
 	const { isAdmin } = useAuth();
 	const [confirm, setConfirm] = useState(false);
-	const [reason, setReason] = useState("");
+	const [refund, setRefund] = useState(EMPTY_REFUND);
 	const paid = order.payment_status === "paid";
 	const needsReason = needsRefundReason(order, isAdmin);
 	const print = () =>
@@ -68,7 +68,7 @@ const More = ({ order, onClose }) => {
 			.catch(fail("Couldn't print"));
 	const doCancel = () =>
 		cancel
-			.mutateAsync(cancelArgs(order.id, needsReason, reason))
+			.mutateAsync(cancelArgs(order.id, needsReason, refund))
 			.then(() => {
 				showToast.success(paid ? "Order refunded" : "Order cancelled");
 				onClose();
@@ -88,8 +88,8 @@ const More = ({ order, onClose }) => {
 			)}
 			{confirm ? (
 				<div className="flex flex-wrap gap-2 p-2">
-					{needsReason && <RefundReason value={reason} onChange={setReason} />}
-					<Button variant="danger" size="sm" className="flex-1" onClick={doCancel} disabled={cancel.isPending || (needsReason && !reason.trim())}>
+					{needsReason && <RefundReason value={refund} onChange={setRefund} />}
+					<Button variant="danger" size="sm" className="flex-1" onClick={doCancel} disabled={cancel.isPending || (needsReason && !refundReady(refund))}>
 						{paid ? "Confirm refund" : "Confirm cancel"}
 					</Button>
 					<Button variant="secondary" size="sm" className="flex-1" onClick={() => setConfirm(false)}>
