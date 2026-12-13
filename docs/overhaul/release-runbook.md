@@ -1,18 +1,18 @@
 # Release runbook: the overhaul goes live
 
-Rehearsed on 2026-12-13 on a copy of production (schema and data dumped read-only, restored locally at production's version, then every pending migration). Older notes: `phase3-runbook.md` (stages 1–3), LOG.md (order status link).
+Rehearsed on 2026-12-14 on a fresh copy of production (schema and data dumped read-only, restored locally at production's version, then all 30 pending migrations), once as on a closed day and once as on a weekday night with orders written an hour before the push. The print-bridge was run against the local stack with its fake printer: the kitchen ticket, the ORDER CANCEL ticket and the cash slip each printed once. Older notes: `phase3-runbook.md` (stages 1–3), LOG.md.
 
 ## When
 
-**Sunday 20 Dec 2026, from about 22:00 Asia/Bangkok, one window, only on Damian's go.**
+**Tuesday 15 Dec 2026, after 22:00 Asia/Bangkok (shop closed), one window, only on Damian's go.**
 
-Why Sunday: production is at `20261206075558`, so 26 migrations go out together, Phase 3's stage 3 lockdown among them. It refuses to run if any order was written the old way in the last 24 hours. The shop is closed on Sunday, so by Sunday night Saturday's last order is over 24 hours old and everything goes in one push. On another night the push stops at stage 3 and the rest waits a day, and the new frontend can't go out without it.
+Production is at `20261206075558`, so 30 migrations go out together (`20261206104739` … `20261213250000`). Stage 3's lockdown refuses to run if the old app wrote an order in the **last 15 minutes** (it was 24 hours, which only a Sunday could pass). So: close the app on every shop device first, then wait 15 minutes after the last order before the push.
 
 Gate checks (read-only), right before the push. Each must return 0:
 
 ```sql
--- stage 3's own gate: no order written the old way in 24 h
-select count(*) from orders where order_items <> '[]' and updated_at > now() - interval '24 hours';
+-- stage 3's own gate: no order written by the old app in 15 minutes
+select count(*) from orders where order_items <> '[]' and updated_at > now() - interval '15 minutes';
 -- orders the push would trip on (money rules), apart from the two patterns stage 3 fixes itself
 select count(*) from orders
 where not (discount_amount < 0 or (total_amount = 0 and discount_amount > subtotal))
@@ -23,31 +23,36 @@ where ((case when pos_order_status::text = 'refunded' then 'refunded' else payme
    <> (nullif(payment_method::text, 'unpaid') is null);
 ```
 
-A non-zero count means a new kind of old order: stop and fix it in a migration first. The old pages keep writing orders until the push, so the rehearsal's copy (13 Dec) doesn't cover the last week.
+A non-zero count means a new kind of old order: stop and fix it in a migration first. Tuesday's orders aren't in the 14 Dec copy, so the rehearsal on the night's dump (Before, step 4) is what covers them.
 
-## Before (Claude, read-only)
+## During the day (Damian)
 
-1. Dump production: `D=exports/2026-12-20-release; mkdir -p $D && supabase db dump --linked -f $D/schema.sql && supabase db dump --linked --data-only -f $D/data.sql`. This is the only copy of what stage 3 drops (`monthly_sales`, the JSON columns).
+- Merge PR #35 (`fix/release-review`) and then the `feat/cash-count` PR into `develop`. Don't merge into `main` yet: that deploys.
+- Show the staff on the local app (`supabase db reset` loads two real days of orders with made-up staff, customers, counts and expenses; see LOG.md).
+
+## Before (Claude, read-only, from 22:00)
+
+1. Dump production: `D=exports/2026-12-15-release; mkdir -p $D && supabase db dump --linked -f $D/schema.sql && supabase db dump --linked --role-only -f $D/roles.sql && supabase db dump --linked --data-only --use-copy -f $D/data.sql`. This is the only copy of what stage 3 drops (`monthly_sales`, the JSON columns).
 2. Monthly sales hard copy: `scripts/release/export-monthly-sales.sh $D` writes `$D/monthly_sales_to_2026-11-30.csv` (rehearsal: 26,983 rows, ฿1,814,101). Damian keeps it outside the repo (it holds sales data).
 3. Realtime settings in the dashboard allow public channels (the customer status page needs them).
-4. Rehearse again on tonight's dump (about 10 minutes): restore it locally at production's version, `supabase migration up --local` (twice if it stops at the employees migration), then step 2's checks. Same as the 13 Dec rehearsal; the script is in LOG.md's release-prep entry.
+4. Rehearse on tonight's dump (about 10 minutes): restore it locally at production's version, `supabase migration up --local` (twice if it stops at the employees migration), then step 2's checks. Afterwards `supabase db reset` puts the demo data back.
 
 ## Steps
 
 | # | Step | Who | Check |
 |---|---|---|---|
-| 1 | `supabase db push --dry-run` lists the 26 migrations `20261206104739` … `20261213210000`; then `supabase db push`. | Claude | No error. **If it stops at `20261212130000_employees` with "cache lookup failed for type"**, run `supabase db push` again: each migration is its own transaction, and a new session finishes (seen in the rehearsal: a cached plan from earlier migrations in the same session). |
-| 2 | Read-only checks. | Claude | Orders without lines = 0. Orders breaking the money rules = 0. Orders whose lines don't add up to the subtotal = 6 (the 6 known from phase 3). Trips before 1 Dec = 0. Paid orders without `paid_at` = 0. |
+| 1 | `supabase db push --dry-run` lists the 30 migrations `20261206104739` … `20261213250000`; then `supabase db push`. | Claude | No error. **If it stops at `20261212130000_employees` with "cache lookup failed for type"**, run `supabase db push` again: each migration is its own transaction, and a new session finishes (seen in the rehearsal: a cached plan from earlier migrations in the same session). |
+| 2 | Read-only checks. | Claude | Orders without lines = 0. Orders breaking the money rules = 0. Orders whose lines don't add up to the subtotal = 6 (the 6 known from phase 3). Trips before 1 Dec = 0. Paid orders without `paid_at` = 0. Bucket `refund-photos` exists and is private; `cash_settings` = bag ฿2,200, coin margin ฿100, small notes ฿1,000. |
 | 3 | Vault and secrets for the photo purge: `select vault.create_secret('https://<ref>.supabase.co','project_url'); select vault.create_secret('<random>','purge_proofs_secret');` then `supabase secrets set PURGE_PROOFS_SECRET=<same random>`. | Claude, Damian's OK | Both secrets listed. |
-| 4 | `supabase functions deploy purge-proofs staff-accounts staff-login` | Claude | All three deployed. |
+| 4 | `supabase functions deploy purge-proofs staff-accounts staff-login` (purge-proofs now also removes refund photos after 60 days) | Claude | All three deployed. |
 | 5 | Security advisors. | Claude | Nothing new above the known list. |
 | 5b | If the app's first calls fail with "cache lookup failed" (stale plans in API connections opened before the push), restart the API: Dashboard → Project Settings → Restart project. | Claude | Calls work. |
-| 6 | Merge `develop` into `main`: Netlify deploys. | Damian | The deploy is green; `version.json` is served. |
+| 6 | Merge `develop` into `main` (after #35 and the cash-count PR are in `develop`): Netlify deploys. | Damian | The deploy is green; `version.json` is served. |
 | 7 | Reload every shop device. | Damian | Each shows the new login. |
-| 8 | Shop laptop (print-bridge): merge `feat/cash-slips` into `main` on GitHub, then on the laptop `git pull` and `pm2 restart all`. | Damian | `pm2 logs` shows "Bridge connected". |
-| 9 | Smoke test: one order with an extra and a combo (ticket prints the dishes), pay, complete; one refund; a close count prints a cash slip; open Overheads and Cash; copy a status link and open it on a phone. | Damian | All work. |
+| 8 | Shop laptop (print-bridge): merge `feat/cash-slips` into `main` on GitHub, then on the laptop `git pull` and `pm2 restart all`. No `npm install`: its packages didn't change. | Damian | `pm2 logs` shows "Bridge connected". |
+| 9 | Smoke test: one order with an extra and a combo (ticket prints the dishes), pay, complete; a staff refund with a reason and a photo (one ORDER CANCEL ticket prints); on Count cash, an opening count and a close by note (one cash slip prints), then Undo it and count again (the undone count shows in the Cash page's activity); as admin, Fix count on that close (a new slip prints); on Cash, the session shows the drawer and bag, then Count the bag; a Coins expense shows as "Coins bought"; open Overheads; copy a status link and open it on a phone. | Damian | All work. |
 
-The bridge (step 8) must come after the push (step 1): the new bridge listens to `cash_slips`. If the laptop isn't updated that night, kitchen tickets still print; only the slips wait.
+The bridge (step 8) must come after the push (step 1): the new bridge listens to `cash_slips` and `cancel_tickets`. If the laptop isn't updated that night, kitchen tickets still print; only the cash slips and cancel tickets wait (cancel tickets older than 20 minutes are skipped).
 
 ## Data changed by the push (rehearsal results)
 

@@ -64,7 +64,14 @@ export const useRemoveProof = () =>
 		await api.setOrderProof(order.id, null);
 		await api.removeOrderProofFile(order.proof_path).catch(() => {});
 	});
-export const useCancelOrder = () => useOrderWrite(({ id, reason }) => api.cancelOrder(id, reason));
+// A link to a refund photo, for admins (the bucket is private; the link lasts an hour).
+export const useRefundPhotoUrl = (path, enabled) =>
+	useQuery({ queryKey: ["refund-photo", path], queryFn: () => api.refundPhotoUrl(path), enabled: Boolean(enabled && path), staleTime: 30 * 60 * 1000 });
+// A staff refund uploads its photo first; a failed upload cancels nothing.
+export const useCancelOrder = () =>
+	useOrderWrite(async ({ id, reason, photo }) =>
+		api.cancelOrder(id, reason, photo ? await api.uploadRefundPhoto(id, await compressImage(photo)) : null)
+	);
 // A reprint changes no order, so nothing to refresh.
 export const useReprintTicket = () =>
 	useMutation({ mutationFn: (id) => api.reprintKitchenTicket(id), meta: { silentError: true } });

@@ -3,8 +3,8 @@ import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 
 vi.mock("../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children, to, ...p }) => <a href={to} {...p}>{children}</a> }));
 const t = (hhmm) => `2026-12-12T${hhmm}:00+07:00`;
-const refill = vi.fn();
 const update = vi.fn();
 const reprint = vi.fn();
 vi.mock("../../queries/cash", () => ({
@@ -24,9 +24,12 @@ vi.mock("../../queries/cash", () => ({
 			changes: [{ id: "x", from_method: "cash", to_method: "qr", changed_by_name: "Ma Thida", created_at: t("11:00"), order: { order_number: "ORD-7", total_amount: 120 } }],
 		},
 	}),
-	useAddRefill: () => ({ mutate: (v, o) => { refill(v); o?.onSuccess?.(); }, isPending: false }),
 	useUpdateCashRecord: () => ({ mutate: (v, o) => { update(v); o?.onSuccess?.(); }, isPending: false }),
 	useReprintCashSlip: () => ({ mutate: reprint, isPending: false }),
+	useCashSettings: () => ({ data: { bagAmount: 2200, coinMargin: 100, smallNotesLevel: 1000 } }),
+	useSaveCashSettings: () => ({ mutate: vi.fn(), isPending: false }),
+	useRecordBagCheck: () => ({ mutate: vi.fn(), isPending: false }),
+	useFixCashCount: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 import Cash from "../Cash";
@@ -59,12 +62,9 @@ describe("Cash page", () => {
 		expect(screen.getByText("Cash → QR · ORD-7")).toBeTruthy();
 	});
 
-	it("records a change-bag refill", () => {
+	it("has no Refill button: the bag's total is fixed now", () => {
 		render(<Cash />);
-		fireEvent.click(screen.getByRole("button", { name: "Refill" }));
-		fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "500" } });
-		fireEvent.click(screen.getByRole("button", { name: "Save refill" }));
-		expect(refill).toHaveBeenCalledWith("500");
+		expect(screen.queryByRole("button", { name: "Refill" })).toBeNull();
 	});
 
 	it("opens a session's sums and saves the admin's note and count", () => {

@@ -3,6 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(25);
+delete from public.delivery_trips; delete from public.employees; -- the local seed's demo data; rolled back with the test
 
 insert into auth.users (id, email) values
   ('ba000000-0000-0000-0000-000000000001', 'staffa@local.test'),

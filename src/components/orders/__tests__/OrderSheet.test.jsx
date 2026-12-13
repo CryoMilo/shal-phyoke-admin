@@ -169,6 +169,30 @@ describe("Order sheet", () => {
 		await waitFor(() => expect(m.undo).toHaveBeenCalledWith("o1"));
 	});
 
+	it("staff refunding a paid order must give a reason and a photo", async () => {
+		auth.isAdmin = false;
+		show({ payment_status: "paid", payment_method: "cash" });
+		fireEvent.click(screen.getByRole("button", { name: "More" }));
+		fireEvent.click(screen.getByRole("button", { name: "Refund bill" }));
+		expect(screen.getByRole("button", { name: "Confirm refund" }).disabled).toBe(true);
+		const photo = new File(["x"], "refund.jpg", { type: "image/jpeg" });
+		fireEvent.change(screen.getByLabelText("Take a photo"), { target: { files: [photo] } });
+		expect(screen.getByRole("button", { name: "Confirm refund" }).disabled).toBe(true);
+		fireEvent.change(screen.getByLabelText("Reason for the refund"), { target: { value: "customer left" } });
+		fireEvent.click(screen.getByRole("button", { name: "Confirm refund" }));
+		await waitFor(() => expect(m.cancel).toHaveBeenCalledWith({ id: "o1", reason: "customer left", photo }));
+		auth.isAdmin = true;
+	});
+
+	it("an admin refunds without a reason", async () => {
+		show({ payment_status: "paid", payment_method: "cash" });
+		fireEvent.click(screen.getByRole("button", { name: "More" }));
+		fireEvent.click(screen.getByRole("button", { name: "Refund bill" }));
+		expect(screen.queryByLabelText("Reason for the refund")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Confirm refund" }));
+		await waitFor(() => expect(m.cancel).toHaveBeenCalledWith({ id: "o1" }));
+	});
+
 	it("More has the kitchen ticket and a confirmed cancel", async () => {
 		show();
 		fireEvent.click(screen.getByRole("button", { name: "More" }));

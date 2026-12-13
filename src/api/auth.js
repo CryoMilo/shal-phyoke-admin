@@ -25,4 +25,3 @@ export const signInWithPin = async (username, pin) => {
 
 export const signOut = () => run(supabase.auth.signOut());
 
-export const getUserId = async () => (await run(supabase.auth.getUser())).user?.id ?? null;

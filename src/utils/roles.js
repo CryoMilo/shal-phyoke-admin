@@ -1,6 +1,6 @@
 // Roles come only from app_metadata (server-written). user_metadata is user-editable and never trusted.
 export const MODULE_PATHS = {
-	pos: ["/orders"],
+	pos: ["/orders", "/count-cash"],
 	menu: ["/regular-menu"],
 };
 
@@ -13,7 +13,11 @@ export const roleOf = (user) => {
 
 export const allowedPathsFor = (role, modules, permissions) => {
 	if (role === "device") return modules.flatMap((m) => MODULE_PATHS[m] ?? []);
-	if (role === "admin" || role === "staff") return permissions?.[role] ?? [];
+	// Whoever takes orders counts the cash: Count cash comes with the POS and can't be switched off.
+	if (role === "admin" || role === "staff") {
+		const paths = permissions?.[role] ?? [];
+		return paths.includes("/orders") ? [...new Set([...paths, "/count-cash"])] : paths;
+	}
 	return [];
 };
 

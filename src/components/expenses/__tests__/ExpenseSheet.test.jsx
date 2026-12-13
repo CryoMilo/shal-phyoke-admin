@@ -25,6 +25,16 @@ afterEach(cleanup);
 const row = { id: "e1", date: "2026-12-11", description: "Gas", amount: "320.00", paid_by: "bank", notes: "tank", recorded_by_name: "Ma Ei" };
 
 describe("ExpenseSheet", () => {
+	it("new: Coins is always the first suggestion and is paid from the drawer", async () => {
+		render(<ExpenseSheet open="new" isAdmin={false} onClose={vi.fn()} />);
+		const chips = screen.getByRole("group", { name: "Past expenses" }).querySelectorAll("button");
+		expect(chips[0].textContent).toBe("Coins");
+		fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "200" } });
+		fireEvent.click(chips[0]);
+		fireEvent.click(screen.getByRole("button", { name: /Save|Add/ }));
+		await waitFor(() => expect(add).toHaveBeenCalledWith(expect.objectContaining({ description: "Coins", amount: "200", paid_by: "cash_drawer" })));
+	});
+
 	it("new: a past expense fills the name and its last amount; hidden ones are left out", async () => {
 		const onClose = vi.fn();
 		render(<ExpenseSheet open="new" isAdmin={false} onClose={onClose} />);

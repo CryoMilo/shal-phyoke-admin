@@ -4,10 +4,11 @@ import React from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-vi.mock("../../api/orders", () => ({ listKitchenOrders: vi.fn() }));
+vi.mock("../../api/orders", () => ({ listKitchenOrders: vi.fn(), uploadRefundPhoto: vi.fn(), cancelOrder: vi.fn() }));
+vi.mock("../../utils/compressImage", () => ({ compressImage: async (f) => f }));
 
 import * as api from "../../api/orders";
-import { useKitchenLoad } from "../orders";
+import { useCancelOrder, useKitchenLoad } from "../orders";
 
 const wrap = (client) => ({ children }) => React.createElement(QueryClientProvider, { client }, children);
 
@@ -29,5 +30,26 @@ describe("queries/orders useKitchenLoad", () => {
 		await waitFor(() => expect(result.current.dishCount).toBe(5));
 		expect(result.current.timeWindow).toBe("15 – 20 mins");
 		expect(api.listKitchenOrders).toHaveBeenCalledWith(expect.any(String));
+	});
+});
+
+describe("queries/orders useCancelOrder", () => {
+	const photo = new File(["x"], "refund.jpg", { type: "image/jpeg" });
+
+	it("uploads the refund photo, then cancels with its path", async () => {
+		api.uploadRefundPhoto.mockResolvedValue("o1/p.jpg");
+		api.cancelOrder.mockResolvedValue({});
+		const { result } = renderHook(() => useCancelOrder(), { wrapper: wrap(new QueryClient()) });
+		await result.current.mutateAsync({ id: "o1", reason: "spilled", photo });
+		expect(api.uploadRefundPhoto).toHaveBeenCalledWith("o1", photo);
+		expect(api.cancelOrder).toHaveBeenCalledWith("o1", "spilled", "o1/p.jpg");
+	});
+
+	it("cancels nothing when the upload fails", async () => {
+		api.cancelOrder.mockClear();
+		api.uploadRefundPhoto.mockRejectedValue(new Error("offline"));
+		const { result } = renderHook(() => useCancelOrder(), { wrapper: wrap(new QueryClient()) });
+		await expect(result.current.mutateAsync({ id: "o1", reason: "spilled", photo })).rejects.toThrow("offline");
+		expect(api.cancelOrder).not.toHaveBeenCalled();
 	});
 });

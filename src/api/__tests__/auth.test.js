@@ -8,7 +8,7 @@ vi.mock("../../services/supabase", () => ({
 }));
 
 import { supabase } from "../../services/supabase";
-import { signInWithPin, getUserId } from "../auth";
+import { signInWithPin } from "../auth";
 import { ApiError } from "../client";
 
 describe("api/auth", () => {
@@ -33,10 +33,4 @@ describe("api/auth", () => {
 		expect(err.message).toBe("Wrong username or PIN");
 	});
 
-	it("getUserId returns the signed-in user's id or null", async () => {
-		supabase.auth.getUser.mockResolvedValue({ data: { user: { id: "u9" } }, error: null });
-		expect(await getUserId()).toBe("u9");
-		supabase.auth.getUser.mockResolvedValue({ data: { user: null }, error: null });
-		expect(await getUserId()).toBe(null);
-	});
 });

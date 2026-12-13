@@ -22,7 +22,7 @@ describe("allowedPathsFor", () => {
 		expect(allowedPathsFor("device", ["menu"], permissions)).toEqual(["/regular-menu"]);
 	});
 	it("uses the staff access settings for staff", () => {
-		expect(allowedPathsFor("staff", [], permissions)).toEqual(["/orders", "/daily-expenses"]);
+		expect(allowedPathsFor("staff", [], permissions)).toEqual(["/orders", "/daily-expenses", "/count-cash"]);
 	});
 	it("gives no pages to a user without a role", () => {
 		expect(allowedPathsFor(null, [], permissions)).toEqual([]);

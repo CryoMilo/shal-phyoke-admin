@@ -1,6 +1,7 @@
 // Daily expenses (phase4-expenses-design.md): ranges, day groups, the month grid and labels.
 // Days are Bangkok date strings, "yyyy-MM-dd".
 import { toBangkokDateString } from "./dateUtils";
+import { isCoinBuy } from "./cashNotes";
 import { addDays, addMonths, addWeeks, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from "date-fns";
 
 const day = (d) => format(d, "yyyy-MM-dd");
@@ -25,7 +26,11 @@ export const shiftAnchor = (mode, anchor, dir) => {
 
 const amount = (r) => Number(r.amount) || 0;
 
-export const rangeTotals = (rows) => ({ total: rows.reduce((s, r) => s + amount(r), 0), count: rows.length });
+// Coin buys stay listed but out of the totals: the money is still in the shop, as coins.
+export const rangeTotals = (rows) => {
+	const spent = rows.filter((r) => !isCoinBuy(r));
+	return { total: spent.reduce((s, r) => s + amount(r), 0), count: spent.length };
+};
 
 export const groupByDay = (rows) => {
 	const days = new Map();

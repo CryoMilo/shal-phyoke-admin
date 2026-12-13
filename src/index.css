@@ -157,6 +157,21 @@ input[type="number"] {
 	animation: fade-in 200ms var(--ease-press);
 }
 
+/* Count cash: a note settling onto its stack. */
+@keyframes note-land {
+	from {
+		transform: translateY(-10px) scale(1.06);
+	}
+}
+@utility animate-note-land {
+	animation: note-land 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+	.animate-note-land {
+		animation: none;
+	}
+}
+
 /* Toasts in the agreed style (react-toastify reads these variables; set on :root so load order doesn't matter). */
 html:root {
 	--toastify-color-dark: #2b2118;

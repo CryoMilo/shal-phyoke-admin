@@ -33,9 +33,6 @@ export const createEmployee = (employee, username, pin) =>
 export const updateEmployee = (id, updates) =>
 	run(supabase.from("employees").update({ ...updates, updated_at: new Date().toISOString() }).eq("id", id).select().single());
 
-export const linkEmployeeAccount = (employeeId, username, pin) =>
-	accountAction("link_employee", { employee_id: employeeId, username, pin: pin || undefined });
-
 // Per active employee: expired and expiring documents, waiting requests (admins).
 export const listAttention = () => run(supabase.rpc("employee_attention"));
 

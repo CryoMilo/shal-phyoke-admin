@@ -7,6 +7,8 @@ import { Avatar } from "../employees/Avatar";
 import { allowedPathsFor } from "../../utils/roles";
 import { visibleNav } from "./nav";
 import { useUnpaidOverheads } from "../../queries/overheads";
+import { useCashNextStep } from "../../queries/cash";
+import { reminderDue } from "../../utils/cashLogic";
 
 const row = "press flex w-full items-center gap-3 rounded-field px-3 h-11 text-[15px] text-left transition-colors";
 const idle = "hover:bg-base-200";
@@ -48,14 +50,19 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 	const { pathname } = useLocation();
 	const { profile, signOut, isAdmin, role, modules } = useAuth();
 	const permissions = useStaffAccess().data?.permissions ?? DEFAULT_PERMISSIONS;
-	const { groups, showTitles } = visibleNav(allowedPathsFor(role, modules, permissions));
+	// Admins count rarely: they open Count cash from the Cash page's top bar, so it isn't listed (nor dotted) here.
+	const paths = allowedPathsFor(role, modules, permissions).filter((p) => !(isAdmin && p === "/count-cash"));
+	const { groups, showTitles } = visibleNav(paths);
 	const isDevice = role === "device";
 	// The red dot: an active employee's document is expired or due within 30 days.
 	const attention = useAttention({ enabled: isAdmin }).data ?? [];
 	const docsDue = attention.some((a) => a.expired > 0 || a.expiring > 0);
 	// And on Monthly overheads while any record is unpaid.
 	const unpaid = (useUnpaidOverheads(isAdmin).data ?? 0) > 0;
-	const dotFor = (path) => (path === "/employees" && docsDue) || (path === "/monthly-overheads" && unpaid);
+	// And on Count cash when the opening count is missing or a close is late.
+	const counts = groups.some((g) => g.items.some((i) => i.path === "/count-cash"));
+	const countDue = reminderDue(useCashNextStep(counts).data);
+	const dotFor = (path) => (path === "/employees" && docsDue) || (path === "/monthly-overheads" && unpaid) || (path === "/count-cash" && countDue);
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">

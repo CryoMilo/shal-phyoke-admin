@@ -3,9 +3,11 @@
 
 do $$
 begin
+  -- Released in one push with the shop closed: every order already here was moved by stage 2's backfill
+  -- in this same push. A write in the last 15 minutes means a device is still open on an old page.
   if exists (select 1 from public.orders
-             where order_items <> '[]'::jsonb and updated_at > now() - interval '24 hours') then
-    raise exception 'An old page wrote order JSON in the last 24 hours. Reload every device onto the stage 2 frontend first.';
+             where order_items <> '[]'::jsonb and updated_at > now() - interval '15 minutes') then
+    raise exception 'An old page wrote order JSON in the last 15 minutes. Close every device before the push.';
   end if;
 end;
 $$;

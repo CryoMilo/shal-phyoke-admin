@@ -13,7 +13,8 @@ import { itemLines, orderTitle, orderTypeName } from "../../../utils/orderLines"
 import { formatBangkokTime, toBangkokDateString } from "../../../utils/dateUtils";
 import ComboMembers from "../ComboMembers";
 import { Segmented } from "../../ui/Segmented";
-import { useChangePayment } from "../../../queries/orders";
+import { useChangePayment, useRefundPhotoUrl } from "../../../queries/orders";
+import { useAuth } from "../../../contexts/AuthContext";
 import { showToast } from "../../../utils/toastUtils";
 
 const Label = ({ icon: Icon, children }) => (
@@ -45,6 +46,26 @@ const PaymentSwitch = ({ order }) => {
 		<div className="rounded-xl bg-base-200/60 px-3 py-2">
 			<Label>Paid with</Label>
 			<Segmented options={METHODS} value={method} onChange={pick} className="mt-1 bg-base-100" />
+		</div>
+	);
+};
+
+// Why it was refunded or cancelled, who did it, and (admins only) the photo of the money handed back.
+const RefundProof = ({ order }) => {
+	const { isAdmin } = useAuth();
+	const photo = useRefundPhotoUrl(order.refund_photo_path, isAdmin).data;
+	if (!order.cancel_reason && !order.cancelled_by_name && !order.refund_photo_path) return null;
+	const refunded = order.payment_status === "refunded";
+	return (
+		<div className="rounded-xl bg-base-200/60 px-3 py-2 text-sm">
+			<Label>{refunded ? "Refund" : "Cancelled"}</Label>
+			{order.cancel_reason && <p className="font-medium">{order.cancel_reason}</p>}
+			{order.cancelled_by_name && <p className="text-xs text-muted">{`${refunded ? "Refunded" : "Cancelled"} by ${order.cancelled_by_name}`}</p>}
+			{photo && (
+				<a href={photo} target="_blank" rel="noreferrer" className="mt-2 block">
+					<img src={photo} alt="Refund photo" className="max-h-64 w-full rounded-lg object-cover" />
+				</a>
+			)}
 		</div>
 	);
 };
@@ -157,6 +178,7 @@ export const OrderDetailsSheet = ({ order, onClose }) => {
 						</div>
 					</div>
 					{order.payment_status === "paid" && <PaymentSwitch key={order.id} order={order} />}
+					<RefundProof order={order} />
 				</div>
 			)}
 		</Sheet>
