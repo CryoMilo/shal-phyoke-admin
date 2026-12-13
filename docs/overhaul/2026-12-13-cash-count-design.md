@@ -96,3 +96,24 @@ The approved Cash page layout stays. Each session row gains a second answer (bag
 ## Damian's answers (2026-12-13)
 - **Timing:** build it now, before the 20 Dec release. So the unreleased cash-control and slip migrations are edited in place, and the rehearsal is re-run on production data.
 - **Drawer at opening:** empty; everything is rolled at 21:30. The opening count is the bag only.
+
+## Additions (2026-12-13, after the admin mockup was approved)
+
+### Refund photo (Damian's rule)
+- **Who:** every staff refund of a paid order, cash or QR, needs a photo (the cash handed back, or a screenshot of the transfer) **and** a reason. Admins give a reason only, as before. Unpaid cancels need neither.
+- **Where it's kept:** a private bucket `refund-photos`, not `order-proofs` (that folder is public and emptied 20 minutes after an order closes). POS accounts can upload; only admins can view. Path `<order id>/<random>.jpg`; `orders.refund_photo_path` names it.
+- **How long:** 60 days, then deleted by the existing purge job (Damian's answer).
+- **Database:** `cancel_order(p_order_id, p_reason, p_photo_path)` refuses a staff refund of a paid order without both; the path must be in the order's folder.
+- **POS:** the refund confirm on all three screens asks for the reason and a photo (camera first), shrunk like delivery proofs, then confirms.
+- **Admin Cash page (proposed addition to the approved mockup):** each refund line in Today and in the session sheet gets a small "Photo" link that opens the picture.
+
+### Cancel ticket for the kitchen (Damian's rule)
+- When an order whose kitchen ticket **has printed** is cancelled or refunded, the kitchen printer prints a cancel ticket:
+  - **ORDER CANCEL** in the biggest type;
+  - order number; table (dine-in) or customer name;
+  - ordered: date and time; submitted by;
+  - cancelled by, and when.
+- **If the kitchen ticket hasn't printed yet** (still waiting at the bridge), it is stopped instead and no cancel ticket prints: the kitchen never saw the order. (My call.)
+- **If the kitchen ticket never printed** (failed), nothing prints.
+- **How:** a new table `cancel_tickets`, like `cash_slips`, so a bridge that hasn't been updated ignores it rather than misprinting it as an order. The bridge (branch `feat/cash-slips`, not yet on the laptop) gets `printCancelTicket` beside `printCashSlip`. No npm changes. Until the laptop is updated, cancels simply print nothing, as today.
+- Applies to both staff and admin cancels and refunds.

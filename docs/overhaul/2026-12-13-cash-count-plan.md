@@ -166,10 +166,36 @@
 - [ ] **Step 1:** Make an editable mockup of the changed Cash page with impeccable (session rows with drawer and bag answers, the session sheet with note mixes, coin buys, refunds with reasons, the admin bag count with its window list, the small-notes warning, the three settings). Show it to Damian.
 - [ ] **Step 2:** Stop until Damian approves it. Then write this task's tests from the approved mockup (one per element above, using Task 3's fields), watch them fail, build to match exactly, run the suite, commit `feat(cash): admin Cash page by note`.
 
+### Task 9: Database: refund photos and cancel tickets
+
+**Files:** Create `supabase/migrations/20261213230000_refund_photo_cancel_ticket.sql`, `supabase/tests/database/cancel_ticket.test.sql`; modify `supabase/functions/purge-proofs/index.ts`.
+
+**Interfaces:**
+- Produces: bucket `refund-photos` (private; insert `can_use('pos')`, select `is_admin()`), `orders.refund_photo_path text`, `orders.cancelled_by_name text`; `cancel_order(p_order_id uuid, p_reason text default null, p_photo_path text default null)` (staff + paid → reason and photo required, P0001 'give a reason and a photo for the refund'; path must start with the order id); table `cancel_tickets(id, order_no, table_no, customer_name, ordered_at, submitted_by, cancelled_by, cancelled_at, status, created_at, printed_at)` like `cash_slips` (admins select, realtime); `due_refund_photos()` for the purge function (files older than 60 days).
+- In `cancel_order`: the order's latest `print_jobs` row by `order_no`: `done` or `printing` → insert a `cancel_tickets` row; `pending` → `update print_jobs set status = 'failed' where id = … and status = 'pending'`; otherwise nothing.
+- [ ] **Step 1: Failing pgTAP** (plan 9): staff refund without photo refused; with photo outside the order folder refused; with both lives and stores the path; admin refund needs neither; printed ticket → one cancel ticket with order no, table, submitted by, cancelled by; pending ticket → the print job is `failed` and no cancel ticket; no print job → nothing; POS cannot read `cancel_tickets`; `due_refund_photos()` lists a 61-day-old file, not a 59-day-old one.
+- [ ] **Step 2–4:** run (fail), write the migration and the purge change, `supabase db reset && supabase test db` → all pass.
+- [ ] **Step 5: Commit** `feat(orders): refund photos and kitchen cancel tickets`.
+
+### Task 10: POS refund photo
+
+**Files:** Modify `src/components/orders/RefundReason.jsx`, `src/utils/refundReason.js`, `src/api/orders.js`, `src/queries/orders.js`, the three refund screens and their tests.
+
+**Interfaces:**
+- `uploadRefundPhoto(orderId, file) -> path` in `src/api/orders.js` (shrinks like the delivery proof, uploads to `refund-photos/<order id>/<uuid>.jpg`); `cancelArgs(id, needed, reason, photoPath)`.
+- [ ] **Step 1: Failing tests:** staff refund shows "Reason for the refund" and "Take a photo"; Confirm stays disabled until both; confirming uploads first, then cancels with `{ id, reason, photoPath }`; an upload failure shows a toast and doesn't cancel; admins see neither.
+- [ ] **Step 2–4:** run (fail), implement, run → pass. **Step 5: Commit** `feat(orders): refund photo on the POS`.
+
+### Task 11: Print-bridge cancel ticket
+
+**Files:** `/Users/damianaung/Code/print-bridge/index.js` on branch `feat/cash-slips`.
+- [ ] **Step 1:** Add `printCancelTicket(t)`: "ORDER CANCEL" at the cash slip's biggest size, then order number, table or customer, "Ordered" date and time, "Submitted by", "Cancelled by" and time, in Asia/Bangkok time; add `cancel_tickets` to `QUEUES` and the realtime channel. No npm changes.
+- [ ] **Step 2:** `node --check index.js` → no output. Commit `feat: kitchen cancel ticket`. Push only with Damian's OK.
+
 ### Task 8: Release readiness
 
 **Files:** Modify `docs/overhaul/release-runbook.md`, `docs/overhaul/LOG.md`, `docs/overhaul/CONVERSATION.md`
 
 - [ ] **Step 1:** Re-run the production rehearsal (`/private/tmp/claude-501/s/212959088311/scratchpad/rehearse.sh` or a fresh dump into `exports/`, read only) with the new migration; expected: all migrations apply, the checks from the runbook return their known values.
-- [ ] **Step 2:** Add to the runbook's smoke test: a staff opening count on Count cash, an evening close by note (one slip prints), an admin bag check.
+- [ ] **Step 2:** Add to the runbook's smoke test: a staff opening count on Count cash, an evening close by note (one slip prints), an admin bag check, a staff refund with photo (one cancel ticket prints). Add the `refund-photos` bucket check and the bridge's cancel tickets to the laptop update step.
 - [ ] **Step 3:** `supabase db reset && supabase test db` and `npx vitest run` → all pass. Commit `docs(release): count by note in the runbook`.
