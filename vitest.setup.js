@@ -15,7 +15,7 @@ const localStorageMock = {
 	key: (index) => Object.keys(storage)[index] || null,
 };
 
-globalThis.localStorage = localStorageMock;
-if (typeof window !== "undefined") {
-	window.localStorage = localStorageMock;
+// jsdom tests (// @vitest-environment jsdom) bring a real localStorage; node tests get the mock.
+if (typeof globalThis.localStorage === "undefined") {
+	globalThis.localStorage = localStorageMock;
 }

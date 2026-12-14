@@ -1,5 +1,5 @@
 // src/components/dashboard/ItemDetailsModal.jsx
-import { Download, X, FileSpreadsheet, Calendar, Database } from "lucide-react";
+import { Download, X, FileSpreadsheet, Calendar } from "lucide-react";
 import { useState } from "react";
 
 export const ItemDetailsModal = ({
@@ -32,15 +32,7 @@ export const ItemDetailsModal = ({
 	);
 	const avgItemPrice = totalQuantity > 0 ? totalRevenue / totalQuantity : 0;
 
-	const currentMonthItems = itemDetails.filter(
-		(item) => item.month_source === "current"
-	);
-	const previousMonthItems = itemDetails.filter(
-		(item) => item.month_source === "previous"
-	);
-
-	const isHistorical =
-		currentMonthItems.length === 0 && previousMonthItems.length > 0;
+	const totalNet = itemDetails.reduce((sum, item) => sum + item.net_revenue, 0);
 
 	return (
 		<div className="modal modal-open">
@@ -66,36 +58,12 @@ export const ItemDetailsModal = ({
 									{itemDetails.length} items • {totalQuantity} total quantity •
 									฿{totalRevenue.toFixed(2)} total revenue
 								</span>
-								{isHistorical && (
-									<span className="badge badge-sm badge-warning">
-										<Database className="w-3 h-3 mr-1" />
-										Historical Data
-									</span>
-								)}
 							</div>
 						</div>
 					</div>
 					<button className="btn btn-circle btn-ghost btn-sm" onClick={onClose}>
 						<X className="w-5 h-5" />
 					</button>
-				</div>
-
-				{/* Data Source Info */}
-				<div className="mb-4">
-					<div className="flex gap-3">
-						{currentMonthItems.length > 0 && (
-							<div className="badge badge-success gap-1">
-								<Database className="w-3 h-3" />
-								Current Month: {currentMonthItems.length} items
-							</div>
-						)}
-						{previousMonthItems.length > 0 && (
-							<div className="badge badge-info gap-1">
-								<Database className="w-3 h-3" />
-								Previous Month: {previousMonthItems.length} items
-							</div>
-						)}
-					</div>
 				</div>
 
 				<div className="flex-grow overflow-auto max-h-[55vh] my-2 border border-base-300 rounded-xl">
@@ -106,9 +74,9 @@ export const ItemDetailsModal = ({
 									<th>Item Name</th>
 									<th>English Name</th>
 									<th>Category</th>
-									<th className="text-right">Price</th>
 									<th className="text-right">Quantity</th>
-									<th className="text-right">Total Value</th>
+									<th className="text-right">Gross</th>
+									<th className="text-right">Net</th>
 									<th className="text-right">Avg Price</th>
 									<th className="text-right">% of Total</th>
 								</tr>
@@ -131,9 +99,11 @@ export const ItemDetailsModal = ({
 											<span className="badge badge-outline badge-sm capitalize">
 												{item.category?.toLowerCase()}
 											</span>
-										</td>
-										<td className="text-right font-mono">
-											฿{item.price.toFixed(2)}
+											{item.kind !== "item" && (
+												<span className="badge badge-ghost badge-sm ml-1">
+													{item.kind === "extra" ? "extra" : "in combo"}
+												</span>
+											)}
 										</td>
 										<td className="text-right">
 											<span className="badge badge-lg font-mono">
@@ -142,6 +112,9 @@ export const ItemDetailsModal = ({
 										</td>
 										<td className="text-right font-mono font-semibold">
 											฿{item.total_revenue.toFixed(2)}
+										</td>
+										<td className="text-right font-mono">
+											฿{item.net_revenue.toFixed(2)}
 										</td>
 										<td className="text-right font-mono">
 											฿{item.avg_price.toFixed(2)}
@@ -158,13 +131,14 @@ export const ItemDetailsModal = ({
 							</tbody>
 							<tfoot className="sticky bottom-0 bg-base-300">
 								<tr className="font-bold">
-									<td colSpan="5" className="text-right">
+									<td colSpan="4" className="text-right">
 										TOTALS
 									</td>
 									<td className="text-right text-lg">{totalQuantity}</td>
 									<td className="text-right text-lg text-primary">
 										฿{totalRevenue.toFixed(2)}
 									</td>
+									<td className="text-right font-mono">฿{totalNet.toFixed(2)}</td>
 									<td className="text-right font-mono">
 										฿{avgItemPrice.toFixed(2)}
 									</td>

@@ -1,6 +1,7 @@
 // src/contexts/AuthContext.jsx
 import { createContext, useContext, useEffect, useState } from "react";
-import { supabase } from "../services/supabase";
+import * as auth from "../api/auth";
+import { clearQueryCache } from "../queries/client";
 import { roleOf } from "../utils/roles";
 
 const AuthContext = createContext({});
@@ -13,55 +14,50 @@ export const AuthProvider = ({ children }) => {
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
-		supabase.auth.getSession().then(({ data: { session } }) => {
+		auth
+			.getSession()
+			.then((session) => setUser(session?.user ?? null))
+			.catch(() => setUser(null))
+			.finally(() => setLoading(false));
+
+		return auth.onAuthChange((session) => {
 			setUser(session?.user ?? null);
 			setLoading(false);
 		});
-
-		const {
-			data: { subscription },
-		} = supabase.auth.onAuthStateChange((_event, session) => {
-			setUser(session?.user ?? null);
-			setLoading(false);
-		});
-
-		return () => subscription.unsubscribe();
 	}, []);
 
+	// Screens expect { data, error } back, never a throw.
 	const signIn = async (email, password) => {
-		const { data, error } = await supabase.auth.signInWithPassword({
-			email,
-			password,
-		});
-		if (data?.user) {
-			setUser(data.user);
+		try {
+			const data = await auth.signInWithEmail(email, password);
+			if (data?.user) setUser(data.user);
+			return { data, error: null };
+		} catch (error) {
+			return { data: null, error };
 		}
-		return { data, error };
 	};
 
 	// Staff and device accounts: username + 6-digit PIN, checked (with lockout) by the staff-login Edge Function.
 	const signInWithPin = async (username, pin) => {
-		const { data, error } = await supabase.functions.invoke("staff-login", {
-			body: { username, pin },
-		});
-		if (error) {
-			const body = await error.context?.json?.().catch(() => null);
-			return { error: { message: body?.error ?? "Sign-in failed. Check your connection." } };
+		try {
+			const data = await auth.signInWithPin(username, pin);
+			if (data?.user) setUser(data.user);
+			return { data, error: null };
+		} catch (error) {
+			return { data: null, error };
 		}
-		const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-			access_token: data.access_token,
-			refresh_token: data.refresh_token,
-		});
-		if (sessionData?.user) setUser(sessionData.user);
-		return { data: sessionData, error: sessionError };
 	};
 
+	// Clears the cached data too, so the next account on a shared phone never sees this one's.
 	const signOut = async () => {
-		const { error } = await supabase.auth.signOut();
-		if (!error) {
-			setUser(null);
+		try {
+			await auth.signOut();
+		} catch (error) {
+			return { error };
 		}
-		return { error };
+		await clearQueryCache();
+		setUser(null);
+		return { error: null };
 	};
 
 	// Role comes from app_metadata (server-written), never user_metadata.
@@ -92,7 +88,7 @@ export const AuthProvider = ({ children }) => {
 		// After change_own_pin: use the fresh session it returns (the old one ends with the PIN change).
 		adoptSession: async ({ access_token, refresh_token } = {}) => {
 			if (!access_token) return signOut();
-			const { data } = await supabase.auth.setSession({ access_token, refresh_token });
+			const data = await auth.setSession({ access_token, refresh_token }).catch(() => null);
 			if (data?.user) setUser(data.user);
 		},
 	};

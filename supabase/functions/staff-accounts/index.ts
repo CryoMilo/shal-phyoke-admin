@@ -12,8 +12,11 @@ class HttpError extends Error {
 }
 const fail = (status: number, message: string): never => { throw new HttpError(status, message); };
 
-// birth_date is used once to make the starting PIN and is never stored.
-const EMPLOYEE_FIELDS = ["name", "phone", "address", "position", "daily_rate", "salary", "hire_date", "is_active"];
+// The birthday is stored (employees is private to admins and the person since the Employees page) and makes the starting PIN.
+const EMPLOYEE_FIELDS = [
+	"name", "phone", "address", "position", "daily_rate", "salary", "hire_date", "is_active",
+	"birthday", "shift_start", "shift_end", "bank_name", "bank_account", "photo_path",
+];
 const pick = (o: Record<string, unknown>, keys: string[]) =>
 	Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => keys.includes(k)));
 
@@ -59,7 +62,7 @@ Deno.serve(async (req) => {
 				const wantsSignIn = body.username !== undefined && body.username !== "";
 				let pin = body.pin;
 				if (wantsSignIn) {
-					pin ||= pinFromBirthDate(body.birth_date ?? body.employee?.birth_date);
+					pin ||= pinFromBirthDate(body.birth_date ?? body.employee?.birthday ?? body.employee?.birth_date);
 					if (!isPin(pin)) fail(400, "Enter a birthday (it becomes the starting PIN) or a 6-digit PIN.");
 					if (!isUsername(normUsername(body.username))) fail(400, "Username: 3–20 lowercase letters, numbers, dot, dash or underscore.");
 					await assertUsernameFree(db, normUsername(body.username));
@@ -76,10 +79,10 @@ Deno.serve(async (req) => {
 				}
 			}
 			case "link_employee": {
-				const { data: employee, error } = await db.from("employees").select("id").eq("id", body.employee_id).maybeSingle();
+				const { data: employee, error } = await db.from("employees").select("id, birthday").eq("id", body.employee_id).maybeSingle();
 				if (error) throw error;
 				if (!employee) fail(404, "Employee not found.");
-				const pin = body.pin || pinFromBirthDate(body.birth_date);
+				const pin = body.pin || pinFromBirthDate(body.birth_date ?? employee!.birthday);
 				if (!isPin(pin)) fail(400, "Enter their birthday (it becomes the starting PIN) or a 6-digit PIN.");
 				return json(await createAccount(db, { kind: "staff", username: body.username, pin, employee_id: employee!.id }));
 			}
@@ -88,7 +91,10 @@ Deno.serve(async (req) => {
 				const account = await getAccount(db, body.id);
 				await setPassword(db, account.id, body.pin);
 				await db.from("shop_accounts").update({ failed_attempts: 0, locked_until: null }).eq("id", account.id);
-				if (account.kind === "staff") await setMetadata(db, account.id, { must_change_pin: true });
+				if (account.kind === "staff") {
+					await setMetadata(db, account.id, { must_change_pin: true });
+					await db.from("shop_accounts").update({ pin_change_required: true }).eq("id", account.id);
+				}
 				await revokeSessions(db, account.id);
 				return json({ ok: true });
 			}
@@ -190,6 +196,7 @@ async function createAccount(
 		await setPassword(db, id, a.pin as string);
 		const { error: rowError } = await db.from("shop_accounts").insert({
 			id, username, kind: a.kind, employee_id: a.employee_id ?? null, allowed_modules: a.allowed_modules ?? [],
+			pin_change_required: a.kind === "staff",
 		});
 		if (rowError) fail(rowError.code === "23505" ? 409 : 400, rowError.message);
 	} catch (e) {
@@ -216,6 +223,7 @@ async function changeOwnPin(db: Db, id: string, oldPin: unknown, newPin: unknown
 	await setPassword(db, id, newPin as string);
 	await db.from("shop_accounts").update({ failed_attempts: 0 }).eq("id", id);
 	await setMetadata(db, id, { must_change_pin: false });
+	await db.from("shop_accounts").update({ pin_change_required: false }).eq("id", id);
 	// A password change ends existing sessions; hand back a fresh one (with the flag cleared).
 	const fresh = await pinSignIn(id, account!.username, newPin as string);
 	return fresh.session

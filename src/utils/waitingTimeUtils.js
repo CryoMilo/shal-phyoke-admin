@@ -5,7 +5,7 @@ export const BASE_WAIT_MINUTES = 10;
 export const MINUTES_PER_DISH = 1.2;
 
 /**
- * Checks if an item in order_items is a drink or beverage that doesn't occupy hot kitchen burners
+ * Checks if an order line is a drink or beverage that doesn't occupy hot kitchen burners
  */
 export const isDrinkItem = (item = {}) => {
 	const category = (item.category || "").toLowerCase();
@@ -46,8 +46,8 @@ export const countActiveCookingDishes = (orders = [], now = Date.now()) => {
 	let count = 0;
 
 	orders.forEach((order) => {
-		// Only consider pending, preparing, or ready orders
-		if (!["pending", "preparing", "ready"].includes(order.pos_order_status)) {
+		// Only orders still in the kitchen
+		if (!["pending"].includes(order.pos_order_status)) {
 			return;
 		}
 
@@ -57,12 +57,14 @@ export const countActiveCookingDishes = (orders = [], now = Date.now()) => {
 			return;
 		}
 
-		const items = Array.isArray(order.order_items) ? order.order_items : [];
-		items.forEach((item) => {
-			if (!isDrinkItem(item)) {
-				count += Math.max(1, Number(item.quantity) || 1);
-			}
-		});
+		// One dish per item line (a combo counts once); extras and combo members aren't dishes.
+		(order.order_lines || [])
+			.filter((l) => l.kind === "item")
+			.forEach((l) => {
+				if (!isDrinkItem({ ...l, category: l.menu_items?.category })) {
+					count += Math.max(1, Number(l.quantity) || 1);
+				}
+			});
 	});
 
 	return count;

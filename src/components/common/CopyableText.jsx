@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Copy, Check } from "lucide-react";
 import { showToast } from "../../utils/toastUtils";
+import { copyText } from "../../utils/clipboard";
 
 const CopyableText = ({
 	text,
@@ -9,6 +10,7 @@ const CopyableText = ({
 	className = "",
 	showIcon = true,
 	toastMessage,
+	...rest
 }) => {
 	const [copied, setCopied] = useState(false);
 
@@ -17,16 +19,7 @@ const CopyableText = ({
 	const handleCopy = async (e) => {
 		e.stopPropagation();
 		try {
-			if (navigator?.clipboard?.writeText) {
-				await navigator.clipboard.writeText(text);
-			} else {
-				const textArea = document.createElement("textarea");
-				textArea.value = text;
-				document.body.appendChild(textArea);
-				textArea.select();
-				document.execCommand("copy");
-				document.body.removeChild(textArea);
-			}
+			await copyText(text);
 			setCopied(true);
 			showToast.success(toastMessage || `Copied ${label} to clipboard`);
 			setTimeout(() => setCopied(false), 2000);
@@ -38,6 +31,7 @@ const CopyableText = ({
 
 	return (
 		<span
+			{...rest}
 			onClick={handleCopy}
 			title={`Click to copy ${label}`}
 			className={`inline-flex items-center gap-1.5 cursor-pointer select-none group transition-colors rounded-md ${className}`}>

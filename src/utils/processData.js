@@ -1,9 +1,12 @@
+import { expenseBreakdown } from "./expenseLogic";
+import { isCoinBuy } from "./cashNotes";
 import { startOfMonth, endOfMonth } from "date-fns";
+import { DEFAULT_OPENING_DAYS } from "../constants";
 
 // Helper functions
 const getSafeNumber = (value) => parseFloat(value) || 0;
 
-export const calculateDailyOverheadCost = (monthlyOverheads, selectedDate, openingDays = [1, 2, 3, 4, 5, 6]) => {
+export const calculateDailyOverheadCost = (monthlyOverheads, selectedDate, openingDays = DEFAULT_OPENING_DAYS) => {
 	if (!monthlyOverheads || monthlyOverheads.length === 0) return 0;
 
 	// Check if selectedDate is an open day
@@ -34,11 +37,15 @@ export const calculateDailyOverheadCost = (monthlyOverheads, selectedDate, openi
 	return openDaysCount > 0 ? totalOverheads / openDaysCount : 0;
 };
 
-export const processSalesData = (orders, aggregatedSales, dateStr) => {
+// salesByItem: rows of the sales_by_item RPC, one per (menu_item_id, kind).
+export const processSalesData = (orders, salesByItem, dateStr) => {
 	// Filter completed orders (only completed orders count towards sales income, items sold, and traffic)
 	const completedOrders = orders.filter((o) => o.pos_order_status === "completed");
-	const cancelledOrders = orders.filter((o) => o.pos_order_status === "cancelled");
-	const refundedOrders = orders.filter((o) => o.pos_order_status === "refunded");
+	// A refund is a cancelled order whose payment was refunded (Phase 3 statuses).
+	const refundedOrders = orders.filter((o) => o.payment_status === "refunded");
+	const cancelledOrders = orders.filter(
+		(o) => o.pos_order_status === "cancelled" && o.payment_status !== "refunded"
+	);
 
 	const cancelledCount = cancelledOrders.length;
 	const refundedCount = refundedOrders.length;
@@ -56,10 +63,10 @@ export const processSalesData = (orders, aggregatedSales, dateStr) => {
 		0
 	);
 	const totalOrders = completedOrders.length;
-	const totalItems = completedOrders.reduce(
-		(sum, o) => sum + (o.order_items?.length || 0),
-		0
-	);
+	// Dishes sold: item lines only (extras and combo members are not dishes on their own).
+	const totalItems = salesByItem
+		.filter((r) => r.kind === "item")
+		.reduce((sum, r) => sum + Number(r.quantity_sold), 0);
 
 	const cashSales = completedOrders
 		.filter((o) => o.payment_method?.toLowerCase() === "cash")
@@ -72,59 +79,26 @@ export const processSalesData = (orders, aggregatedSales, dateStr) => {
 	const qrSales = totalIncome - cashSales;
 	const avgOrderValue = totalOrders > 0 ? totalIncome / totalOrders : 0;
 
-	// Aggregate items
-	const itemSalesMap = {};
-	aggregatedSales.forEach((sale) => {
-		const key = sale.menu_item_name_burmese;
-		if (!itemSalesMap[key]) {
-			itemSalesMap[key] = {
-				name: sale.menu_item_name_burmese,
-				englishName: sale.menu_item_name_english,
-				category: sale.menu_item_category,
-				price: sale.menu_item_price,
-				quantitySold: 0,
-				totalRevenue: 0,
-				orderIds: new Set(),
-				cashOrders: 0,
-				qrOrders: 0,
+	const allItemsTotalQty = salesByItem.reduce((sum, r) => sum + Number(r.quantity_sold), 0);
+	const itemDetailsList = salesByItem
+		.map((r) => {
+			const qty = Number(r.quantity_sold);
+			const gross = getSafeNumber(r.gross);
+			return {
+				menu_item_id: r.menu_item_id,
+				kind: r.kind,
+				item_name: r.name_burmese,
+				item_english_name: r.name_english,
+				category: r.category,
+				quantity_sold: qty,
+				total_revenue: gross,
+				net_revenue: getSafeNumber(r.net),
+				avg_price: qty > 0 ? gross / qty : 0,
+				percentage: allItemsTotalQty > 0 ? (qty / allItemsTotalQty) * 100 : 0,
+				sale_date: dateStr,
 			};
-		}
-
-		itemSalesMap[key].quantitySold += sale.quantity_sold;
-		itemSalesMap[key].totalRevenue += sale.total_revenue;
-		itemSalesMap[key].orderIds.add(sale.order_id);
-		sale.payment_method?.toLowerCase() === "cash"
-			? itemSalesMap[key].cashOrders++
-			: itemSalesMap[key].qrOrders++;
-	});
-
-	const itemSalesArray = Object.values(itemSalesMap).sort(
-		(a, b) => b.quantitySold - a.quantitySold
-	);
-	const allItemsTotalQty = itemSalesArray.reduce(
-		(sum, i) => sum + i.quantitySold,
-		0
-	);
-
-	// Format item details
-	const itemDetailsList = itemSalesArray.map((item) => ({
-		item_name: item.name,
-		item_english_name: item.englishName,
-		category: item.category,
-		price: item.price,
-		quantity_sold: item.quantitySold,
-		total_revenue: item.totalRevenue,
-		avg_price:
-			item.quantitySold > 0
-				? item.totalRevenue / item.quantitySold
-				: item.price,
-		order_count: item.orderIds.size,
-		cash_orders: item.cashOrders,
-		qr_orders: item.qrOrders,
-		percentage:
-			allItemsTotalQty > 0 ? (item.quantitySold / allItemsTotalQty) * 100 : 0,
-		sale_date: dateStr,
-	}));
+		})
+		.sort((a, b) => b.quantity_sold - a.quantity_sold);
 
 	const topSellingItems = itemDetailsList.slice(0, 8).map((i) => ({
 		name: i.item_name,
@@ -171,21 +145,17 @@ export const processSalesData = (orders, aggregatedSales, dateStr) => {
 	};
 };
 
-export const processDailyExpenses = (dailyExpenses) => {
+export const processDailyExpenses = (allExpenses) => {
+	// Coin buys aren't spending: the money is still in the shop, as coins.
+	const dailyExpenses = allExpenses.filter((e) => !isCoinBuy(e));
 	const totalDailyExpenses = dailyExpenses.reduce(
 		(sum, expense) => sum + getSafeNumber(expense.amount),
 		0
 	);
 
-	// Categorize daily expenses
-	const dailyExpenseByCategory = dailyExpenses.reduce((acc, expense) => {
-		const category = expense.category || "other";
-		if (!acc[category]) acc[category] = 0;
-		acc[category] += getSafeNumber(expense.amount);
-		return acc;
-	}, {});
+	// By what it was for: the top 5 names, then Other.
+	const dailyExpenseByCategory = expenseBreakdown(dailyExpenses);
 
-	// Expenses by payment source
 	const expenseByPaidBy = dailyExpenses.reduce((acc, expense) => {
 		const paidBy = expense.paid_by || "cash_drawer";
 		if (!acc[paidBy]) acc[paidBy] = 0;
@@ -200,7 +170,7 @@ export const processDailyExpenses = (dailyExpenses) => {
 	};
 };
 
-export const processMonthlyOverheads = (monthlyOverheads, selectedDate, openingDays = [1, 2, 3, 4, 5, 6]) => {
+export const processMonthlyOverheads = (monthlyOverheads, selectedDate, openingDays = DEFAULT_OPENING_DAYS) => {
 	const totalMonthlyOverheads = monthlyOverheads.reduce(
 		(sum, overhead) => sum + getSafeNumber(overhead.amount),
 		0
@@ -246,15 +216,15 @@ export const processMonthlyOverheads = (monthlyOverheads, selectedDate, openingD
 
 export const processDashboardData = (
 	orders,
-	aggregatedSales,
+	salesByItem,
 	dailyExpenses,
 	monthlyOverheads,
 	selectedDate,
 	dateStr,
-	openingDays = [1, 2, 3, 4, 5, 6]
+	openingDays = DEFAULT_OPENING_DAYS
 ) => {
 	// Process each section
-	const salesData = processSalesData(orders, aggregatedSales, dateStr);
+	const salesData = processSalesData(orders, salesByItem, dateStr);
 	const expensesData = processDailyExpenses(dailyExpenses);
 	const overheadsData = processMonthlyOverheads(monthlyOverheads, selectedDate, openingDays);
 

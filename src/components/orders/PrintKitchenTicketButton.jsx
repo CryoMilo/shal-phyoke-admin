@@ -2,22 +2,23 @@
 import React, { useState } from "react";
 import { Printer } from "lucide-react";
 import { showToast } from "../../utils/toastUtils";
-import { sendToKitchenPrinter } from "../../services/printerService";
+import { useReprintTicket } from "../../queries/orders";
 
 const PrintKitchenTicketButton = ({ order, size = "sm" }) => {
 	const [status, setStatus] = useState("idle");
+	const reprint = useReprintTicket();
 
 	const handlePrint = async () => {
 		setStatus("sending");
 
-		const { success } = await sendToKitchenPrinter(order);
-
-		if (!success) {
-			showToast.error("Failed to send to printer");
-			setStatus("error");
-		} else {
+		// The server writes the print_jobs row (reprint_kitchen_ticket), the same ticket create_order prints.
+		try {
+			await reprint.mutateAsync(order.id);
 			showToast.success("Ticket sent to kitchen printer");
 			setStatus("sent");
+		} catch {
+			showToast.error("Failed to send to printer");
+			setStatus("error");
 		}
 
 		setTimeout(() => setStatus("idle"), 3000);

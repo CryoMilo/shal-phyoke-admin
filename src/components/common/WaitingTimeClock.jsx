@@ -1,6 +1,6 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Clock } from "lucide-react";
-import useWaitingTimeStore from "../../stores/waitingTimeStore";
+import { useKitchenLoad } from "../../queries/orders";
 
 const WaitingTimeClock = ({
 	showDishCount = true,
@@ -12,12 +12,7 @@ const WaitingTimeClock = ({
 		dishCount,
 		textColor,
 		bgColor,
-		fetchWaitingTime,
-	} = useWaitingTimeStore();
-
-	useEffect(() => {
-		fetchWaitingTime();
-	}, [fetchWaitingTime]);
+	} = useKitchenLoad();
 
 	if (compact) {
 		return (

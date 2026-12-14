@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Count history, undo and admin fix — mockup v1</title>
+<style>
+:root{
+  --base-100:oklch(100% 0 0);--base-200:oklch(97% 0 0);--base-300:oklch(92% 0 0);--ink:oklch(20% 0 0);--muted:oklch(52% 0 0);
+  --primary:oklch(85% 0.199 91.936);--primary-ink:oklch(42% 0.095 57.708);
+  --success:oklch(58% 0.14 163);--error:oklch(58% 0.17 25);
+  --n1000:oklch(52% 0.06 60);--n500:oklch(50% 0.11 305);--n100:oklch(55% 0.15 27);--n50:oklch(52% 0.11 255);--n20:oklch(55% 0.1 155);
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:oklch(93% 0 0);color:var(--ink);
+  display:flex;gap:36px;flex-wrap:wrap;justify-content:center;align-items:flex-start;padding:40px 24px;font-variant-numeric:tabular-nums}
+.wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+.caption{font-size:13px;color:var(--muted);max-width:360px;text-align:center;line-height:1.45}
+.caption b{color:var(--ink)}
+.phone{width:375px;height:812px;background:var(--base-200);border-radius:36px;box-shadow:0 20px 50px -12px oklch(30% 0 0/.25),0 0 0 10px oklch(22% 0 0);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.top{height:86px;padding:40px 12px 0 16px;display:flex;align-items:center;gap:8px;background:var(--base-100);flex:none;border-bottom:1px solid var(--base-300)}
+.top .t{font-size:17px;font-weight:600;flex:1}
+.ib{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;color:var(--ink)}
+.ib.ring{outline:2px dashed oklch(70% .15 85);outline-offset:-2px}
+.body{padding:16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1}
+.body>*{flex:none}
+.h1{font-size:22px;font-weight:700}
+.sub{font-size:13px;color:var(--muted)}
+.card{background:var(--base-100);border-radius:12px;box-shadow:0 1px 2px oklch(0% 0 0/.06),0 2px 8px oklch(0% 0 0/.04);overflow:hidden}
+.seg{display:flex;background:var(--base-300);border-radius:10px;padding:3px}
+.seg span{flex:1;text-align:center;font-size:14px;padding:6px 0;border-radius:8px;color:var(--muted)}
+.seg span.on{background:var(--base-100);color:var(--ink);font-weight:500}
+.row{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.row+.row{border-top:1px solid var(--base-200)}
+.row .w{flex:1;min-width:0}
+.row .n{font-size:15px;font-weight:500}
+.row .s{font-size:12.5px;color:var(--muted);margin-top:1px}
+.amt{font-size:15px;font-weight:600;text-align:right}
+.amt small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--base-300);background:var(--base-100);font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.btn.primary{background:var(--primary);color:var(--primary-ink);border:0;height:48px;width:100%;justify-content:center;font-size:15px}
+.btn.danger{background:oklch(58% .17 25);color:#fff;border:0;height:48px;width:100%;justify-content:center;font-size:15px}
+.btn.ghost{border:0;background:transparent;height:44px;width:100%;justify-content:center;font-size:15px}
+.left{font-size:12px;color:var(--muted)}
+.lock{font-size:12.5px;color:var(--muted)}
+.h{font-size:14px;font-weight:500;padding:12px 16px 4px}
+.side{position:absolute;inset:86px auto 0 0;width:270px;background:var(--base-100);padding:4px 12px 12px;box-shadow:8px 0 24px oklch(0% 0 0/.12)}
+.side .g{font-size:11px;font-weight:600;color:var(--muted);padding:14px 10px 6px;letter-spacing:.02em}
+.side .i{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;font-size:15px}
+.side .i.on{background:var(--base-200);font-weight:500}
+.side .i.gone{color:var(--muted);text-decoration:line-through;opacity:.55}
+.dim{position:absolute;inset:0;background:oklch(20% 0 0/.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--base-100);border-radius:16px 16px 0 0;padding:10px 20px 24px;display:flex;flex-direction:column}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--base-300);margin:0 auto 12px}
+.st{font-size:19px;font-weight:700}.sd{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4}
+.ln{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
+.ln span:first-child{color:var(--muted)}
+.box{background:var(--base-200);border-radius:12px;padding:8px 12px;margin-top:12px}
+.nr{display:flex;align-items:center;gap:10px;height:44px}
+.nt{width:80px;height:32px;border-radius:5px;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;padding:0 7px}
+.nr b{flex:1}
+.mn{width:32px;height:32px;border-radius:50%;border:1px solid var(--base-300);background:var(--base-100);display:grid;place-items:center;color:var(--muted)}
+.rail{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.rail span{height:44px;border-radius:5px;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.fixed{font-size:12.5px;color:var(--muted);border-top:1px solid var(--base-200);padding-top:8px;margin-top:8px}
+.ok{color:var(--success)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="bank" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></g></symbol>
+  <symbol id="vol" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></g></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></g></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></symbol>
+</svg>
+
+<!-- 1. Admin: top bar button, sidebar without Count cash -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><span class="t">Orders</span>
+    <span class="ib ring" aria-label="Count cash"><svg width="22" height="22"><use href="#bank"/></svg></span>
+    <span class="ib"><svg width="22" height="22"><use href="#vol"/></svg></span>
+    <span class="ib"><svg width="22" height="22"><use href="#menu"/></svg></span>
+  </div>
+  <div class="body">
+    <div class="seg"><span>New</span><span class="on">Active</span><span>History</span></div>
+    <div class="card" style="height:120px"></div>
+    <div class="card" style="height:120px"></div>
+  </div>
+  <div class="dim" style="left:270px;top:86px"></div>
+  <div class="side">
+    <div class="g">ORDERS</div>
+    <div class="i on">Orders</div>
+    <div class="g">MONEY</div>
+    <div class="i gone">Count cash</div>
+    <div class="i">Cash</div>
+    <div class="i">Daily expenses</div>
+    <div class="i">Overheads</div>
+  </div>
+</div>
+<div class="caption"><b>Admins.</b> Count cash leaves the admin sidebar and comes back as a banknote button in the Orders top bar, next to the menu, with no red dot. It opens the same Count cash page. Staff keep the sidebar item and its dot.</div>
+</div>
+
+<!-- 2. Staff: saved, with undo -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><span class="t">Count cash</span><span class="ib"><svg width="22" height="22"><use href="#menu"/></svg></span></div>
+  <div class="body">
+    <div class="h1">Evening count saved</div>
+    <div class="sub">The slip is printing. Roll the drawer money with it.</div>
+    <div class="card" style="padding:8px 16px">
+      <div class="ln"><span>Drawer</span><b>฿3,000</b></div>
+      <div class="ln"><span>Change bag</span><b>฿2,200</b></div>
+      <div class="ln"><span>Counted by</span><b>Su Su</b></div>
+    </div>
+    <div class="card">
+      <div class="h">Today's counts</div>
+      <div class="row">
+        <div class="w"><div class="n">Evening close</div><div class="s">Su Su · 21:35</div></div>
+        <div class="amt">฿3,000<small>bag ฿2,200</small></div>
+      </div>
+      <div class="row" style="padding-top:0;border:0;justify-content:space-between">
+        <span class="left">You can undo for 19 more minutes</span>
+        <span class="btn"><svg width="15" height="15"><use href="#undo"/></svg>Undo</span>
+      </div>
+      <div class="row">
+        <div class="w"><div class="n">Morning close</div><div class="s">Su Su · 17:58</div></div>
+        <div class="amt">฿4,310<small>bag ฿2,200</small></div>
+      </div>
+      <div class="row">
+        <div class="w"><div class="n">Opening</div><div class="s">Ko Thu · 09:20</div></div>
+        <div class="amt">—<small>bag ฿2,200</small></div>
+      </div>
+      <div class="row" style="padding-top:6px"><span class="lock"><svg width="13" height="13" style="vertical-align:-2px"><use href="#lock"/></svg> Counted wrong earlier? Ask an admin to fix it.</span></div>
+    </div>
+    <div style="margin-top:auto"><span class="btn primary">Back to orders</span></div>
+  </div>
+</div>
+<div class="caption"><b>Staff see the day's counts</b> on Count cash, newest first: their own totals only, never what it should be. Only the <b>latest</b> count has Undo, for 20 minutes after it was saved. Older counts can't be undone, because the next count was built on them.</div>
+</div>
+
+<!-- 3. Staff: undo confirm -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><span class="t">Count cash</span><span class="ib"><svg width="22" height="22"><use href="#menu"/></svg></span></div>
+  <div class="body"><div class="h1">Evening count saved</div></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="st">Undo the evening count?</div>
+    <div class="sd">Su Su's count from 21:35 is taken out and you count again. Throw away the slip that printed; a new one prints when you save.</div>
+    <div style="margin-top:12px">
+      <div class="ln"><span>Drawer</span><b>฿3,000</b></div>
+      <div class="ln"><span>Change bag</span><b>฿2,200</b></div>
+    </div>
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:4px">
+      <span class="btn danger">Undo and count again</span>
+      <span class="btn ghost">Keep it</span>
+    </div>
+  </div>
+</div>
+<div class="caption"><b>Undo asks first.</b> After undoing, the page goes straight back to the evening count with the notes already filled in from the undone count, so a small miscount is a quick fix.</div>
+</div>
+
+<!-- 4. Admin: fix a count from the Cash page -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><span class="t">Cash</span><span class="ib"><svg width="22" height="22"><use href="#menu"/></svg></span></div>
+  <div class="dim"></div>
+  <div class="sheet" style="top:90px">
+    <div class="grab"></div>
+    <div class="st">Fix the evening count</div>
+    <div class="sd">Counted by Su Su at 21:35. The day's check uses your numbers.</div>
+    <div class="seg" style="margin-top:12px"><span class="on">Drawer ฿2,900</span><span>Change bag ฿2,200</span></div>
+    <div class="box">
+      <div class="nr"><span class="nt" style="background:var(--n1000)">1,000</span><b>× 2</b><span class="mn">−</span></div>
+      <div class="nr"><span class="nt" style="background:var(--n500)">500</span><b>× 1</b><span class="mn">−</span></div>
+      <div class="nr"><span class="nt" style="background:var(--n100)">100</span><b>× 4</b><span class="mn">−</span></div>
+      <div class="nr"><span class="nt" style="background:var(--n50)">50</span><b>× 0</b><span class="mn">−</span></div>
+      <div class="nr"><span class="nt" style="background:var(--n20)">20</span><b>× 0</b><span class="mn">−</span></div>
+    </div>
+    <div class="rail">
+      <span style="background:var(--n1000)">1,000</span><span style="background:var(--n500)">500</span><span style="background:var(--n100)">100</span><span style="background:var(--n50)">50</span><span style="background:var(--n20)">20</span>
+    </div>
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:8px">
+      <label style="font-size:13px;display:flex;align-items:center;gap:8px"><input type="checkbox" checked> Print a new slip</label>
+      <span class="btn primary">Save fix</span>
+    </div>
+  </div>
+</div>
+<div class="caption"><b>Admins fix any count, any time:</b> "Fix count" in a session's sheet on Cash opens the same tap-and-hold notes, filled in with the staff count. Opening counts can be fixed too (bag only).</div>
+</div>
+
+<!-- 5. Admin: after the fix -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><span class="t">Cash</span><span class="ib"><svg width="22" height="22"><use href="#menu"/></svg></span></div>
+  <div class="dim"></div>
+  <div class="sheet" style="top:150px">
+    <div class="grab"></div>
+    <div class="st">Evening</div>
+    <div class="sd">Counted by Su Su at 21:35</div>
+    <div style="margin-top:12px">
+      <div class="ln"><span>+ Cash sales (14)</span><span>฿3,120</span></div>
+      <div class="ln"><span>− Drawer expenses (1)</span><span>฿220</span></div>
+      <div class="ln" style="border-top:1px solid var(--base-200);margin-top:4px;padding-top:9px"><span style="color:var(--ink);font-weight:500">Should be</span><b>฿2,900</b></div>
+      <div class="ln"><span style="color:var(--ink);font-weight:500">Counted</span><b>฿2,900</b></div>
+      <div class="fixed">Fixed by Damian at 22:10. Su Su counted ฿3,000.</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px"><span class="btn">Fix count</span><span class="btn">Print slip again</span></div>
+    <div style="margin-top:auto"><span class="btn primary">Save</span></div>
+  </div>
+</div>
+<div class="caption"><b>The fix is kept on record.</b> The sheet shows the fixed numbers and a line saying who fixed it, when, and what staff first counted. The session answer and the week dots follow the fix.</div>
+</div>
+
+</body>
+</html>

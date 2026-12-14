@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash page by note — mockup v1</title>
+<style>
+:root{
+  --base-100:oklch(100% 0 0);--base-200:oklch(97% 0 0);--base-300:oklch(92% 0 0);--ink:oklch(20% 0 0);--muted:oklch(52% 0 0);
+  --primary:oklch(85% 0.199 91.936);--primary-ink:oklch(42% 0.095 57.708);
+  --success:oklch(58% 0.14 163);--error:oklch(58% 0.17 25);--warning-bg:oklch(95% 0.06 85);
+  --n1000:oklch(52% 0.06 60);--n500:oklch(50% 0.11 305);--n100:oklch(55% 0.15 27);--n50:oklch(52% 0.11 255);--n20:oklch(55% 0.1 155);
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:oklch(93% 0 0);color:var(--ink);
+  display:flex;gap:36px;flex-wrap:wrap;justify-content:center;align-items:flex-start;padding:40px 24px;font-variant-numeric:tabular-nums}
+.wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+.caption{font-size:13px;color:var(--muted);max-width:360px;text-align:center;line-height:1.45}
+.caption b{color:var(--ink)}
+.phone{width:375px;height:812px;background:var(--base-200);border-radius:36px;box-shadow:0 20px 50px -12px oklch(30% 0 0/.25),0 0 0 10px oklch(22% 0 0);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.top{height:86px;padding:40px 16px 0;display:flex;align-items:center;gap:12px;background:var(--base-100);flex:none;border-bottom:1px solid var(--base-300)}
+.top .t{font-size:17px;font-weight:600}
+.body{padding:12px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}.body>*{flex:none}
+.picker{height:44px;border-radius:8px;background:var(--base-100);border:1px solid var(--base-300);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:15px}
+.week{background:var(--base-300);border-radius:12px;padding:4px;display:flex;gap:4px}
+.day{flex:1;min-height:48px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted);border:1px solid transparent}
+.day.on{background:var(--base-100);border-color:var(--base-300);color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%}
+.card{background:var(--base-100);border-radius:12px;box-shadow:0 1px 2px oklch(0% 0 0/.06),0 2px 8px oklch(0% 0 0/.04);overflow:hidden}
+.tile{padding:14px 16px}
+.tile+.tile{border-top:1px solid var(--base-200)}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.big{font-size:24px;font-weight:500;margin-top:2px}
+.sub{font-size:13px;color:var(--muted);margin-top:2px}
+.bagline{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;padding-top:8px;border-top:1px dashed var(--base-300)}
+.ok{color:var(--success)}.bad{color:var(--error)}.mut{color:var(--muted)}
+.mix{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px}
+.nt{width:26px;height:15px;border-radius:3px;display:inline-block}
+.btns{display:flex;gap:8px}
+.btn{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--base-300);background:var(--base-100);font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn.primary{background:var(--primary);color:var(--primary-ink);border:0;height:48px;width:100%;justify-content:center;font-size:15px}
+.warn{background:var(--warning-bg);border-radius:8px;padding:8px 12px;font-size:13px}
+.h{font-size:14px;font-weight:500}
+.act li{list-style:none;display:flex;gap:10px;border-top:1px solid var(--base-200);padding:10px 16px;font-size:13px}
+.act ul{padding:0}
+.act .tm{width:40px;color:var(--muted)}
+.act .s{display:block;color:var(--muted)}
+/* sheets */
+.dim{position:absolute;inset:0;background:oklch(20% 0 0/.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:90px;background:var(--base-100);border-radius:16px 16px 0 0;padding:10px 20px 24px;display:flex;flex-direction:column;overflow:hidden}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--base-300);margin:0 auto 12px}
+.st{font-size:19px;font-weight:700}.sd{font-size:13px;color:var(--muted);margin-top:2px}
+.sec{font-size:12px;font-weight:600;color:var(--muted);margin:16px 0 4px}
+.ln{display:flex;justify-content:space-between;padding:5px 0;font-size:15px}
+.ln span:first-child{color:var(--muted)}
+.ln.strong span{color:var(--ink);font-weight:500}
+.rule{border-top:1px solid var(--base-200);margin-top:4px;padding-top:4px}
+.small{font-size:13px;color:var(--muted)}
+.field{margin-top:10px}.field label{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.input{height:44px;border:1px solid var(--base-300);border-radius:8px;display:flex;align-items:center;padding:0 12px;font-size:15px;color:var(--muted)}
+.input.v{color:var(--ink)}
+.foot{margin-top:auto;padding-top:12px}
+.row{display:flex;align-items:center;gap:10px;height:44px}
+.stk{position:relative;width:96px;height:36px}
+.stk .n{position:absolute;width:80px;height:32px;border-radius:5px;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;padding:0 7px}
+.who li{list-style:none;display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--base-200);font-size:14px}
+.who ul{padding:0}
+</style>
+</head>
+<body>
+
+<!-- 1. Cash page -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="t">Cash</span></div>
+  <div class="body">
+    <div class="picker"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></span><span>Sat 19 Dec</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+    <div class="week">
+      <div class="day">M<span class="dot" style="background:var(--success)"></span></div>
+      <div class="day">T<span class="dot" style="background:var(--success)"></span></div>
+      <div class="day">W<span class="dot" style="background:oklch(70% .19 22)"></span></div>
+      <div class="day">T<span class="dot" style="background:var(--success)"></span></div>
+      <div class="day">F<span class="dot" style="background:var(--success)"></span></div>
+      <div class="day on">S<span class="dot" style="background:oklch(70% .19 22)"></span></div>
+      <div class="day" style="opacity:.4">S<span class="dot" style="background:var(--base-300)"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="tile">
+        <div class="meta"><span>Morning · Su Su 18:02</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+        <div class="big ok">Balanced</div>
+        <div class="sub">Drawer counted ฿3,090 · should be ฿3,090</div>
+        <div class="bagline"><span class="mut">Bag</span><b>฿2,200</b><span class="ok">matches</span></div>
+      </div>
+      <div class="tile">
+        <div class="meta"><span>Evening · Ko Thu 21:35</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></span></div>
+        <div class="big">Within coin margin</div>
+        <div class="sub">฿20 over · counted ฿2,640 · should be ฿2,620</div>
+        <div class="bagline"><span class="mut">Bag</span><b>฿1,900</b><span class="bad">฿300 short</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:12px 16px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="h">Change bag</span><span class="small">Last count 21:35</span></div>
+      <div class="mix">
+        <span class="chip"><span class="nt" style="background:var(--n1000)"></span>× 1</span>
+        <span class="chip"><span class="nt" style="background:var(--n500)"></span>× 1</span>
+        <span class="chip"><span class="nt" style="background:var(--n100)"></span>× 3</span>
+        <span class="chip"><span class="nt" style="background:var(--n50)"></span>× 1</span>
+        <span class="chip"><span class="nt" style="background:var(--n20)"></span>× 0</span>
+      </div>
+      <div style="font-size:13px;color:oklch(45% .1 60);font-weight:500">Only ฿350 in small notes. Time to change it.</div>
+      <div class="btns"><button class="btn">Count the bag</button><button class="btn">Bag settings</button></div>
+    </div>
+
+    <div class="card act">
+      <div style="padding:12px 16px 8px" class="h">Today</div>
+      <ul>
+        <li><span class="tm">11:40</span><span>Coins bought −฿200<span class="s">Still in the shop as coins · Su Su</span></span></li>
+        <li><span class="tm">13:05</span><span>Refund ORD-20261219-014 −฿180<span class="s">Customer left before food came · Su Su</span></span></li>
+        <li><span class="tm">15:20</span><span>Gas −฿320<span class="s">Ko Thu</span></span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+<div class="caption"><b>Cash page.</b> Each session keeps one big answer for the <b>drawer</b>, plus a line for the <b>bag</b>. A new Change bag card shows the latest notes in the bag, the small-notes warning, your own bag count and the settings. The Refill button goes. Coin buys and refunds with reasons appear in Today.</div>
+</div>
+
+<!-- 2. Session sheet -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="t">Cash</span></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="st">Evening</div>
+    <div class="sd">Counted by Ko Thu at 21:35</div>
+    <div class="sec">DRAWER</div>
+    <div class="ln"><span>+ Cash sales (14)</span><span>฿3,120</span></div>
+    <div class="ln"><span>− Refunds (1)</span><span>฿180</span></div>
+    <div class="ln"><span>− Drawer expenses (2)</span><span>฿320</span></div>
+    <div class="small" style="padding-left:12px">includes Coins bought ฿200</div>
+    <div class="rule"><div class="ln strong"><span>Should be</span><span>฿2,620</span></div></div>
+    <div class="ln strong"><span>Counted</span><span>฿2,640</span></div>
+    <div class="small">1000 × 2 · 500 × 1 · 100 × 1 · 20 × 2 — ฿20 over, within the ฿100 coin margin</div>
+    <div class="sec">CHANGE BAG</div>
+    <div class="ln"><span>Bag amount</span><span>฿2,200</span></div>
+    <div class="ln strong"><span>Counted</span><span>฿1,900</span></div>
+    <div class="small"><span class="bad">฿300 short</span> · 1000 × 1 · 500 × 1 · 100 × 3 · 50 × 2</div>
+    <div class="field"><label>Note</label><div class="input">What you found out</div></div>
+    <div style="margin-top:10px"><button class="btn">Print slip again</button></div>
+    <div class="foot"><button class="btn primary">Save</button></div>
+  </div>
+</div>
+<div class="caption"><b>Tap a session.</b> The drawer sums, then the bag apart, each with its notes. "Your count of the bag" moves to its own sheet (next).</div>
+</div>
+
+<!-- 3. Admin bag count -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="t">Cash</span></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="st">Count the bag</div>
+    <div class="sd">Same notes as staff use. Bag amount ฿2,200.</div>
+    <div style="background:var(--base-200);border-radius:12px;padding:8px 12px;margin-top:12px">
+      <div class="row"><div class="stk"><div class="n" style="background:var(--n1000)">1,000</div></div><b>× 1</b></div>
+      <div class="row"><div class="stk"><div class="n" style="background:var(--n500)">500</div></div><b>× 1</b></div>
+      <div class="row"><div class="stk"><div class="n" style="background:var(--n100)">100</div></div><b>× 0</b></div>
+      <div class="row"><div class="stk"><div class="n" style="background:var(--n50)">50</div></div><b>× 4</b></div>
+      <div class="row"><div class="stk"><div class="n" style="background:var(--n20)">20</div></div><b>× 0</b></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px"><span class="small">You counted</span><b style="font-size:22px">฿1,700</b></div>
+    <div class="warn" style="margin-top:10px;background:oklch(96% .03 25)"><b class="bad">฿500 short.</b> These counts since your last check said the bag was full:</div>
+    <div class="who"><ul>
+      <li><span>Ko Thu · evening close</span><span class="mut">Fri 21:35</span></li>
+      <li><span>Su Su · opening</span><span class="mut">Sat 09:20</span></li>
+      <li><span>Su Su · morning close</span><span class="mut">Sat 18:02</span></li>
+    </ul></div>
+    <div class="foot"><button class="btn primary">Save bag count</button></div>
+  </div>
+</div>
+<div class="caption"><b>Your bag count.</b> The same draggable notes as the staff page. After saving, a short bag shows which staff counts since your last check claimed it was full.</div>
+</div>
+
+<!-- 4. Settings -->
+<div class="wrap">
+<div class="phone">
+  <div class="top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="t">Cash</span></div>
+  <div class="dim"></div>
+  <div class="sheet" style="top:420px">
+    <div class="grab"></div>
+    <div class="st">Bag settings</div>
+    <div class="field"><label>Bag amount</label><div class="input v">฿ 2,200</div></div>
+    <div class="field"><label>Coin margin</label><div class="input v">฿ 100</div><div class="small" style="margin-top:4px">Drawer differences under this show as within coin margin.</div></div>
+    <div class="field"><label>Warn when small notes fall under</label><div class="input v">฿ 1,000</div></div>
+    <div class="foot"><button class="btn primary">Save</button></div>
+  </div>
+</div>
+<div class="caption"><b>Bag settings.</b> A new bag amount applies from the next count; past counts keep theirs.</div>
+</div>
+
+</body>
+</html>

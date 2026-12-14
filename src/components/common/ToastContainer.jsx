@@ -1,19 +1,20 @@
 // src/components/common/ToastContainer.jsx
-import React from "react";
 import { ToastContainer as ToastifyContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { useMediaQuery, WIDE } from "../../hooks/useMediaQuery";
 
+// Short dark toasts: top-centre on phones (clear of sheets and the bottom bar), top-right on wide screens.
 export const ToastContainer = () => (
 	<ToastifyContainer
-		position="top-right"
+		position={useMediaQuery(WIDE) ? "top-right" : "top-center"}
 		autoClose={3000}
-		hideProgressBar={false}
+		hideProgressBar
 		newestOnTop
 		closeOnClick
-		rtl={false}
-		pauseOnFocusLoss
+		closeButton={false}
+		pauseOnFocusLoss={false}
 		draggable
 		pauseOnHover
-		theme="light"
+		theme="dark"
 	/>
 );

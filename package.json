@@ -12,13 +12,17 @@
 		"types:gen": "npx supabase gen types typescript --project-id wazdjgkqktpujssfnsht --schema public > src/types/database.types.ts",
 		"preview": "vite preview",
 		"prepare": "husky",
-		"test:db": "supabase db reset && docker restart supabase_edge_runtime_shal-phyoke-admin supabase_kong_shal-phyoke-admin && supabase test db && node supabase/tests/accounts.e2e.mjs"
+		"test:db": "supabase db reset && docker restart supabase_edge_runtime_shal-phyoke-admin supabase_kong_shal-phyoke-admin && supabase test db && node supabase/tests/accounts.e2e.mjs && node supabase/tests/orders.e2e.mjs && node supabase/tests/status_link.e2e.mjs && node supabase/tests/storage.e2e.mjs"
 	},
 	"dependencies": {
+		"@fontsource/noto-sans-myanmar": "^5.3.1",
 		"@google/genai": "^1.13.0",
 		"@hookform/resolvers": "^5.2.0",
 		"@supabase/supabase-js": "^2.57.4",
 		"@tailwindcss/vite": "^4.1.11",
+		"@tanstack/query-sync-storage-persister": "^5.108.6",
+		"@tanstack/react-query": "^5.108.6",
+		"@tanstack/react-query-persist-client": "^5.108.6",
 		"@tanstack/react-router": "^1.130.1",
 		"@tanstack/react-router-devtools": "^1.130.1",
 		"daisyui": "^5.1.14",
@@ -29,14 +33,17 @@
 		"react-dom": "^19.1.0",
 		"react-hook-form": "^7.61.1",
 		"react-is": "^19.2.4",
+		"react-pdf": "^10.5.0",
 		"react-toastify": "^11.0.5",
 		"recharts": "^3.7.0",
 		"tailwindcss": "^4.1.11",
+		"vaul": "^1.1.2",
 		"zod": "^4.0.10",
 		"zustand": "^5.0.6"
 	},
 	"devDependencies": {
 		"@eslint/js": "^9.30.1",
+		"@testing-library/react": "^16.3.3",
 		"@types/react": "^19.1.8",
 		"@types/react-dom": "^19.1.6",
 		"@vitejs/plugin-react": "^4.6.0",
@@ -45,6 +52,7 @@
 		"eslint-plugin-react-refresh": "^0.4.20",
 		"globals": "^16.3.0",
 		"husky": "^9.1.7",
+		"jsdom": "^31.0.1",
 		"vite": "^7.0.4",
 		"vitest": "^5.0.0"
 	}

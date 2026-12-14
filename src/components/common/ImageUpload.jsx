@@ -1,7 +1,7 @@
 // src/components/common/ImageUpload.jsx
 import { useState, useRef } from "react";
 import { Camera, X, Loader2 } from "lucide-react";
-import { supabase } from "../../services/supabase";
+import { uploadImage, removeImageByUrl } from "../../api/storage";
 
 const ImageUpload = ({
 	bucket = "menu_items",
@@ -15,6 +15,8 @@ const ImageUpload = ({
 	allowedTypes = ["image/jpeg", "image/png", "image/webp"],
 	error: externalError,
 	onError,
+	// false: ✕ only clears the value; the page deletes the old file once the change is saved.
+	removeFromStorage = true,
 }) => {
 	const [uploading, setUploading] = useState(false);
 	const [internalError, setInternalError] = useState("");
@@ -54,21 +56,7 @@ const ImageUpload = ({
 
 		setUploading(true);
 		try {
-			const fileExt = file.name.split(".").pop();
-			const fileName = `${Date.now()}-${Math.random()
-				.toString(36)
-				.substring(7)}.${fileExt}`;
-			const filePath = folder ? `${folder}/${fileName}` : fileName;
-
-			const { error: uploadError } = await supabase.storage
-				.from(bucket)
-				.upload(filePath, file);
-
-			if (uploadError) throw uploadError;
-
-			const {
-				data: { publicUrl },
-			} = supabase.storage.from(bucket).getPublicUrl(filePath);
+			const publicUrl = await uploadImage(bucket, file, folder);
 
 			onChange?.(publicUrl);
 			URL.revokeObjectURL(objectUrl);
@@ -85,15 +73,9 @@ const ImageUpload = ({
 
 	const handleRemove = async (e) => {
 		e.stopPropagation();
-		if (value) {
+		if (value && removeFromStorage) {
 			try {
-				const url = new URL(value);
-				const pathParts = url.pathname.split("/");
-				const filePath = pathParts
-					.slice(pathParts.indexOf("object") + 2)
-					.join("/");
-
-				await supabase.storage.from(bucket).remove([filePath]);
+				await removeImageByUrl(bucket, value);
 			} catch (err) {
 				console.error("Error removing file:", err);
 			}
@@ -158,9 +140,10 @@ const ImageUpload = ({
 						<button
 							type="button"
 							onClick={handleRemove}
-							className="absolute top-2 right-2 btn btn-circle btn-xs btn-error shadow-md opacity-80 hover:opacity-100 z-10"
-							title="Remove image">
-							<X className="w-3.5 h-3.5" />
+							aria-label="Remove photo"
+							className="press absolute top-2 right-2 z-10 flex size-8 items-center justify-center rounded-full bg-base-100/90 text-base-content shadow-raised"
+							title="Remove photo">
+							<X className="size-4" aria-hidden />
 						</button>
 					</>
 				) : (

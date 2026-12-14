@@ -20,3 +20,6 @@ exports/
 
 # Vite local env overrides (e.g. .env.development.local pointing at the local stack)
 *.local
+
+# brainstorm mockups (visual companion)
+.superpowers/

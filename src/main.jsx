@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
 import { router } from "./router";
 import { AuthProvider } from "./contexts/AuthContext";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { queryClient, persistOptions } from "./queries/client";
 import { ToastContainer } from "./components/common/ToastContainer";
 import "./index.css";
 
@@ -46,11 +48,17 @@ if ("serviceWorker" in navigator) {
 	});
 }
 
+// Old zustand persistence keys; the query cache holds the menu and settings now.
+localStorage.removeItem("menu-store");
+localStorage.removeItem("staff-access-storage");
+
 ReactDOM.createRoot(document.getElementById("root")).render(
 	<React.StrictMode>
-		<AuthProvider>
-			<RouterProvider router={router} />
-			<ToastContainer />
-		</AuthProvider>
+		<PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+			<AuthProvider>
+				<RouterProvider router={router} />
+				<ToastContainer />
+			</AuthProvider>
+		</PersistQueryClientProvider>
 	</React.StrictMode>
 );

@@ -10,9 +10,4 @@ const NOTIFICATION_SOUNDS = [
 	"sounds/notification-5.mp3",
 ];
 
-/**
- * Plays notification sound (disabled - sound alerts removed)
- */
-export const playDeliveryNotificationSound = () => {
-	// Sound alerts disabled per project configuration
-};
+

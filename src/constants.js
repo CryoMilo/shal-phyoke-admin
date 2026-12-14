@@ -4,10 +4,7 @@ export const CATEGORY_DISPLAY_NAMES = {
 	Noodles: "Noodles 🍜",
 	Drink: "Drinks 🥤",
 	Extra: "Extras & Sides",
-	Combo: "Combos 🍱",
-	Other: "Others",
 	Snack: "Snack 🥟",
-	Discontinued: "Discontinued 🚫",
 };
 
 export const ALL_CATEGORIES = [
@@ -16,10 +13,7 @@ export const ALL_CATEGORIES = [
 	"Noodles",
 	"Drink",
 	"Extra",
-	"Combo",
-	"Other",
 	"Snack",
-	"Discontinued",
 ];
 
 export const MENU_TAGS = [
@@ -43,3 +37,7 @@ export const MENU_TAG_DISPLAY_NAMES = {
 	"must-try": "Must-Try 🍴",
 	new: "New 🆕",
 };
+
+export const DEFAULT_TRIP_FEE = 20;
+
+export const DEFAULT_OPENING_DAYS = [1, 2, 3, 4, 5, 6]; // Monday to Saturday (0 is Sunday)
