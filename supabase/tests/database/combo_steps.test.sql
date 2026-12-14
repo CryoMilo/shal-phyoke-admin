@@ -1,7 +1,7 @@
 -- Phase 4: combos as steps (phase4-combos-design.md) — tables, backfill shape, saving, ordering, ticket.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(27);
 
 -- ── Fixtures (as postgres): SET A = Mohinga (fixed), Tea (fixed), Snack: Dough (default) | Samosa | Pe kyaw (+10, ×2)
 insert into public.menu_items (id, name_burmese, name_english, price, category) values
@@ -135,6 +135,8 @@ select is((public.kitchen_ticket_items((select id from o_pick)) -> 0 -> 'childre
   '[{"qty": 1, "name": "Mohinga-mm", "note": "no onion"}, {"qty": 1, "name": "Tea-mm", "note": null}, {"qty": 2, "name": "Pe-mm", "note": null}]'::jsonb,
   'children: one per dish, in step order, with notes');
 select is((public.kitchen_ticket_items((select id from o_pick)) -> 0 ->> 'own_note'), null, 'own_note leaves the dishes out');
+select is((public.kitchen_ticket_items((select id from o_pick)) -> 0 ->> 'extras'), null, 'extras: none on this combo');
+select ok((public.kitchen_ticket_items((select id from o_pick)) -> 0) ? 'item_note', 'item_note: the line''s own typed note, sent apart from extras');
 select results_eq($$select (i ->> 'price')::numeric, (i ->> 'extra_price')::numeric from jsonb_array_elements(public.kitchen_ticket_items((select id from o_pick))) i$$,
   $$values (109.00, 10.00)$$, 'price includes the pick''s charge');
 

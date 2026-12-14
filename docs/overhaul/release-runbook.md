@@ -49,10 +49,10 @@ A non-zero count means a new kind of old order: stop and fix it in a migration f
 | 5b | If the app's first calls fail with "cache lookup failed" (stale plans in API connections opened before the push), restart the API: Dashboard → Project Settings → Restart project. | Claude | Calls work. |
 | 6 | Merge `develop` into `main` (after #35 and the cash-count PR are in `develop`): Netlify deploys. | Damian | The deploy is green; `version.json` is served. |
 | 7 | Reload every shop device. | Damian | Each shows the new login. |
-| 8 | Shop laptop (print-bridge): merge `feat/cash-slips` into `main` on GitHub, then on the laptop `git pull` and `pm2 restart all`. No `npm install`: its packages didn't change. | Damian | `pm2 logs` shows "Bridge connected". |
+| 8 | Shop laptop (print-bridge): merge `feat/cash-slips` into `main` on GitHub, then on the laptop `git pull` and `pm2 restart all`. No `npm install`: its packages didn't change. If this was done on Monday night, skip it. | Damian | Within a minute of the push, `pm2 logs` shows "Bridge connected — waiting for" each of `print_jobs`, `cash_slips` and `cancel_tickets`. |
 | 9 | Smoke test: one order with an extra and a combo (ticket prints the dishes), pay, complete; a staff refund with a reason and a photo (one ORDER CANCEL ticket prints); on Count cash, an opening count and a close by note (one cash slip prints), then Undo it and count again (the undone count shows in the Cash page's activity); as admin, Fix count on that close (a new slip prints); on Cash, the session shows the drawer and bag, then Count the bag; a Coins expense shows as "Coins bought"; open Overheads; copy a status link and open it on a phone. | Damian | All work. |
 
-The bridge (step 8) must come after the push (step 1): the new bridge listens to `cash_slips` and `cancel_tickets`. If the laptop isn't updated that night, kitchen tickets still print; only the cash slips and cancel tickets wait (cancel tickets older than 20 minutes are skipped).
+The bridge listens to each table on its own channel (from 14 Dec), so it can be updated before the push: until `cash_slips` and `cancel_tickets` exist it retries them every minute and kitchen tickets keep printing. If the laptop isn't updated at all, kitchen tickets still print; only the cash slips and cancel tickets wait (cancel tickets older than 20 minutes are skipped).
 
 ## Data changed by the push (rehearsal results)
 
