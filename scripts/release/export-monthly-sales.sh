@@ -14,11 +14,13 @@ docker exec $C psql -U postgres -qc "drop database if exists ms_export" -c "crea
   echo "create schema if not exists extensions; create extension if not exists \"uuid-ossp\" with schema extensions;"
   # The table definition (its category column as plain text; no foreign keys: nothing else is loaded here).
   awk '/^CREATE TABLE IF NOT EXISTS "public"."monthly_sales"/,/\);/' "$DIR/schema.sql" | sed -E 's/"public"\."[a-z_]+"(,|$)/text\1/' 
-  # Its INSERT statements, which run over several lines (ON_ERROR_STOP catches a bad cut).
+  # Its rows: a COPY block (dump with --use-copy, as the runbook does) or INSERT statements over several lines.
+  awk '/^COPY "public"."monthly_sales" /{f=1} f{print} f&&/^\\\.$/{f=0}' "$DIR/data.sql"
   awk '/^INSERT INTO "public"."monthly_sales"/{f=1} f{print} f&&/\);$/{f=0}' "$DIR/data.sql"
 } | docker exec -i $C psql -U postgres -d ms_export -q -v ON_ERROR_STOP=1
 
 docker exec $C psql -U postgres -d ms_export -c "\copy (select * from public.monthly_sales where sale_date < '2026-12-01' order by sale_timestamp) to stdout with csv header" > "$OUT"
 docker exec $C psql -U postgres -d ms_export -Atc "select 'rows to 30 Nov: ' || count(*) || ', revenue: ' || sum(total_revenue) from public.monthly_sales where sale_date < '2026-12-01'"
 docker exec $C psql -U postgres -qc "drop database ms_export"
+[ "$(wc -l < "$OUT")" -gt 1 ] || { echo "No rows written: the dump has no monthly_sales data" >&2; exit 1; }
 echo "Wrote $OUT"

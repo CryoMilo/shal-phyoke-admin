@@ -108,9 +108,9 @@ select results_eq(
   $$select order_no, table_no, payment_method::text, items, note, status, subtotal, discount_amount, delivery_fee, total_amount
     from public.print_jobs where order_no = (select order_number from o3)$$,
   $$select (select order_number from o3), 'T-4', 'unpaid',
-    '[{"name":"B-mm","qty":2,"price":50,"extra_price":10,"final_price":50,"note":"E-mm, Less spicy","own_note":"E-mm, Less spicy","children":[]}]'::jsonb,
+    '[{"name":"B-mm","qty":2,"price":50,"extra_price":10,"final_price":50,"note":"E-mm, Less spicy","own_note":"E-mm, Less spicy","extras":"E-mm","item_note":"Less spicy","children":[]}]'::jsonb,
     'No ice', 'pending', 100::numeric, 0::numeric, 0::numeric, 100::numeric$$,
-  'golden ticket: same columns and values as sendToKitchenPrinter, extras first in the note; plus children and own_note for the updated bridge');
+  'golden ticket: same columns and values as sendToKitchenPrinter, extras first in the note; plus children, own_note, extras and item_note for the updated bridge');
 
 -- Auto-print off: no ticket; reprint makes one.
 update public.app_settings set value = jsonb_set(value, '{autoPrintKitchenTicket}', 'false') where key = 'sidebar_permissions';

@@ -1,7 +1,7 @@
 -- Staff see today's counts and undo the latest within 20 minutes; admins fix any count, on record.
 begin;
 create extension if not exists pgtap with schema extensions;
-delete from public.cash_records; -- counts made on this stack by hand; rolled back at the end
+delete from public.cash_undos; delete from public.cash_records; -- counts made on this stack by hand; rolled back at the end
 select plan(17);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
@@ -52,7 +52,7 @@ reset role;
 select results_eq($$select income::int, first_income::int, first_change_bag::int, fixed_by_name, fixed_at is not null from public.cash_records where kind = 'close'$$,
   $$values (2900, 3000, 2200, 'till@shop.test', true)$$, 'the fix is kept with what staff first counted');
 select results_eq($$select drawer_cash::int, label from public.cash_slips where drawer_cash = 2900$$,
-  $$values (2900, 'Morning close')$$, 'a new slip prints with the fixed amount');
+  $$values (2900, 'Morning close (fixed)')$$, 'a new slip prints with the fixed amount, marked fixed');
 
 set local role authenticated;
 select pg_temp.admin();
