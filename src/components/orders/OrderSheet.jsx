@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Banknote, Bike, Building2, Camera, CheckCircle2, CreditCard, Ellipsis, HandPlatter, MapPin, PackageCheck, Phone, Printer, Truck, Undo2, XCircle, Zap } from "lucide-react";
+import { Banknote, Bike, Building2, Camera, CheckCircle2, CreditCard, Ellipsis, HandPlatter, MapPin, Merge, PackageCheck, Phone, Printer, Truck, Undo2, XCircle, Zap } from "lucide-react";
 import { useCancelOrder, useCompleteOrder, useMarkDelivered, useMarkReady, useReprintTicket, useSetOutForDelivery, useUndoStatus } from "../../queries/orders";
 import { useRecordBolt, useUnmarkBolt } from "../../queries/trips";
 import { useAuth } from "../../contexts/AuthContext";
@@ -51,8 +51,8 @@ const MenuRow = ({ children, onClick, disabled, danger = false }) => (
 	</button>
 );
 
-// The ⋯ panel: kitchen ticket, undo the last status step, cancel or refund (confirmed).
-const More = ({ order, onClose }) => {
+// The ⋯ panel: kitchen ticket, undo the last status step, combine into another order, cancel or refund (confirmed).
+const More = ({ order, onClose, onCombine }) => {
 	const reprint = useReprintTicket();
 	const undo = useUndoStatus();
 	const cancel = useCancelOrder();
@@ -84,6 +84,12 @@ const More = ({ order, onClose }) => {
 				<MenuRow onClick={() => undo.mutateAsync(order.id).catch(fail("Couldn't undo"))} disabled={undo.isPending}>
 					<Undo2 className="size-4" aria-hidden />
 					{undoLabel(order)}
+				</MenuRow>
+			)}
+			{onCombine && (
+				<MenuRow onClick={() => onCombine(order)}>
+					<Merge className="size-4" aria-hidden />
+					Combine with…
 				</MenuRow>
 			)}
 			{confirm ? (
@@ -139,7 +145,7 @@ const NextStep = ({ order }) => {
 // A takeaway or delivery order: items first, tools in one bar, one next step, then pay or complete.
 // Dispatch and More open in place of this sheet and come back to it when closed (sheets never stack).
 // Payment is the caller's: onPay(order, method).
-export const OrderSheet = ({ order, onClose, onPay }) => {
+export const OrderSheet = ({ order, onClose, onPay, onCombine }) => {
 	const [panel, setPanel] = useState(null);
 	const [view, setView] = useState("order");
 	const { isAdmin } = useAuth();
@@ -186,7 +192,7 @@ export const OrderSheet = ({ order, onClose, onPay }) => {
 						Back to order
 					</Button>
 				}>
-				<More order={order} onClose={onClose} />
+				<More order={order} onClose={onClose} onCombine={onCombine} />
 			</Sheet>
 		);
 

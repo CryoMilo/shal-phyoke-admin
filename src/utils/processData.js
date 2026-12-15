@@ -44,7 +44,7 @@ export const processSalesData = (orders, salesByItem, dateStr) => {
 	// A refund is a cancelled order whose payment was refunded (Phase 3 statuses).
 	const refundedOrders = orders.filter((o) => o.payment_status === "refunded");
 	const cancelledOrders = orders.filter(
-		(o) => o.pos_order_status === "cancelled" && o.payment_status !== "refunded"
+		(o) => o.pos_order_status === "cancelled" && o.payment_status !== "refunded" && !o.combined_into
 	);
 
 	const cancelledCount = cancelledOrders.length;

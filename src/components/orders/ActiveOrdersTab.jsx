@@ -36,6 +36,9 @@ import { GeneralNotes } from "./GeneralNotes";
 import { OrderSheet } from "./OrderSheet";
 import { TakeawayModal } from "./TakeawayModal";
 import ComboMembers from "./ComboMembers";
+import { useHoldDrag } from "./combine/useHoldDrag";
+import { CombineConfirmSheet, CombinePickerSheet } from "./combine/CombineSheets";
+import { combineBlock } from "../../utils/combineRules";
 
 
 
@@ -58,6 +61,9 @@ const ActiveOrdersTab = () => {
 	const [isTodayTripsOpen, setIsTodayTripsOpen] = useState(false);
 	const [tripSelectionConfig, setTripSelectionConfig] = useState(null); // { type: 'staff'|'bolt', employee, tripFee }
 	const [selectedDeliveryOrderIds, setSelectedDeliveryOrderIds] = useState([]);
+	// Combining: hold a takeaway/delivery card and drop it on another, or More → Combine with… (picking).
+	const [combinePair, setCombinePair] = useState(null); // { source, target }
+	const [picking, setPicking] = useState(null);
 	const [isSubmittingTrip, setIsSubmittingTrip] = useState(false);
 
 	const fetchActiveOrders = async (isManual = false) => {
@@ -111,6 +117,16 @@ const ActiveOrdersTab = () => {
 		// This now only needs to handle Dine-in Hubs for the modal
 		return tableGroups.find((g) => g.id === selectedTableId);
 	}, [tableGroups, selectedTableId]);
+
+	const { bind, holding, drag } = useHoldDrag({
+		enabled: !tripSelectionConfig && !selectedTableId && !combinePair && !picking,
+		onDrop: (sourceId, targetId) => {
+			const source = singularOrders.find((o) => o.id === sourceId);
+			const target = singularOrders.find((o) => o.id === targetId);
+			if (source && target && !combineBlock(source, target, { isAdmin })) setCombinePair({ source, target });
+		},
+	});
+	const dragSource = drag && singularOrders.find((o) => o.id === drag.id);
 
 	const getTimeElapsed = (startTime) => {
 		const diff = Math.floor((new Date() - new Date(startTime)) / 60000);
@@ -267,6 +283,9 @@ const ActiveOrdersTab = () => {
 							const isEligibleDelivery =
 								needsTrip(order);
 							const isSelected = selectedDeliveryOrderIds.includes(order.id);
+							const lifted = drag?.id === order.id;
+							const why = dragSource && !lifted ? combineBlock(dragSource, order, { isAdmin }) : null;
+							const over = dragSource && !lifted && !why && drag.overId === order.id;
 
 							const handleCardClick = () => {
 								if (isSelectionMode) {
@@ -284,9 +303,21 @@ const ActiveOrdersTab = () => {
 							return (
 								<div
 									key={order.id}
-									className={`press relative cursor-pointer rounded-box border-2 bg-base-100 shadow-card transition-colors
+									{...bind(order.id)}
+									style={lifted ? { transform: `translate(${drag.dx}px, ${drag.dy}px) rotate(-2deg) scale(1.05)` } : undefined}
+									className={`press relative cursor-pointer rounded-box border-2 bg-base-100 shadow-card ${
+										lifted ? "z-40 border-primary shadow-overlay" : "transition-[background-color,border-color,opacity,transform] duration-150"
+									}
 										${
-											isSelectionMode
+											lifted
+												? ""
+												: dragSource
+												? why
+													? "border-base-300"
+													: over
+														? "scale-[1.03] border-primary bg-primary/15 ring-4 ring-primary/25"
+														: "border-dashed border-primary bg-primary/5"
+												: isSelectionMode
 												? isEligibleDelivery
 													? isSelected
 														? "border-primary ring-2 ring-primary"
@@ -295,7 +326,12 @@ const ActiveOrdersTab = () => {
 												: "border-primary/30 hover:border-primary"
 										}`}
 									onClick={handleCardClick}>
-									<div className="card-body p-3 items-center text-center">
+									{why && (
+										<span className="absolute inset-x-2 bottom-2 z-10 rounded-lg bg-error/15 px-1 py-0.5 text-center text-xs font-semibold text-error-content">
+											{why}
+										</span>
+									)}
+									<div className={`card-body p-3 items-center text-center ${why ? "opacity-35 grayscale" : ""}`}>
 										{/* Selection Checkbox */}
 										{isSelectionMode && isEligibleDelivery && (
 											<div className="absolute top-2 left-2">
@@ -465,6 +501,10 @@ const ActiveOrdersTab = () => {
 						)}
 						onClose={() => setSelectedTableId(null)}
 						onUpdate={fetchActiveOrders}
+						onCombine={(order) => {
+							setSelectedTableId(null);
+							setPicking(order);
+						}}
 					/>
 				) : currentTableData ? (
 					<TableBillsModal
@@ -489,12 +529,36 @@ const ActiveOrdersTab = () => {
 				isOpen={isTodayTripsOpen}
 				onClose={() => setIsTodayTripsOpen(false)}
 			/>
+
+			{/* Combining: the ring that fills during the hold, the hint while a card is lifted, then the sheets. */}
+			{holding && (
+				<svg aria-hidden className="pointer-events-none fixed z-50 size-16 -translate-x-1/2 -translate-y-1/2" style={{ left: holding.x, top: holding.y }} viewBox="0 0 64 64">
+					<circle cx="32" cy="32" r="26" fill="none" strokeWidth="4" className="hold-ring stroke-primary" />
+				</svg>
+			)}
+			{dragSource && (
+				<div className="pointer-events-none fixed inset-x-4 bottom-[calc(20px+env(safe-area-inset-bottom))] z-50 flex items-center justify-between gap-3 rounded-2xl bg-[var(--toastify-color-dark)] px-4 py-3 text-[15px] text-[var(--toastify-text-color-dark)] shadow-overlay">
+					<span className="font-semibold">Drop on an order to combine</span>
+					<span className="text-[13px] opacity-75">Let go here to cancel</span>
+				</div>
+			)}
+			{picking && (
+				<CombinePickerSheet
+					source={picking}
+					onClose={() => setPicking(null)}
+					onPick={(target) => {
+						setCombinePair({ source: picking, target });
+						setPicking(null);
+					}}
+				/>
+			)}
+			{combinePair && <CombineConfirmSheet source={combinePair.source} target={combinePair.target} onClose={() => setCombinePair(null)} />}
 		</div>
 	);
 };
 
 // Takeaway: the old-style pop-up; delivery: the order sheet. Payment opens in place of either.
-const SingularOrderModal = ({ order, onClose, onUpdate }) => {
+const SingularOrderModal = ({ order, onClose, onUpdate, onCombine }) => {
 	const payOrder = usePayOrder();
 	const [method, setMethod] = useState(null);
 	const [paying, setPaying] = useState(false);
@@ -525,11 +589,12 @@ const SingularOrderModal = ({ order, onClose, onUpdate }) => {
 				loading={paying}
 			/>
 		);
-	if (order.order_type === "takeaway") return <TakeawayModal order={order} onClose={onClose} onPay={setMethod} />;
+	if (order.order_type === "takeaway") return <TakeawayModal order={order} onClose={onClose} onPay={setMethod} onCombine={onCombine} />;
 	return (
 		<OrderSheet
 			order={order}
 			onClose={onClose}
+			onCombine={onCombine}
 			onPay={(_, m) => setMethod(m)}
 		/>
 	);

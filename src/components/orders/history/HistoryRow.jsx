@@ -35,12 +35,19 @@ export const OrderAvatar = ({ order, small = false }) => (
 
 // Completed is the normal case, so only the other statuses get a tag.
 export const StatusTag = ({ status }) =>
-	status === "cancelled" ? <Badge>Cancelled</Badge> : status === "refunded" ? <Badge tone="warning">Refunded</Badge> : null;
+	status === "cancelled" ? (
+		<Badge>Cancelled</Badge>
+	) : status === "refunded" ? (
+		<Badge tone="warning">Refunded</Badge>
+	) : status === "combined" ? (
+		<Badge>Combined</Badge>
+	) : null;
 
+// A combined order's payment moved with it, so it shows none.
 export const PaymentTag = ({ order }) =>
-	order.payment_status === "paid" ? (
+	order.pos_order_status === "combined" ? null : order.payment_status === "paid" ? (
 		<Badge>{order.payment_method === "cash" ? "Cash" : "QR"}</Badge>
-	) : order.payment_status === "unpaid" && order.pos_order_status !== "cancelled" ? (
+	) : order.payment_status === "unpaid" && !["cancelled", "combined"].includes(order.pos_order_status) ? (
 		<Badge tone="warning">Unpaid</Badge>
 	) : null;
 
