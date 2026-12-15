@@ -91,4 +91,13 @@ fee - ฿79
 
 ## Production
 
-One migration (ride cost, `telegram_sent`, triggers, cron) and one server function: shop-closed window, with Damian's go. Until the secrets exist, the triggers skip quietly, so the migration can ship first.
+Two migrations (`20261216100000_ride_cost.sql`, `20261216100100_telegram_alerts.sql`) and one server function (`telegram`). Shop-closed window, Damian's go. Until the secrets exist, every alert is skipped quietly, so the migrations can go first.
+
+Setup, in order:
+1. **BotFather:** `/revoke` the old bot's token (it is in the on-hold portal's public code). Make four bots, Latte, Cocoa, Mint and Wobble (the old bot can become one of them with `/setname`), and set each picture with `/setuserpic`. Keep the tokens private: never in chat or git.
+2. **Groups:** rename the old group to Shal Phyoke Admins and add all four bots. Create Shal Phyoke and add Latte. Send one message in each group.
+3. **Chat ids:** open `https://api.telegram.org/bot<Latte's token>/getUpdates` in a browser; each group's `chat.id` is a negative number. (If a group shows nothing, turn Latte's privacy mode off in BotFather with `/setprivacy` and send another message.)
+4. **Function secrets** (Damian runs it): `supabase secrets set TELEGRAM_SECRET=<random 32+ characters> LATTE_TOKEN=… COCOA_TOKEN=… MINT_TOKEN=… WOBBLE_TOKEN=… ADMIN_CHAT_ID=… STAFF_CHAT_ID=…`
+5. **Vault:** in the SQL editor, `select vault.create_secret('<the same TELEGRAM_SECRET>', 'telegram_secret');` (`project_url` is already there for photo clean-up).
+6. **Deploy:** `supabase db push`, then `supabase functions deploy telegram`.
+7. **Check:** mark a delivery ready in the app; Cocoa posts in the Admins group within seconds. Function logs show any Telegram error.
