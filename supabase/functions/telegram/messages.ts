@@ -51,11 +51,21 @@ export const buildMessages = (event: { kind: string; extra: Row }, order: Row | 
 		case "out":
 			return bolt
 				? admin("latte", `${no(o)} Rider နဲ့ ထွက်သွားပြီ!`, { button })
-				: admin("cocoa", lines(`${esc(o.delivered_by_name)} က ${no(o)} ကို ယူသွားပါပြီ။ ဂရုစိုက်ပြီး သွားနော်`, customer(o)));
+				: admin(
+						"cocoa",
+						lines(
+							o.delivered_by_name
+								? `${esc(o.delivered_by_name)} က ${no(o)} ကို ယူသွားပါပြီ။ ဂရုစိုက်ပြီး သွားနော်`
+								: `${no(o)} ထွက်သွားပါပြီ။ ဂရုစိုက်ပြီး သွားနော်`,
+							customer(o),
+						),
+					);
 		case "proof":
 			return bolt
 				? admin("latte", `${no(o)} Rider ဆီ အပ်ပြီးပြီ! · ${time()}`, { photo: photoUrl ?? undefined })
-				: admin("cocoa", `${no(o)} ဝယ်သူဆီ ရောက်ပါပြီ · ${esc(o.delivered_by_name)} · ${time()}`, { photo: photoUrl ?? undefined });
+				: admin("cocoa", [`${no(o)} ဝယ်သူဆီ ရောက်ပါပြီ`, o.delivered_by_name && esc(o.delivered_by_name), time()].filter(Boolean).join(" · "), {
+						photo: photoUrl ?? undefined,
+					});
 		case "refund":
 			return admin(
 				"mint",

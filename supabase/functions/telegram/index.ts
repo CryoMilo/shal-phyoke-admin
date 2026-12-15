@@ -22,6 +22,11 @@ Deno.serve(async (req) => {
 			if (error) throw error;
 			order = data;
 		}
+		// In-house: who has it is the trip's employee until "delivered" records the name.
+		if (order?.delivery_trip_id && !order.delivered_by_name) {
+			const { data } = await db.from("delivery_trips").select("employees(name)").eq("id", order.delivery_trip_id).maybeSingle();
+			order.delivered_by_name = data?.employees?.name ?? null;
+		}
 		if (event.kind === "proof" && order?.proof_path) {
 			photo = db.storage.from("order-proofs").getPublicUrl(order.proof_path).data.publicUrl;
 		}

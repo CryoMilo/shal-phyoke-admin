@@ -65,4 +65,10 @@ describe("buildMessages", () => {
 		const e = new TypeError("error sending request for url (https://api.telegram.org/bot123456:AA-bc_DE/sendMessage)");
 		expect(redact(e)).toBe("TypeError: error sending request for url (https://api.telegram.org/bot<redacted>/sendMessage)");
 	});
+
+	it("in-house without a name yet still reads cleanly", () => {
+		const home = { ...order, ride_link: null, delivered_by_name: null };
+		expect(buildMessages({ kind: "out", extra: {} }, home)[0].text).toMatch(/^#013 ထွက်သွားပါပြီ/);
+		expect(buildMessages({ kind: "proof", extra: {} }, home, "https://x/p.jpg")[0].text).not.toContain(" ·  · ");
+	});
 });
