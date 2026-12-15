@@ -11,7 +11,7 @@
   --warn-bg:#fff1c2;--warn-c:#7a4a06;--error-bg:#fde2df;--error-c:#8f2a1e;--radius:22px;
 }
 *{box-sizing:border-box;margin:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:#e9e6df;color:var(--text);padding:32px}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:#e6e7e9;color:var(--text);padding:32px}
 h1{font-size:22px;margin-bottom:6px}
 .lede{color:#555;max-width:900px;margin-bottom:28px;line-height:1.5}
 .row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
@@ -27,7 +27,7 @@ h1{font-size:22px;margin-bottom:6px}
 .seg div{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-size:15px}
 .seg .on{background:var(--primary);color:var(--primary-c)}
 .sec{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.sec h3{font-size:19px;font-weight:900;color:var(--secondary);letter-spacing:-.3px}
+.sec .h3{font-size:19px;font-weight:900;color:var(--secondary);letter-spacing:-.3px}
 .sec .badge{background:var(--secondary);color:#4a1f04;font-weight:800;font-size:12px;border-radius:7px;padding:2px 8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:relative}
 .card{border:3px solid #fdeaa0;border-radius:var(--radius);padding:12px 10px 14px;text-align:center;background:#fff;position:relative;min-height:176px;transition:all .2s}
@@ -55,7 +55,7 @@ h1{font-size:22px;margin-bottom:6px}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
 .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 20px 34px}
 .grab{width:38px;height:5px;border-radius:3px;background:var(--b300);margin:0 auto 14px}
-.sheet h4{font-size:19px;margin-bottom:4px}
+.sheet .h4{display:block;font-size:19px;margin-bottom:4px}
 .sheet .sub{font-size:13px;color:#666;margin-bottom:14px}
 .mv{border-top:1px solid var(--b300);border-bottom:1px solid var(--b300);padding:10px 0;margin-bottom:12px}
 .mv .lbl{font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
@@ -90,7 +90,7 @@ h1{font-size:22px;margin-bottom:6px}
  <div class="top"><b>Orders</b><span>☰</span></div>
  <div class="content">
   <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
-  <div class="sec"><h3>TAKEAWAY &amp; DELIVERY</h3><span class="badge">4</span></div>
+  <div class="sec"><b class="h3">TAKEAWAY &amp; DELIVERY</b><span class="badge">4</span></div>
   <div class="grid">
    <div class="card"><span class="age">129m</span><div class="av o">RI</div><div class="nm">Rina yang</div><div class="tags"><span class="tag">Paid</span></div></div>
    <div class="card"><span class="age">47m</span><div class="av">NA</div><div class="nm">Nandar Nan</div><div class="ad">Orchid villa</div><div class="tags"><span class="tag">Paid</span><span class="tag">On the way</span></div></div>
@@ -111,7 +111,7 @@ h1{font-size:22px;margin-bottom:6px}
  <div class="top"><b>Orders</b><span>☰</span></div>
  <div class="content">
   <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
-  <div class="sec"><h3>TAKEAWAY &amp; DELIVERY</h3><span class="badge">4</span></div>
+  <div class="sec"><b class="h3">TAKEAWAY &amp; DELIVERY</b><span class="badge">4</span></div>
   <div class="grid">
    <div class="card target"><span class="age">129m</span><div class="av o">RI</div><div class="nm">Rina yang</div><div class="tags"><span class="tag">Paid</span></div></div>
    <div class="card"><div class="dim"><span class="age">47m</span><div class="av">NA</div><div class="nm">Nandar Nan</div><div class="ad">Orchid villa</div></div><div class="why">Paid by cash, not QR</div></div>
@@ -137,7 +137,7 @@ h1{font-size:22px;margin-bottom:6px}
  <div class="scrim"></div>
  <div class="sheet">
   <div class="grab"></div>
-  <h4>Combine into Minzayya's #013?</h4>
+  <b class="h4">Combine into Minzayya's #013?</b>
   <div class="sub">#015 → #013 · both paid by QR</div>
   <div class="mv">
    <div class="lbl">Moving from #015</div>
@@ -166,7 +166,7 @@ h1{font-size:22px;margin-bottom:6px}
  <div class="top"><b>Orders</b><span>☰</span></div>
  <div class="content">
   <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
-  <div class="sec"><h3>TAKEAWAY &amp; DELIVERY</h3><span class="badge">3</span></div>
+  <div class="sec"><b class="h3">TAKEAWAY &amp; DELIVERY</b><span class="badge">3</span></div>
   <div class="grid">
    <div class="card"><span class="age">129m</span><div class="av o">RI</div><div class="nm">Rina yang</div><div class="tags"><span class="tag">Paid</span></div></div>
    <div class="card"><span class="age">47m</span><div class="av">NA</div><div class="nm">Nandar Nan</div><div class="ad">Orchid villa</div><div class="tags"><span class="tag">Paid</span><span class="tag">On the way</span></div></div>
