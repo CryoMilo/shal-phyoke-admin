@@ -42,24 +42,12 @@ The delivery card gets a **ride cost** field next to the Bolt link: what the sho
 
 ## Language
 
-Plain, polite Burmese labels; order numbers, money and times in digits; names, addresses and dishes as typed in the app. Drafts, for Damian to correct:
+Damian's own lines (2026-12-16) set each bot's voice; the rest follow it. Lines are spaced with a blank line between, as he writes them. Source of truth: `supabase/functions/telegram/messages.ts` (its tests hold his exact lines).
 
-```
-Rider ခေါ်ပြီးပြီ! #013 အတွက် ကားလာနေပြီနော်
-Customer - Minzayya Latt
-လိပ်စာ - The Base Rama 9
-fee - ฿79
-[ Bolt link ]   ← a Telegram button under the message (inline keyboard, opens the link)
-```
-(Damian's wording, 2026-12-16.)
-- Ready: `✅ #013 ပို့ဖို့ အသင့်ဖြစ်ပါပြီ`
-- Out: `🛵 #013 ပို့ဆောင်နေပါပြီ · Ko Aung` (or the Bolt link)
-- Photo (caption): `📸 #013 ပို့ပြီးပါပြီ · Ko Aung · 14:32`
-- Late (Wobble): `အို... #015 မှာထားတာ မိနစ် 40 ကျော်ပြီ၊ မထွက်ရသေးဘူး။ တစ်ယောက်ယောက် ကြည့်ပေးပါနော်`
-- Refund: `↩️ #013 ငွေပြန်အမ်းထားပါတယ် · ฿296 · အကြောင်းပြချက် · Ma Hnin`
-- Payment: `🔁 #013 ငွေချေပုံ ပြောင်းထားပါတယ် · ငွေသား → QR · ฿296 · Ma Hnin`
-- Printer: `🖨️ Printer အလုပ်မလုပ်ပါ · လက်မှတ် 3 စောင် 2 မိနစ်ကျော် စောင့်နေပါတယ်`, then `🖨️ Printer ပြန်ရပါပြီ`
-- End of day: `📊 15 Dec စာရင်း` with sales, cash, QR, refunds, deliveries, expenses.
+- **Latte** (excited, quick): `Rider ခေါ်ပြီးပြီ! 🛵` / `Minzayya Latt အတွက် ဆိုင်ကယ်ခေါ်ထား` / `လိပ်စာ - …` / `฿68 ဘတ်ရှင်းပေးရန်`, with the Bolt link button. Same shape for updated, removed, ready, out and the handed-over photo.
+- **Cocoa** (warm, polite, uses the customer's name): ready `Ma Thandar ရဲ့ order ပို့ဖို့ အသင့်ဖြစ်ပါပြီ နော်ခင်ဗျ ✌️` / `လိပ်စာ - … ပါနော်`; delivered photo `Ma Thandar အော်ဒါ အောက်မှာထားခဲ့ပါပြီလေနော်` / `ပို့သူ - Ko Thu ပါနော်` / `Deli ခလေးရှင်းပေးလိုက်ပါဦး နော်`. No "out" alert for in-house orders (too many for one order).
+- **Mint** (steady report to the owners, "ဘော့စ်"): refund `Order နံပါတ် #005 ကိုငွေပြန်အမ်းလိုက်ရပါတယ် ဘော့စ်` …; payment switch (staff only) `#002 ကို staff ထဲက တစ်ယောက်` / `QR → Cash ပြောင်းသွားတယ် ဘော့စ်` / `ပြောင်းသွားတဲ့ ဆရာသမား` / who; the day report in the same register.
+- **Wobble** (talks to itself when worried): `ဟဲ့ Printer ကအလုပ်လုပ်ရဲ့လား` / `အော်…လုပ်တယ်၊ တော်ပါသေးရဲ့`; printer down and late orders open with `ဟဲ့`.
 
 ## Approaches
 
