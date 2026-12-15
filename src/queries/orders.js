@@ -48,7 +48,7 @@ export const useSetOutForDelivery = () => useOrderWrite(({ id, tripId }) => api.
 export const useMarkReady = () => useOrderWrite((id) => api.markReady(id));
 export const useMarkDelivered = () => useOrderWrite((id) => api.markDelivered(id));
 export const useUndoStatus = () => useOrderWrite((id) => api.undoOrderStatus(id));
-export const useSetRideLink = () => useOrderWrite(({ id, link }) => api.setRideLink(id, link));
+export const useSetRideLink = () => useOrderWrite(({ id, link, cost }) => api.setRideLink(id, link, cost));
 // Copying a link changes no order, so nothing to refresh.
 export const useOrderLink = () => useMutation({ mutationFn: (id) => api.orderLink(id), meta: { silentError: true } });
 

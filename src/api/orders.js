@@ -30,7 +30,7 @@ export const undoOrderStatus = (id) => rpc("undo_order_status", { p_order_id: id
 // The customer's status link token (made on first call, the same after).
 export const orderLink = (id) => rpc("order_link", { p_order_id: id });
 export const setOrderProof = (id, path) => rpc("set_order_proof", { p_order_id: id, p_path: path });
-export const setRideLink = (id, link) => rpc("set_ride_link", { p_order_id: id, p_link: link });
+export const setRideLink = (id, link, cost) => rpc("set_ride_link", { p_order_id: id, p_link: link, p_cost: cost });
 
 // Proof photos: a random name in the order's folder, public URL, purged 20 min after completion.
 const PROOFS = "order-proofs";
