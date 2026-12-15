@@ -202,3 +202,18 @@ html:root {
 		margin-bottom: 8px;
 	}
 }
+
+/* Combining orders: the ring that fills while a card is held (0.5 s, as in useHoldDrag). Shows after 0.12 s, so a tap doesn't flash it. */
+.hold-ring {
+	stroke-dasharray: 164;
+	stroke-dashoffset: 164;
+	stroke-linecap: round;
+	transform: rotate(-90deg);
+	transform-origin: center;
+	opacity: 0;
+	animation: hold-ring 380ms linear 120ms forwards;
+}
+@keyframes hold-ring {
+	from { stroke-dashoffset: 164; opacity: 1; }
+	to { stroke-dashoffset: 0; opacity: 1; }
+}

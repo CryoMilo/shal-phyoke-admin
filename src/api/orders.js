@@ -27,6 +27,9 @@ export const uploadRefundPhoto = async (orderId, blob) => {
 export const markReady = (id) => rpc("mark_ready", { p_order_id: id });
 export const markDelivered = (id) => rpc("mark_delivered", { p_order_id: id });
 export const undoOrderStatus = (id) => rpc("undo_order_status", { p_order_id: id });
+// Move one open order's dishes and money into another (nothing prints); undo within 5 minutes.
+export const combineOrders = (sourceId, targetId) => rpc("combine_orders", { p_source: sourceId, p_target: targetId });
+export const uncombineOrder = (sourceId) => rpc("uncombine_order", { p_source: sourceId });
 // The customer's status link token (made on first call, the same after).
 export const orderLink = (id) => rpc("order_link", { p_order_id: id });
 export const setOrderProof = (id, path) => rpc("set_order_proof", { p_order_id: id, p_path: path });

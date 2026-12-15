@@ -70,6 +70,8 @@ describe("processData.js - Financial Calculations", () => {
 					total_amount: 150,
 					delivery_fee: 0,
 				},
+				// Combined into another order: its money moved there, so it is no cancellation.
+				{ id: "ord-5", pos_order_status: "cancelled", payment_status: "paid", combined_into: "ord-1", total_amount: 0, delivery_fee: 0 },
 			];
 
 			const salesByItem = [

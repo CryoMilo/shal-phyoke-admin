@@ -31,6 +31,7 @@ export const FILTER_GROUPS = [
 			{ value: "completed", label: "Completed" },
 			{ value: "cancelled", label: "Cancelled" },
 			{ value: "refunded", label: "Refunded" },
+			{ value: "combined", label: "Combined" },
 		],
 	},
 ];
