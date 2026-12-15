@@ -71,12 +71,15 @@ body {
 	-webkit-text-size-adjust: 100%;
 }
 
+/* No top inset here: the top bar (and full-screen pages) pad for the camera themselves. */
 body {
-	padding: env(safe-area-inset-top) env(safe-area-inset-right)
-		env(safe-area-inset-bottom) env(safe-area-inset-left);
+	padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-/* Hide scrollbars */
+/* Hide scrollbars, including iOS's page scroll indicator (Safari 18.2+) */
+html {
+	scrollbar-width: none;
+}
 ::-webkit-scrollbar {
 	display: none;
 }
