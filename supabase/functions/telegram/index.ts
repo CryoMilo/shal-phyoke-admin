@@ -2,7 +2,7 @@
 // Says what happened in Telegram as the right bot (Latte, Cocoa, Mint, Wobble). Guarded by a shared secret, not a user JWT.
 // The bot tokens and group ids live only here, as function secrets.
 import { json, serviceClient } from "../_shared/pin.ts";
-import { buildMessages, redact } from "./messages.ts";
+import { buildMessages, ownPhoto, redact } from "./messages.ts";
 
 const TOKENS = { latte: "LATTE_TOKEN", cocoa: "COCOA_TOKEN", mint: "MINT_TOKEN", wobble: "WOBBLE_TOKEN" } as const;
 const CHATS = { admin: "ADMIN_CHAT_ID", staff: "STAFF_CHAT_ID" } as const;
@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
 		// The photo itself goes to Telegram (not a link): no link to expire, and it works from the local stack too.
 		const file =
 			event.kind === "proof" ? ["order-proofs", order?.proof_path] : event.kind === "refund" ? ["refund-photos", order?.refund_photo_path] : [];
-		if (file[1]) {
+		if (file[1] && ownPhoto(order?.id, file[1])) {
 			const { data, error } = await db.storage.from(file[0]).download(file[1]);
 			if (error) console.error("telegram: photo", event.kind, error.message);
 			photo = data ?? null;

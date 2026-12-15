@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildMessages, redact } from "./messages";
+import { buildMessages, ownPhoto, redact } from "./messages";
 
 const order = {
 	order_number: "ORD-20261216-013",
@@ -70,5 +70,13 @@ describe("buildMessages", () => {
 		const home = { ...order, ride_link: null, delivered_by_name: null };
 		expect(buildMessages({ kind: "out", extra: {} }, home)[0].text).toMatch(/^#013 ထွက်သွားပါပြီ/);
 		expect(buildMessages({ kind: "proof", extra: {} }, home, "https://x/p.jpg")[0].text).not.toContain(" ·  · ");
+	});
+
+	it("only fetches a photo from the order's own folder", () => {
+		expect(ownPhoto("o1", "o1/a.jpg")).toBe(true);
+		expect(ownPhoto("o1", "o1/../o2/a.jpg")).toBe(false);
+		expect(ownPhoto("o1", "o2/a.jpg")).toBe(false);
+		expect(ownPhoto("o1", "o1/x/a.jpg")).toBe(false);
+		expect(ownPhoto("o1", null)).toBe(false);
 	});
 });

@@ -104,3 +104,7 @@ export const buildMessages = (event: { kind: string; extra: Row }, order: Row | 
 
 // Telegram's URLs carry the bot token (…/bot<token>/sendMessage); a fetch error can quote the URL, so logs get this instead.
 export const redact = (e: unknown) => String(e).replace(/bot[^/\s]+\//g, "bot<redacted>/");
+
+// The function reads storage as the service role: only ever a file directly in this order's folder.
+export const ownPhoto = (orderId: unknown, path: unknown) =>
+	typeof path === "string" && path.startsWith(`${orderId}/`) && /^[^/]+\/[^/]+$/.test(path) && !path.includes("..");
