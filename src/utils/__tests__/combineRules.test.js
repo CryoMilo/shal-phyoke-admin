@@ -29,6 +29,12 @@ describe("combineBlock", () => {
 		expect(combineBlock(order(), order())).toBe("Same order");
 	});
 
+	it("keeps different customers apart", () => {
+		expect(combineBlock(order({ customer_name: "Minzayya" }), order({ id: "b", customer_name: "Nandar" }))).toBe("Another customer");
+		expect(combineBlock(order({ customer_id: "c1" }), order({ id: "b", customer_id: "c2" }))).toBe("Another customer");
+		expect(combineBlock(order({ customer_name: "minzayya " }), order({ id: "b", customer_name: "Minzayya" }))).toBeNull();
+	});
+
 	it("blocks a discount for staff and another trip", () => {
 		expect(combineBlock(order({ discount_amount: 10 }), order({ id: "b" }))).toBe("Has a discount: ask an admin");
 		expect(combineBlock(order({ discount_amount: 10 }), order({ id: "b" }), { isAdmin: true })).toBeNull();

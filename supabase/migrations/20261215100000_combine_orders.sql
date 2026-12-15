@@ -11,6 +11,7 @@ create table public.order_combines (
   target_id uuid not null references public.orders (id) on delete cascade,
   source_before jsonb not null,
   target_notes_before text,
+  target_total_before numeric(10,2) not null,
   line_ids uuid[] not null,
   position_offset int not null,
   combined_by_name text,
@@ -63,6 +64,11 @@ begin
   if s.discount_amount > 0 and not (select public.is_admin()) then
     raise exception 'order % has a discount: ask an admin to combine it', s.order_number using errcode = 'P0001';
   end if;
+  -- A combined order's status link shows the target, address included: never across customers.
+  if (s.customer_id is not null and t.customer_id is not null and s.customer_id <> t.customer_id)
+     or lower(nullif(trim(s.customer_name), '')) <> lower(nullif(trim(t.customer_name), '')) then
+    raise exception 'orders for different customers cannot be combined' using errcode = 'P0001';
+  end if;
   if s.delivery_trip_id is not null and s.delivery_trip_id is distinct from t.delivery_trip_id then
     raise exception 'order % is on a trip of its own', s.order_number using errcode = 'P0001';
   end if;
@@ -72,8 +78,8 @@ begin
   where order_id = s.id;
   select coalesce(array_agg(id), '{}') into v_lines from public.order_lines where order_id = t.id and position > v_offset;
 
-  insert into public.order_combines (source_id, target_id, source_before, target_notes_before, line_ids, position_offset, combined_by_name)
-  values (s.id, t.id, to_jsonb(s), t.notes, v_lines, v_offset, public.current_actor_name());
+  insert into public.order_combines (source_id, target_id, source_before, target_notes_before, target_total_before, line_ids, position_offset, combined_by_name)
+  values (s.id, t.id, to_jsonb(s), t.notes, t.total_amount, v_lines, v_offset, public.current_actor_name());
 
   v_note := nullif(trim(s.notes), '');
   update public.orders
@@ -110,7 +116,8 @@ declare
   t public.orders;
   b public.orders;
 begin
-  select * into c from public.order_combines where source_id = p_source;
+  -- Claim the record first: a second undo racing this one finds nothing (an error below puts it back).
+  delete from public.order_combines where source_id = p_source returning * into c;
   if c.source_id is null then
     raise exception 'nothing to undo' using errcode = 'P0001';
   end if;
@@ -125,8 +132,12 @@ begin
     raise exception 'too late to undo: combined over 5 minutes ago' using errcode = 'P0001';
   end if;
   b := jsonb_populate_record(null::public.orders, c.source_before);
-  if t.pos_order_status not in ('pending', 'ready', 'out_for_delivery') or t.combined_into is not null
-     or t.payment_status <> b.payment_status or t.payment_method is distinct from b.payment_method then
+  -- Undo only what combine did: the target still holds exactly both totals and every moved dish.
+  if s.combined_into is distinct from c.target_id or s.pos_order_status <> 'cancelled'
+     or t.pos_order_status not in ('pending', 'ready', 'out_for_delivery') or t.combined_into is not null
+     or t.payment_status <> b.payment_status or t.payment_method is distinct from b.payment_method
+     or t.total_amount <> c.target_total_before + b.total_amount
+     or (select count(*) from public.order_lines where id = any (c.line_ids) and order_id = t.id) <> cardinality(c.line_ids) then
     raise exception 'the combined order has changed since: undo it by hand' using errcode = 'P0001';
   end if;
 
@@ -152,7 +163,6 @@ begin
   if b.delivery_trip_id is not null then
     update public.delivery_trips set order_count = order_count + 1 where id = b.delivery_trip_id;
   end if;
-  delete from public.order_combines where source_id = s.id;
   return s;
 end;
 $$;

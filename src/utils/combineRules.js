@@ -12,6 +12,9 @@ export const combineBlock = (source, target, { isAdmin = false } = {}) => {
 	if (source.payment_status !== target.payment_status) return target.payment_status === "paid" ? "Already paid" : "Not paid yet";
 	if (source.payment_method !== target.payment_method)
 		return `Paid by ${METHOD[target.payment_method]}, not ${METHOD[source.payment_method]}`;
+	const name = (o) => o.customer_name?.trim().toLowerCase() || null;
+	if ((source.customer_id && target.customer_id && source.customer_id !== target.customer_id) || (name(source) && name(target) && name(source) !== name(target)))
+		return "Another customer";
 	if (Number(source.discount_amount) > 0 && !isAdmin) return "Has a discount: ask an admin";
 	if (source.delivery_trip_id && source.delivery_trip_id !== target.delivery_trip_id) return "On a trip of its own";
 	return null;
