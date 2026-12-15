@@ -35,9 +35,7 @@ describe("combineBlock", () => {
 		expect(combineBlock(order({ customer_name: "minzayya " }), order({ id: "b", customer_name: "Minzayya" }))).toBeNull();
 	});
 
-	it("blocks a discount for staff and another trip", () => {
-		expect(combineBlock(order({ discount_amount: 10 }), order({ id: "b" }))).toBe("Has a discount: ask an admin");
-		expect(combineBlock(order({ discount_amount: 10 }), order({ id: "b" }), { isAdmin: true })).toBeNull();
+	it("keeps an order on its own trip", () => {
 		expect(combineBlock(order({ delivery_trip_id: "t1" }), order({ id: "b" }))).toBe("On a trip of its own");
 		expect(combineBlock(order({ delivery_trip_id: "t1" }), order({ id: "b", delivery_trip_id: "t1" }))).toBeNull();
 	});

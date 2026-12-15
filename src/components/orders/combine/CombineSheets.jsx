@@ -1,5 +1,4 @@
 import { ChevronRight } from "lucide-react";
-import { useAuth } from "../../../contexts/AuthContext";
 import { useActiveOrders } from "../../../queries/orders";
 import { combineBlock, shortNo } from "../../../utils/combineRules";
 import { useCombine } from "./useCombine";
@@ -87,13 +86,12 @@ export const CombineConfirmSheet = ({ source, target, onClose }) => {
 
 // More → Combine with…: the open orders this one could join, the same customer first; the others say why not.
 export const CombinePickerSheet = ({ source, onPick, onClose }) => {
-	const { isAdmin } = useAuth();
 	const { data: orders = NO_ORDERS } = useActiveOrders();
 	if (!source) return null;
 	const same = (o) => (o.customer_id && o.customer_id === source.customer_id) || nameOf(o) === nameOf(source);
 	const options = orders
 		.filter((o) => o.id !== source.id && ["takeaway", "delivery"].includes(o.order_type))
-		.map((o) => ({ order: o, why: combineBlock(source, o, { isAdmin }) }))
+		.map((o) => ({ order: o, why: combineBlock(source, o) }))
 		.sort((a, b) => Number(Boolean(a.why)) - Number(Boolean(b.why)) || Number(same(b.order)) - Number(same(a.order)));
 	return (
 		<Sheet

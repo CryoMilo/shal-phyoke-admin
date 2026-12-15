@@ -2,7 +2,7 @@
 -- (docs/overhaul/mockups/2026-12-15-combine-orders.html).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(31);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000003', 'role', 'authenticated', 'email', 'till@shop.test', 'app_metadata', app)::text, true);
@@ -31,12 +31,16 @@ update public.orders set delivery_trip_id = 'c1000000-0000-0000-0000-00000000000
 insert into public.order_links (order_id) values (pg_temp.o(2));
 
 set local role authenticated;
+select pg_temp.as_app('{"role":"admin"}');
+select pg_temp.as_app('{"role":"staff"}');
+select throws_like($$select public.combine_orders(pg_temp.o(2), pg_temp.o(1))$$, '%only admins%', 'staff cannot combine');
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select throws_like($$select public.combine_orders(pg_temp.o(2), pg_temp.o(1))$$, '%only admins%', 'a POS device cannot combine');
+select pg_temp.as_app('{"role":"admin"}');
 select throws_like($$select public.combine_orders(pg_temp.o(2), pg_temp.o(2))$$, '%two different orders%', 'an order cannot join itself');
 select throws_like($$select public.combine_orders(pg_temp.o(2), pg_temp.o(3))$$, '%paid differently%', 'orders paid differently cannot combine');
 select throws_like($$select public.combine_orders(pg_temp.o(7), pg_temp.o(2))$$, '%different customers%', 'another customer''s order cannot join (its link would show this address)');
 select throws_like($$select public.combine_orders(pg_temp.o(4), pg_temp.o(2))$$, '%takeaway order and a delivery order%', 'takeaway and delivery stay apart');
-select throws_like($$select public.combine_orders(pg_temp.o(5), pg_temp.o(1))$$, '%discount%', 'staff cannot move a discounted order');
 select throws_like($$select public.combine_orders(pg_temp.o(6), pg_temp.o(1))$$, '%on a trip%', 'an order on another trip stays put');
 select lives_ok($$select public.combine_orders(pg_temp.o(2), pg_temp.o(1))$$, 'staff combine two orders paid the same way');
 reset role;
@@ -55,7 +59,7 @@ select is(public.get_order_status((select token from public.order_links where or
   'the source''s status link shows the combined order');
 
 set local role authenticated;
-select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select pg_temp.as_app('{"role":"admin"}');
 select throws_like($$select public.combine_orders(pg_temp.o(2), pg_temp.o(1))$$, '%not open%', 'a combined order cannot combine again');
 select throws_like($$select public.combine_orders(pg_temp.o(3), pg_temp.o(2))$$, '%not open%', 'nothing joins a combined order');
 select lives_ok($$select public.uncombine_order(pg_temp.o(2))$$, 'undo right after');
@@ -71,28 +75,27 @@ select throws_like($$select public.uncombine_order(pg_temp.o(2))$$, '%nothing to
 
 -- Undo refuses a target changed since (here its total), and keeps the record for later.
 set local role authenticated;
-select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select pg_temp.as_app('{"role":"admin"}');
 select public.combine_orders(pg_temp.o(2), pg_temp.o(1));
 reset role;
 update public.orders set subtotal = subtotal + 5, total_amount = total_amount + 5 where id = pg_temp.o(1);
 set local role authenticated;
-select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select pg_temp.as_app('{"role":"admin"}');
 select throws_like($$select public.uncombine_order(pg_temp.o(2))$$, '%changed since%', 'undo refuses a combined order changed since');
 reset role;
 select is((select count(*)::int from public.order_combines where source_id = pg_temp.o(2)), 1, 'a refused undo keeps its record');
 update public.orders set subtotal = subtotal - 5, total_amount = total_amount - 5 where id = pg_temp.o(1);
 set local role authenticated;
-select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select pg_temp.as_app('{"role":"admin"}');
 select public.uncombine_order(pg_temp.o(2));
 reset role;
 
--- Trips: the same trip loses one order; an admin may move a discounted order.
+-- Trips: the same trip loses one order; a discount moves with its order.
 update public.orders set delivery_trip_id = 'c1000000-0000-0000-0000-000000000001', delivery_provider = 'in_house' where id = pg_temp.o(1);
 set local role authenticated;
-select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
-select lives_ok($$select public.combine_orders(pg_temp.o(6), pg_temp.o(1))$$, 'an order on the same trip combines');
 select pg_temp.as_app('{"role":"admin"}');
-select lives_ok($$select public.combine_orders(pg_temp.o(5), pg_temp.o(1))$$, 'an admin moves a discounted order');
+select lives_ok($$select public.combine_orders(pg_temp.o(6), pg_temp.o(1))$$, 'an order on the same trip combines');
+select lives_ok($$select public.combine_orders(pg_temp.o(5), pg_temp.o(1))$$, 'a discounted order combines');
 reset role;
 select is((select order_count from public.delivery_trips where id = 'c1000000-0000-0000-0000-000000000001'), 1, 'the trip counts one order fewer');
 select is((select discount_amount from public.orders where id = pg_temp.o(1)), 10.00, 'the discount moves with its order');
@@ -100,7 +103,7 @@ select is((select discount_amount from public.orders where id = pg_temp.o(1)), 1
 -- Undo is short-lived and needs the target unchanged.
 update public.order_combines set created_at = now() - interval '6 minutes' where source_id = pg_temp.o(6);
 set local role authenticated;
-select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select pg_temp.as_app('{"role":"admin"}');
 select throws_like($$select public.uncombine_order(pg_temp.o(6))$$, '%too late%', 'undo ends after 5 minutes');
 reset role;
 select is((select has_function_privilege('anon', 'public.combine_orders(uuid, uuid)', 'execute')), false, 'signed-out callers cannot combine');

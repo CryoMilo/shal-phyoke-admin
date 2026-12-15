@@ -1,7 +1,8 @@
 -- Combine a customer's second takeaway/delivery order into the first, so they keep one status link.
 -- The source's dishes, money and note move to the target; the source closes at zero ("Combined into #…"),
 -- so cash and QR totals don't move and nothing counts twice. Nothing prints. Undo within 5 minutes.
--- Mockup: docs/overhaul/mockups/2026-12-15-combine-orders.html. Damian: orders paid differently can't combine.
+-- Mockup: docs/overhaul/mockups/2026-12-15-combine-orders.html. Damian: orders paid differently can't combine;
+-- admins only (not staff or devices).
 
 alter table public.orders add column combined_into uuid references public.orders (id);
 
@@ -34,6 +35,9 @@ declare
   v_lines uuid[];
   v_note text;
 begin
+  if not (select public.is_admin()) then
+    raise exception 'only admins can combine orders' using errcode = '42501';
+  end if;
   if p_source is null or p_target is null or p_source = p_target then
     raise exception 'pick two different orders' using errcode = 'P0001';
   end if;
@@ -60,9 +64,6 @@ begin
   end if;
   if s.payment_status <> t.payment_status or s.payment_method is distinct from t.payment_method then
     raise exception 'paid differently: cannot combine' using errcode = 'P0001';
-  end if;
-  if s.discount_amount > 0 and not (select public.is_admin()) then
-    raise exception 'order % has a discount: ask an admin to combine it', s.order_number using errcode = 'P0001';
   end if;
   -- A combined order's status link shows the target, address included: never across customers.
   if (s.customer_id is not null and t.customer_id is not null and s.customer_id <> t.customer_id)
@@ -116,6 +117,9 @@ declare
   t public.orders;
   b public.orders;
 begin
+  if not (select public.is_admin()) then
+    raise exception 'only admins can combine orders' using errcode = '42501';
+  end if;
   -- Claim the record first: a second undo racing this one finds nothing (an error below puts it back).
   delete from public.order_combines where source_id = p_source returning * into c;
   if c.source_id is null then

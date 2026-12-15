@@ -61,7 +61,7 @@ const ActiveOrdersTab = () => {
 	const [isTodayTripsOpen, setIsTodayTripsOpen] = useState(false);
 	const [tripSelectionConfig, setTripSelectionConfig] = useState(null); // { type: 'staff'|'bolt', employee, tripFee }
 	const [selectedDeliveryOrderIds, setSelectedDeliveryOrderIds] = useState([]);
-	// Combining: hold a takeaway/delivery card and drop it on another, or More → Combine with… (picking).
+	// Combining (admins only): hold a takeaway/delivery card and drop it on another, or More → Combine with… (picking).
 	const [combinePair, setCombinePair] = useState(null); // { source, target }
 	const [picking, setPicking] = useState(null);
 	const [isSubmittingTrip, setIsSubmittingTrip] = useState(false);
@@ -119,11 +119,11 @@ const ActiveOrdersTab = () => {
 	}, [tableGroups, selectedTableId]);
 
 	const { bind, holding, drag } = useHoldDrag({
-		enabled: !tripSelectionConfig && !selectedTableId && !combinePair && !picking,
+		enabled: isAdmin && !tripSelectionConfig && !selectedTableId && !combinePair && !picking,
 		onDrop: (sourceId, targetId) => {
 			const source = singularOrders.find((o) => o.id === sourceId);
 			const target = singularOrders.find((o) => o.id === targetId);
-			if (source && target && !combineBlock(source, target, { isAdmin })) setCombinePair({ source, target });
+			if (source && target && !combineBlock(source, target)) setCombinePair({ source, target });
 		},
 	});
 	const dragSource = drag && singularOrders.find((o) => o.id === drag.id);
@@ -284,7 +284,7 @@ const ActiveOrdersTab = () => {
 								needsTrip(order);
 							const isSelected = selectedDeliveryOrderIds.includes(order.id);
 							const lifted = drag?.id === order.id;
-							const why = dragSource && !lifted ? combineBlock(dragSource, order, { isAdmin }) : null;
+							const why = dragSource && !lifted ? combineBlock(dragSource, order) : null;
 							const over = dragSource && !lifted && !why && drag.overId === order.id;
 
 							const handleCardClick = () => {
@@ -501,10 +501,14 @@ const ActiveOrdersTab = () => {
 						)}
 						onClose={() => setSelectedTableId(null)}
 						onUpdate={fetchActiveOrders}
-						onCombine={(order) => {
-							setSelectedTableId(null);
-							setPicking(order);
-						}}
+						onCombine={
+							isAdmin
+								? (order) => {
+										setSelectedTableId(null);
+										setPicking(order);
+									}
+								: undefined
+						}
 					/>
 				) : currentTableData ? (
 					<TableBillsModal
