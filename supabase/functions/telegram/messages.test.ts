@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildMessages } from "./messages";
+import { buildMessages, redact } from "./messages";
 
 const order = {
 	order_number: "ORD-20261216-013",
@@ -59,5 +59,10 @@ describe("buildMessages", () => {
 
 	it("an unknown kind sends nothing", () => {
 		expect(buildMessages({ kind: "nope", extra: {} }, order)).toEqual([]);
+	});
+
+	it("never logs a bot token", () => {
+		const e = new TypeError("error sending request for url (https://api.telegram.org/bot123456:AA-bc_DE/sendMessage)");
+		expect(redact(e)).toBe("TypeError: error sending request for url (https://api.telegram.org/bot<redacted>/sendMessage)");
 	});
 });

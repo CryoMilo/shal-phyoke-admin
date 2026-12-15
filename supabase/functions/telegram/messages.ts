@@ -91,3 +91,6 @@ export const buildMessages = (event: { kind: string; extra: Row }, order: Row | 
 			return [];
 	}
 };
+
+// Telegram's URLs carry the bot token (…/bot<token>/sendMessage); a fetch error can quote the URL, so logs get this instead.
+export const redact = (e: unknown) => String(e).replace(/bot[^/\s]+\//g, "bot<redacted>/");

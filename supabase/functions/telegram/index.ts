@@ -2,7 +2,7 @@
 // Says what happened in Telegram as the right bot (Latte, Cocoa, Mint, Wobble). Guarded by a shared secret, not a user JWT.
 // The bot tokens and group ids live only here, as function secrets.
 import { json, serviceClient } from "../_shared/pin.ts";
-import { buildMessages } from "./messages.ts";
+import { buildMessages, redact } from "./messages.ts";
 
 const TOKENS = { latte: "LATTE_TOKEN", cocoa: "COCOA_TOKEN", mint: "MINT_TOKEN", wobble: "WOBBLE_TOKEN" } as const;
 const CHATS = { admin: "ADMIN_CHAT_ID", staff: "STAFF_CHAT_ID" } as const;
@@ -42,19 +42,23 @@ Deno.serve(async (req) => {
 			if (m.photo) Object.assign(body, { photo: m.photo, caption: m.text });
 			else Object.assign(body, { text: m.text, disable_web_page_preview: true });
 			if (m.button) body.reply_markup = { inline_keyboard: [[m.button]] };
-			const res = await fetch(`https://api.telegram.org/bot${token}/${m.photo ? "sendPhoto" : "sendMessage"}`, {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(body),
-			});
-			const out = await res.json().catch(() => ({}));
 			// Logged, not retried: a retry could post the same alert twice.
-			if (!out.ok) console.error("telegram", event.kind, m.bot, out.description ?? res.status);
-			else sent++;
+			try {
+				const res = await fetch(`https://api.telegram.org/bot${token}/${m.photo ? "sendPhoto" : "sendMessage"}`, {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(body),
+				});
+				const out = await res.json().catch(() => ({}));
+				if (!out.ok) console.error("telegram", event.kind, m.bot, out.description ?? res.status);
+				else sent++;
+			} catch (e) {
+				console.error("telegram", event.kind, m.bot, redact(e));
+			}
 		}
 		return json({ sent });
 	} catch (e) {
-		console.error("telegram", e);
+		console.error("telegram", redact(e));
 		return json({ sent: 0, error: "Send failed" });
 	}
 });
