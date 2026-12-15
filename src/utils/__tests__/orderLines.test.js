@@ -50,6 +50,11 @@ describe("order history helpers", () => {
 		]);
 		expect(out.map((o) => o.pos_order_status)).toEqual(["refunded", "cancelled"]);
 	});
+
+	it("labels an order combined into another as combined", () => {
+		const out = labelRefunds([{ id: "c", pos_order_status: "cancelled", payment_status: "paid", combined_into: "o1" }]);
+		expect(out[0].pos_order_status).toBe("combined");
+	});
 });
 
 describe("itemLines", () => {

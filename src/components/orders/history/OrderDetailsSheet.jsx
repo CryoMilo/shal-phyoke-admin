@@ -55,6 +55,14 @@ const RefundProof = ({ order }) => {
 	const { isAdmin } = useAuth();
 	const photo = useRefundPhotoUrl(order.refund_photo_path, isAdmin).data;
 	if (!order.cancel_reason && !order.cancelled_by_name && !order.refund_photo_path) return null;
+	if (order.combined_into)
+		return (
+			<div className="rounded-xl bg-base-200/60 px-3 py-2 text-sm">
+				<Label>Combined</Label>
+				<p className="font-medium">{`Its dishes and payment moved to ${order.combined?.order_number ?? "another order"}`}</p>
+				{order.cancelled_by_name && <p className="text-xs text-muted">{`Combined by ${order.cancelled_by_name}`}</p>}
+			</div>
+		);
 	const refunded = order.payment_status === "refunded";
 	return (
 		<div className="rounded-xl bg-base-200/60 px-3 py-2 text-sm">

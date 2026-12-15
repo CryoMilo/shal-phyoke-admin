@@ -20,7 +20,7 @@ export const getDashboardData = async (date) => {
 		run(
 			supabase
 				.from("orders")
-				.select("id, created_at, total_amount, delivery_fee, payment_method, payment_status, pos_order_status")
+				.select("id, created_at, total_amount, delivery_fee, payment_method, payment_status, pos_order_status, combined_into")
 				.in("pos_order_status", ["completed", "cancelled"])
 				.gte("created_at", start)
 				.lte("created_at", end)

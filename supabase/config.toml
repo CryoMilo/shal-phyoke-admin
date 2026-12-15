@@ -423,3 +423,6 @@ verify_jwt = false
 
 [functions.purge-proofs]
 verify_jwt = false
+
+[functions.telegram]
+verify_jwt = false
