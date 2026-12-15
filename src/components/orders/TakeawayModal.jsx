@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { RefundReason } from "./RefundReason";
 import { EMPTY_REFUND, cancelArgs, needsRefundReason, refundReady } from "../../utils/refundReason";
-import { Banknote, CheckCircle2, CreditCard, PackageCheck, Undo2, X, XCircle } from "lucide-react";
+import { Banknote, CheckCircle2, CreditCard, Merge, PackageCheck, Undo2, X, XCircle } from "lucide-react";
 import { useCancelOrder, useCompleteOrder, useMarkReady, useUndoStatus } from "../../queries/orders";
 import { itemLines } from "../../utils/orderLines";
 import { formatBaht } from "../../utils/money";
@@ -17,7 +17,7 @@ import ComboMembers from "./ComboMembers";
 const fail = (what) => (e) => showToast.error(`${what}: ${e.message}`);
 
 // A takeaway (buzzer) order in the old pop-up layout, with the new buttons. Payment is the caller's: onPay(method).
-export const TakeawayModal = ({ order, onClose, onPay }) => {
+export const TakeawayModal = ({ order, onClose, onPay, onCombine }) => {
 	const ready = useMarkReady();
 	const undo = useUndoStatus();
 	const complete = useCompleteOrder();
@@ -139,6 +139,12 @@ export const TakeawayModal = ({ order, onClose, onPay }) => {
 						</button>
 					)}
 
+					{onCombine && !confirm && (
+						<button type="button" className="btn btn-ghost btn-sm w-full gap-1.5" onClick={() => onCombine(order)}>
+							<Merge className="size-4" aria-hidden />
+							Combine with…
+						</button>
+					)}
 					{confirm ? (
 						<div className="flex flex-wrap gap-2">
 							{needsReason && <RefundReason value={refund} onChange={setRefund} />}

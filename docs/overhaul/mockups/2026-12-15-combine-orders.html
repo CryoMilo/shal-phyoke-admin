@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combine orders: mockup</title>
+<style>
+:root{
+  --b100:#fff;--b200:#f5f5f5;--b300:#e5e5e5;--text:#1f1f1f;--muted:#8a8a8a;
+  --primary:#fcc419;--primary-c:#7a4a06;--secondary:#fb8a1e;--success-bg:#c8f5e4;--success-c:#0b5b45;
+  --warn-bg:#fff1c2;--warn-c:#7a4a06;--error-bg:#fde2df;--error-c:#8f2a1e;--radius:22px;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:#e6e7e9;color:var(--text);padding:32px}
+h1{font-size:22px;margin-bottom:6px}
+.lede{color:#555;max-width:900px;margin-bottom:28px;line-height:1.5}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.step{width:390px}
+.step h2{font-size:15px;margin-bottom:4px}
+.step p{font-size:13px;color:#555;line-height:1.45;margin-bottom:12px;min-height:56px}
+.phone{width:390px;height:780px;background:var(--b100);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #1c1c1c,0 20px 40px rgba(0,0,0,.25)}
+.status{height:54px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 32px 8px;font-weight:600;font-size:15px}
+.top{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--b300)}
+.top b{font-size:20px}
+.content{padding:16px}
+.seg{display:flex;background:var(--b200);border-radius:14px;padding:4px;margin-bottom:18px}
+.seg div{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-size:15px}
+.seg .on{background:var(--primary);color:var(--primary-c)}
+.sec{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.sec .h3{font-size:19px;font-weight:900;color:var(--secondary);letter-spacing:-.3px}
+.sec .badge{background:var(--secondary);color:#4a1f04;font-weight:800;font-size:12px;border-radius:7px;padding:2px 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;position:relative}
+.card{border:3px solid #fdeaa0;border-radius:var(--radius);padding:12px 10px 14px;text-align:center;background:#fff;position:relative;min-height:176px;transition:all .2s}
+.age{position:absolute;top:10px;right:12px;font:12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.av{width:44px;height:44px;border-radius:50%;margin:8px auto 8px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;background:#111}
+.av.o{background:var(--secondary);color:#5a2a05}
+.nm{font-weight:700;font-size:14px}
+.ad{font-size:12px;color:#666;margin-top:6px}
+.tags{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:12px;padding:3px 9px;border-radius:8px;background:var(--success-bg);color:var(--success-c)}
+.tag.q{background:var(--b200);color:#555}
+.tag.u{background:var(--warn-bg);color:var(--warn-c)}
+/* states */
+.dim{opacity:.35;filter:grayscale(.6)}
+.target{border:3px dashed var(--primary);background:#fffbea}
+.over{border:3px solid var(--primary);background:#fff6cf;transform:scale(1.03);box-shadow:0 0 0 6px rgba(252,196,25,.25)}
+.ghost{border:3px dashed var(--b300);background:var(--b200)}
+.ghost *{visibility:hidden}
+.lifted{position:absolute;width:172px;transform:rotate(-3deg) scale(1.06);box-shadow:0 18px 36px rgba(0,0,0,.22);z-index:5;border-color:var(--primary)}
+.why{position:absolute;left:8px;right:8px;bottom:14px;font-size:12px;font-weight:600;color:var(--error-c);background:var(--error-bg);border-radius:8px;padding:3px 4px}
+.hint{position:absolute;left:16px;right:16px;bottom:28px;background:#1f1f1f;color:#fff;border-radius:16px;padding:12px 14px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.hint span{opacity:.85;font-size:13px}
+.ring{position:absolute;width:62px;height:62px;border-radius:50%;border:3px solid var(--primary);border-right-color:transparent;transform:rotate(30deg)}
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 20px 34px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--b300);margin:0 auto 14px}
+.sheet .h4{display:block;font-size:19px;margin-bottom:4px}
+.sheet .sub{font-size:13px;color:#666;margin-bottom:14px}
+.mv{border-top:1px solid var(--b300);border-bottom:1px solid var(--b300);padding:10px 0;margin-bottom:12px}
+.mv .lbl{font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+.li{display:flex;justify-content:space-between;font-size:15px;padding:3px 0}
+.li .q{font-weight:700;margin-right:8px}
+.tot{display:flex;justify-content:space-between;font-size:15px;padding:4px 0}
+.tot b{font-size:17px}
+.facts{font-size:13px;color:#555;line-height:1.5;margin:10px 0 16px;padding-left:16px}
+.btns{display:flex;gap:10px}
+.btn{flex:1;text-align:center;padding:14px 0;border-radius:14px;font-weight:700;font-size:16px;background:var(--b200)}
+.btn.p{background:var(--primary);color:var(--primary-c)}
+.toast{position:absolute;top:120px;left:16px;right:16px;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:14px;border:1.5px solid var(--success-c)}
+.toast b{display:block;margin-bottom:2px}
+.toast u{color:var(--success-c);text-decoration:none;font-weight:700;float:right}
+.rules{max-width:1300px;margin-top:36px;background:#fff;border-radius:18px;padding:20px 24px;line-height:1.55;font-size:14px}
+.rules h2{font-size:16px;margin-bottom:8px}
+.rules li{margin-left:18px}
+</style>
+</head>
+<body>
+<h1>Combine orders (Orders → Active, Takeaway &amp; Delivery)</h1>
+<p class="lede">Minzayya ordered again while #013 was on its way, so staff made #015. Combining moves #015's dishes into #013: one order, one status link, nothing reprints. Mockup for approval, in the app's current look.</p>
+
+<div class="row">
+
+<!-- 1. hold -->
+<div class="step">
+<h2>1 · Hold the card</h2>
+<p>Press and hold #015 for half a second. A ring fills under the finger; let go early and nothing happens, so scrolling and tapping stay as they are.</p>
+<div class="phone">
+ <div class="status"><span>3:28</span><span>●●● 37</span></div>
+ <div class="top"><b>Orders</b><span>☰</span></div>
+ <div class="content">
+  <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
+  <div class="sec"><b class="h3">TAKEAWAY &amp; DELIVERY</b><span class="badge">4</span></div>
+  <div class="grid">
+   <div class="card"><span class="age">129m</span><div class="av o">RI</div><div class="nm">Rina yang</div><div class="tags"><span class="tag">Paid</span></div></div>
+   <div class="card"><span class="age">47m</span><div class="av">NA</div><div class="nm">Nandar Nan</div><div class="ad">Orchid villa</div><div class="tags"><span class="tag">Paid</span><span class="tag">On the way</span></div></div>
+   <div class="card"><span class="age">21m</span><div class="av">MI</div><div class="nm">Minzayya Latt</div><div class="ad">The Base Rama 9</div><div class="tags"><span class="tag">Paid</span><span class="tag">On the way</span><span class="tag q">⚡ Bolt</span></div></div>
+   <div class="card" style="transform:scale(.97)"><span class="age">15m</span><div class="av">MI</div><div class="nm">Minzayya Latt</div><div class="ad">The Base Rama 9</div><div class="tags"><span class="tag">Paid</span><span class="tag">On the way</span><span class="tag q">⚡ Bolt</span></div>
+     <div class="ring" style="left:56px;top:62px"></div></div>
+  </div>
+ </div>
+</div>
+</div>
+
+<!-- 2. lifted -->
+<div class="step">
+<h2>2 · Drag onto an order</h2>
+<p>The card lifts and follows the finger. Orders it can join get a dashed yellow outline. Others fade, with the reason on them. The page scrolls if you drag to the edge.</p>
+<div class="phone">
+ <div class="status"><span>3:28</span><span>●●● 37</span></div>
+ <div class="top"><b>Orders</b><span>☰</span></div>
+ <div class="content">
+  <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
+  <div class="sec"><b class="h3">TAKEAWAY &amp; DELIVERY</b><span class="badge">4</span></div>
+  <div class="grid">
+   <div class="card target"><span class="age">129m</span><div class="av o">RI</div><div class="nm">Rina yang</div><div class="tags"><span class="tag">Paid</span></div></div>
+   <div class="card"><div class="dim"><span class="age">47m</span><div class="av">NA</div><div class="nm">Nandar Nan</div><div class="ad">Orchid villa</div></div><div class="why">Paid by cash, not QR</div></div>
+   <div class="card target"><span class="age">21m</span><div class="av">MI</div><div class="nm">Minzayya Latt</div><div class="ad">The Base Rama 9</div><div class="tags"><span class="tag">Paid</span><span class="tag">On the way</span><span class="tag q">⚡ Bolt</span></div></div>
+   <div class="card ghost"><div class="av">MI</div><div class="nm">x</div></div>
+   <div class="card lifted" style="left:130px;top:262px"><span class="age">15m</span><div class="av">MI</div><div class="nm">Minzayya Latt</div><div class="ad">#015 · 2 items</div><div class="tags"><span class="tag">Paid</span><span class="tag">QR</span></div></div>
+  </div>
+ </div>
+ <div class="hint">Drop on an order to combine<span>Let go here to cancel</span></div>
+</div>
+</div>
+
+<!-- 3. confirm -->
+<div class="step">
+<h2>3 · Drop, then confirm</h2>
+<p>Dropping on #013 opens this sheet. Nothing changes until Combine. The sheet lists what moves and the new total, so a wrong drop is easy to spot.</p>
+<div class="phone">
+ <div class="status"><span>3:29</span><span>●●● 37</span></div>
+ <div class="top"><b>Orders</b><span>☰</span></div>
+ <div class="content">
+  <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
+ </div>
+ <div class="scrim"></div>
+ <div class="sheet">
+  <div class="grab"></div>
+  <b class="h4">Combine into Minzayya's #013?</b>
+  <div class="sub">#015 → #013 · both paid by QR</div>
+  <div class="mv">
+   <div class="lbl">Moving from #015</div>
+   <div class="li"><span><span class="q">2x</span>ဆီစမ်း ကြက်ပေါင်</span><span>118</span></div>
+   <div class="li"><span><span class="q">1x</span>SET C</span><span>99</span></div>
+   <div class="li" style="color:#666"><span>Delivery fee</span><span>+79</span></div>
+  </div>
+  <div class="tot"><span>#013 now</span><span>296</span></div>
+  <div class="tot"><b>#013 after</b><b>592</b></div>
+  <ul class="facts">
+   <li>Minzayya's link for #015 opens #013.</li>
+   <li>#015 stays in History as “Combined into #013”.</li>
+   <li>Nothing prints again.</li>
+  </ul>
+  <div class="btns"><div class="btn">Cancel</div><div class="btn p">Combine</div></div>
+ </div>
+</div>
+</div>
+
+<!-- 4. done -->
+<div class="step">
+<h2>4 · Done</h2>
+<p>One card for Minzayya. A short notice confirms it, with Undo for a few seconds in case it was the wrong order.</p>
+<div class="phone">
+ <div class="status"><span>3:29</span><span>●●● 37</span></div>
+ <div class="top"><b>Orders</b><span>☰</span></div>
+ <div class="content">
+  <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
+  <div class="sec"><b class="h3">TAKEAWAY &amp; DELIVERY</b><span class="badge">3</span></div>
+  <div class="grid">
+   <div class="card"><span class="age">129m</span><div class="av o">RI</div><div class="nm">Rina yang</div><div class="tags"><span class="tag">Paid</span></div></div>
+   <div class="card"><span class="age">47m</span><div class="av">NA</div><div class="nm">Nandar Nan</div><div class="ad">Orchid villa</div><div class="tags"><span class="tag">Paid</span><span class="tag">On the way</span></div></div>
+   <div class="card"><span class="age">21m</span><div class="av">MI</div><div class="nm">Minzayya Latt</div><div class="ad">The Base Rama 9</div><div class="tags"><span class="tag">Paid</span><span class="tag">On the way</span><span class="tag q">⚡ Bolt</span></div></div>
+  </div>
+ </div>
+ <div class="toast"><u>Undo</u><b>Combined into #013</b>2 items moved from #015</div>
+</div>
+</div>
+
+</div>
+
+<div class="rules">
+<h2>Rules behind it</h2>
+<ul>
+ <li><b>Can combine:</b> two open takeaway or delivery orders (not completed or cancelled), both unpaid or both paid the same way. Otherwise the card fades with the reason, as in step 2.</li>
+ <li><b>Money adds up exactly:</b> #013's total becomes both totals together, its own fee and discount included, so the cash count and QR totals don't move. When both are paid, #015's delivery fee stays in, because the customer already paid it.</li>
+ <li><b>#015:</b> marked “Combined into #013”, kept in History, not counted as a sale, no ORDER CANCEL ticket. If it was on a trip, it comes off the trip.</li>
+ <li><b>Status link:</b> #015's link shows #013's progress.</li>
+ <li><b>Also in the order sheet:</b> More → “Combine with…” lists the orders it can join, the same customer first, for anyone who finds dragging fiddly.</li>
+ <li><b>Undo:</b> moves the dishes back and reopens #015 as it was, for a few seconds after.</li>
+ <li><b>Dine-in:</b> not included; table hubs already group a table's orders.</li>
+</ul>
+</div>
+</body>
+</html>
