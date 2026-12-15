@@ -1,7 +1,7 @@
 -- Telegram alerts: what the database queues for the telegram server function (docs/overhaul/2026-12-15-telegram-alerts-design.md).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(23);
 
 delete from vault.secrets where name in ('project_url', 'telegram_secret');
 select vault.create_secret('http://functions.test', 'project_url');
@@ -64,12 +64,18 @@ select public.cancel_order('7e000000-0000-0000-0000-000000000003', 'wrong order'
 reset role;
 select is(pg_temp.sent('refund'), 1, 'an admin refund queues nothing');
 
--- Payment switched.
+-- Payment switched: by staff only (Mint's message says "someone from staff").
 set local role authenticated;
 select pg_temp.as_app('{"role":"admin"}');
 select public.change_payment_method('7e000000-0000-0000-0000-000000000001', 'qr');
 reset role;
-select is(pg_temp.last('payment') -> 'extra' ->> 'from', 'cash', 'a payment switch is queued with where it came from');
+select is(pg_temp.sent('payment'), 0, 'an admin switching payment queues nothing');
+set local role authenticated;
+select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
+select public.change_payment_method('7e000000-0000-0000-0000-000000000001', 'cash');
+reset role;
+select is(pg_temp.last('payment') -> 'extra' ->> 'from', 'qr', 'a staff payment switch is queued with where it came from');
+select is((select max(timeout_milliseconds) from net.http_request_queue), 30000, 'the function gets 30 seconds to answer');
 
 -- The watch: late deliveries once; the printer down once, then back.
 select public.telegram_watch();

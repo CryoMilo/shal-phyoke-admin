@@ -12,31 +12,38 @@ const baht = (v: unknown) => {
 	const n = Number(v ?? 0);
 	return `฿${n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 };
-const time = () =>
-	new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
 const dayName = (d: unknown) =>
 	new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${d}T00:00:00Z`));
-const method = (m: unknown) => (m === "qr" ? "QR" : "ငွေသား");
-const customer = (o: Row) =>
-	[o.customer_name && `Customer - ${esc(o.customer_name)}`, o.delivery_address && `လိပ်စာ - ${esc(o.delivery_address)}`].filter(Boolean) as string[];
-const lines = (...parts: (string | string[] | false | null | undefined)[]) => parts.flat().filter(Boolean).join("\n");
+const method = (m: unknown) => (m === "qr" ? "QR" : "Cash");
+// Who the order is for: the customer's name, or the order number when there isn't one.
+const who = (o: Row) => (o.customer_name ? esc(o.customer_name) : no(o));
+const addr = (o: Row, tail = "") => (o.delivery_address ? `လိပ်စာ - ${esc(o.delivery_address)}${tail}` : null);
+// Lines are spaced like Damian's messages: a blank line between each.
+const lines = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join("\n\n");
 
+// Voices (from Damian's own lines, 2026-12-16):
+// Latte: excited and quick: "…ပြီ! 🛵", short clipped clauses, money as "฿68 ဘတ်".
+// Cocoa: warm and polite to the team: the customer's name, "နော်", "ပါနော်", "ခင်ဗျ", "✌️".
+// Mint: a steady report to the owners: "ဘော့စ်", "Order နံပါတ်", money as "฿118 ဘတ်", who did it.
+// Wobble: talks to itself when worried: "ဟဲ့", "…", relief with "တော်ပါသေးရဲ့".
 export const buildMessages = (event: { kind: string; extra: Row }, order: Row | null, photoUrl?: string | null): Outgoing[] => {
 	const o = order ?? {};
 	const x = event.extra ?? {};
 	const bolt = Boolean(o.ride_link);
 	const button = bolt ? { text: "Bolt link", url: String(o.ride_link) } : undefined;
+	const photo = photoUrl ? { photo: photoUrl } : {};
 	const admin = (bot: Bot, text: string, more: Partial<Outgoing> = {}): Outgoing[] => [{ bot, chat: "admin", text, ...more }];
 
 	switch (event.kind) {
 		case "ride_link": {
 			const text =
 				x.change === "removed"
-					? `${no(o)} Rider ခေါ်ထားတာ ဖျက်လိုက်ပါပြီ`
+					? lines("Rider ဖျက်လိုက်ပြီ! 🛵", `${who(o)} အတွက် ခေါ်ထားတဲ့ ဆိုင်ကယ် မလာတော့ဘူး`)
 					: lines(
-							x.change === "updated" ? `Rider ပြောင်းထားပါတယ်! ${no(o)} အတွက် link အသစ်ပါ` : `Rider ခေါ်ပြီးပြီ! ${no(o)} အတွက် ကားလာနေပြီနော်`,
-							customer(o),
-							`fee - ${baht(o.ride_cost)}`,
+							x.change === "updated" ? "Rider ပြောင်းလိုက်ပြီ! 🛵" : "Rider ခေါ်ပြီးပြီ! 🛵",
+							`${who(o)} အတွက် ${x.change === "updated" ? "ဆိုင်ကယ်အသစ်ခေါ်ထား" : "ဆိုင်ကယ်ခေါ်ထား"}`,
+							addr(o),
+							`${baht(o.ride_cost)} ဘတ်ရှင်းပေးရန်`,
 						);
 			const more = x.change === "removed" ? {} : { button };
 			return [
@@ -46,55 +53,64 @@ export const buildMessages = (event: { kind: string; extra: Row }, order: Row | 
 		}
 		case "ready":
 			return bolt
-				? admin("latte", `${no(o)} အသင့်ဖြစ်ပြီ! Rider လာရင် ပေးလိုက်ရုံပဲ`)
-				: admin("cocoa", lines(`${no(o)} ပို့ဖို့ အသင့်ဖြစ်ပါပြီ`, customer(o)));
+				? admin("latte", lines("အသင့်ဖြစ်ပြီ! 🛵", `${who(o)} ရဲ့ order၊ Rider လာရင် ပေးလိုက်ရုံပဲ`))
+				: admin("cocoa", lines(`${who(o)} ရဲ့ order ပို့ဖို့ အသင့်ဖြစ်ပါပြီ နော်ခင်ဗျ ✌️`, addr(o, " ပါနော်")));
 		case "out":
+			// In-house: the delivered photo is enough (Damian: one order shouldn't ping three times).
+			return bolt ? admin("latte", lines("ထွက်သွားပြီ! 🛵", `${who(o)} ရဲ့ order Rider နဲ့ ပါသွားပြီ`), { button }) : [];
+		case "proof":
 			return bolt
-				? admin("latte", `${no(o)} Rider နဲ့ ထွက်သွားပြီ!`, { button })
+				? admin("latte", lines("အပ်ပြီးပြီ! 🛵", `${who(o)} ရဲ့ order Rider လက်ထဲ ရောက်သွားပြီ`), photo)
 				: admin(
 						"cocoa",
 						lines(
-							o.delivered_by_name
-								? `${esc(o.delivered_by_name)} က ${no(o)} ကို ယူသွားပါပြီ။ ဂရုစိုက်ပြီး သွားနော်`
-								: `${no(o)} ထွက်သွားပါပြီ။ ဂရုစိုက်ပြီး သွားနော်`,
-							customer(o),
+							`${who(o)} အော်ဒါ အောက်မှာထားခဲ့ပါပြီလေနော်`,
+							o.delivered_by_name && `ပို့သူ - ${esc(o.delivered_by_name)} ပါနော်`,
+							"Deli ခလေးရှင်းပေးလိုက်ပါဦး နော်",
 						),
+						photo,
 					);
-		case "proof":
-			return bolt
-				? admin("latte", `${no(o)} Rider ဆီ အပ်ပြီးပြီ! · ${time()}`, { photo: photoUrl ?? undefined })
-				: admin("cocoa", [`${no(o)} ဝယ်သူဆီ ရောက်ပါပြီ`, o.delivered_by_name && esc(o.delivered_by_name), time()].filter(Boolean).join(" · "), {
-						photo: photoUrl ?? undefined,
-					});
 		case "refund":
 			return admin(
 				"mint",
 				lines(
-					`${no(o)} ငွေပြန်အမ်းထားပါတယ်`,
-					`${baht(o.total_amount)} · ${method(o.payment_method)}`,
+					`Order နံပါတ် ${no(o)} ကိုငွေပြန်အမ်းလိုက်ရပါတယ် ဘော့စ်`,
+					`${baht(o.total_amount)} ဘတ် ကို ${method(o.payment_method)} နဲ့ပါ ဘော့စ်`,
 					`အကြောင်းပြချက် - ${esc(o.cancel_reason)}`,
-					esc(o.cancelled_by_name),
+					`${esc(o.cancelled_by_name)} က refund ကို စစ်ဆေးအတည်ပြုပေးထားပါတယ် ဘော့စ်`,
 				),
-				photoUrl ? { photo: photoUrl } : {},
+				photo,
 			);
 		case "payment":
-			return admin("mint", lines(`${no(o)} ငွေချေပုံ ပြောင်းထားပါတယ်`, `${method(x.from)} → ${method(x.to)} · ${baht(o.total_amount)} · ${esc(x.by)}`));
+			return admin(
+				"mint",
+				lines(`${no(o)} ကို staff ထဲက တစ်ယောက်`, `${method(x.from)} → ${method(x.to)} ပြောင်းသွားတယ် ဘော့စ်`, "ပြောင်းသွားတဲ့ ဆရာသမား", esc(x.by)),
+			);
 		case "late":
-			return admin("wobble", `အို... ${no(o)} မှာထားတာ မိနစ် 40 ကျော်ပြီ၊ မထွက်ရသေးဘူး။ တစ်ယောက်ယောက် ကြည့်ပေးပါနော်`);
+			return admin(
+				"wobble",
+				lines(`ဟဲ့… ${who(o)} ရဲ့ order (${no(o)}) မှာထားတာ မိနစ် 40 ကျော်ပြီ`, "မထွက်ရသေးဘူး… တစ်ယောက်ယောက် ကြည့်ပေးကြပါဦး"),
+			);
 		case "printer_down":
-			return admin("wobble", `Printer က အသံမကြားရတော့ဘူး... လက်မှတ် ${Number(x.waiting)} စောင် 2 မိနစ်ကျော် စောင့်နေတယ်`);
+			return admin(
+				"wobble",
+				lines("ဟဲ့ Printer ကအလုပ်မလုပ်တော့ဘူးလား", `လက်မှတ် ${Number(x.waiting)} စောင် 2 မိနစ်ကျော် စောင့်နေရပြီ… တစ်ယောက်ယောက် ကြည့်ပေးကြပါဦး`),
+			);
 		case "printer_back":
-			return admin("wobble", "Printer ပြန်ရပြီ။ စိတ်အေးသွားပြီ");
+			return admin("wobble", lines("ဟဲ့ Printer ကအလုပ်လုပ်ရဲ့လား", "အော်…လုပ်တယ်၊ တော်ပါသေးရဲ့"));
 		case "day_report":
 			return admin(
 				"mint",
 				lines(
-					`${dayName(x.day)} ဒီနေ့စာရင်းပါ`,
-					`ရောင်းရငွေ ${baht(x.sales)}`,
-					`ငွေသား ${baht(x.cash)} · QR ${baht(x.qr)}`,
-					`ပြန်အမ်း ${baht(x.refunds)} (${Number(x.refund_count)}) · ပို့ဆောင် ${Number(x.deliveries)}`,
-					`အသုံးစရိတ် ${baht(x.expenses)}`,
-					"ဒီနေ့လည်း အေးအေးဆေးဆေး ပြီးပါပြီ",
+					`ဒီနေ့ ${dayName(x.day)} စာရင်း တင်ပြပါတယ် ဘော့စ်`,
+					[
+						`ရောင်းရငွေ ${baht(x.sales)} ဘတ်`,
+						`Cash ${baht(x.cash)} · QR ${baht(x.qr)}`,
+						`ပြန်အမ်း ${baht(x.refunds)} (${Number(x.refund_count)} ခု)`,
+						`ပို့ဆောင် ${Number(x.deliveries)} ခု`,
+						`အသုံးစရိတ် ${baht(x.expenses)}`,
+					].join("\n"),
+					"ဒီနေ့လည်း အေးအေးဆေးဆေး ပြီးပါပြီ ဘော့စ်",
 				),
 			);
 		default:
