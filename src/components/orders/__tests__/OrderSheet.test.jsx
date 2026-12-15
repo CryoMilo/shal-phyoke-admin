@@ -241,8 +241,19 @@ describe("Order sheet", () => {
 			clipboardData: { getData: () => "A Bolt Send delivery is on the way: https://ride.bolt.eu/?s=i2eLUevctiwE\n\nPickup: Shal Phyoke" },
 		});
 		expect(box.value).toBe("https://ride.bolt.eu/?s=i2eLUevctiwE");
+		fireEvent.change(screen.getByLabelText("Ride cost"), { target: { value: "79" } });
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
-		await waitFor(() => expect(m.ride).toHaveBeenCalledWith({ id: "o1", link: "https://ride.bolt.eu/?s=i2eLUevctiwE" }));
+		await waitFor(() => expect(m.ride).toHaveBeenCalledWith({ id: "o1", link: "https://ride.bolt.eu/?s=i2eLUevctiwE", cost: 79 }));
+	});
+
+	it("the saved ride cost shows to staff, and changing only the cost offers Save", async () => {
+		show({ delivery_provider: "bolt", ride_link: "https://ride.bolt.eu/?s=old", ride_cost: 79 });
+		fireEvent.click(screen.getByRole("button", { name: "Bolt" }));
+		const cost = screen.getByLabelText("Ride cost");
+		expect(cost.value).toBe("79");
+		fireEvent.change(cost, { target: { value: "85" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(m.ride).toHaveBeenCalledWith({ id: "o1", link: "https://ride.bolt.eu/?s=old", cost: 85 }));
 	});
 
 	it("a staff trip: Bolt shows the trip and can't be pressed", () => {

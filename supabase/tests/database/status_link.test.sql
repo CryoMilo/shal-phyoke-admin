@@ -81,8 +81,8 @@ select throws_like($$select public.set_order_proof((select deliv from ids), 'els
 select is((public.set_order_proof((select deliv from ids), (select deliv from ids)::text || '/p.jpg')).proof_path,
   (select deliv from ids)::text || '/p.jpg', 'proof photo path saved');
 select throws_like($$select public.set_order_proof((select take from ids), null)$$, 'not a delivery order', 'takeaway has no proof photo');
-select throws_like($$select public.set_ride_link((select deliv from ids), 'javascript:alert(1)')$$, 'ride link must be%', 'non-https ride link refused');
-select is((public.set_ride_link((select deliv from ids), ' https://express.grab.com/t/1 ')).ride_link, 'https://express.grab.com/t/1', 'ride link saved trimmed');
+select throws_like($$select public.set_ride_link((select deliv from ids), 'javascript:alert(1)', 79)$$, 'ride link must be%', 'non-https ride link refused');
+select is((public.set_ride_link((select deliv from ids), ' https://express.grab.com/t/1 ', 79)).ride_link, 'https://express.grab.com/t/1', 'ride link saved trimmed');
 
 -- the customer's read, as anon
 set local role anon;

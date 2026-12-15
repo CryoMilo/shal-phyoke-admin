@@ -69,10 +69,12 @@ export const ProofPhoto = ({ order }) => {
 };
 
 // Staff paste the whole Bolt message; the box keeps only the link. The green button opens the saved one.
+// The ride cost goes with it (the database requires one with a link); Telegram tells both groups.
 export const BoltLink = ({ order }) => {
 	const [link, setLink] = useState(order.ride_link ?? "");
+	const [cost, setCost] = useState(order.ride_cost == null ? "" : String(Number(order.ride_cost)));
 	const save = useSetRideLink();
-	const dirty = link.trim() !== (order.ride_link ?? "");
+	const dirty = link.trim() !== (order.ride_link ?? "") || cost.trim() !== (order.ride_cost == null ? "" : String(Number(order.ride_cost)));
 	return (
 		<div>
 			<label htmlFor={`ride-${order.id}`} className="mb-1.5 block text-[13px] font-medium">
@@ -98,7 +100,11 @@ export const BoltLink = ({ order }) => {
 						size="sm"
 						className="h-11 min-h-11"
 						disabled={save.isPending}
-						onClick={() => save.mutateAsync({ id: order.id, link: link.trim() }).catch(fail("Couldn't save the link"))}>
+						onClick={() =>
+							save
+								.mutateAsync({ id: order.id, link: link.trim(), cost: link.trim() && cost.trim() ? Number(cost) : null })
+								.catch(fail("Couldn't save the link"))
+						}>
 						Save
 					</Button>
 				) : (
@@ -114,6 +120,21 @@ export const BoltLink = ({ order }) => {
 					)
 				)}
 			</div>
+			<label htmlFor={`ride-cost-${order.id}`} className="mt-3 mb-1.5 block text-[13px] font-medium">
+				Ride cost
+			</label>
+			<label className="input input-bordered flex h-11 w-40 items-center gap-1 rounded-field">
+				<span className="text-muted">฿</span>
+				<input
+					id={`ride-cost-${order.id}`}
+					type="text"
+					inputMode="decimal"
+					placeholder="79"
+					value={cost}
+					onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))}
+					className="min-w-0 flex-1"
+				/>
+			</label>
 		</div>
 	);
 };

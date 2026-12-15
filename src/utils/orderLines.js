@@ -1,7 +1,7 @@
 // What the order screens read: one order with its lines (design 5.1), and how an item line is shown.
 
 export const ORDER_SELECT =
-	"id, order_number, order_type, table_number, customer_name, customer_phone, delivery_address, customer_id, pos_order_status, payment_status, payment_method, subtotal, discount_amount, delivery_fee, total_amount, notes, created_at, updated_at, delivery_trip_id, delivery_provider, delivery_fee_paid, ready_at, out_for_delivery_at, proof_path, ride_link, created_by_name, delivered_at, delivered_by_name, cancel_reason, cancelled_by_name, refund_photo_path, combined_into, combined:combined_into(order_number), customers(building_info), order_lines(id, parent_line_id, kind, position, quantity, unit_price, line_total, name_burmese, name_english, note, menu_items(category))";
+	"id, order_number, order_type, table_number, customer_name, customer_phone, delivery_address, customer_id, pos_order_status, payment_status, payment_method, subtotal, discount_amount, delivery_fee, total_amount, notes, created_at, updated_at, delivery_trip_id, delivery_provider, delivery_fee_paid, ready_at, out_for_delivery_at, proof_path, ride_link, ride_cost, created_by_name, delivered_at, delivered_by_name, cancel_reason, cancelled_by_name, refund_photo_path, combined_into, combined:combined_into(order_number), customers(building_info), order_lines(id, parent_line_id, kind, position, quantity, unit_price, line_total, name_burmese, name_english, note, menu_items(category))";
 
 // An order's item lines for display: notes = extras' names then the line's note; members = a combo's
 // dishes, each with its count and note; total includes them all.
