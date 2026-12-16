@@ -113,6 +113,12 @@ export const buildMessages = (event: { kind: string; extra: Row }, order: Row | 
 					"ဒီနေ့လည်း အေးအေးဆေးဆေး ပြီးပါပြီ ဘော့စ်",
 				),
 			);
+		case "scheduled": {
+			// From public.telegram_scheduled: sent as written (escaped), only from a known bot to a known group.
+			const bot = x.bot as Bot;
+			const ok = ["latte", "cocoa", "mint", "wobble"].includes(bot) && (x.chat === "admin" || x.chat === "staff") && x.text;
+			return ok ? [{ bot, chat: x.chat as "admin" | "staff", text: esc(x.text) }] : [];
+		}
 		default:
 			return [];
 	}
