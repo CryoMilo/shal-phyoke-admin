@@ -101,4 +101,16 @@ describe("buildMessages", () => {
 		expect(ownPhoto("o1", "o1/x/a.jpg")).toBe(false);
 		expect(ownPhoto("o1", null)).toBe(false);
 	});
+
+	it("a scheduled message goes out as written, from the chosen bot to the chosen group", () => {
+		expect(buildMessages({ kind: "scheduled", extra: { bot: "wobble", chat: "staff", text: "Hi <all> & ၄၀" } }, null)).toEqual([
+			{ bot: "wobble", chat: "staff", text: "Hi &lt;all&gt; &amp; ၄၀" },
+		]);
+	});
+
+	it("a scheduled message with an unknown bot or group sends nothing", () => {
+		expect(buildMessages({ kind: "scheduled", extra: { bot: "zippy", chat: "staff", text: "x" } }, null)).toEqual([]);
+		expect(buildMessages({ kind: "scheduled", extra: { bot: "latte", chat: "everyone", text: "x" } }, null)).toEqual([]);
+		expect(buildMessages({ kind: "scheduled", extra: { bot: "latte", chat: "staff", text: "" } }, null)).toEqual([]);
+	});
 });
