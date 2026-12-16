@@ -884,3 +884,15 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-16 (Wed 02:00 Bangkok, shop closed, Damian's go): Release to production. Clean reset: pgTAP 495, vitest 594. #43 merged into develop; #44 develop → main merged (852cf31, Netlify deploys). Before the merge: supabase db push of 20261215100000_combine_orders, 20261216100000_ride_cost, 20261216100100_telegram_alerts, 20261216100200_telegram_wait_staff_payment; telegram function deployed. Checked live: ride_cost column, telegram-watch and telegram-day-end cron jobs. Telegram stays silent until the production secrets and vault telegram_secret are set.
   - Production Telegram secrets set (7: four bot tokens, two group ids, a fresh TELEGRAM_SECRET; same bots and groups as the local test) and vault telegram_secret created; no values printed. Alerts are live; the first real one fires on the next event.
   - Live check: a test 'printer back' from the production database reached the function and Telegram (200 {"sent":1}, Wobble in the Admins group).
+- 2026-12-17: Telegram backlog, Damian's picks for later (not built):
+  - Mint: cash count mismatch (drawer or bag gap and who counted) to Admins.
+  - Mint's day report: Bolt total; delivery fees charged against ride costs, split in-house and Bolt (loss on Bolt, gain on in-house pooling).
+  - Wobble (not Latte): warns when a ride costs more than the delivery fee the customer paid.
+  - Wobble: a second late nudge at 60 minutes.
+  - Failed alerts recorded in a table; the day report shows how many were missed.
+  - Mint expense bot, Admins group only, overhead costs only, no images (caption like `250 Makro` with Save/Fix buttons). Needs the webhook and Telegram-user-to-account link.
+  - `/today` and `/cash` commands in the Admins group (same foundation).
+  - Out of stock: when staff mark a menu item sold out, Wobble tells both groups (and when it's back).
+  - Mint: change-bag small notes below the warning level.
+  - Mint: weekly summary on Sunday night (week against the week before).
+- 2026-12-17: Move from LINE to Telegram today. Latte and Wobble greet the Shal Phyoke group at 09:00 and 12:00 with their jobs and an example. One day only, so it runs from the laptop (a scheduled script with the local bot tokens), not as a production cron job.

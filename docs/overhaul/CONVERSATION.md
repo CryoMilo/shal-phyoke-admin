@@ -877,3 +877,9 @@ Damian then said combining is not for staff accounts. It is now admins only, in 
 ## 2026-12-16: Telegram live release
 
 Damian tested all four bots on local develop and said everything worked, then asked to merge all the way to main. I ran a clean reset (all tests pass), merged #43 into develop and opened #44 (develop → main). Merging main deploys the app through Netlify, and the new app reads orders.ride_cost, so the four migrations had to reach production first. Damian gave the go at 01:56 Wednesday (shop closed). I pushed the migrations, deployed the telegram function, checked the live database, then merged #44. Production uses the same bots and groups as the local test; the secrets come from his local functions .env with a fresh shared secret for production.
+
+## 2026-12-17: Telegram ideas and the LINE move
+
+Damian asked for ways to improve the bots. From my list he picked: cash count mismatch alerts; Bolt spend in the day report, showing delivery fees against ride costs (losing on Bolt, gaining on in-house pooling); the ride-costs-more-than-fee warning, from Wobble instead of Latte; a second late nudge at 60 minutes; recording failed alerts; the expense bot, but only in the Admins group, only for overhead costs, with no images; `/today` and `/cash`; out-of-stock reminders from Wobble in both groups; the change-bag warning; and a weekly summary. All logged for later. He asked whether a Bolt or Grab share link can tell us a trip finished: no supported way; GrabExpress's business API is the real route.
+
+The team moves from LINE to Telegram today, so Latte and Wobble greet the Shal Phyoke group at 9:00 and 12:00 with what they do and an example. Telegram has no @all for bots; a normal message already notifies every member who has not muted the group, and a pinned message notifies again and stays at the top, which needs the bot to be a group admin with pin rights.
