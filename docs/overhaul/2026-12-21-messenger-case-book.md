@@ -83,6 +83,23 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 | 42 | Writes in Thai | – | Hands over at once (Damian) | same | 📝 |
 | 41 | Anything else unclear | – | Hands over | same | ✅ |
 
+## 7. Pillow (Damian, 2026-12-21)
+
+The bot is named **Pillow**.
+
+| # | When | Pillow does | |
+|---|---|---|---|
+| 43 | An order went through without a handover, after Delivered | Asks for feedback with two Messenger quick-reply buttons (👍 smooth / 👎 not smooth), and only here says who it is, e.g. "ကျွန်မက Shal Phyoke ရဲ့ AI assistant Pillow ပါ … order လေး အဆင်ပြေရဲ့လားရှင့်" (wording to approve). 👎 goes to the Admins group | 🔧 |
+| 44 | Customer asks "are you a bot / a person?" | Answers honestly at any point: it's Pillow, the shop's AI assistant. Never claims to be a person | 📝 |
+| 45 | Pillow switched off in the admin panel | No replies at all; messages stay in the Page inbox for staff (they're still saved for the numbers) | 🔧 |
+
+**Admin panel** (mockup first, impeccable, then build to match):
+- A switch to turn Pillow's replies on or off.
+- Numbers, per day: chats Pillow answered, messages it replied to, orders it took to Paid with no handover ("hands-free"), chats handed over (by reason: unclear, complaint, KPay, Thai, exchange, later order, switched off), feedback 👍 / 👎, Gemini tokens and cost.
+- Saved in the database so any day can be looked back on.
+
+**Disclosure note:** Meta's Messenger policy requires telling people they're talking to a bot only where the law requires it (it names California and Germany) and recommends it everywhere. Revealing at the end is within that for Bangkok customers; row 44 keeps it honest if anyone asks.
+
 ## Rules for every reply
 
 - One short line, your admins' words, ending ရှင့်, no ။, never အမ / ညီမ / names (done).
@@ -98,6 +115,7 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 3. Fees the bot answers itself: ฿20 for Rich Park, Lumpini A, Lumpini B, Lumpini Huamak, The Rich, Blitz A, Blitz B, Blitz C; ฿10 for Rye A and Rye B. Anywhere else asks an admin.
 4. English only → reply in English. Thai → hand over at once.
 5. Orders for later or tomorrow → hand over for now.
+9. Name: Pillow. Feedback (👍/👎) after a hands-free order is delivered, and only then does Pillow say it's an AI. Admin panel: on/off switch and daily numbers (answered, hands-free, handed over by reason, feedback, cost).
 8. Amounts: Gemini never sees or writes prices, fees or totals; the code computes and writes every amount.
 7. Ordering again after Paid: while the first order is still in the kitchen, the new dishes are an add-on with no second delivery fee; the bot places them as their own POS order noted "Add to #ORD-…", and an admin combines them in the POS. Once the first has left, it's a normal new order. (A COD order and a QR order can't be combined; the admin decides.)
 6. Payment: PromptPay QR scan by default; TrueMoney QR for those who ask; KPay → hand over. COD only for addresses on the nearby list, marked "COD" in the order's General Note (no slip step).
