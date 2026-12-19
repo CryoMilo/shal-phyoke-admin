@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deltaPct, cumulative, monthEstimate, pace, comingUp } from "../dashboardLogic";
+import { deltaPct, cumulative, monthEstimate, pace, comingUp, estimateBase } from "../dashboardLogic";
 import { overheadMonth } from "../overheadLogic";
 
 const lines = [
@@ -34,11 +34,7 @@ describe("monthEstimate", () => {
 		expect(e.rough).toBe(false);
 	});
 	it("is rough in the first week", () => expect(monthEstimate({ ...base, openSoFar: 3 }).rough).toBe(true));
-	it("never divides by zero open days", () => {
-		const e = monthEstimate({ ...base, sales: 0, expenses: 0, openSoFar: 0 });
-		expect(e.profit).toBe(-421000);
-		expect(Number.isNaN(e.margin)).toBe(false);
-	});
+	it("has no estimate before a whole shop day", () => expect(monthEstimate({ ...base, sales: 0, expenses: 0, openSoFar: 0 })).toBeNull());
 	it("shows a loss", () => {
 		const e = monthEstimate({ ...base, overheads: 900000 });
 		expect(e.profit).toBeLessThan(0);
@@ -64,4 +60,11 @@ describe("comingUp", () => {
 	it("lists unpaid bills by due date first", () => expect(rows[0]).toMatchObject({ name: "Electricity", unpaid: true, amount: 9200 }));
 	it("adds unpaid salaries on the last day", () => expect(rows[1]).toMatchObject({ name: "Salaries", date: "2026-12-31", amount: 15000 }));
 	it("ends with groceries left", () => expect(rows.at(-1)).toMatchObject({ date: null, name: "Groceries left", amount: 18000 }));
+});
+
+describe("estimateBase", () => {
+	const d = { is_today: true, open: true, sales: 4000, expenses: 300, month: { sales: 50000, expenses: 3300, open_so_far: 10 } };
+	it("leaves out today, which is not over yet", () => expect(estimateBase(d)).toEqual({ sales: 46000, expenses: 3000, openSoFar: 9 }));
+	it("keeps a past day whole", () => expect(estimateBase({ ...d, is_today: false })).toEqual({ sales: 50000, expenses: 3300, openSoFar: 10 }));
+	it("keeps a closed today as it is", () => expect(estimateBase({ ...d, open: false })).toEqual({ sales: 50000, expenses: 3300, openSoFar: 10 }));
 });

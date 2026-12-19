@@ -4,7 +4,7 @@ import { render, screen, cleanup } from "@testing-library/react";
 
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}</a> }));
 
-import { AttentionCard, MonthCard, TodayCard } from "..";
+import { AttentionCard, MonthCard, TodayCard, DeliveriesCard, HoursCard } from "..";
 
 afterEach(cleanup);
 
@@ -44,5 +44,26 @@ describe("TodayCard", () => {
 	it("names a past day", () => {
 		render(<TodayCard data={day} isToday={false} dayLabel="Fri 18 Dec" lastWeekLabel="Fri 11 Dec" nowHour={null} />);
 		expect(screen.getByText("Sales on Fri 18 Dec")).toBeTruthy();
+	});
+});
+
+describe("past days", () => {
+	it("names the day on deliveries", () => {
+		const delivery = { bolt_count: 0, bolt_fees: 0, bolt_rides: 0, home_count: 0, home_trips: 0, home_fees: 0, home_paid: 0 };
+		render(<DeliveriesCard delivery={delivery} month={{ bolt_net: 0, home_net: 0 }} isToday={false} dayLabel="Fri 18 Dec" />);
+		expect(screen.getByText("Deliveries on Fri 18 Dec")).toBeTruthy();
+	});
+	it("does not call the hours today", () => {
+		render(<HoursCard hours={day.hours} nowHour={null} usualLabel="Usual Friday" isToday={false} dayLabel="Fri 18 Dec" />);
+		expect(screen.getByText("By hour")).toBeTruthy();
+		expect(screen.queryByText("Today by hour")).toBeNull();
+		expect(screen.queryByText(/so far/)).toBeNull();
+	});
+});
+
+describe("MonthCard without an estimate", () => {
+	it("says the estimate starts after the first day", () => {
+		render(<MonthCard month={{ sales: 0, prev_sales: 0, expenses: 0, open_so_far: 1, open_in_month: 27 }} estimate={null} overheadsPaid={0} overheadsEstimate={1000} monthName="January" />);
+		expect(screen.getByText(/estimate starts after the first shop day/i)).toBeTruthy();
 	});
 });

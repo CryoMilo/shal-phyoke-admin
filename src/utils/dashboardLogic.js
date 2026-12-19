@@ -11,13 +11,25 @@ export const cumulative = (values) => {
 	return values.map((v) => (t += Number(v) || 0));
 };
 
+// What the estimate is based on: today isn't over, so an open today is left out until tomorrow.
+export const estimateBase = (d) => {
+	const skip = d.is_today && d.open;
+	return {
+		sales: Number(d.month.sales) - (skip ? Number(d.sales) : 0),
+		expenses: Number(d.month.expenses) - (skip ? Number(d.expenses) : 0),
+		openSoFar: d.month.open_so_far - (skip ? 1 : 0),
+	};
+};
+
 // Sales and daily expenses at this month's pace per open day; overheads at their on-pace total.
+// Null before the first whole shop day, when there is no pace to go on.
 export const monthEstimate = ({ sales, expenses, openSoFar, openInMonth, overheads }) => {
-	const scale = (v) => (openSoFar > 0 ? Math.round((v / openSoFar) * openInMonth) : 0);
+	if (!(openSoFar > 0)) return null;
+	const scale = (v) => Math.round((v / openSoFar) * openInMonth);
 	const s = scale(sales);
 	const e = scale(expenses);
 	const profit = s - e - overheads;
-	return { sales: s, expenses: e, overheads, profit, margin: s ? (profit / s) * 100 : profit < 0 ? -100 : 0, rough: openSoFar <= 7 };
+	return { sales: s, expenses: e, overheads, profit, margin: s ? (profit / s) * 100 : 0, rough: openSoFar <= 7 };
 };
 
 const records = (month) => month.sectors.flatMap((s) => s.lines.flatMap((l) => l.records.map((r) => ({ ...r, line: l, sector: s.sector }))));

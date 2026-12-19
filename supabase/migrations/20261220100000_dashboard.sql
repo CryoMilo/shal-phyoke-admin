@@ -60,6 +60,7 @@ begin
     'qr', (v_report ->> 'qr')::numeric,
     'orders', (select count(*) from public.orders where payment_status = 'paid' and paid_at >= v_start and paid_at < v_end),
     'deliveries', (v_report ->> 'deliveries')::int,
+    'expenses', (v_report ->> 'expenses')::numeric,
     'by_now_last_week', public.dashboard_sales(v_start - interval '7 days', v_cut - interval '7 days'),
     -- shortcut: hours outside 9–20 fold into the ends, widen if opening hours change.
     'hours', (select jsonb_agg(jsonb_build_object(

@@ -1,7 +1,7 @@
 -- The Dashboard's day read (docs/overhaul/2026-12-19-dashboard-design.md).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(20);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000003', 'role', 'authenticated', 'app_metadata', app)::text, true);
@@ -28,6 +28,8 @@ insert into public.menu_items (id, name_burmese, name_english, price, category, 
   ('f0000000-0000-0000-0000-0000000000d1', 'ပြီးသွား', 'Gone', 50, 'Rice', false, null),
   ('f0000000-0000-0000-0000-0000000000d2', 'သိမ်းပြီး', 'Archived', 50, 'Rice', false, now());
 
+insert into public.daily_expenses (category, amount, date, description) values ('x', 40, '2027-03-13', 'ice');
+
 select pg_temp.as_app('{"role":"staff"}');
 select throws_ok($$select public.dashboard_day('2027-03-13', '2027-03-13 19:40+07')$$, '42501', null, 'staff cannot read the Dashboard');
 
@@ -51,6 +53,8 @@ select is((public.dashboard_day('2027-03-12', '2027-03-13 19:40+07') -> 'late'),
 select ok((select j -> 'sold_out' ? 'ပြီးသွား' from d), 'a dish switched off is sold out');
 select ok((select not (j -> 'sold_out' ? 'သိမ်းပြီး') from d), 'an archived dish is not');
 select is((select (j -> 'month' ->> 'prev_sales')::numeric from d), 500::numeric, 'February up to the 13th');
+
+select is((select (j ->> 'expenses')::numeric from d), 40::numeric, 'the day''s own daily expenses');
 
 select * from finish();
 rollback;

@@ -15,7 +15,14 @@ vi.mock("../../queries/dashboard", () => ({
 	useDashboardDay: (d) => ({ data: day(d), refetch: vi.fn() }),
 	useTopDishes: (...a) => topDishes(...a),
 }));
-vi.mock("../../queries/overheads", () => ({ useOverheadMonth: () => ({ data: { lines: [], records: [], staff: [], payslips: [] } }) }));
+const overheads = vi.fn();
+const MONTH = {
+	lines: [{ id: "m", sector: "groceries", name: "Makro", estimate: 10000, position: 0, records: undefined }],
+	records: [{ id: "r", line_id: "m", amount: 5000, paid_date: "2026-12-19", due_date: null }],
+	staff: [],
+	payslips: [],
+};
+vi.mock("../../queries/overheads", () => ({ useOverheadMonth: () => overheads() }));
 vi.mock("../../queries/cash", () => ({ useCashRange: () => ({ data: null }), useCashSettings: () => ({ data: undefined }) }));
 vi.mock("../../components/shell/TopBarAction", () => ({ TopBarAction: ({ children }) => <>{children}</> }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}</a> }));
@@ -26,6 +33,7 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-19T12:40:00+07:00"));
 	topDishes.mockClear();
+	overheads.mockReturnValue({ data: MONTH });
 });
 afterEach(() => {
 	cleanup();
@@ -33,6 +41,19 @@ afterEach(() => {
 });
 
 describe("Dashboard", () => {
+	it("says so when the overheads can't load", () => {
+		overheads.mockReturnValue({ isError: true, refetch: vi.fn() });
+		render(<Dashboard />);
+		expect(screen.getByText("Couldn't load the overheads")).toBeTruthy();
+	});
+
+	it("counts only overheads paid by a past day", () => {
+		render(<Dashboard />);
+		expect(screen.getByText("Overheads paid").nextSibling.textContent).toBe("฿5,000");
+		fireEvent.click(screen.getByLabelText("Previous day"));
+		expect(screen.getByText("Overheads paid").nextSibling.textContent).toBe("฿0");
+	});
+
 	it("shows Needs attention for today only", () => {
 		render(<Dashboard />);
 		expect(screen.getByText("Needs attention")).toBeTruthy();

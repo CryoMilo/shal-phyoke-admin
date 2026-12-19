@@ -290,7 +290,7 @@ export const NetBar = ({ bolt, home }) => {
 };
 
 // The saved Overheads pace chart: paid through the month against the estimate's straight pace.
-export const PaceChart = ({ points, estimate, onPace, daysInMonth, today, monthLabel }) => {
+export const PaceChart = ({ points, estimate, onPace, daysInMonth, today, monthLabel, todayLabel = "today" }) => {
 	const top_ = Math.max(estimate, onPace, points.at(-1)?.spent ?? 0) * 1.05 || 1;
 	const x = (d) => ((d - 1) / Math.max(daysInMonth - 1, 1)) * 600;
 	const y = (v) => 155 - (v / top_) * 137;
@@ -310,7 +310,7 @@ export const PaceChart = ({ points, estimate, onPace, daysInMonth, today, monthL
 				1 {monthLabel}
 			</text>
 			<text x={x(nd)} y="170" fontSize="10" fill="#6f6f6f" textAnchor="middle">
-				today
+				{todayLabel}
 			</text>
 			<text x="600" y="170" fontSize="10" fill="#6f6f6f" textAnchor="end">
 				{daysInMonth} {monthLabel}
