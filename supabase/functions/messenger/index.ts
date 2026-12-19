@@ -78,9 +78,17 @@ async function sendQr(psid: string) {
 
 const asDraft = (r: Row): Row => ({ ...r, fee: r.fee == null ? null : Number(r.fee), items: (r.items ?? []) as Item[] });
 
+// Writes only if the draft is still at the step it was read at: a customer message and an admin tap racing
+// can't overwrite each other (e.g. change the dishes after the slip was posted for Paid).
 async function save(db: Db, d: Row, patch: Partial<Row>) {
-	const { error } = await db.from("bot_orders").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", d.id);
+	const { data, error } = await db
+		.from("bot_orders")
+		.update({ ...patch, updated_at: new Date().toISOString() })
+		.eq("id", d.id)
+		.eq("status", d.status)
+		.select("id");
 	if (error) throw error;
+	if (!data?.length) throw new Error(`draft ${d.id} moved on from ${d.status}; change dropped`);
 	Object.assign(d, patch);
 }
 
