@@ -17,7 +17,7 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 | 3 | "ဖွင့်လား", "ဘယ်ချိန်ပိတ်လဲ", "ပိတ်ရက်" | ~20 | Answers | Opening hours, today's day | ဆိုင်ဖွင့်ချိန် မနက် 9:30AM မှ ည 10:00PM အထိ / Sunday တိုင်း ဆိုင်ပိတ်ပါသည် | 🔧 |
 | 4 | Writes while the shop is closed (Sunday, night) | – | Answers, no order | Opening hours | တနင်္ဂနွေနေ့တိုင်း ဆိုင်ပိတ်ပါတယ်ရှင့် | 🔧 |
 | 5 | "မုန့်ဟင်းခါး ရသေးလား" | 146 | Answers | Dish on and in stock; day or night menu | ရပါတယ်ရှင့် / အီကြာကွေးက ကုန်သွားပြီရှင့် | ✅ + 🔧 time of day |
-| 6 | "တစ်ပွဲ ဘယ်လောက်လဲ" | 69 | Answers | Menu price | 79 ပါရှင့် | 📝 |
+| 6 | "တစ်ပွဲ ဘယ်လောက်လဲ" | 69 | Answers: Gemini only names the dish (price-question intent); the code looks up the price and writes the line | Menu price, from the code | 79 ပါရှင့် | 🔧 |
 | 7 | "ပို့ပေးလား", "Lumpini ပို့ခ ဘယ်လောက်လဲ" | 73 | Answers for the places below; asks an admin for anywhere else | Fee list: ฿20 Rich Park, Lumpini A, Lumpini B, Lumpini Huamak, The Rich, Blitz A, Blitz B, Blitz C; ฿10 Rye A, Rye B; elsewhere the Bolt price from an admin | Online deli ပို့ပေးပါတယ်ရှင့် ဆိုင်နားနီးတဝိုက်ကို deli ခ ၂၀ ... / ခဏလေးနော် ပို့ခ ကြည့်ပေးပါမယ်ရှင့် | 🔧 |
 | 8 | "COD ရလား", "ငွေသားမရဘူးလား" | ~15 | Answers: COD only for the nearby list (row 7); elsewhere no | Fee list; the order gets "COD" in its General Note and no slip step | nearby: ဟုတ်ကဲ့ ရပါတယ်ရှင့် / elsewhere: Deli ကို bolt နဲ့ ပို့ပေးပါတယ်ရှင့် COD မရသေးပါဘူးရှင့် | 🔧 |
 | 9 | How to pay | ~15 | Answers | PromptPay QR by default; TrueMoney QR when they ask for TrueMoney | QR + the payment line | 🔧 |
@@ -88,6 +88,7 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 - One short line, your admins' words, ending ရှင့်, no ။, never အမ / ညီမ / names (done).
 - Reply in English when the customer writes only in English (Damian). Thai → hand over (row 42).
 - The order summary is always the POS receipt, never written by Gemini (done).
+- **Gemini never handles amounts (Damian).** It never sees prices, fees or totals and never writes a number of baht. It only returns what the customer means (dishes, quantities, the place, "asks a price", "asks the fee"); the code looks up every price, fee and total from the database and the fee list and writes those lines itself (price answers, fee answers, the POS receipt, add-on amounts). Prices are removed from the menu text Gemini gets.
 - Never invent a price, fee, time or discount; if a fact isn't given, hand over.
 
 ## Decisions (Damian, 2026-12-21)
@@ -97,6 +98,7 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 3. Fees the bot answers itself: ฿20 for Rich Park, Lumpini A, Lumpini B, Lumpini Huamak, The Rich, Blitz A, Blitz B, Blitz C; ฿10 for Rye A and Rye B. Anywhere else asks an admin.
 4. English only → reply in English. Thai → hand over at once.
 5. Orders for later or tomorrow → hand over for now.
+8. Amounts: Gemini never sees or writes prices, fees or totals; the code computes and writes every amount.
 7. Ordering again after Paid: while the first order is still in the kitchen, the new dishes are an add-on with no second delivery fee; the bot places them as their own POS order noted "Add to #ORD-…", and an admin combines them in the POS. Once the first has left, it's a normal new order. (A COD order and a QR order can't be combined; the admin decides.)
 6. Payment: PromptPay QR scan by default; TrueMoney QR for those who ask; KPay → hand over. COD only for addresses on the nearby list, marked "COD" in the order's General Note (no slip step).
 
