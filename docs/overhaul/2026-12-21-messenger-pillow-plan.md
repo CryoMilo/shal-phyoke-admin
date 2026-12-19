@@ -6,7 +6,7 @@
 
 **Architecture:** The code keeps driving the steps. Gemini only returns what the customer means (a structured reading) and one short reply line. A new pure function `decide()` turns the reading plus the shop facts into an action. `index.ts` only carries out actions (I/O). Every price, fee, total, hour and status line is written by code from the database (`lines.ts`). Each step Pillow takes is written to a `bot_events` table, and the admin panel reads the daily numbers from it.
 
-**Tech Stack:** Supabase edge function (Deno, TypeScript), Postgres + pgTAP, Gemini REST with `responseSchema`, Meta Send API (text, image, quick replies), Telegram (Cocoa), React 19 admin panel (TanStack Router/Query), vitest.
+**Tech Stack:** Supabase edge function (Deno, TypeScript), Postgres + pgTAP, Gemini REST with `responseSchema`, Meta Send API (text, image, quick replies), Telegram (the Pillow bot), React 19 admin panel (TanStack Router/Query), vitest.
 
 **Spec:** `docs/overhaul/2026-12-21-messenger-case-book.md` (approved by Damian 2026-12-21). Earlier design: `docs/overhaul/2026-12-21-messenger-flow-test-design.md`.
 
@@ -21,7 +21,9 @@
 - Shop facts: open on the days in `app_settings` key `sidebar_permissions` → `openingDays` (JS days, 0 = Sunday; default Mon–Sat). Orders accepted 09:30–21:30 Asia/Bangkok. Day menu (dishes tagged `day`) 09:30–18:00, night menu (tagged `night`) 18:00–21:30. Untagged dishes: all day.
 - Fee list (the bot answers these itself): ฿20 Rich Park, Lumpini A, Lumpini B, Lumpini Huamak, The Rich, Blitz A, Blitz B, Blitz C; ฿10 Rye A, Rye B. Anywhere else, an admin sets the fee. COD only for places on this list.
 - Payment: PromptPay QR by default; TrueMoney QR when asked; KPay hands over; COD orders get "COD" in the General Note and no slip step.
-- Add-on: while the customer's last bot order is `pending`, `preparing` or `ready`, new dishes are an add-on with fee 0, noted "Add to #ORD-…", and Cocoa posts `[add-on] combine into #ORD-…`. Once it's `out_for_delivery` or later, it's a normal new order.
+- Add-on: while the customer's last bot order is `pending`, `preparing` or `ready`, new dishes are an add-on with fee 0, noted "Add to #ORD-…", and the Pillow bot posts `[add-on] combine into #ORD-…`. Once it's `out_for_delivery` or later, it's a normal new order.
+- Telegram: a new bot named **Pillow** (Damian creates it and adds it to the Admins and Staff groups) does all of this bot's Telegram work instead of Cocoa. Env: `PILLOW_TOKEN`, `ADMIN_CHAT_ID`, `STAFF_CHAT_ID`, webhook secret `TELEGRAM_WEBHOOK_SECRET`. Stock checks go to Staff; everything else (fee, slip/Paid, COD Place, handovers, add-on, exchange, 👎) goes to Admins.
+- Voice message: Pillow greets, says it is Pillow, an AI taking orders, and is sorry it can't hear voices like a person; it asks them to type. No handover (Damian).
 - Handover lines: customer gets `ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့်`. Exchange posts `{name} ဘတ်လာလဲနေပါတယ်` to Admins.
 - Name: Pillow. It reveals that it's an AI only in the feedback message after a hands-free delivered order, or when asked directly. It never claims to be a person.
 - Real customer chats stay in gitignored `exports/` and are never printed or sent to a free Gemini key. Test cases are synthetic.
@@ -57,6 +59,23 @@
 | `supabase/tests/database/pillow.test.sql` (new) | pgTAP for the migration |
 | `src/api/pillow.js`, `src/queries/pillow.js`, `src/pages/settings/PillowPage.jsx` (new) | Admin panel: switch, menu links, daily numbers |
 | `src/pages/Settings.jsx`, router file | A "Pillow" row linking to the new page |
+
+---
+
+### Task 0: The Pillow Telegram bot replaces Cocoa
+
+**Files:**
+- Modify: `supabase/functions/messenger/services.ts`, `supabase/functions/messenger/index.ts`, `supabase/functions/.env.example` (names only, no values)
+- Test: `supabase/functions/messenger/flow.test.ts`
+
+**Interfaces:**
+- Produces: `tg(method: string, body: Record<string, unknown>)` (uses `PILLOW_TOKEN`; replaces `cocoa`), `adminChat()`, `staffChat()`, and `chatFor(kind: "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback"): string` in `flow.ts` (stock → staff, all else → admins). `onTelegram` accepts taps from either group.
+
+- [ ] **Step 1: Failing test:** `expect(chatFor("stock", { admins: "A", staff: "S" })).toBe("S")` and `chatFor("slip", …)` is `"A"` (`chatFor` takes the two ids as its second argument so it stays pure).
+- [ ] **Step 2: Run** `npx vitest run supabase/functions/messenger/flow.test.ts`. Expected: FAIL.
+- [ ] **Step 3: Implement**; rename every `cocoa(` call to `tg(` with `chat_id: chatFor(...)`. Keep the Mint QR fallback until Task 7.
+- [ ] **Step 4: Run all messenger tests.** Expected: PASS. Damian then sets the Pillow bot's webhook to `/messenger/telegram` with the secret (local tunnel when testing).
+- [ ] **Step 5: Commit** `feat(pillow): own Telegram bot; stock checks to Staff, the rest to Admins`.
 
 ---
 
@@ -173,7 +192,7 @@ git commit -m "feat(pillow): shop facts: hours, day/night menu, fee list, langua
 - Consumes: `language` type `"my" | "en"` (from Task 1).
 - Produces:
   - `type Lang = "my" | "en"`.
-  - `SAY: Record<Lang, {...}>`, with the same keys as today's `SAY` plus `closedDay`, `hours`, `codNo`, `whoAmI`, `feedbackAsk`, `feedbackThanks`, `addonNote`.
+  - `SAY: Record<Lang, {...}>`, with the same keys as today's `SAY` plus `voiceNote`, `closedDay`, `hours`, `codNo`, `whoAmI`, `feedbackAsk`, `feedbackThanks`, `addonNote`.
   - `priceText(lang, items: { name: string; english?: string | null; price: number }[]): string`
   - `feeText(lang, place: string, fee: number): string`
   - `menuLinkText(lang, part: "day" | "night", link: string): string`
@@ -200,6 +219,7 @@ Copy, Burmese. Lines marked (real) are the admins' own; lines marked (draft) are
 | status ready | `ပြင်ဆင်ပြီးပါပြီ ပို့ပေးပါတော့မယ်ရှင့်\n{track}` (draft) |
 | status out_for_delivery | `လာပို့နေပါပြီရှင့်\n{ride or track}` (draft) |
 | status delivered | `ပို့ခဲ့ပါပြီရှင့်` (real) |
+| voiceNote | `မင်္ဂလာပါရှင့် ကျွန်မက Shal Phyoke မှာ order လက်ခံပေးနေတဲ့ AI Pillow ပါ အသံကို လူတွေလို နားမထောင်နိုင်လို့ တောင်းပန်ပါတယ်ရှင့် စာလေးနဲ့ ရိုက်ပေးပါနော်` (draft, Damian's content); English: "Hello! I'm Pillow, Shal Phyoke's AI assistant taking orders. Sorry, I can't listen to voice messages like a person can. Could you type it for me?" |
 | whoAmI | `ကျွန်မက Shal Phyoke ရဲ့ AI assistant Pillow ပါရှင့် လိုအပ်တာ ပြောပေးပါနော်` (draft) |
 | feedbackAsk | `ကျွန်မက Shal Phyoke ရဲ့ AI assistant Pillow ပါရှင့် ဒီနေ့ order လေး အဆင်ပြေရဲ့လားရှင့်` + buttons `👍 အဆင်ပြေတယ်` / `👎 အဆင်မပြေဘူး` (draft) |
 | feedbackThanks | `ကျေးဇူးပါရှင့် 🙏🏼` (real) |
@@ -421,7 +441,7 @@ export function preRead(ctx: Ctx): Action | null; // decisions that need no Gemi
 
 Order of checks. `preRead` takes the first three:
 1. `!enabled` gives `silent` with log `off`; `humanHere` gives `silent` with log null.
-2. A Thai message gives handover `thai`. Audio or sticker only gives handover `media`. A `payment` or image while the draft is `pay_wait` gives `slip`.
+2. A Thai message gives handover `thai`. Audio gives `say` `SAY[lang].voiceNote` (case 40, Damian); a sticker only gives handover `media`. A `payment` or image while the draft is `pay_wait` gives `slip`.
 3. Closed (`closed_day`, `before_open`, `after_close`) with no open draft gives `say` closedDay or hours.
 4. `reading == null` gives handover `unclear` (logged as `error`).
 5. A KPay reading gives handover `kpay`. Any other `reading.handover` other than none hands over with that reason. Exchange uses `exchangeNote`.
@@ -438,15 +458,16 @@ In `index.ts`, every action writes one `bot_events` row:
 - `silent`/off → `off`;
 - each Gemini call → `gemini` with tokens.
 
-Handover keeps today's behaviour: the draft goes to `handover`, Cocoa posts the note, and the customer gets the handover line. The language is `language(text)` (Thai excluded), saved on the draft as `lang`, and every line uses `SAY[lang]`.
+Handover keeps today's behaviour: the draft goes to `handover`, the Pillow bot posts the note, and the customer gets the handover line. The language is `language(text)` (Thai excluded), saved on the draft as `lang`, and every line uses `SAY[lang]`.
 
-In-order fee: in `advance`, the `fee` step first tries `feeFor(d.address)`. When it matches, the fee is saved with no Cocoa question. Otherwise it is today's Cocoa ฿20/฿29 question.
+In-order fee: in `advance`, the `fee` step first tries `feeFor(d.address)`. When it matches, the fee is saved with no Pillow-bot question. Otherwise it is today's ฿20/฿29 question.
 
 - [ ] **Step 1: Write the failing tests** (in `flow.test.ts`, using a `ctx()` helper with open, day, enabled defaults)
 
 ```ts
 it("stays silent and logs when Pillow is off", () => expect(preRead(ctx({ enabled: false }))).toEqual({ do: "silent", log: "off" }));
 it("carries on the draft once switched back on", () => expect(preRead(ctx({ enabled: true, draft: draftAt("collecting") }))).toBeNull());
+it("answers a voice note as Pillow instead of handing over", () => expect(preRead(ctx({ kinds: ["audio"], text: "[audio]" }))).toEqual({ do: "say", text: SAY.my.voiceNote }));
 it("hands Thai over before asking Gemini", () => expect(preRead(ctx({ text: "สวัสดีค่ะ" }))?.do).toBe("handover"));
 it("says closed on Sunday", () => expect(preRead(ctx({ state: "closed_day" }))).toEqual({ do: "say", text: SAY.my.closedDay }));
 it("answers a price from the menu, not from Gemini", () =>
@@ -539,7 +560,7 @@ git commit -m "feat(pillow): stickers, voice notes, payment messages and quick r
 Behaviour:
 - When the reading's `pay` is `truemoney` or `cod`, the draft's `pay` is saved. A COD place must pass `feeFor(address)`.
 - At `summary`, a QR order is: receipt → QR of `d.pay` → `SAY.pay`, as today.
-- A COD order is: receipt → `ဟုတ်ကဲ့ COD နဲ့ တင်ပေးပါမယ်ရှင့်` (draft line), and the draft goes to `slip_wait`. Cocoa posts `[COD] {name}\n{receipt}` with a Place button, and the admin's tap calls `bot_place_order`. The customer then gets `SAY.placed` as now.
+- A COD order is: receipt → `ဟုတ်ကဲ့ COD နဲ့ တင်ပေးပါမယ်ရှင့်` (draft line), and the draft goes to `slip_wait`. the Pillow bot posts `[COD] {name}\n{receipt}` with a Place button, and the admin's tap calls `bot_place_order`. The customer then gets `SAY.placed` as now.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -579,7 +600,7 @@ git commit -m "feat(pillow): PromptPay/TrueMoney QR and COD with an admin Place 
 
 Behaviour:
 - A new draft whose `addonTarget` is set gets these on insert: `addon_to`, `fee: 0`, and `fulfilment`/`address` copied from the last bot order. So the flow skips the address and fee questions.
-- After Paid (or a COD Place), when `addon_to_number` comes back, Cocoa posts `addonNote(number)`.
+- After Paid (or a COD Place), when `addon_to_number` comes back, the Pillow bot posts `addonNote(number)`.
 - A COD/QR mismatch with the first order is left to the admin. The note already shows both.
 
 - [ ] **Step 1: Write the failing tests**
@@ -628,7 +649,7 @@ Behaviour:
   - save `bot_orders.feedback` once (ignore repeats);
   - write a `feedback` event;
   - 👍 gets `feedbackThanks`;
-  - 👎 gets the handover line, plus a Cocoa post `👎 {name} order #{n} အဆင်မပြေဘူးလို့ ပြောပါတယ်`.
+  - 👎 gets the handover line, plus a Pillow-bot post `👎 {name} order #{n} အဆင်မပြေဘူးလို့ ပြောပါတယ်`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -744,6 +765,7 @@ git commit -m "feat(pillow): admin page with on/off switch and daily numbers"
   - an add-on after Paid;
   - a KPay handover;
   - a Thai handover;
+  - a voice message;
   - switching off and on.
 - Log the run to LOG.md, CONVERSATION.md and PROJECT-CONTEXT.md.
 - Production (migration, function deploy, QR files in storage, Meta webhook, removing the `[TEST]` tags) is a separate step after Damian's go, at shop-closed hours.

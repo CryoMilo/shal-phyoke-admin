@@ -3,7 +3,7 @@
 Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 customer messages, 29 Nov – 19 Dec 2026), and what the bot does with each. **This table is the bot's rulebook.** The prompt and tests are built from it.
 
 - **Answers**: the bot replies by itself.
-- **Asks an admin**: Cocoa posts to the Admins group; the bot tells the customer to wait.
+- **Asks an admin**: the Pillow Telegram bot (in the Admins and Staff groups, replacing Cocoa for this bot) posts to the group; the bot tells the customer to wait.
 - **Hands over**: the bot says one line and stops; staff take over in the Page inbox.
 - "How admins say it" is a real line from your admins, kept as the model reply.
 - ✅ = the bot already does this. 🔧 = needs a small code addition (a fact the code must give Gemini). 📝 = prompt and wording only.
@@ -79,7 +79,8 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 | 37 | Cancel or change **after paying** | – | Hands over | same | ✅ |
 | 38 | Discounts, gifts ("ဖျော်ရည်လက်ဆောင်") | – | Hands over | same | 📝 |
 | 39 | Currency exchange (baht ↔ kyat rate) | 7 | Hands over at once (Damian); Admins group gets "{name} ဘတ်လာလဲနေပါတယ်" | ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့် | 📝 |
-| 40 | Phone calls, voice notes, stickers only | – | Hands over | same | 📝 |
+| 40 | Phone calls, stickers only | – | Hands over | same | 📝 |
+| 40a | Voice message | – | Answers at once (Damian): greets, says it is Pillow, an AI taking orders, sorry it can't hear voices like a person, asks them to type | (draft) မင်္ဂလာပါရှင့် ကျွန်မက Shal Phyoke မှာ order လက်ခံပေးနေတဲ့ AI Pillow ပါ အသံကို လူတွေလို နားမထောင်နိုင်လို့ တောင်းပန်ပါတယ်ရှင့် စာလေးနဲ့ ရိုက်ပေးပါနော် | 🔧 |
 | 42 | Writes in Thai | – | Hands over at once (Damian) | same | 📝 |
 | 41 | Anything else unclear | – | Hands over | same | ✅ |
 
@@ -115,6 +116,7 @@ The bot is named **Pillow**.
 3. Fees the bot answers itself: ฿20 for Rich Park, Lumpini A, Lumpini B, Lumpini Huamak, The Rich, Blitz A, Blitz B, Blitz C; ฿10 for Rye A and Rye B. Anywhere else asks an admin.
 4. English only → reply in English. Thai → hand over at once.
 5. Orders for later or tomorrow → hand over for now.
+10. Telegram: a Telegram bot named Pillow, in the Admins and Staff groups, does this bot's Telegram work instead of Cocoa. Voice messages get an instant reply revealing Pillow is an AI that can't hear voices.
 9. Name: Pillow. Feedback (👍/👎) after a hands-free order is delivered, and only then does Pillow say it's an AI. Admin panel: on/off switch and daily numbers (answered, hands-free, handed over by reason, feedback, cost).
 8. Amounts: Gemini never sees or writes prices, fees or totals; the code computes and writes every amount.
 7. Ordering again after Paid: while the first order is still in the kitchen, the new dishes are an add-on with no second delivery fee; the bot places them as their own POS order noted "Add to #ORD-…", and an admin combines them in the POS. Once the first has left, it's a normal new order. (A COD order and a QR order can't be combined; the admin decides.)
