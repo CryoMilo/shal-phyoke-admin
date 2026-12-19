@@ -6,6 +6,7 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
 import { buttonChat, chatFor, matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Draft, type Item } from "./flow.ts";
+import { SAY, placed } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -14,20 +15,9 @@ const OPEN = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
 type Db = ReturnType<typeof serviceClient>;
 type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null };
 
-// The admins' own lines from real chats (2026-12-21 study): short, ရှင့်, လေး, no ။, never အမ/ညီမ.
-const SAY = {
-	checkingStock: "ခဏလေးနော် ရှိမရှိ စစ်ပေးပါမယ်ရှင့်",
-	checkingFee: "ခဏလေးနော် ပို့ခ ကြည့်ပေးပါမယ်ရှင့်",
-	pay: "ဟုတ်ကဲ့ Order လေးစစ်ကြည့်ပြီးမှန်ရင်လွှဲလို့ရပါပြီ\n\nလွှဲပြီးရင် slip လေးပို့ပေးပါရှင့်🙏🏼\nPayment Slip လေး confirm ဖြစ်မှ order တင်ပေးတာမို့လို့ပါရှင့်🙏🏼",
-	slip: "Slip လေး ရပါပြီရှင့် ခဏလေး စစ်ပေးပါမယ်",
-	waiting: "ခဏလေးနော်ရှင့်",
-	handover: "ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့်",
-	cancelled: "ဟုတ်ကဲ့ order လေး ဖျက်လိုက်ပါပြီရှင့်",
-	placed: (link: string) => `Order လေးတင်ထားပါပြီ\nမိနစ် ၃၀ အတွင်းအမြန်ဆုံးပို့ပေးပါတယ် 🙏🏼\n\nအော်ဒါအခြေအနေလေးကို ဒီ link မှာစောင့်ကြည့်လို့ရပါတယ်\n${link}`,
-	delivered: "ပို့ခဲ့ပါပြီရှင့်",
-	thanks: "ကျေးဇူးပါရှင့် အရသာအဆင်မပြေတာ လိုအပ်တာရှိရင် ပြောပေးပါအုံးရှင့် 🙏🏼",
-	ask: { need_items: "ဟုတ်ကဲ့ပါရှင့်၊ ဘာသုံးဆောင်မလဲရှင့်", need_fulfilment: "ပို့ပေးရမလား ဆိုင်မှာ လာယူမလားရှင့်", need_address: "ဘယ်ကိုပို့ပေးရမလဲရှင့်" } as Record<string, string>,
-};
+// Every customer line lives in lines.ts (Burmese + English); Task 5 passes the customer's language through.
+const L = SAY.my;
+const ASK: Record<string, string> = { need_items: L.needItems, need_fulfilment: L.needFulfilment, need_address: L.needAddress };
 
 Deno.serve(async (req) => {
 	const url = new URL(req.url);
@@ -121,7 +111,7 @@ async function onCustomer(ev: BotEvent) {
 	let d = open ? asDraft(open as Row) : null;
 
 	if (d?.status === "pay_wait" && ev.images?.length) return slip(db, d, ev.images[0]);
-	if (d && d.status !== "collecting" && d.status !== "pay_wait") return say(db, ev.psid, SAY.waiting);
+	if (d && d.status !== "collecting" && d.status !== "pay_wait") return say(db, ev.psid, L.waiting);
 
 	const [{ data: history }, menu] = await Promise.all([
 		db.from("bot_messages").select("role, text").eq("psid", ev.psid).order("created_at", { ascending: false }).limit(20),
@@ -132,17 +122,17 @@ async function onCustomer(ev: BotEvent) {
 
 	if (reading.intent === "cancel" && d) {
 		await save(db, d, { status: "handover" });
-		return say(db, ev.psid, SAY.cancelled);
+		return say(db, ev.psid, L.cancelled);
 	}
 	const found = matchItems(reading.items ?? [], menu);
 	// Only a genuinely unclear message goes to a person; a dish we don't have is answered below (Damian, 2026-12-21).
 	if (reading.unsure) {
 		if (d) await save(db, d, { status: "handover" });
 		await tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Needs a person\n${d?.messenger_name ?? "A Messenger customer"} wrote: ${ev.text}` });
-		return say(db, ev.psid, SAY.handover);
+		return say(db, ev.psid, L.handover);
 	}
 	// Payment is waiting: only a slip moves it on; anything else gets an answer, not a new order.
-	if (d?.status === "pay_wait") return say(db, ev.psid, reading.reply || SAY.pay);
+	if (d?.status === "pay_wait") return say(db, ev.psid, reading.reply || L.pay);
 
 	if (!d) {
 		if (!found.items.length) {
@@ -176,7 +166,7 @@ async function onCustomer(ev: BotEvent) {
 // ---- move the draft on as far as it can go without a person
 async function advance(db: Db, d: Row, reply?: string) {
 	const step = nextStep(d);
-	if (step.startsWith("need_")) return say(db, d.psid, reply || SAY.ask[step]);
+	if (step.startsWith("need_")) return say(db, d.psid, reply || ASK[step]);
 
 	if (step === "stock_check") {
 		for (const [i, item] of d.items.entries()) {
@@ -188,7 +178,7 @@ async function advance(db: Db, d: Row, reply?: string) {
 			});
 		}
 		await save(db, d, { status: "stock_wait" });
-		return say(db, d.psid, SAY.checkingStock);
+		return say(db, d.psid, L.checkingStock);
 	}
 
 	if (step === "fee") {
@@ -202,13 +192,13 @@ async function advance(db: Db, d: Row, reply?: string) {
 			reply_markup: { inline_keyboard: [[{ text: "฿20", callback_data: `f:${d.id}:20` }, { text: "฿29", callback_data: `f:${d.id}:29` }]] },
 		});
 		await save(db, d, { status: "fee_wait", fee_message_id: msg?.message_id ?? null });
-		return say(db, d.psid, SAY.checkingFee);
+		return say(db, d.psid, L.checkingFee);
 	}
 
 	await save(db, d, { status: "pay_wait" });
 	await say(db, d.psid, summaryText(d));
 	await sendQr(d.psid);
-	return say(db, d.psid, SAY.pay);
+	return say(db, d.psid, L.pay);
 }
 
 async function slip(db: Db, d: Row, image: string) {
@@ -216,7 +206,7 @@ async function slip(db: Db, d: Row, image: string) {
 	const markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] };
 	const sent = await tg("sendPhoto", { chat_id: adminChat(), photo: image, caption: slipCaption(d), reply_markup: markup });
 	if (!sent) await tg("sendMessage", { chat_id: adminChat(), text: `${slipCaption(d)}\nSlip: ${image}`, reply_markup: markup });
-	return say(db, d.psid, SAY.slip);
+	return say(db, d.psid, L.slip);
 }
 
 // ---- an admin answered in Telegram
@@ -260,7 +250,7 @@ async function onTelegram(update: any) {
 			}
 			await done(`✅ Paid, order ${placed.order_number} (${by})`);
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;
-			return say(db, d.psid, SAY.placed(link));
+			return say(db, d.psid, placed("my", link));
 		}
 		return; // a tap on something already handled
 	}
@@ -284,11 +274,11 @@ async function onEvent(ev: { kind: string; order_id: string }) {
 	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
 	const { data: o } = await db.from("orders").select("order_number, proof_path").eq("id", ev.order_id).maybeSingle();
 	if (!d || !o) return;
-	await say(db, d.psid, SAY.delivered);
+	await say(db, d.psid, L.delivered);
 	if (o.proof_path) {
 		const { data: photo } = await db.storage.from("order-proofs").download(o.proof_path);
 		if (photo) await sendImage(d.psid, photo);
 	}
-	await say(db, d.psid, SAY.thanks);
+	await say(db, d.psid, L.thanks);
 	await db.from("bot_orders").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", d.id);
 }
