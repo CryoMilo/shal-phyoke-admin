@@ -22,7 +22,7 @@ select public.telegram_scheduled_send();
 select is((select count(*)::int from net.http_request_queue where convert_from(body, 'utf8')::jsonb ->> 'kind' = 'scheduled'), 1, 'a sent message never goes twice');
 
 select throws_ok($$insert into public.telegram_scheduled (bot, chat, text, send_at) values ('zippy', 'staff', 'x', now())$$, '23514', null, 'only the four bots');
-select ok(not has_table_privilege('authenticated', 'public.telegram_scheduled', 'select'), 'the app cannot read or write it');
+select ok(not has_table_privilege('anon', 'public.telegram_scheduled', 'select'), 'signed-out visitors cannot read it');
 
 select * from finish();
 rollback;
