@@ -62,7 +62,9 @@ async function handle(ev: BotEvent) {
 			systemInstruction: { parts: [{ text: systemPrompt(menuText(dishes ?? [])) }] },
 			contents: toHistory((history ?? []).reverse()),
 		}),
-	});
+		// A hung call would otherwise leave the customer unanswered with nothing in the log.
+		signal: AbortSignal.timeout(30_000),
+	}).catch((e) => new Response(JSON.stringify({ error: { message: String(e) } }), { status: 599 }));
 	const out = await res.json().catch(() => ({}));
 	const reply = (out.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
 	const usage = out.usageMetadata ?? {};
