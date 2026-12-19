@@ -74,3 +74,8 @@ export function parseCallback(data: string) {
 	if (m) return { kind: "paid" as const, draft: m[1] };
 	return null;
 }
+
+// A dish that is sold out, switched off by a stock check, or not on the menu at all.
+export const unavailableText = (names: string[], hasRest: boolean) =>
+	`${names.join("၊ ")} ကတော့ လောလောဆယ် မရနိုင်ပါဘူးရှင်။ ` +
+	(hasRest ? "တခြားတစ်ခု ပြောင်းယူမလား၊ ဒါမှမဟုတ် ကျန်တာပဲ ယူမလား?" : "တခြား ဘာမှာယူမလဲရှင်?");

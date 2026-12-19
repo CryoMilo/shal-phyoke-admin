@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -57,6 +57,17 @@ describe("summary", () => {
 	});
 	it("pickup shows no fee line", () => {
 		expect(summaryText({ ...base, items: [item()], fulfilment: "pickup", fee: 0 })).toBe("• မုန့်ဟင်းခါး x2 — ฿118\nဆိုင်မှာ လာယူမယ်\nစုစုပေါင်း — ฿118");
+	});
+});
+
+describe("unavailableText", () => {
+	it("names the dishes it can't make and offers a swap or the rest of the order", () => {
+		expect(unavailableText(["ကော်ရည်ခေါက်ဆွဲ"], true)).toBe(
+			"ကော်ရည်ခေါက်ဆွဲ ကတော့ လောလောဆယ် မရနိုင်ပါဘူးရှင်။ တခြားတစ်ခု ပြောင်းယူမလား၊ ဒါမှမဟုတ် ကျန်တာပဲ ယူမလား?",
+		);
+	});
+	it("with nothing left in the order, asks what else they'd like", () => {
+		expect(unavailableText(["A", "B"], false)).toBe("A၊ B ကတော့ လောလောဆယ် မရနိုင်ပါဘူးရှင်။ တခြား ဘာမှာယူမလဲရှင်?");
 	});
 });
 

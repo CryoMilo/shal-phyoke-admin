@@ -5,7 +5,7 @@
 // The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
 import { json, serviceClient } from "../_shared/pin.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, type Draft, type Item } from "./flow.ts";
+import { matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Draft, type Item } from "./flow.ts";
 import { adminChat, cocoa, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -20,7 +20,6 @@ const SAY = {
 	pay: "ဒီ QR နဲ့ ငွေလွှဲပြီး slip လေး ပို့ပေးပါနော်ရှင်။",
 	slip: "Slip လေး ရပါပြီရှင်။ Admin က စစ်ပြီး အတည်ပြုပေးပါမယ်။",
 	waiting: "ခဏလေး စောင့်ပေးပါနော်ရှင်၊ ဆိုင်က စစ်နေပါတယ်။",
-	soldOut: (names: string[]) => `${names.join("၊ ")} ကတော့ ဒီနေ့ ကုန်သွားပါပြီရှင်။ တခြားတစ်ခု ပြောင်းယူမလား၊ ဒါမှမဟုတ် ကျန်တာပဲ ယူမလား?`,
 	handover: "ဝန်ထမ်းက ခဏနေရင် ပြန်ဖြေပေးပါမယ်ရှင်။",
 	cancelled: "ဟုတ်ကဲ့ရှင်၊ အော်ဒါကို ပယ်ဖျက်လိုက်ပါပြီ။",
 	placed: (no: string, link: string) => `ငွေရပါပြီရှင်၊ ကျေးဇူးတင်ပါတယ်။ အော်ဒါ ${no} ကို ပြင်ဆင်နေပါပြီ။ ဒီ link မှာ အခြေအနေ ကြည့်လို့ရပါတယ်-\n${link}`,
@@ -134,7 +133,8 @@ async function onCustomer(ev: BotEvent) {
 		return say(db, ev.psid, SAY.cancelled);
 	}
 	const found = matchItems(reading.items ?? [], menu);
-	if (reading.unsure || found.unknown.length) {
+	// Only a genuinely unclear message goes to a person; a dish we don't have is answered below (Damian, 2026-12-21).
+	if (reading.unsure) {
 		if (d) await save(db, d, { status: "handover" });
 		await cocoa("sendMessage", { chat_id: adminChat(), text: `[TEST] Needs a person\n${d?.messenger_name ?? "A Messenger customer"} wrote: ${ev.text}` });
 		return say(db, ev.psid, SAY.handover);
@@ -143,7 +143,10 @@ async function onCustomer(ev: BotEvent) {
 	if (d?.status === "pay_wait") return say(db, ev.psid, reading.reply || SAY.pay);
 
 	if (!d) {
-		if (!found.items.length && !found.soldOut.length) return say(db, ev.psid, reading.reply);
+		if (!found.items.length) {
+			const gone = [...found.soldOut, ...found.unknown];
+			return say(db, ev.psid, gone.length ? unavailableText(gone, false) : reading.reply);
+		}
 		const { data: row, error: e } = await db
 			.from("bot_orders")
 			.insert({ psid: ev.psid, messenger_name: await profileName(ev.psid) })
@@ -163,7 +166,8 @@ async function onCustomer(ev: BotEvent) {
 	if (patch.fulfilment || patch.address) patch.fee = null; // a new place needs a new fee
 	if (Object.keys(patch).length) await save(db, d, patch);
 
-	if (found.soldOut.length) return say(db, ev.psid, SAY.soldOut(found.soldOut));
+	const gone = [...found.soldOut, ...found.unknown];
+	if (gone.length) return say(db, ev.psid, unavailableText(gone, d.items.length > 0));
 	return advance(db, d, reading.reply);
 }
 
@@ -240,7 +244,7 @@ async function onTelegram(update: any) {
 			if (d.items.some((i) => i.stock_check && i.stock_ok === undefined)) return save(db, d, { items: d.items });
 			const gone = d.items.filter((i) => i.stock_ok === false);
 			await save(db, d, { items: d.items.filter((i) => i.stock_ok !== false), status: "collecting" });
-			return gone.length ? say(db, d.psid, SAY.soldOut(gone.map((i) => i.name))) : advance(db, d);
+			return gone.length ? say(db, d.psid, unavailableText(gone.map((i) => i.name), d.items.length > 0)) : advance(db, d);
 		}
 		if (p.kind === "fee" && d.status === "fee_wait") {
 			await done(`Fee ฿${p.fee} (${by})`);
