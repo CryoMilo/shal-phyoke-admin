@@ -92,3 +92,6 @@ export const unavailableText = (names: string[], hasRest: boolean) =>
 // Which Telegram group the Pillow bot posts to: the kitchen answers stock checks, admins do the rest (Damian, 2026-12-21).
 export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback";
 export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) => (kind === "stock" ? ids.staff : ids.admins);
+// The only group a button tap is accepted from: a Staff member can't tap an admin's fee or Paid button.
+const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", fee: "fee", paid: "slip", cod: "cod" };
+export const buttonChat = (kind: string, ids: { admins: string; staff: string }) => chatFor(BUTTON_CHAT[kind] ?? "slip", ids);

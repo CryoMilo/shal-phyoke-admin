@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -97,5 +97,14 @@ describe("chatFor", () => {
 	it("sends stock checks to Staff", () => expect(chatFor("stock", ids)).toBe("S"));
 	it("sends everything else to Admins", () => {
 		for (const k of ["fee", "slip", "cod", "handover", "addon", "feedback"] as const) expect(chatFor(k, ids)).toBe("A");
+	});
+});
+
+describe("buttonChat", () => {
+	const ids = { admins: "A", staff: "S" };
+	it("takes stock taps only from Staff and money taps only from Admins", () => {
+		expect(buttonChat("stock", ids)).toBe("S");
+		expect(buttonChat("fee", ids)).toBe("A");
+		expect(buttonChat("paid", ids)).toBe("A");
 	});
 });

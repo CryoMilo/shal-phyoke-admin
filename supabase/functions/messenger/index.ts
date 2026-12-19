@@ -5,7 +5,7 @@
 // The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
 import { json, serviceClient } from "../_shared/pin.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { chatFor, matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Draft, type Item } from "./flow.ts";
+import { buttonChat, chatFor, matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Draft, type Item } from "./flow.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -226,9 +226,8 @@ async function onTelegram(update: any) {
 	const cq = update.callback_query;
 	if (cq) {
 		await tg("answerCallbackQuery", { callback_query_id: cq.id });
-		if (![adminChat(), staffChat()].includes(String(cq.message?.chat?.id))) return;
 		const p = parseCallback(cq.data ?? "");
-		if (!p) return;
+		if (!p || String(cq.message?.chat?.id) !== buttonChat(p.kind, groups())) return;
 		const { data } = await db.from("bot_orders").select("*").eq("id", p.draft).maybeSingle();
 		if (!data) return;
 		const d = asDraft(data as Row);
