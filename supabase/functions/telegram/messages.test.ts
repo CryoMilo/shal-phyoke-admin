@@ -14,6 +14,7 @@ const order = {
 	cancelled_by_name: "staff@local.test",
 };
 const home = { ...order, ride_link: null, customer_name: "Ma Thandar", delivery_address: "Lumpini Place Rama 4" };
+const text2 = (kind: string, o: Record<string, unknown> | null, extra = {}, settings = {}) => buildMessages({ kind, extra }, o, null, settings)[0]?.text;
 const text = (kind: string, o: Record<string, unknown> | null, extra = {}, photo?: string) => buildMessages({ kind, extra }, o, photo)[0]?.text;
 
 describe("buildMessages", () => {
@@ -112,5 +113,63 @@ describe("buildMessages", () => {
 		expect(buildMessages({ kind: "scheduled", extra: { bot: "zippy", chat: "staff", text: "x" } }, null)).toEqual([]);
 		expect(buildMessages({ kind: "scheduled", extra: { bot: "latte", chat: "everyone", text: "x" } }, null)).toEqual([]);
 		expect(buildMessages({ kind: "scheduled", extra: { bot: "latte", chat: "staff", text: "" } }, null)).toEqual([]);
+	});
+
+	it("Wobble's printer and late alerts go to both groups", () => {
+		for (const [kind, o] of [["late", home], ["late_nudge", home], ["printer_down", null], ["printer_back", null]] as const)
+			expect(buildMessages({ kind, extra: { waiting: 2 } }, o).map((m) => m.chat)).toEqual(["admin", "staff"]);
+	});
+
+	it("the second nudge says how long it has waited", () => {
+		expect(text("late_nudge", home, { minutes: 60 })).toMatch(/^ဟဲ့ ဟဲ့… Ma Thandar .*မိနစ် 60/);
+		expect(text("late", home, { minutes: 45 })).toContain("မိနစ် 45 ကျော်ပြီ");
+	});
+
+	it("a switched-off alert sends nothing, in either group", () => {
+		expect(buildMessages({ kind: "ride_link", extra: { change: "added" } }, order, null, { off: ["ride"] })).toEqual([]);
+		expect(buildMessages({ kind: "bag_low", extra: { small_notes: 600, level: 1000 } }, null)).toEqual([]);
+	});
+
+	it("uses the wording an admin saved, escaped", () => {
+		expect(text2("ready", home, {}, { texts: { home_ready: "{customer} <ready>" } })).toBe("Ma Thandar &lt;ready&gt;");
+	});
+
+	it("cash count gap: Mint, admins, both checks and who counted", () => {
+		const m = buildMessages({ kind: "cash_gap", extra: { session: "Evening", drawer_counted: 9020, drawer_expected: 9140, bag_counted: 2200, bag_target: 2200, by: "Su Su" } }, null);
+		expect(m.map((x) => [x.bot, x.chat])).toEqual([["mint", "admin"]]);
+		expect(m[0].text).toContain("ညနေပိုင်း");
+		expect(m[0].text).toContain("ရေတွက် ฿9,020 / ရှိရမှာ ฿9,140 (-฿120)");
+		expect(m[0].text).toContain("(฿0)");
+		expect(m[0].text).toContain("ရေတွက်သူ - Su Su");
+	});
+
+	it("day report: Bolt and in-house money; the missed line only when something was missed", () => {
+		const base = { day: "2026-12-15", sales: 100, cash: 50, qr: 50, refunds: 0, refund_count: 0, deliveries: 3, expenses: 0 };
+		const day = text("day_report", null, { ...base, bolt_count: 2, bolt_fees: 100, bolt_rides: 150, home_count: 1, home_trips: 1, home_fees: 50, home_paid: 20, missed: 0 });
+		expect(day).toContain("Bolt 2 ခု - ပို့ခရ ฿100 / ကားခပေး ฿150 / -฿50");
+		expect(day).toContain("ဆိုင်ကပို့ 1 ခု (1 ခေါက်) - ပို့ခရ ฿50 / ပို့သူပေး ฿20 / +฿30");
+		expect(day).not.toContain("alert");
+		expect(text("day_report", null, { ...base, missed: 2 })).toContain("alert 2 ခု");
+		expect(text("day_report", null, { ...base, bolt_count: 0, home_count: 0 })).not.toContain("Bolt");
+	});
+
+	it("weekly summary: Mint, this week against last, top dishes", () => {
+		const w = text2("weekly", null, { from: "2026-12-14", to: "2026-12-20", sales: 121300, prev_sales: 112300, orders: 512, deliveries: 148, refunds: 890,
+			bolt_net: -1040, home_net: 3620, busiest_day: "2026-12-19", busiest_sales: 21450, top: [{ name: "မုန့်ဟင်းခါး", qty: 96 }, { name: "ရှမ်းခေါက်ဆွဲ", qty: 71 }] }, { off: [] });
+		expect(w).toContain("14 Dec – 20 Dec");
+		expect(w).toContain("฿121,300 ဘတ် (အရင်အပတ်ထက် +8%)");
+		expect(w).toContain("Sat 19 Dec (฿21,450)");
+		expect(w).toContain("1. မုန့်ဟင်းခါး ×96\n2. ရှမ်းခေါက်ဆွဲ ×71");
+	});
+
+	it("change bag low: Mint, only once switched on", () => {
+		expect(text2("bag_low", null, { small_notes: 640, level: 1000, by: "Su Su" }, { off: [] })).toContain("{small}".replace("{small}", "฿640 ပဲ ကျန်တယ် (အနည်းဆုံး ฿1,000)"));
+	});
+
+	it("a test goes to the Admins group only, with sample values", () => {
+		const m = buildMessages({ kind: "test", extra: { key: "ride_added", text: "{customer} {fee}" } }, null);
+		expect(m).toEqual([{ bot: "latte", chat: "admin", text: "🧪 Test\n\nMinzayya Latt ฿68", button: { text: "Bolt link", url: "https://bolt.eu" } }]);
+		expect(buildMessages({ kind: "test", extra: { key: "ride_added", text: "{tip}" } }, null)).toEqual([]);
+		expect(buildMessages({ kind: "test", extra: { bot: "cocoa", text: "Hi <all>" } }, null)).toEqual([{ bot: "cocoa", chat: "admin", text: "🧪 Test\n\nHi &lt;all&gt;" }]);
 	});
 });

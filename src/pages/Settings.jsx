@@ -1,301 +1,97 @@
-import React, { useEffect, useState } from "react";
-import { PageHeader } from "../components/common/PageHeader";
-import { 
-	Shield, 
-	Users, 
-	Save, 
-	RotateCcw,
-	Home,
-	Calendar,
-	ShoppingBasket,
-	Menu,
-	Settings2,
-	TrendingDown,
-	FileText,
-	CheckCircle2,
-	XCircle,
-	Printer,
-	UserCheck,
-} from "lucide-react";
-import { useStaffAccess, useSaveStaffAccess, DEFAULT_PERMISSIONS } from "../queries/settings";
-import DeviceAccounts from "../components/accounts/DeviceAccounts";
+import { useNavigate } from "@tanstack/react-router";
+import { Bell, Clock, MessageSquare, ShieldCheck, Smartphone } from "lucide-react";
+import { useSaveStaffAccess, useScheduled, useStaffAccess, useTelegramSettings } from "../queries/settings";
+import { useAccounts } from "../queries/accounts";
 import { DEFAULT_OPENING_DAYS } from "../constants";
+import { TEMPLATES, isOn } from "../../supabase/functions/telegram/templates.ts";
+import { Group, IconTile, Row } from "../components/settings/parts";
+import { splitScheduled, when } from "../utils/scheduled";
 
-const ALL_TABS = [
-	{ name: "Dashboard", path: "/dashboard", icon: Home, category: "Operations" },
-	{ name: "Orders", path: "/orders", icon: ShoppingBasket, category: "Operations" },
-	{ name: "Customers", path: "/customers", icon: UserCheck, category: "Operations" },
-	{ name: "Menu (dishes and combos)", path: "/regular-menu", icon: Menu, category: "Menu" },
-	{ name: "Daily Expenses", path: "/daily-expenses", icon: TrendingDown, category: "Finance" },
-	{ name: "Monthly Overheads", path: "/monthly-overheads", icon: FileText, category: "Finance" },
-	// Salaries and documents: admins only, never a staff page.
-	{ name: "Employees", path: "/employees", icon: Users, category: "Employees", adminOnly: true },
-	{ name: "Quick Note Settings", path: "/quick-note-settings", icon: Settings2, category: "Settings" },
+// Monday first, as the shop's week reads; values are JS days (0 = Sunday).
+const DAYS = [
+	["M", 1, "Monday"],
+	["T", 2, "Tuesday"],
+	["W", 3, "Wednesday"],
+	["T", 4, "Thursday"],
+	["F", 5, "Friday"],
+	["S", 6, "Saturday"],
+	["S", 0, "Sunday"],
 ];
+const MODULES = { pos: "POS", menu: "Menu" };
 
-const STAFF_TABS = ALL_TABS.filter((t) => !t.adminOnly);
-
+// Settings (admins): short and scannable. Opening days save on tap; everything with more to it opens its own page.
 const Settings = () => {
-	const { data } = useStaffAccess();
-	const permissions = data?.permissions ?? DEFAULT_PERMISSIONS;
-	const autoPrintKitchenTicket = data?.autoPrintKitchenTicket ?? false;
-	const openingDays = data?.openingDays;
-	const save = useSaveStaffAccess();
-	const loading = save.isPending;
-	const [tempPermissions, setTempPermissions] = useState(permissions);
-	const [tempAutoPrint, setTempAutoPrint] = useState(autoPrintKitchenTicket);
-	const [tempOpeningDays, setTempOpeningDays] = useState(openingDays || DEFAULT_OPENING_DAYS);
+	const go = useNavigate();
+	const { data: access, isPending: accessLoading } = useStaffAccess();
+	const saveAccess = useSaveStaffAccess();
+	const { data: accounts = [] } = useAccounts();
+	const { data: telegram = {} } = useTelegramSettings();
+	const { data: scheduled = [] } = useScheduled();
 
-	useEffect(() => {
-		setTempPermissions(permissions);
-		setTempAutoPrint(autoPrintKitchenTicket);
-		setTempOpeningDays(openingDays || DEFAULT_OPENING_DAYS);
-	}, [permissions, autoPrintKitchenTicket, openingDays]);
+	const days = access?.openingDays ?? DEFAULT_OPENING_DAYS;
+	const toggleDay = (d) =>
+		saveAccess
+			.mutateAsync({ permissions: access.permissions, openingDays: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort() })
+			.catch(() => {}); // the shared mutation error toast already told the user
 
-	const togglePermission = (role, path) => {
-		setTempPermissions(prev => {
-			const rolePerms = prev[role] || [];
-			const newPerms = rolePerms.includes(path)
-				? rolePerms.filter(p => p !== path)
-				: [...rolePerms, path];
-			
-			return {
-				...prev,
-				[role]: newPerms
-			};
-		});
-	};
-
-	const handleSave = async () => {
-		try {
-			await save.mutateAsync({ permissions: tempPermissions, autoPrintKitchenTicket: tempAutoPrint, openingDays: tempOpeningDays });
-		} catch {
-			// the shared mutation error toast already told the user
-		}
-	};
-
-	const handleReset = () => {
-		if (window.confirm("Are you sure you want to reset all settings to default?")) {
-			setTempPermissions(DEFAULT_PERMISSIONS);
-			setTempAutoPrint(false);
-			setTempOpeningDays(DEFAULT_OPENING_DAYS);
-		}
-	};
-
-	const categories = [...new Set(ALL_TABS.map(t => t.category))];
+	const devices = accounts.filter((a) => a.kind === "device");
+	const modules = [...new Set(devices.flatMap((a) => a.allowed_modules ?? []))].map((m) => MODULES[m] ?? m);
+	const on = TEMPLATES.filter((t) => isOn(t.key, telegram)).length;
+	const { waiting } = splitScheduled(scheduled);
 
 	return (
-		<div className="container mx-auto pb-10">
-			<PageHeader
-				title="Settings"
-				description="Shop tablets, which pages staff can open, opening days and kitchen tickets."
-				buttons={[
-					{
-						label: "Reset to Default",
-						icon: RotateCcw,
-						onClick: handleReset,
-						variant: "ghost",
-					},
-					{
-						label: loading ? "Saving..." : "Save Changes",
-						icon: Save,
-						onClick: handleSave,
-						variant: "primary",
-						disabled: loading,
-					},
-				]}
-			/>
-
-			<div className="space-y-8 mt-6">
-				{/* Printer Settings */}
-				<div className="card bg-base-100 shadow-sm border border-base-300 overflow-hidden">
-					<div className="p-6 bg-accent/5 border-b border-base-300 flex items-center gap-3">
-						<div className="p-2 bg-accent/10 rounded-lg text-accent">
-							<Printer className="w-6 h-6" />
-						</div>
-						<div>
-							<h2 className="text-xl font-bold">Printer Settings</h2>
-							<p className="text-sm opacity-60">Configure automatic ticket printing</p>
-						</div>
-					</div>
-					<div className="p-6">
-						<div className="flex items-center justify-between p-4 bg-base-200/50 rounded-2xl border border-base-300">
-							<div className="flex items-center gap-4">
-								<div className={`p-3 rounded-xl ${tempAutoPrint ? 'bg-success/10 text-success' : 'bg-base-300 text-base-content/30'}`}>
-									<Printer className="w-6 h-6" />
-								</div>
-								<div>
-									<h3 className="font-bold text-lg">Auto-Print Kitchen Ticket</h3>
-									<p className="text-sm opacity-60">Automatically send a ticket to the kitchen printer when "Process Order" is clicked.</p>
-								</div>
-							</div>
-							<input 
-								type="checkbox" 
-								className="toggle toggle-primary toggle-lg" 
-								checked={tempAutoPrint}
-								onChange={(e) => setTempAutoPrint(e.target.checked)}
-							/>
-						</div>
-					</div>
+		<div className="mx-auto max-w-xl pb-10">
+			<h1 className="mb-1 hidden text-2xl font-semibold lg:block">Settings</h1>
+			<Group title="Shop">
+				<Row title="Opening days" sub="Payslips and overheads count these days" />
+				<div role="group" aria-label="Opening days" className="flex gap-1.5 px-4 pb-3">
+					{DAYS.map(([letter, d, name]) => (
+						<button
+							key={d}
+							type="button"
+							aria-pressed={days.includes(d)}
+							aria-label={name}
+							disabled={accessLoading || saveAccess.isPending}
+							onClick={() => toggleDay(d)}
+							className={`press grid h-10 flex-1 place-items-center rounded-lg text-sm font-medium transition-colors disabled:cursor-wait ${
+								days.includes(d) ? "bg-primary text-primary-content" : "bg-base-200 text-muted"
+							}`}>
+							{letter}
+						</button>
+					))}
 				</div>
-
-				{/* Opening Days Settings */}
-				<div className="card bg-base-100 shadow-sm border border-base-300 overflow-hidden">
-					<div className="p-6 bg-accent/5 border-b border-base-300 flex items-center gap-3">
-						<div className="p-2 bg-accent/10 rounded-lg text-accent">
-							<Calendar className="w-6 h-6" />
-						</div>
-						<div>
-							<h2 className="text-xl font-bold">Opening Days Settings</h2>
-							<p className="text-sm opacity-60">Configure which days of the week the shop is open (used to calculate daily overhead portion)</p>
-						</div>
-					</div>
-					<div className="p-6">
-						<div className="flex flex-wrap gap-4 items-center justify-between p-4 bg-base-200/50 rounded-2xl border border-base-300">
-							<div className="flex flex-col gap-1">
-								<h3 className="font-bold text-lg">Weekly Opening Days</h3>
-								<p className="text-sm opacity-60">Select the days the business is open. Closed days are excluded from daily overhead calculations.</p>
-							</div>
-							<div className="flex flex-wrap gap-2 mt-2 md:mt-0">
-								{[
-									{ label: "Sun", value: 0 },
-									{ label: "Mon", value: 1 },
-									{ label: "Tue", value: 2 },
-									{ label: "Wed", value: 3 },
-									{ label: "Thu", value: 4 },
-									{ label: "Fri", value: 5 },
-									{ label: "Sat", value: 6 }
-								].map((day) => {
-									const isOpen = tempOpeningDays.includes(day.value);
-									return (
-										<button
-											key={day.value}
-											type="button"
-											onClick={() => {
-												setTempOpeningDays(prev => 
-													prev.includes(day.value)
-														? prev.filter(d => d !== day.value)
-														: [...prev, day.value].sort()
-												);
-											}}
-											className={`btn btn-sm px-4 rounded-xl font-semibold transition-all ${
-												isOpen 
-													? "btn-primary" 
-													: "btn-outline btn-ghost opacity-50"
-											}`}
-										>
-											{day.label}
-										</button>
-									);
-								})}
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-					{/* Admin Permissions */}
-					<div className="card bg-base-100 shadow-sm border border-base-300">
-						<div className="card-body p-0">
-							<div className="p-6 bg-primary/5 border-b border-base-300 flex items-center gap-3">
-								<div className="p-2 bg-primary/10 rounded-lg text-primary">
-									<Shield className="w-6 h-6" />
-								</div>
-								<div>
-									<h2 className="text-xl font-bold">Admin Role</h2>
-									<p className="text-sm opacity-60">Full system access recommended</p>
-								</div>
-							</div>
-							
-							<div className="p-4 space-y-6">
-								{categories.map(category => (
-									<div key={`admin-${category}`} className="space-y-2">
-										<h3 className="text-xs font-bold uppercase tracking-wider text-base-content/50 px-2">{category}</h3>
-										<div className="grid grid-cols-1 gap-1">
-											{ALL_TABS.filter(t => t.category === category).map(tab => {
-												const isEnabled = tempPermissions.admin?.includes(tab.path);
-												const Icon = tab.icon;
-												return (
-													<button
-														key={`admin-${tab.path}`}
-														onClick={() => togglePermission("admin", tab.path)}
-														className={`flex items-center justify-between p-3 rounded-xl transition-all hover:bg-base-200 text-left ${isEnabled ? 'bg-base-100' : 'bg-base-200/30'}`}
-													>
-														<div className="flex items-center gap-3">
-															<div className={`p-2 rounded-lg ${isEnabled ? 'bg-primary/10 text-primary' : 'bg-base-300 text-base-content/30'}`}>
-																<Icon className="w-4 h-4" />
-															</div>
-															<span className={`font-medium ${isEnabled ? 'text-base-content' : 'text-base-content/40'}`}>
-																{tab.name}
-															</span>
-														</div>
-														{isEnabled ? (
-															<CheckCircle2 className="w-5 h-5 text-success" />
-														) : (
-															<XCircle className="w-5 h-5 text-base-content/20" />
-														)}
-													</button>
-												);
-											})}
-										</div>
-									</div>
-								))}
-							</div>
-						</div>
-					</div>
-
-					{/* Staff Permissions */}
-					<div className="card bg-base-100 shadow-sm border border-base-300">
-						<div className="card-body p-0">
-							<div className="p-6 bg-secondary/5 border-b border-base-300 flex items-center gap-3">
-								<div className="p-2 bg-secondary/10 rounded-lg text-secondary">
-									<Users className="w-6 h-6" />
-								</div>
-								<div>
-									<h2 className="text-xl font-bold">Staff Role</h2>
-									<p className="text-sm opacity-60">Restricted access for daily operations</p>
-								</div>
-							</div>
-
-							<div className="p-4 space-y-6">
-								{[...new Set(STAFF_TABS.map(t => t.category))].map(category => (
-									<div key={`staff-${category}`} className="space-y-2">
-										<h3 className="text-xs font-bold uppercase tracking-wider text-base-content/50 px-2">{category}</h3>
-										<div className="grid grid-cols-1 gap-1">
-											{STAFF_TABS.filter(t => t.category === category).map(tab => {
-												const isEnabled = tempPermissions.staff?.includes(tab.path);
-												const Icon = tab.icon;
-												return (
-													<button
-														key={`staff-${tab.path}`}
-														onClick={() => togglePermission("staff", tab.path)}
-														className={`flex items-center justify-between p-3 rounded-xl transition-all hover:bg-base-200 text-left ${isEnabled ? 'bg-base-100' : 'bg-base-200/30'}`}
-													>
-														<div className="flex items-center gap-3">
-															<div className={`p-2 rounded-lg ${isEnabled ? 'bg-secondary/10 text-secondary' : 'bg-base-300 text-base-content/30'}`}>
-																<Icon className="w-4 h-4" />
-															</div>
-															<span className={`font-medium ${isEnabled ? 'text-base-content' : 'text-base-content/40'}`}>
-																{tab.name}
-															</span>
-														</div>
-														{isEnabled ? (
-															<CheckCircle2 className="w-5 h-5 text-success" />
-														) : (
-															<XCircle className="w-5 h-5 text-base-content/20" />
-														)}
-													</button>
-												);
-											})}
-										</div>
-									</div>
-								))}
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-			<DeviceAccounts />
+			</Group>
+			<Group title="Access">
+				<Row
+					lead={<IconTile icon={Smartphone} />}
+					title="Device accounts"
+					sub={`${devices.length} ${devices.length === 1 ? "account" : "accounts"}${modules.length ? ` · ${modules.join(", ")}` : ""}`}
+					onClick={() => go({ to: "/settings/devices" })}
+				/>
+				<Row
+					lead={<IconTile icon={ShieldCheck} />}
+					title="Pages each role sees"
+					sub={access ? `Admin ${access.permissions.admin.length} pages · Staff ${access.permissions.staff.length} pages` : " "}
+					onClick={() => go({ to: "/settings/access" })}
+				/>
+			</Group>
+			<Group title="Deliveries">
+				<Row lead={<IconTile icon={MessageSquare} />} title="Dispatch message" sub="Pickup directions, drop off, call" onClick={() => go({ to: "/settings/dispatch" })} />
+			</Group>
+			<Group title="Telegram">
+				<Row
+					lead={<IconTile icon={Bell} />}
+					title="Bot alerts"
+					sub={`${on} of ${TEMPLATES.length} on · wording and timings`}
+					onClick={() => go({ to: "/settings/alerts" })}
+				/>
+				<Row
+					lead={<IconTile icon={Clock} />}
+					title="Scheduled messages"
+					sub={waiting.length ? `${waiting.length} waiting · next ${when(waiting[0].send_at).replace(" · ", ", ")}` : "Nothing waiting"}
+					onClick={() => go({ to: "/settings/scheduled" })}
+				/>
+			</Group>
 		</div>
 	);
 };

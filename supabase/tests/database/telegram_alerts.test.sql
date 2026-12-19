@@ -100,7 +100,7 @@ insert into public.orders (id, order_number, order_type, table_number, payment_m
 update public.orders set paid_at = created_at where id::text like '7e000000-0000-0000-0000-0000000000d%';
 insert into public.daily_expenses (date, amount) values ('2026-12-10', 30);
 select is(public.telegram_day_report('2026-12-10'),
-  '{"day":"2026-12-10","sales":300,"cash":100,"qr":200,"refunds":50,"refund_count":1,"deliveries":1,"expenses":30}'::jsonb,
+  '{"day":"2026-12-10","sales":300,"cash":100,"qr":200,"refunds":50,"refund_count":1,"deliveries":1,"expenses":30,"bolt_count":0,"bolt_fees":0,"bolt_rides":0,"home_count":0,"home_fees":0,"home_trips":0,"home_paid":0,"missed":0}'::jsonb,
   'the day report adds up the day');
 
 -- No secrets: the change still goes through, nothing is queued.
