@@ -1,11 +1,11 @@
 # Project context (read this, not the logs)
 
-Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at the start. `CONVERSATION.md` and `LOG.md` are write-only logs: append after every run, never read them unless Damian asks. Update this file after every run too: change the facts that changed, keep it short. Last updated 2026-12-19. **The overhaul is finished (Damian, 2026-12-19); everything is on production.**
+Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at the start. `CONVERSATION.md` and `LOG.md` are write-only logs: append after every run, never read them unless Damian asks. Update this file after every run too: change the facts that changed, keep it short. Last updated 2026-12-21. **The overhaul is finished (Damian, 2026-12-19); everything is on production.**
 
 ## Product
 - Shal Phyoke: a Burmese restaurant in a Bangkok market. A production POS plus admin app, built by Damian (owner, admin). Staff use their own Android phones; admins use iPhones. No dedicated till device. Shared tablets get device accounts.
 - Frontend: React 19, Vite 7, TanStack Router + TanStack Query, Zustand (cart only), Tailwind 4 + daisyUI 5 (`shal` theme, bumblebee colours), vaul sheets, Vitest. Netlify (`main` deploys production).
-- Backend: Supabase Pro, ref `wazdjgkqktpujssfnsht`, Postgres 17, ap-southeast-1. Edge functions: staff-login, staff-accounts, purge-proofs, telegram.
+- Backend: Supabase Pro, ref `wazdjgkqktpujssfnsht`, Postgres 17, ap-southeast-1. Edge functions: staff-login, staff-accounts, purge-proofs, telegram, messenger (local only so far).
 - print-bridge (`/Users/damianaung/Code/print-bridge`): Node + pm2 on the shop's Windows laptop. Prints `print_jobs` (kitchen tickets), `cash_slips` and `cancel_tickets` over USB. Live branch: feat/cash-slips. Its tracked `.env` (service key) is still to fix.
 - Customer status page `/track/<token>` (separate Vite input, `src/track/`, my/en/th).
 - PRODUCT.md holds product truth for Impeccable.
@@ -51,4 +51,12 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Every page is redesigned and live.
 
 ## Dropped (Damian, 2026-12-19)
-- Ticket logo and three-language tickets, the old table-bill and payment pop-ups, the Dashboard minors, print-bridge `.env` untracking, and all parked ideas (more Telegram, staff language switch, receipt photos, Messenger). Bring back only if he asks.
+- Ticket logo and three-language tickets, the old table-bill and payment pop-ups, the Dashboard minors, print-bridge `.env` untracking, and all parked ideas (more Telegram, staff language switch, receipt photos). Bring back only if he asks.
+
+## Messenger bot (new project, started 2026-12-21)
+- Goal: a Gemini bot on the Shal Phyoke Page takes delivery/pickup orders into the POS. Flow and cost on the whiteboard https://claude.ai/artifact/K23yFJ3f4fq6ZsAJrH2e29 (the brainstorm before 21 Dec was deliberately not logged).
+- Agreed flow: bot reads order vs menu + aliases → sold-out swap → "check stock first" dishes: Cocoa asks the Staff group Yes/No (+ print-bridge speaker, repeat at 3 min) → pickup / nearby regular (confirm address, usual fee or Bolt-day fee from Settings) / new or far (Admins group gives the Bolt/Grab price) → summary + QR → slip → admin taps Paid → order created via the POS path (prints) + status link → bot silent until Delivered (+ photo). Always hand over to Admins when unsure, for changes after paying, discounts. Quiet when a person types. Learning loop: suggest aliases, admins approve in Settings. Messenger ID + name on the customer.
+- Cost (557 delivery orders/30 days): mix Flash reads / Flash-Lite chats / Pro learns ≈ $12.40/month; Google AI Pro gives $10/month API credit (not subscribed yet). Testing on a free-tier key: only Damian's own messages; real customer chats need a paid key.
+- Meta app "ShalPhyoke Reply Buddy" (id 1913077090077677), unpublished, Messenger use case set; missing icon, privacy URL, category, data-deletion URL; 4 permissions need a test call; whether going live needs App Review / Tech Provider is unchecked. Old prototype `CryoMilo/shalphyoke-ai-bot` (localhost, ditched): only its tone rules kept.
+- Built (branch `feat/messenger-bot`, stacked on PR #51, local only): `messenger` function (Meta signature check, retry dedupe by mid, quiet 30 min after a human reply, Gemini `gemini-2.5-flash-lite` default via `GEMINI_MODEL`, live menu, token log), table `bot_messages` (service role only). Secrets in `supabase/functions/.env`: META_VERIFY_TOKEN, META_APP_SECRET, META_PAGE_TOKEN, GEMINI_API_KEY. Test: local serve + ngrok tunnel → Meta webhook; Damian messages the Page.
+- Next: the working test, then the real-chat accuracy test (paid key), design doc, Telegram, order creation.
