@@ -3,12 +3,13 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("../../services/supabase", () => ({ supabase: { from: vi.fn() } }));
 
 import { supabase } from "../../services/supabase";
-import { getStaffAccess, DEFAULT_PERMISSIONS } from "../settings";
+import { getStaffAccess, saveScheduled, DEFAULT_PERMISSIONS } from "../settings";
 import { DEFAULT_OPENING_DAYS } from "../../constants";
 
 const query = (data, error = null) => {
 	const q = { then: (resolve, reject) => Promise.resolve({ data, error }).then(resolve, reject) };
-	for (const m of ["select", "eq", "upsert", "maybeSingle"]) q[m] = () => q;
+	for (const m of ["select", "eq", "upsert", "maybeSingle", "update"]) q[m] = () => q;
+	q.insert = (row) => ((q.inserted = row), q);
 	return q;
 };
 
@@ -17,15 +18,14 @@ describe("api/settings getStaffAccess", () => {
 		supabase.from.mockImplementation(() => query(null));
 		expect(await getStaffAccess()).toEqual({
 			permissions: DEFAULT_PERMISSIONS,
-			autoPrintKitchenTicket: false,
 			openingDays: DEFAULT_OPENING_DAYS,
 		});
 	});
 
 	it("keeps stored values and fills missing ones", async () => {
-		supabase.from.mockImplementation(() => query({ value: { autoPrintKitchenTicket: true } }));
+		supabase.from.mockImplementation(() => query({ value: { openingDays: [1, 2] } }));
 		const s = await getStaffAccess();
-		expect(s.autoPrintKitchenTicket).toBe(true);
+		expect(s.openingDays).toEqual([1, 2]);
 		expect(s.permissions).toEqual(DEFAULT_PERMISSIONS);
 	});
 });
@@ -34,5 +34,14 @@ describe("DEFAULT_PERMISSIONS", () => {
 	it("no longer lists the Combos page (combos live on Menu)", () => {
 		expect(DEFAULT_PERMISSIONS.admin).not.toContain("/combo-manager");
 		expect(DEFAULT_PERMISSIONS.staff).not.toContain("/combo-manager");
+	});
+});
+
+describe("api/settings saveScheduled", () => {
+	it("reads the date and time as Bangkok time", async () => {
+		const q = query(null);
+		supabase.from.mockImplementation(() => q);
+		await saveScheduled({ bot: "latte", chat: "staff", text: " Hi ", date: "2026-12-24", time: "09:00" });
+		expect(q.inserted).toEqual({ bot: "latte", chat: "staff", text: "Hi", send_at: "2026-12-24T02:00:00.000Z" });
 	});
 });

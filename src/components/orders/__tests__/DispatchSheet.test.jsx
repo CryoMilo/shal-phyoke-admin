@@ -5,6 +5,7 @@ import DispatchSheet from "../DispatchSheet";
 
 const copy = vi.hoisted(() => vi.fn());
 import { riderMessage, PICKUP_DIRECTIONS } from "../../../utils/riderMessage";
+vi.mock("../../../queries/settings", () => ({ useDispatchTexts: () => ({ data: undefined }) }));
 vi.mock("../../../utils/clipboard", () => ({ copyText: copy }));
 vi.mock("../../../api/customers", () => ({ getCustomer: vi.fn(), updateBuildingInfo: vi.fn().mockResolvedValue() }));
 

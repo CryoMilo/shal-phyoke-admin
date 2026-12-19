@@ -36,12 +36,21 @@ Deno.serve(async (req) => {
 			photo = data ?? null;
 		}
 
+		// Wording and switches from Settings › Bot alerts; the defaults in templates.ts when nothing is saved.
+		const { data: saved } = await db.from("app_settings").select("value").eq("key", "telegram").maybeSingle();
+		// A send that fails is recorded (the day report counts them), never retried: a retry could post it twice.
+		const failed = (m: { bot: string; chat: string }, error: string) =>
+			db.from("telegram_failures").insert({ kind: event.kind, bot: m.bot, chat: m.chat, error: error.slice(0, 500) }).then(({ error: e }) => {
+				if (e) console.error("telegram: failure log", e.message);
+			});
+
 		let sent = 0;
-		for (const m of buildMessages({ kind: event.kind, extra: event.extra ?? {} }, order, photo ? "attached" : null)) {
+		for (const m of buildMessages({ kind: event.kind, extra: event.extra ?? {} }, order, photo ? "attached" : null, saved?.value ?? {})) {
 			const token = Deno.env.get(TOKENS[m.bot]);
 			const chat = Deno.env.get(CHATS[m.chat]);
 			if (!token || !chat) {
 				console.warn("telegram: missing secret for", m.bot, m.chat);
+				await failed(m, "missing secret");
 				continue;
 			}
 			const fields: Record<string, string> = { chat_id: chat, parse_mode: "HTML" };
@@ -51,17 +60,19 @@ Deno.serve(async (req) => {
 			const form = new FormData();
 			for (const [k, v] of Object.entries(fields)) form.append(k, v);
 			if (m.photo && photo) form.append("photo", photo, "photo.jpg");
-			// Logged, not retried: a retry could post the same alert twice.
-			try {
+						try {
 				const res = await fetch(`https://api.telegram.org/bot${token}/${m.photo ? "sendPhoto" : "sendMessage"}`, {
 					method: "POST",
 					body: form,
 				});
 				const out = await res.json().catch(() => ({}));
-				if (!out.ok) console.error("telegram", event.kind, m.bot, out.description ?? res.status);
-				else sent++;
+				if (!out.ok) {
+					console.error("telegram", event.kind, m.bot, out.description ?? res.status);
+					await failed(m, String(out.description ?? res.status));
+				} else sent++;
 			} catch (e) {
 				console.error("telegram", event.kind, m.bot, redact(e));
+				await failed(m, redact(e));
 			}
 		}
 		return json({ sent });
