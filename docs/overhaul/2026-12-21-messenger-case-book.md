@@ -1,0 +1,100 @@
+# Messenger bot: case book (draft for Damian)
+
+Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 customer messages, 29 Nov – 19 Dec 2026), and what the bot does with each. **This table is the bot's rulebook.** The prompt and tests are built from it.
+
+- **Answers**: the bot replies by itself.
+- **Asks an admin**: Cocoa posts to the Admins group; the bot tells the customer to wait.
+- **Hands over**: the bot says one line and stops; staff take over in the Page inbox.
+- "How admins say it" is a real line from your admins, kept as the model reply.
+- ✅ = the bot already does this. 🔧 = needs a small code addition (a fact the code must give Gemini). 📝 = prompt and wording only.
+
+## 1. Before ordering
+
+| # | Customer writes (real) | Chats | Bot | Fact it needs | How admins say it | |
+|---|---|---|---|---|---|---|
+| 1 | "Hi", "Hello" only | 166 | Answers | none | ဟုတ်ကဲ့ပါရှင့်၊ ဘာသုံးဆောင်မလဲရှင့် | 📝 |
+| 2 | "Menu လေး ပြပေးပါ" | 40 | Answers | Which menu is on now (day 9:30–18:00, night 18:00–21:30) | မနက် 9:30 ကနေ ညနေ ၆:၀၀ နာရီအထိရတဲ့ Menu လေးပါ + Canva link | 🔧 |
+| 3 | "ဖွင့်လား", "ဘယ်ချိန်ပိတ်လဲ", "ပိတ်ရက်" | ~20 | Answers | Opening hours, today's day | ဆိုင်ဖွင့်ချိန် မနက် 9:30AM မှ ည 10:00PM အထိ / Sunday တိုင်း ဆိုင်ပိတ်ပါသည် | 🔧 |
+| 4 | Writes while the shop is closed (Sunday, night) | – | Answers, no order | Opening hours | တနင်္ဂနွေနေ့တိုင်း ဆိုင်ပိတ်ပါတယ်ရှင့် | 🔧 |
+| 5 | "မုန့်ဟင်းခါး ရသေးလား" | 146 | Answers | Dish on and in stock; day or night menu | ရပါတယ်ရှင့် / အီကြာကွေးက ကုန်သွားပြီရှင့် | ✅ + 🔧 time of day |
+| 6 | "တစ်ပွဲ ဘယ်လောက်လဲ" | 69 | Answers | Menu price | 79 ပါရှင့် | 📝 |
+| 7 | "ပို့ပေးလား", "Lumpini ပို့ခ ဘယ်လောက်လဲ" | 73 | Answers nearby; asks an admin farther away | Fee rules (฿20 nearby, Bolt price farther) | Online deli ပို့ပေးပါတယ်ရှင့် ဆိုင်နားနီးတဝိုက်ကို deli ခ ၂၀ ... / ခဏလေးနော် ပို့ခ ကြည့်ပေးပါမယ်ရှင့် | 🔧 |
+| 8 | "COD ရလား", "ငွေသားမရဘူးလား" | ~15 | Answers | Payment rules | Deli ကို bolt နဲ့ ပို့ပေးပါတယ်ရှင့် COD မရသေးပါဘူးရှင့် | 📝 |
+| 9 | "Kpay no လေး", "TrueMoney နဲ့ရလား" | ~15 | Answers | Accepted ways to pay and the KPay number (kept in settings, not in the prompt) | KPay number / ဟုတ်ကဲ့ ရပါတယ်ရှင့် | 🔧 |
+
+## 2. Ordering
+
+| # | Customer writes | Chats | Bot | Fact it needs | How admins say it | |
+|---|---|---|---|---|---|---|
+| 10 | Dishes and quantities | 202 | Answers, starts the order | Menu + search words | ဟုတ်ကဲ့ ရပါတယ်ရှင့် | ✅ + 📝 search words |
+| 11 | Short names / spellings (ရှမ်း, တိုဖူးနွေး) | – | Answers | Search words (proposal doc) | – | 📝 |
+| 12 | "ဖက်တီးထမင်း" without the version | 22+ | Asks which, or assumes chicken (**your call**) | – | ဖက်တီးထမင်းက ကြက်ကြော် / ဝက်ကြော် ... | 📝 |
+| 13 | Mohinga with add-ons (ပဲကြော် ငါးဖယ် အိုးဘဲဥ) | ~10 | Answers; asks which add-ons if missing | Add-ons as their own lines | မုန့်ဟင်းခါးက ပဲကြော် ငါးဖယ် အိုးဘဲဥ ဘူးသီးကြော် ကြက်သွန်ကြော် ဘာထည့်မလဲရှင့် | 🔧 |
+| 14 | Sets ("Set A", "၉၉ တစ်ဆက်", "combo") | ~15 | Answers | Each set's contents and price in the menu text | – | 🔧 |
+| 15 | Points at a photo ("ဒီ set", "ဒါလေး 2 ပွဲ") | 13/100 | Reads the photo; asks if unsure | Gemini sees the image | – | 🔧 |
+| 16 | Notes: less spicy, no onion, keep separate | 24 | Answers, adds the note | – | ဟုတ်ကဲ့ပါ ရပါတယ်ရှင့် / ထည့်ပေးလိုက်ပါပြီ | ✅ |
+| 17 | Dish not on the menu | – | Answers, offers a swap | – | X က မရတော့ပါဘူးရှင့် ... | ✅ |
+| 18 | Sold out / stock check | – | Asks an admin (stock check) | – | အီကြာကွေးလေး ကုန်သွားတာရှင့် | ✅ |
+| 19 | Night-menu dish in the day, or the reverse | – | Answers: not now, says when | Day/night menu per dish | ကြက်ပေါင်းဆီချက်က ညနေ ၆ အထိပဲ ရတာပါရှင့် | 🔧 |
+| 20 | Changes before paying ("မုန့်ဟင်းခါး မယူတော့ဘူး", "ကြက်ကြော်နဲ့ ပြောင်း") | 16 | Answers, updates the order | – | ဟုတ်ကဲ့ ရပါတယ်ရှင့် | ✅ (check) |
+| 21 | Order for later today or tomorrow | 29 | Answers, notes the time | Opening hours; a "deliver at" time on the order | ဟုတ်ရပါတယ်ရှင့် | 🔧 |
+| 22 | Pickup / dine-in / takeaway | – | Answers | – | – | ✅ (dine-in 🔧) |
+
+## 3. Address and delivery
+
+| # | Customer writes | Chats | Bot | Fact it needs | How admins say it | |
+|---|---|---|---|---|---|---|
+| 23 | Condo + building ("Rye condo building B") | 91 | Answers | – | ဟုတ် | ✅ |
+| 24 | Google Maps link or map pin | – | Answers | Read the link/pin as the address | ဟုတ် | 🔧 |
+| 25 | Address unclear | – | Asks | – | Google map link လေးပေးလို့ရလားရှင့် | 📝 |
+| 26 | "Same address as before" | rare | Answers | Last order's address | – | 🔧 |
+| 27 | Drop-off notes ("basket ထဲထည့်ထားပေး") | – | Answers, adds to notes | – | ဟုတ် | 📝 |
+
+## 4. Paying
+
+| # | Customer writes | Chats | Bot | Fact it needs | How admins say it | |
+|---|---|---|---|---|---|---|
+| 28 | "Total and scan" | – | Answers: POS receipt + QR | – | POS receipt + payment line | ✅ |
+| 29 | Sends a slip photo | 355 photos | Answers, asks an admin (Paid button) | – | Slip လေး ရပါပြီရှင့် ... | ✅ |
+| 30 | Messenger's own "X sent a ฿ payment" | many | Treats it as a slip | Recognise Messenger's payment message | – | 🔧 |
+| 31 | Paid but the amount is wrong | – | Asks an admin | – | – | ✅ (admin sees the slip) |
+
+## 5. After the order
+
+| # | Customer writes | Chats | Bot | Fact it needs | How admins say it | |
+|---|---|---|---|---|---|---|
+| 32 | "ဘယ်လောက်ကြာမလဲ" | – | Answers | – | မိနစ် ၃၀ အတွင်းအမြန်ဆုံးပို့ပေးပါတယ် 🙏🏼 | 📝 |
+| 33 | "မုန့်မရောက်သေးဘူး", "ဘယ်နားရောက်ပြီလဲ" | 62 | Answers | This customer's order status + Bolt link | ပို့ခဲ့ပါပြီရှင့် + tracking link | 🔧 |
+| 34 | "Delivery person's photo please, for security" | – | Answers | Proof photo | – | 🔧 |
+| 35 | Thanks / bye | 70 | Answers | – | ကျေးဇူးပါရှင့် | 📝 |
+
+## 6. Hands over to staff
+
+| # | Customer writes | Chats | Bot | How admins say it | |
+|---|---|---|---|---|---|
+| 36 | Complaint: wrong item, missing item, taste | 16 | Hands over | ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့် | 📝 |
+| 37 | Cancel or change **after paying** | – | Hands over | same | ✅ |
+| 38 | Discounts, gifts ("ဖျော်ရည်လက်ဆောင်") | – | Hands over | same | 📝 |
+| 39 | Currency exchange (baht ↔ kyat rate) | 7 | Hands over (**your call**: or answer with today's rate set by an admin) | ၆၃၀ ပါရှင့် | 📝 |
+| 40 | Phone calls, voice notes, stickers only | – | Hands over | same | 📝 |
+| 41 | Anything else unclear | – | Hands over | same | ✅ |
+
+## Rules for every reply
+
+- One short line, your admins' words, ending ရှင့်, no ။, never အမ / ညီမ / names (done).
+- Reply in English when the customer writes only in English (15% of the shop's own replies are English). **Your call.**
+- The order summary is always the POS receipt, never written by Gemini (done).
+- Never invent a price, fee, time or discount; if a fact isn't given, hand over.
+
+## Decisions for Damian
+
+1. Row 12: bare ဖက်တီးထမင်း → assume chicken, or always ask?
+2. Row 39: currency exchange → always hand over, or let an admin set the day's rate for the bot to quote?
+3. Row 7: fee → which places count as "nearby ฿20" for the bot to answer itself (Lumpini, Rye, The Rich, …)?
+4. English-only customers → reply in English?
+5. Row 21: orders for tomorrow → take them, or only today's orders?
+
+## Size
+
+- 📝 prompt and wording: rows 1, 6, 8, 11, 12, 25, 27, 32, 35, 36, 38–40, and the reply rules.
+- 🔧 small code additions: opening hours and day/night menu (2–4, 19, 21), fee rules (7), payment info (9), add-ons and sets (13, 14), photos (15), map links (24), past address (26), Messenger payment messages (30), order status and proof photo (33, 34).
