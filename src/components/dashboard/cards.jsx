@@ -35,7 +35,7 @@ const Delta = ({ pct }) => {
 const clock = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 
 export const TodayCard = ({ data, isToday, dayLabel, lastWeekLabel, nowHour, compact }) => (
-	<Card className="lg:col-span-4">
+	<Card className={isToday ? "lg:col-span-4" : "lg:col-span-6"}>
 		<div className="flex flex-wrap items-end justify-between gap-4">
 			<div>
 				<Mut>{isToday ? `Sales today, by ${clock(nowHour)}` : `Sales on ${dayLabel}`}</Mut>

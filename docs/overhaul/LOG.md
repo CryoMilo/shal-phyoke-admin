@@ -912,3 +912,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 
 - 2026-12-19: Dashboard mockup v1 at `docs/overhaul/assets/dashboard-v1.html`. It reuses the saved pace and Coming up cards unchanged. Waiting for Damian's review; no code yet.
 - 2026-12-19: Dashboard mockup: daily expenses split out, estimated month profit added.
+- 2026-12-19: Dashboard built on feat/dashboard (dashboard_day migration, new page and charts, recharts removed). vitest 640, pgTAP 549, lint and build clean. Not pushed; production needs Damian's go.
