@@ -68,6 +68,8 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 | 33 | "မုန့်မရောက်သေးဘူး", "ဘယ်နားရောက်ပြီလဲ" | 62 | Answers | This customer's order status + Bolt link | ပို့ခဲ့ပါပြီရှင့် + tracking link | 🔧 |
 | 34 | "Delivery person's photo please, for security" | – | Answers | Proof photo | – | 🔧 |
 | 35 | Thanks / bye | 70 | Answers | – | ကျေးဇူးပါရှင့် | 📝 |
+| 35a | Orders again after Paid, first order still in the kitchen (pending / ready) | – | Answers: add-on order. No second delivery fee; pays only for the new dishes (same QR and slip steps); the bot creates its own POS order with "Add to #ORD-…" in the General Note; Cocoa posts "[add-on] combine into #ORD-…" to Admins; an admin combines them in the POS | The customer's open order and its status | ဟုတ်ကဲ့ ရပါတယ်ရှင့် | 🔧 |
+| 35b | Orders again after the first is out for delivery or delivered | – | Answers: a normal new order with its own fee | Order status | – | 🔧 |
 
 ## 6. Hands over to staff
 
@@ -95,6 +97,7 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 3. Fees the bot answers itself: ฿20 for Rich Park, Lumpini A, Lumpini B, Lumpini Huamak, The Rich, Blitz A, Blitz B, Blitz C; ฿10 for Rye A and Rye B. Anywhere else asks an admin.
 4. English only → reply in English. Thai → hand over at once.
 5. Orders for later or tomorrow → hand over for now.
+7. Ordering again after Paid: while the first order is still in the kitchen, the new dishes are an add-on with no second delivery fee; the bot places them as their own POS order noted "Add to #ORD-…", and an admin combines them in the POS. Once the first has left, it's a normal new order. (A COD order and a QR order can't be combined; the admin decides.)
 6. Payment: PromptPay QR scan by default; TrueMoney QR for those who ask; KPay → hand over. COD only for addresses on the nearby list, marked "COD" in the order's General Note (no slip step).
 
 ## Size
