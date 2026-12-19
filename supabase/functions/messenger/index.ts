@@ -1,14 +1,15 @@
 // Meta's Messenger webhook for the Shal Phyoke Page, plus the flow test's two internal routes:
 //   /messenger           GET: Meta checks the address. POST: messages, signed with the app secret.
-//   /messenger/telegram  Cocoa's webhook: button taps and replies in the Admins group (Telegram secret-token header).
+//   /messenger/telegram  The Pillow Telegram bot's webhook: button taps and replies in the Admins group (Telegram secret-token header).
 //   /messenger/event     From the database (pg_net): an order was delivered (x-telegram-secret).
 // The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
 import { json, serviceClient } from "../_shared/pin.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Draft, type Item } from "./flow.ts";
-import { adminChat, cocoa, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
+import { chatFor, matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Draft, type Item } from "./flow.ts";
+import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
+const groups = () => ({ admins: adminChat(), staff: staffChat() });
 const OPEN = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
 type Db = ReturnType<typeof serviceClient>;
 type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null };
@@ -137,7 +138,7 @@ async function onCustomer(ev: BotEvent) {
 	// Only a genuinely unclear message goes to a person; a dish we don't have is answered below (Damian, 2026-12-21).
 	if (reading.unsure) {
 		if (d) await save(db, d, { status: "handover" });
-		await cocoa("sendMessage", { chat_id: adminChat(), text: `[TEST] Needs a person\n${d?.messenger_name ?? "A Messenger customer"} wrote: ${ev.text}` });
+		await tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Needs a person\n${d?.messenger_name ?? "A Messenger customer"} wrote: ${ev.text}` });
 		return say(db, ev.psid, SAY.handover);
 	}
 	// Payment is waiting: only a slip moves it on; anything else gets an answer, not a new order.
@@ -180,8 +181,8 @@ async function advance(db: Db, d: Row, reply?: string) {
 	if (step === "stock_check") {
 		for (const [i, item] of d.items.entries()) {
 			if (!item.stock_check || item.stock_ok !== undefined) continue;
-			await cocoa("sendMessage", {
-				chat_id: adminChat(),
+			await tg("sendMessage", {
+				chat_id: chatFor("stock", groups()),
 				text: stockQuestion(item.name, d.messenger_name),
 				reply_markup: { inline_keyboard: [[{ text: "✅ Yes", callback_data: `s:${d.id}:${i}:y` }, { text: "❌ No", callback_data: `s:${d.id}:${i}:n` }]] },
 			});
@@ -195,7 +196,7 @@ async function advance(db: Db, d: Row, reply?: string) {
 			await save(db, d, { fee: 0 });
 			return advance(db, d);
 		}
-		const msg = await cocoa("sendMessage", {
+		const msg = await tg("sendMessage", {
 			chat_id: adminChat(),
 			text: feeQuestion(d),
 			reply_markup: { inline_keyboard: [[{ text: "฿20", callback_data: `f:${d.id}:20` }, { text: "฿29", callback_data: `f:${d.id}:29` }]] },
@@ -213,8 +214,8 @@ async function advance(db: Db, d: Row, reply?: string) {
 async function slip(db: Db, d: Row, image: string) {
 	await save(db, d, { status: "slip_wait", slip_url: image } as Partial<Row>);
 	const markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] };
-	const sent = await cocoa("sendPhoto", { chat_id: adminChat(), photo: image, caption: slipCaption(d), reply_markup: markup });
-	if (!sent) await cocoa("sendMessage", { chat_id: adminChat(), text: `${slipCaption(d)}\nSlip: ${image}`, reply_markup: markup });
+	const sent = await tg("sendPhoto", { chat_id: adminChat(), photo: image, caption: slipCaption(d), reply_markup: markup });
+	if (!sent) await tg("sendMessage", { chat_id: adminChat(), text: `${slipCaption(d)}\nSlip: ${image}`, reply_markup: markup });
 	return say(db, d.psid, SAY.slip);
 }
 
@@ -224,8 +225,8 @@ async function onTelegram(update: any) {
 	const db = serviceClient();
 	const cq = update.callback_query;
 	if (cq) {
-		await cocoa("answerCallbackQuery", { callback_query_id: cq.id });
-		if (String(cq.message?.chat?.id) !== adminChat()) return;
+		await tg("answerCallbackQuery", { callback_query_id: cq.id });
+		if (![adminChat(), staffChat()].includes(String(cq.message?.chat?.id))) return;
 		const p = parseCallback(cq.data ?? "");
 		if (!p) return;
 		const { data } = await db.from("bot_orders").select("*").eq("id", p.draft).maybeSingle();
@@ -234,8 +235,8 @@ async function onTelegram(update: any) {
 		const by = cq.from?.first_name ?? "admin";
 		const done = (note: string) =>
 			cq.message.photo
-				? cocoa("editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption}\n\n${note}`, reply_markup: { inline_keyboard: [] } })
-				: cocoa("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: { inline_keyboard: [] } });
+				? tg("editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption}\n\n${note}`, reply_markup: { inline_keyboard: [] } })
+				: tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: { inline_keyboard: [] } });
 
 		if (p.kind === "stock" && d.status === "stock_wait" && d.items[p.index]) {
 			const item = d.items[p.index];
@@ -256,7 +257,7 @@ async function onTelegram(update: any) {
 			const { data: placed, error } = await db.rpc("bot_place_order", { p_draft: d.id });
 			if (error) {
 				console.error("messenger place", error.message);
-				return cocoa("sendMessage", { chat_id: adminChat(), text: `[TEST] Could not create the order: ${error.message}` });
+				return tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Could not create the order: ${error.message}` });
 			}
 			await done(`✅ Paid, order ${placed.order_number} (${by})`);
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;

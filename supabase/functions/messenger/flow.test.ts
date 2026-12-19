@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -89,5 +89,13 @@ describe("Telegram", () => {
 		expect(parseCallback("p:d1")).toEqual({ kind: "paid", draft: "d1" });
 		expect(parseCallback("x:1")).toBeNull();
 		expect(parseCallback("f:d1:-5")).toBeNull();
+	});
+});
+
+describe("chatFor", () => {
+	const ids = { admins: "A", staff: "S" };
+	it("sends stock checks to Staff", () => expect(chatFor("stock", ids)).toBe("S"));
+	it("sends everything else to Admins", () => {
+		for (const k of ["fee", "slip", "cod", "handover", "addon", "feedback"] as const) expect(chatFor(k, ids)).toBe("A");
 	});
 });

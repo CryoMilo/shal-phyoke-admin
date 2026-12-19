@@ -88,3 +88,7 @@ export function parseCallback(data: string) {
 // A dish that is sold out, switched off by a stock check, or not on the menu at all.
 export const unavailableText = (names: string[], hasRest: boolean) =>
 	`${names.join("၊ ")}က မရတော့ပါဘူးရှင့် ` + (hasRest ? "တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်" : "ဘာသုံးဆောင်မလဲရှင့်");
+
+// Which Telegram group the Pillow bot posts to: the kitchen answers stock checks, admins do the rest (Damian, 2026-12-21).
+export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback";
+export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) => (kind === "stock" ? ids.staff : ids.admins);

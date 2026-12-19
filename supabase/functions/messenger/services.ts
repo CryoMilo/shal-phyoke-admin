@@ -1,4 +1,4 @@
-// Outside services for the Messenger bot: Gemini (reads the customer), Meta (sends to Messenger), Telegram (Cocoa, Mint).
+// Outside services for the Messenger bot: Gemini (reads the customer), Meta (sends to Messenger), Telegram (the Pillow bot; Mint only for the QR placeholder).
 import { systemPrompt, toHistory } from "./bot.ts";
 import type { Draft, Read } from "./flow.ts";
 
@@ -121,8 +121,9 @@ async function bot(tokenKey: string, method: string, body: Record<string, unknow
 	if (!out.ok) console.error("messenger telegram", method, out.description ?? res?.status);
 	return out.result;
 }
-export const cocoa = (method: string, body: Record<string, unknown>) => bot("COCOA_TOKEN", method, body);
+export const tg = (method: string, body: Record<string, unknown>) => bot("PILLOW_TOKEN", method, body);
 export const adminChat = () => env("ADMIN_CHAT_ID");
+export const staffChat = () => env("STAFF_CHAT_ID") || env("ADMIN_CHAT_ID"); // no Staff group set yet: Admins
 
 // The QR placeholder for this test: Mint's Telegram profile photo.
 export async function qrImage() {
