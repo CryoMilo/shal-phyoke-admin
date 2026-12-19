@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -107,4 +107,13 @@ describe("buttonChat", () => {
 		expect(buttonChat("fee", ids)).toBe("A");
 		expect(buttonChat("paid", ids)).toBe("A");
 	});
+});
+
+describe("paying", () => {
+	const d = (o: Partial<Draft>): Draft => ({ id: "x", status: "collecting", items: [], fulfilment: "delivery", address: "Rye B", fee: 10, messenger_name: null, ...o });
+	it("parses the COD place button", () => expect(parseCallback("c:abc-1")).toEqual({ kind: "cod", draft: "abc-1" }));
+	it("skips the slip for COD at the summary", () => expect(summaryPlan(d({ pay: "cod" }))).toEqual(["receipt", "cod_note", "admin_place"]));
+	it("sends the TrueMoney QR when asked", () => expect(summaryPlan(d({ pay: "truemoney" }))).toEqual(["receipt", "qr:truemoney", "pay_line"]));
+	it("sends the PromptPay QR by default", () => expect(summaryPlan(d({}))).toEqual(["receipt", "qr:promptpay", "pay_line"]));
+	it("turns COD back to a QR when the place is not on the list", () => expect(summaryPlan(d({ pay: "cod", address: "Bang Na" }))).toEqual(["receipt", "cod_no", "qr:promptpay", "pay_line"]));
 });

@@ -6,7 +6,7 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { buttonChat, chatFor, decide, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
+import { buttonChat, chatFor, decide, summaryPlan, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
 import { SAY, notNowText, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
 
@@ -66,11 +66,14 @@ async function say(db: Db, psid: string, text: string) {
 	if (mid) await db.from("bot_messages").insert({ psid, role: "bot", mid, text });
 }
 
-let qrId: string | null = null; // Messenger attachment id of the QR, uploaded once per server start
-async function sendQr(psid: string) {
-	if (qrId) return void (await sendImage(psid, qrId));
-	const blob = await qrImage();
-	if (blob) qrId = await sendImage(psid, blob);
+// The PromptPay / TrueMoney QR from the private "pillow" bucket, uploaded to Messenger once per server start.
+// Until the real files are there, Mint's photo stands in (local tests).
+const qrIds: Record<string, string | null> = {};
+async function sendQr(db: Db, psid: string, kind: string) {
+	if (qrIds[kind]) return void (await sendImage(psid, qrIds[kind]!));
+	const { data: file } = await db.storage.from("pillow").download(`${kind}.jpg`);
+	const blob = file ?? (await qrImage());
+	if (blob) qrIds[kind] = await sendImage(psid, blob);
 }
 
 const asDraft = (r: Row): Row => ({ ...r, fee: r.fee == null ? null : Number(r.fee), items: (r.items ?? []) as Item[] });
@@ -242,6 +245,7 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	if (reading.fulfilment !== "unknown" && reading.fulfilment !== d.fulfilment) patch.fulfilment = reading.fulfilment;
 	if (reading.address?.trim() && reading.address.trim() !== d.address) patch.address = reading.address.trim();
 	if (patch.fulfilment || patch.address) patch.fee = null; // a new place needs a new fee
+	if (["promptpay", "truemoney", "cod"].includes(reading.pay) && reading.pay !== d.pay) patch.pay = reading.pay;
 	if (Object.keys(patch).length) await save(db, d, patch);
 
 	if (found.notNow.length) return say(db, ev.psid, notNowText(d.lang, found.notNow[0], ctx.part === "day" ? "night" : "day"));
@@ -287,10 +291,30 @@ async function advance(db: Db, d: Row, reply?: string) {
 		return say(db, d.psid, T(d).checkingFee);
 	}
 
-	await save(db, d, { status: "pay_wait" });
-	await say(db, d.psid, summaryText(d));
-	await sendQr(d.psid);
-	return say(db, d.psid, T(d).pay);
+	return summary(db, d);
+}
+
+// The summary: the POS receipt, then the QR and payment line, or for COD a Place button for admins.
+async function summary(db: Db, d: Row) {
+	const plan = summaryPlan(d);
+	// The step changes first, so a slip sent right after the QR is already expected.
+	await save(db, d, { status: plan.includes("admin_place") ? "slip_wait" : "pay_wait" });
+	for (const step of plan) {
+		if (step === "receipt") await say(db, d.psid, summaryText(d));
+		else if (step === "pay_line") await say(db, d.psid, T(d).pay);
+		else if (step.startsWith("qr:")) await sendQr(db, d.psid, step.slice(3));
+		else if (step === "cod_no") {
+			await save(db, d, { pay: "promptpay" });
+			await say(db, d.psid, T(d).codNo);
+		} else if (step === "cod_note") await say(db, d.psid, T(d).codNote);
+		else if (step === "admin_place") {
+			await tg("sendMessage", {
+				chat_id: chatFor("cod", groups()),
+				text: `[COD] ${d.messenger_name || "A Messenger customer"}\n${summaryText(d)}\nTap Place to put it on the POS.`,
+				reply_markup: { inline_keyboard: [[{ text: "✅ Place (COD)", callback_data: `c:${d.id}` }]] },
+			});
+		}
+	}
 }
 
 async function slip(db: Db, d: Row, image: string | null) {
@@ -334,13 +358,13 @@ async function onTelegram(update: any) {
 			await save(db, d, { fee: p.fee, status: "collecting" });
 			return advance(db, d);
 		}
-		if (p.kind === "paid" && d.status === "slip_wait") {
+		if ((p.kind === "paid" && d.status === "slip_wait" && d.pay !== "cod") || (p.kind === "cod" && d.status === "slip_wait" && d.pay === "cod")) {
 			const { data: placed, error } = await db.rpc("bot_place_order", { p_draft: d.id });
 			if (error) {
 				console.error("messenger place", error.message);
 				return tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Could not create the order: ${error.message}` });
 			}
-			await done(`✅ Paid, order ${placed.order_number} (${by})`);
+			await done(`✅ ${p.kind === "cod" ? "Placed (COD)" : "Paid"}, order ${placed.order_number} (${by})`);
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;
 			return say(db, d.psid, placed(d.lang, link));
 		}

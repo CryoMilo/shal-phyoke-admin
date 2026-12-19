@@ -16,6 +16,9 @@ export type Draft = {
 	address: string | null;
 	fee: number | null;
 	messenger_name: string | null;
+	pay?: string; // promptpay | truemoney | cod
+	lang?: string;
+	addon_to?: string | null;
 };
 export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null };
 export type Read = { name: string; quantity?: number; note?: string | null };
@@ -89,6 +92,8 @@ export function parseCallback(data: string) {
 	if (m) return { kind: "fee" as const, draft: m[1], fee: Number(m[2]) };
 	m = /^p:([\w-]+)$/.exec(data);
 	if (m) return { kind: "paid" as const, draft: m[1] };
+	m = /^c:([\w-]+)$/.exec(data);
+	if (m) return { kind: "cod" as const, draft: m[1] };
 	return null;
 }
 
@@ -190,4 +195,14 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 	}
 	if (reading.pay === "cod" && place && !feeFor(place)) return { do: "say", text: L.codNo };
 	return { do: "order", reading };
+}
+
+// What the summary step sends. COD (nearby list only; pickup pays at the shop) skips the slip: an admin places it.
+// COD to anywhere else goes back to the QR with the "no COD" line (Damian, 2026-12-21).
+export function summaryPlan(d: Draft): string[] {
+	if (d.pay === "cod") {
+		if (d.fulfilment === "pickup" || feeFor(d.address)) return ["receipt", "cod_note", "admin_place"];
+		return ["receipt", "cod_no", "qr:promptpay", "pay_line"];
+	}
+	return ["receipt", `qr:${d.pay === "truemoney" ? "truemoney" : "promptpay"}`, "pay_line"];
 }
