@@ -11,8 +11,8 @@ describe("matchItems", () => {
 	it("matches Burmese, English or a search word, ignoring case and extra spaces; prices from the menu", () => {
 		const out = matchItems([{ name: " mohinga ", quantity: 2 }, { name: "နန်းကြီးသုပ်", quantity: 1, note: "less spicy" }], dishes);
 		expect(out.items).toEqual([
-			{ menu_item_id: "a", name: "မုန့်ဟင်းခါး", quantity: 2, price: 59, note: null, stock_check: false },
-			{ menu_item_id: "b", name: "နန်းကြီးသုပ်", quantity: 1, price: 69, note: "less spicy", stock_check: true },
+			{ menu_item_id: "a", name: "မုန့်ဟင်းခါး", english: "Mohinga", quantity: 2, price: 59, note: null, stock_check: false },
+			{ menu_item_id: "b", name: "နန်းကြီးသုပ်", english: "Burmese Spaghetti", quantity: 1, price: 69, note: "less spicy", stock_check: true },
 		]);
 		expect(out.unknown).toEqual([]);
 		expect(out.soldOut).toEqual([]);
@@ -48,26 +48,31 @@ describe("nextStep", () => {
 });
 
 describe("summary", () => {
-	const d = { ...base, items: [item(), item({ menu_item_id: "b", name: "နန်းကြီးသုပ်", quantity: 1, price: 69, note: "less spicy" })], fulfilment: "delivery" as const, address: "The Rich", fee: 29 };
+	const d = { ...base, items: [item({ english: "Mohinga" }), item({ menu_item_id: "b", name: "နန်းကြီးသုပ်", english: null, quantity: 1, price: 69, note: "less spicy" })], fulfilment: "delivery" as const, address: "The Rich", fee: 29 };
 	it("totals dishes and fee", () => expect(total(d)).toBe(59 * 2 + 69 + 29));
-	it("lists each dish, the fee and the total in baht", () => {
-		expect(summaryText(d)).toBe(
-			"• မုန့်ဟင်းခါး x2 — ฿118\n• နန်းကြီးသုပ် x1 (less spicy) — ฿69\nပို့ခ (The Rich) — ฿29\nစုစုပေါင်း — ฿216",
+	it("is the POS's own order copy (Copy order button), not text of the bot's own", () => {
+		expect(summaryText({ ...d, messenger_name: "Ko Test" })).toBe(
+			"📦 *ORDER DETAILS*\n--------------------------\n👤 *Customer:* Ko Test\n📍 *Address:* The Rich\n🍴 *Type:* DELIVERY\n--------------------------\n\n" +
+				"1. *မုန့်ဟင်းခါး*\n   (Mohinga)\n   2 x ฿59 = *฿118*\n\n" +
+				"2. *နန်းကြီးသုပ်*\n   📝 Note: less spicy_\n   1 x ฿69 = *฿69*\n\n" +
+				"--------------------------\nSubtotal: ฿187.00\nDelivery Fee: +฿29.00\n--------------------------\n💰 *TOTAL: ฿216.00*\n",
 		);
 	});
-	it("pickup shows no fee line", () => {
-		expect(summaryText({ ...base, items: [item()], fulfilment: "pickup", fee: 0 })).toBe("• မုန့်ဟင်းခါး x2 — ฿118\nဆိုင်မှာ လာယူမယ်\nစုစုပေါင်း — ฿118");
+	it("pickup is a takeaway with no fee line and no address", () => {
+		const t = summaryText({ ...base, items: [item()], fulfilment: "pickup", fee: 0 });
+		expect(t).toContain("🍴 *Type:* TAKEAWAY");
+		expect(t).not.toContain("Delivery Fee");
+		expect(t).not.toContain("Address");
+		expect(t).toContain("💰 *TOTAL: ฿118.00*");
 	});
 });
 
 describe("unavailableText", () => {
 	it("names the dishes it can't make and offers a swap or the rest of the order", () => {
-		expect(unavailableText(["ကော်ရည်ခေါက်ဆွဲ"], true)).toBe(
-			"ကော်ရည်ခေါက်ဆွဲ ကတော့ လောလောဆယ် မရနိုင်ပါဘူးရှင်။ တခြားတစ်ခု ပြောင်းယူမလား၊ ဒါမှမဟုတ် ကျန်တာပဲ ယူမလား?",
-		);
+		expect(unavailableText(["ကော်ရည်ခေါက်ဆွဲ"], true)).toBe("ကော်ရည်ခေါက်ဆွဲက မရတော့ပါဘူးရှင့် တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်");
 	});
 	it("with nothing left in the order, asks what else they'd like", () => {
-		expect(unavailableText(["A", "B"], false)).toBe("A၊ B ကတော့ လောလောဆယ် မရနိုင်ပါဘူးရှင်။ တခြား ဘာမှာယူမလဲရှင်?");
+		expect(unavailableText(["A", "B"], false)).toBe("A၊ Bက မရတော့ပါဘူးရှင့် ဘာသုံးဆောင်မလဲရှင့်");
 	});
 });
 

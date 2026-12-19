@@ -37,7 +37,7 @@ Read the whole conversation and return JSON:
 - items: the customer's FULL current order so far (not only this message). Copy each dish name exactly as the Burmese name in the menu. If they ask for a dish that is not on the menu, list it in their own words (the system tells them it is not available); never swap in a different dish. quantity is a number; note is a request like "less spicy" or "".
 - fulfilment: "delivery", "pickup" or "unknown". address: the delivery place if given, else "".
 - unsure: true only if they are ordering and you cannot tell which dish they mean, or they ask for something only a person can do (a complaint, a discount, changing a paid order). Greetings and small talk are not unsure: just reply.
-- reply: your message to the customer in Burmese. If something is missing, ask only for that: the dishes, pickup or delivery, the delivery address. Never state a total, a delivery fee or that the order is confirmed: the system sends the summary and staff confirm.
+- reply: one short line to the customer, in the admins' style from TONE. If something is missing, ask only for that: the dishes, pickup or delivery, the delivery address. Never state a total, a delivery fee or that the order is confirmed: the system sends the summary and staff confirm.
 Current draft order (from the system): ${draft ? JSON.stringify({ items: draft.items.map((i) => `${i.name} x${i.quantity}`), fulfilment: draft.fulfilment, address: draft.address }) : "none"}
 `;
 

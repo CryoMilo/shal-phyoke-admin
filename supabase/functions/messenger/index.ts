@@ -13,18 +13,19 @@ const OPEN = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
 type Db = ReturnType<typeof serviceClient>;
 type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null };
 
+// The admins' own lines from real chats (2026-12-21 study): short, ရှင့်, လေး, no ။, never အမ/ညီမ.
 const SAY = {
-	checkingStock: "ဆိုင်မှာ ရှိမရှိ ခဏစစ်ပေးပါမယ်ရှင်။",
-	checkingFee: "ပို့ခ ခဏစစ်ပေးပါမယ်ရှင်။",
-	summary: (s: string) => `အော်ဒါလေး ပြန်စစ်ပေးပါဦးရှင်-\n${s}`,
-	pay: "ဒီ QR နဲ့ ငွေလွှဲပြီး slip လေး ပို့ပေးပါနော်ရှင်။",
-	slip: "Slip လေး ရပါပြီရှင်။ Admin က စစ်ပြီး အတည်ပြုပေးပါမယ်။",
-	waiting: "ခဏလေး စောင့်ပေးပါနော်ရှင်၊ ဆိုင်က စစ်နေပါတယ်။",
-	handover: "ဝန်ထမ်းက ခဏနေရင် ပြန်ဖြေပေးပါမယ်ရှင်။",
-	cancelled: "ဟုတ်ကဲ့ရှင်၊ အော်ဒါကို ပယ်ဖျက်လိုက်ပါပြီ။",
-	placed: (no: string, link: string) => `ငွေရပါပြီရှင်၊ ကျေးဇူးတင်ပါတယ်။ အော်ဒါ ${no} ကို ပြင်ဆင်နေပါပြီ။ ဒီ link မှာ အခြေအနေ ကြည့်လို့ရပါတယ်-\n${link}`,
-	delivered: (no: string) => `အော်ဒါ ${no} ပို့ပြီးပါပြီရှင်။ အားပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်။`,
-	ask: { need_items: "ဘာမှာယူမလဲရှင်?", need_fulfilment: "ပို့ပေးရမလား၊ ဆိုင်မှာ လာယူမလားရှင်?", need_address: "ပို့ရမယ့် လိပ်စာလေး ပြောပေးပါဦးရှင်။" } as Record<string, string>,
+	checkingStock: "ခဏလေးနော် ရှိမရှိ စစ်ပေးပါမယ်ရှင့်",
+	checkingFee: "ခဏလေးနော် ပို့ခ ကြည့်ပေးပါမယ်ရှင့်",
+	pay: "ဟုတ်ကဲ့ Order လေးစစ်ကြည့်ပြီးမှန်ရင်လွှဲလို့ရပါပြီ\n\nလွှဲပြီးရင် slip လေးပို့ပေးပါရှင့်🙏🏼\nPayment Slip လေး confirm ဖြစ်မှ order တင်ပေးတာမို့လို့ပါရှင့်🙏🏼",
+	slip: "Slip လေး ရပါပြီရှင့် ခဏလေး စစ်ပေးပါမယ်",
+	waiting: "ခဏလေးနော်ရှင့်",
+	handover: "ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့်",
+	cancelled: "ဟုတ်ကဲ့ order လေး ဖျက်လိုက်ပါပြီရှင့်",
+	placed: (link: string) => `Order လေးတင်ထားပါပြီ\nမိနစ် ၃၀ အတွင်းအမြန်ဆုံးပို့ပေးပါတယ် 🙏🏼\n\nအော်ဒါအခြေအနေလေးကို ဒီ link မှာစောင့်ကြည့်လို့ရပါတယ်\n${link}`,
+	delivered: "ပို့ခဲ့ပါပြီရှင့်",
+	thanks: "ကျေးဇူးပါရှင့် အရသာအဆင်မပြေတာ လိုအပ်တာရှိရင် ပြောပေးပါအုံးရှင့် 🙏🏼",
+	ask: { need_items: "ဟုတ်ကဲ့ပါရှင့်၊ ဘာသုံးဆောင်မလဲရှင့်", need_fulfilment: "ပို့ပေးရမလား ဆိုင်မှာ လာယူမလားရှင့်", need_address: "ဘယ်ကိုပို့ပေးရမလဲရှင့်" } as Record<string, string>,
 };
 
 Deno.serve(async (req) => {
@@ -204,7 +205,7 @@ async function advance(db: Db, d: Row, reply?: string) {
 	}
 
 	await save(db, d, { status: "pay_wait" });
-	await say(db, d.psid, SAY.summary(summaryText(d)));
+	await say(db, d.psid, summaryText(d));
 	await sendQr(d.psid);
 	return say(db, d.psid, SAY.pay);
 }
@@ -259,7 +260,7 @@ async function onTelegram(update: any) {
 			}
 			await done(`✅ Paid, order ${placed.order_number} (${by})`);
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;
-			return say(db, d.psid, SAY.placed(placed.order_number, link));
+			return say(db, d.psid, SAY.placed(link));
 		}
 		return; // a tap on something already handled
 	}
@@ -283,10 +284,11 @@ async function onEvent(ev: { kind: string; order_id: string }) {
 	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
 	const { data: o } = await db.from("orders").select("order_number, proof_path").eq("id", ev.order_id).maybeSingle();
 	if (!d || !o) return;
-	await say(db, d.psid, SAY.delivered(o.order_number));
+	await say(db, d.psid, SAY.delivered);
 	if (o.proof_path) {
 		const { data: photo } = await db.storage.from("order-proofs").download(o.proof_path);
 		if (photo) await sendImage(d.psid, photo);
 	}
+	await say(db, d.psid, SAY.thanks);
 	await db.from("bot_orders").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", d.id);
 }

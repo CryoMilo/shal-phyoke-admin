@@ -1,7 +1,9 @@
 // The order flow's pure parts: matching what Gemini read to the menu, the next step, the summary, Telegram texts.
 // The code decides the steps; Gemini only reads the customer's words and phrases replies (design: 2026-12-21-messenger-flow-test-design.md).
+// The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
+import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
 
-export type Item = { menu_item_id: string; name: string; quantity: number; price: number; note: string | null; stock_check: boolean; stock_ok?: boolean };
+export type Item = { menu_item_id: string; name: string; english?: string | null; quantity: number; price: number; note: string | null; stock_check: boolean; stock_ok?: boolean };
 export type Draft = {
 	id: string;
 	status: string;
@@ -29,6 +31,7 @@ export function matchItems(read: Read[], dishes: Dish[]) {
 			items.push({
 				menu_item_id: d.id,
 				name: d.name_burmese.trim(),
+				english: d.name_english?.trim() || null,
 				quantity: Number.isInteger(r.quantity) && (r.quantity as number) > 0 ? (r.quantity as number) : 1,
 				price: Number(d.price),
 				note: r.note?.trim() || null,
@@ -50,10 +53,17 @@ export function nextStep(d: Draft) {
 export const total = (d: Draft) => d.items.reduce((s, i) => s + i.price * i.quantity, 0) + Number(d.fee ?? 0);
 
 export function summaryText(d: Draft) {
-	const lines = d.items.map((i) => `• ${i.name} x${i.quantity}${i.note ? ` (${i.note})` : ""} — ฿${i.price * i.quantity}`);
-	lines.push(d.fulfilment === "delivery" ? `ပို့ခ (${d.address}) — ฿${Number(d.fee ?? 0)}` : "ဆိုင်မှာ လာယူမယ်");
-	lines.push(`စုစုပေါင်း — ฿${total(d)}`);
-	return lines.join("\n");
+	const delivery = d.fulfilment === "delivery";
+	const subtotal = d.items.reduce((s, i) => s + i.price * i.quantity, 0);
+	return generateOrderDetailsText({
+		cart: d.items.map((i) => ({ name_burmese: i.name, name_english: i.english, unit_price: i.price, quantity: i.quantity, note: i.note })),
+		customerInfo: { name: d.messenger_name, address: delivery ? d.address : null },
+		orderType: delivery ? "delivery" : "takeaway",
+		subtotal,
+		discountAmount: 0,
+		deliveryFee: delivery ? Number(d.fee ?? 0) : 0,
+		totalAmount: total(d),
+	});
 }
 
 const who = (d: Pick<Draft, "messenger_name">) => d.messenger_name || "A Messenger customer";
@@ -77,5 +87,4 @@ export function parseCallback(data: string) {
 
 // A dish that is sold out, switched off by a stock check, or not on the menu at all.
 export const unavailableText = (names: string[], hasRest: boolean) =>
-	`${names.join("၊ ")} ကတော့ လောလောဆယ် မရနိုင်ပါဘူးရှင်။ ` +
-	(hasRest ? "တခြားတစ်ခု ပြောင်းယူမလား၊ ဒါမှမဟုတ် ကျန်တာပဲ ယူမလား?" : "တခြား ဘာမှာယူမလဲရှင်?");
+	`${names.join("၊ ")}က မရတော့ပါဘူးရှင့် ` + (hasRest ? "တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်" : "ဘာသုံးဆောင်မလဲရှင့်");
