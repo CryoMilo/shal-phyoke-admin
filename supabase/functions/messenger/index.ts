@@ -6,8 +6,8 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { buttonChat, chatFor, decide, summaryPlan, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
-import { SAY, notNowText, placed, type Lang } from "./lines.ts";
+import { addonTarget, buttonChat, chatFor, decide, summaryPlan, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
+import { SAY, addonNote, notNowText, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -166,23 +166,31 @@ async function onCustomer(ev: BotEvent) {
 async function latestOrder(db: Db, psid: string): Promise<LastOrder | null> {
 	const { data } = await db
 		.from("bot_orders")
-		.select("order_id, orders(order_number, pos_order_status, delivered_at, ride_link, proof_path)")
+		.select("order_id, fulfilment, address, orders(order_number, pos_order_status, delivered_at, ride_link, proof_path, combined_into)")
 		.eq("psid", psid)
 		.not("order_id", "is", null)
 		.order("created_at", { ascending: false })
 		.limit(1)
 		.maybeSingle();
 	// deno-lint-ignore no-explicit-any
-	const o = (data as any)?.orders;
+	let o = (data as any)?.orders;
 	if (!data?.order_id || !o) return null;
-	const { data: link } = await db.from("order_links").select("token").eq("order_id", data.order_id).maybeSingle();
+	let id = data.order_id as string;
+	// An add-on an admin combined into the first order: follow the order it joined.
+	if (o.combined_into) {
+		const { data: joined } = await db.from("orders").select("order_number, pos_order_status, delivered_at, ride_link, proof_path").eq("id", o.combined_into).maybeSingle();
+		if (joined) [o, id] = [joined, o.combined_into];
+	}
+	const { data: link } = await db.from("order_links").select("token").eq("order_id", id).maybeSingle();
 	return {
-		id: data.order_id,
+		id,
 		number: o.order_number,
 		status: o.delivered_at ? "completed" : o.pos_order_status,
 		ride: o.ride_link ?? null,
 		track: `${env("APP_URL") || "http://localhost:5173"}/track/${link?.token ?? ""}`,
 		proof: o.proof_path ?? null,
+		fulfilment: data.fulfilment ?? null,
+		address: data.address ?? null,
 	};
 }
 
@@ -214,6 +222,13 @@ async function act(db: Db, ev: BotEvent, ctx: Ctx, a: Action) {
 	if (a.do === "order") return order(db, ev, ctx, a.reading);
 }
 
+// An add-on rides with the first order: same place, no fee, a note for admins to combine them (Task 8).
+function addon(ctx: Ctx) {
+	const target = addonTarget(ctx.lastOrder);
+	if (!target) return {};
+	return { addon_to: target, fee: 0, fulfilment: ctx.lastOrder?.fulfilment ?? null, address: ctx.lastOrder?.address ?? null };
+}
+
 // The order path: match the dishes, update the draft, then move it on.
 async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extract<Action, { do: "order" }>["reading"]>) {
 	let d = ctx.draft as Row | null;
@@ -230,7 +245,7 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 		}
 		const { data: row, error: e } = await db
 			.from("bot_orders")
-			.insert({ psid: ev.psid, messenger_name: await profileName(ev.psid), lang })
+			.insert({ psid: ev.psid, messenger_name: await profileName(ev.psid), lang, ...addon(ctx) })
 			.select("*")
 			.single();
 		if (e) throw e;
@@ -244,7 +259,7 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	}
 	if (reading.fulfilment !== "unknown" && reading.fulfilment !== d.fulfilment) patch.fulfilment = reading.fulfilment;
 	if (reading.address?.trim() && reading.address.trim() !== d.address) patch.address = reading.address.trim();
-	if (patch.fulfilment || patch.address) patch.fee = null; // a new place needs a new fee
+	if ((patch.fulfilment || patch.address) && !d.addon_to) patch.fee = null; // a new place needs a new fee; add-ons stay free
 	if (["promptpay", "truemoney", "cod"].includes(reading.pay) && reading.pay !== d.pay) patch.pay = reading.pay;
 	if (Object.keys(patch).length) await save(db, d, patch);
 
@@ -365,6 +380,7 @@ async function onTelegram(update: any) {
 				return tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Could not create the order: ${error.message}` });
 			}
 			await done(`✅ ${p.kind === "cod" ? "Placed (COD)" : "Paid"}, order ${placed.order_number} (${by})`);
+			if (placed.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(placed.addon_to_number) });
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;
 			return say(db, d.psid, placed(d.lang, link));
 		}

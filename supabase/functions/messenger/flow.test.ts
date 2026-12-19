@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, addonTarget, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -116,4 +116,15 @@ describe("paying", () => {
 	it("sends the TrueMoney QR when asked", () => expect(summaryPlan(d({ pay: "truemoney" }))).toEqual(["receipt", "qr:truemoney", "pay_line"]));
 	it("sends the PromptPay QR by default", () => expect(summaryPlan(d({}))).toEqual(["receipt", "qr:promptpay", "pay_line"]));
 	it("turns COD back to a QR when the place is not on the list", () => expect(summaryPlan(d({ pay: "cod", address: "Bang Na" }))).toEqual(["receipt", "cod_no", "qr:promptpay", "pay_line"]));
+});
+
+describe("addonTarget", () => {
+	const last = (o: object) => ({ id: "o1", number: "ORD-1", status: "pending", ride: null, track: "t", proof: null, ...o });
+	it("adds on while the first order is in the kitchen", () => {
+		for (const s of ["pending", "preparing", "ready"]) expect(addonTarget(last({ status: s }))).toBe("o1");
+	});
+	it("starts a new order once the first has left", () => {
+		for (const s of ["out_for_delivery", "completed", "cancelled"]) expect(addonTarget(last({ status: s }))).toBeNull();
+		expect(addonTarget(null)).toBeNull();
+	});
 });

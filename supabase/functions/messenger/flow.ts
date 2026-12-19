@@ -109,7 +109,7 @@ const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", fee: "fee", paid
 export const buttonChat = (kind: string, ids: { admins: string; staff: string }) => chatFor(BUTTON_CHAT[kind] ?? "slip", ids);
 
 // ---- Pillow's decision: what to do with a customer message, before and after Gemini reads it.
-export type LastOrder = { id: string; number: string; status: string; ride: string | null; track: string; proof: string | null };
+export type LastOrder = { id: string; number: string; status: string; ride: string | null; track: string; proof: string | null; fulfilment?: string | null; address?: string | null };
 export type Ctx = {
 	enabled: boolean;
 	humanHere: boolean;
@@ -206,3 +206,6 @@ export function summaryPlan(d: Draft): string[] {
 	}
 	return ["receipt", `qr:${d.pay === "truemoney" ? "truemoney" : "promptpay"}`, "pay_line"];
 }
+
+// Ordering again while the last order is still in the kitchen: an add-on, no second fee (Damian, 2026-12-21).
+export const addonTarget = (last: LastOrder | null) => (last && ["pending", "preparing", "ready"].includes(last.status) ? last.id : null);
