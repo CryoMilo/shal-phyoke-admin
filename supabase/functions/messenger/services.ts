@@ -36,7 +36,7 @@ Read the whole conversation and return JSON:
 - intent: "order" when the customer orders or changes their order, "question" for a question, "cancel" when they cancel, otherwise "other".
 - items: the customer's FULL current order so far (not only this message). Copy each dish name exactly as the Burmese name in the menu. quantity is a number; note is a request like "less spicy" or "".
 - fulfilment: "delivery", "pickup" or "unknown". address: the delivery place if given, else "".
-- unsure: true if you cannot tell which dish they mean, or the request needs a person.
+- unsure: true only if they are ordering and you cannot tell which dish they mean, or they ask for something only a person can do (a complaint, a discount, changing a paid order). Greetings and small talk are not unsure: just reply.
 - reply: your message to the customer in Burmese. If something is missing, ask only for that: the dishes, pickup or delivery, the delivery address. Never state a total, a delivery fee or that the order is confirmed: the system sends the summary and staff confirm.
 Current draft order (from the system): ${draft ? JSON.stringify({ items: draft.items.map((i) => `${i.name} x${i.quantity}`), fulfilment: draft.fulfilment, address: draft.address }) : "none"}
 `;
@@ -49,7 +49,12 @@ export async function readMessage(history: { role: string; text: string }[], men
 		body: JSON.stringify({
 			systemInstruction: { parts: [{ text: systemPrompt(menu) + task(draft) }] },
 			contents: toHistory(history),
-			generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA },
+			generationConfig: {
+				responseMimeType: "application/json",
+				responseSchema: SCHEMA,
+				// Flash thinks for 30 s+ by default; "minimal" answers in ~5 s. Unset = the model's default.
+				...(env("GEMINI_THINKING") ? { thinkingConfig: { thinkingLevel: env("GEMINI_THINKING") } } : {}),
+			},
 		}),
 		// A hung call would otherwise leave the customer unanswered with nothing in the log.
 		signal: AbortSignal.timeout(30_000),
