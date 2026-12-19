@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+
+const topDishes = vi.fn(() => ({ data: [] }));
+const day = (d) => ({
+	day: d, sales: 1000, cash: 600, qr: 400, orders: 4, deliveries: 1, by_now_last_week: 800,
+	hours: Array.from({ length: 12 }, (_, i) => ({ h: 9 + i, today: 100, last_week: 80, usual: 90 })),
+	days: Array.from({ length: 14 }, (_, i) => ({ day: `2026-12-${String(6 + i).padStart(2, "0")}`, sales: i % 7 ? 1000 : null })),
+	month: { sales: 10000, prev_sales: 9000, expenses: 1000, open_so_far: 17, open_in_month: 27, bolt_net: -10, home_net: 30 },
+	delivery: { bolt_count: 1, bolt_fees: 50, bolt_rides: 60, home_count: 0, home_trips: 0, home_fees: 0, home_paid: 0 },
+	late: [], sold_out: [],
+});
+vi.mock("../../queries/dashboard", () => ({
+	useDashboardDay: (d) => ({ data: day(d), refetch: vi.fn() }),
+	useTopDishes: (...a) => topDishes(...a),
+}));
+vi.mock("../../queries/overheads", () => ({ useOverheadMonth: () => ({ data: { lines: [], records: [], staff: [], payslips: [] } }) }));
+vi.mock("../../queries/cash", () => ({ useCashRange: () => ({ data: null }), useCashSettings: () => ({ data: undefined }) }));
+vi.mock("../../components/shell/TopBarAction", () => ({ TopBarAction: ({ children }) => <>{children}</> }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}</a> }));
+
+import { Dashboard } from "../Dashboard";
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-19T12:40:00+07:00"));
+	topDishes.mockClear();
+});
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+});
+
+describe("Dashboard", () => {
+	it("shows Needs attention for today only", () => {
+		render(<Dashboard />);
+		expect(screen.getByText("Needs attention")).toBeTruthy();
+		fireEvent.click(screen.getByLabelText("Previous day"));
+		expect(screen.queryByText("Needs attention")).toBeNull();
+		expect(screen.getByText("Sales on Fri 18 Dec")).toBeTruthy();
+	});
+
+	it("switches top dishes between today and this week", () => {
+		render(<Dashboard />);
+		expect(topDishes).toHaveBeenLastCalledWith("2026-12-13", "2026-12-19");
+		fireEvent.click(screen.getByRole("button", { name: "Today" }));
+		expect(topDishes).toHaveBeenLastCalledWith("2026-12-19", "2026-12-19");
+	});
+});

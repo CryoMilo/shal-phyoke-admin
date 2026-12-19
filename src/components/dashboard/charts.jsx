@@ -45,7 +45,7 @@ const hourLabel = (h) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).pa
 // Sales through the day: today (wash, line and a dot at now) against last week's same weekday.
 export const SalesLine = ({ today, lastWeek, nowHour, compact = false }) => {
 	const W = 640, H = compact ? 170 : 200, top = 14, base = H - 22, left = 34, right = 70;
-	const end = nowHour ?? 21;
+	const end = nowHour == null ? 21 : Math.min(Math.max(nowHour, 9), 21);
 	const tc = cumulative(today), lc = cumulative(lastWeek);
 	const pts = (cum, upTo) => {
 		const out = [[9, 0]];

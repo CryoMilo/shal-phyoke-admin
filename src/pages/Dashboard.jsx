@@ -1,222 +1,133 @@
-import { useState, useMemo } from "react";
-import { useDashboardData } from "../queries/dashboard";
-import {
-	Download,
-	RefreshCw,
-} from "lucide-react";
+// The Dashboard (docs/overhaul/2026-12-19-dashboard-design.md): today, what needs you, the month and the charts.
+import { useMemo, useState } from "react";
+import { addDays, format, getDaysInMonth, parseISO } from "date-fns";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { useDashboardDay, useTopDishes } from "../queries/dashboard";
+import { useOverheadMonth } from "../queries/overheads";
+import { useCashRange, useCashSettings } from "../queries/cash";
+import { overheadMonth } from "../utils/overheadLogic";
+import { cashDay, dayStatus, splitByDay } from "../utils/cashLogic";
+import { comingUp, monthEstimate, pace } from "../utils/dashboardLogic";
+import { toBangkokDateString } from "../utils/dateUtils";
+import { useMediaQuery, WIDE } from "../hooks/useMediaQuery";
+import { ErrorState } from "../components/ui/ErrorState";
+import { TopBarAction } from "../components/shell/TopBarAction";
+import { AttentionCard, ComingUpCard, DaysCard, DeliveriesCard, DishesCard, HoursCard, MonthCard, PaceCard, TodayCard } from "../components/dashboard";
 
-// Components
-import { PageHeader } from "../components/common/PageHeader";
-import { Loading } from "../components/common/Loading";
-import {
-	SummaryCards,
-	PieChartCard,
-	TrafficAnalyticsCard,
-	PerformanceCard,
-	ItemDetailsModal,
-} from "../components/dashboard";
+const shift = (day, n) => format(addDays(parseISO(day), n), "yyyy-MM-dd");
 
-import {
-	formatDisplayDate,
-	toBangkokDateString,
-} from "../utils/dateUtils";
-import { processDashboardData } from "../utils/processData"; // Import the refactored function
-import { useStaffAccess } from "../queries/settings";
-import { DEFAULT_OPENING_DAYS } from "../constants";
-import { DatePicker } from "../components/ui/DatePicker";
-
-// Shown before the first answer and when the day can't be read.
-const EMPTY_SALES = {
-	dailySales: [],
-	totalIncome: 0,
-	totalDailyExpenses: 0,
-	totalMonthlyOverheads: 0,
-	dailyOverheadCost: 0,
-	cashSales: 0,
-	qrSales: 0,
-	totalOrders: 0,
-	totalItems: 0,
-	avgOrderValue: 0,
-	dailyExpenseByCategory: {},
-	monthlyOverheadByCategory: {},
-	expenseByPaidBy: {},
-	netProfit: 0,
-	dailyProfit: 0,
-	profitMargin: 0,
-	expenseToIncomeRatio: 0,
-	dailyExpenseToIncomeRatio: 0,
-	overheadToIncomeRatio: 0,
-	dailyExpenses: [],
-	monthlyOverheads: [],
-	date: "",
+// The time in Bangkok as hours, e.g. 19.67 for 19:40.
+const bangkokHour = (now) => {
+	const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).split(":").map(Number);
+	return h + m / 60;
 };
 
+const Skeleton = ({ className }) => <div className={`skeleton h-56 rounded-[14px] ${className}`} />;
+
 export const Dashboard = () => {
-	const openingDays = useStaffAccess().data?.openingDays ?? DEFAULT_OPENING_DAYS;
+	const today = toBangkokDateString(new Date());
+	const [day, setDay] = useState(today);
+	const [dishRange, setDishRange] = useState("week");
+	const compact = !useMediaQuery(WIDE);
+	const isToday = day === today;
+	const monthStart = `${day.slice(0, 8)}01`;
 
-	const [showItemDetails, setShowItemDetails] = useState(false);
-	const [selectedDate, setSelectedDate] = useState(new Date());
+	const q = useDashboardDay(day);
+	const dishes = useTopDishes(dishRange === "week" ? shift(day, -6) : day, day);
+	const overheads = useOverheadMonth(monthStart);
+	const cash = useCashRange(day, day);
+	const cashSettings = useCashSettings();
 
-	// Constants for navigation logic
-	const today = new Date();
-	const yesterday = new Date();
-	yesterday.setDate(yesterday.getDate() - 1);
+	const m = useMemo(() => (overheads.data ? overheadMonth({ ...overheads.data, finished: monthStart < `${today.slice(0, 8)}01` }) : null), [overheads.data, monthStart, today]);
+	const cashStatus = useMemo(() => {
+		const v = cash.data ? splitByDay(cash.data)[day] : null;
+		return v?.records.length ? dayStatus(cashDay({ ...v, settings: cashSettings.data })) : "none";
+	}, [cash.data, cashSettings.data, day]);
 
-	// Derived state: Is the selected date "Today" in Bangkok?
-	const isTodaySelected = useMemo(
-		() => toBangkokDateString(selectedDate) === toBangkokDateString(today),
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[selectedDate]
-	);
+	const d = q.data;
+	const date = parseISO(day);
+	const label = format(date, "EEE d MMM");
+	const nowHour = bangkokHour(new Date());
+	const weekday = format(date, "EEEE");
+	const p = m && pace({ month: m, day });
+	const estimate =
+		d && m && monthEstimate({ sales: Number(d.month.sales), expenses: Number(d.month.expenses), openSoFar: d.month.open_so_far, openInMonth: d.month.open_in_month, overheads: m.total });
 
-	const dashboard = useDashboardData(selectedDate);
-	const loading = dashboard.isPending;
-	const refreshing = dashboard.isFetching && !dashboard.isPending;
-	const salesData = useMemo(() => {
-		const raw = dashboard.data;
-		if (!raw) return { ...EMPTY_SALES, date: toBangkokDateString(selectedDate) };
-		return processDashboardData(
-			raw.orders,
-			raw.salesByItem,
-			raw.expenses,
-			raw.overheads,
-			selectedDate, // for the day's share of the overheads
-			toBangkokDateString(selectedDate),
-			openingDays
-		);
-	}, [dashboard.data, selectedDate, openingDays]);
-	const itemDetails = salesData.itemDetailsList ?? [];
-
-	const exportToCSV = () => {
-		const headers = [
-			"Date",
-			"Item (MM)",
-			"Item (EN)",
-			"Category",
-			"Kind",
-			"Qty",
-			"Gross",
-			"Net",
-			"Avg Price",
-			"%",
-		];
-
-		const csvRows = [
-			headers.join(","),
-			...itemDetails.map((i) =>
-				[
-					`"${i.sale_date}"`,
-					`"${i.item_name}"`,
-					`"${i.item_english_name}"`,
-					`"${i.category}"`,
-					i.kind,
-					i.quantity_sold,
-					i.total_revenue,
-					i.net_revenue,
-					i.avg_price.toFixed(2),
-					i.percentage.toFixed(1),
-				].join(",")
-			),
-		];
-
-		if (salesData.totalDailyExpenses > 0) {
-			csvRows.push("", "Expense Summary", ["Type", "Amount"].join(","), ["Daily Expenses", salesData.totalDailyExpenses.toFixed(2)].join(","));
-		}
-
-		const blob = new Blob([csvRows.join("\n")], {
-			type: "text/csv;charset=utf-8;",
-		});
-		const link = document.createElement("a");
-		link.href = URL.createObjectURL(blob);
-		link.download = `dashboard_${toBangkokDateString(selectedDate)}.csv`;
-		link.click();
-	};
-
-	if (loading) return <Loading message="Syncing with Bangkok data..." />;
+	const refresh = () => [q, dishes, overheads, cash].forEach((x) => x.refetch?.());
 
 	return (
-		<div className="min-h-screen bg-base-100">
-			<div className="mx-auto max-w-6xl lg:max-w-none">
-				<PageHeader
-					title="Dashboard Analytics"
-					description={
-						<div className="flex items-center gap-2">
-							<span>{formatDisplayDate(selectedDate)}</span>
-							{!isTodaySelected && (
-								<span className="hidden md:badge badge-sm badge-warning">
-									Historical View
-								</span>
-							)}
-						</div>
-					}
-					buttons={[
-						{
-							label: "Refresh",
-							icon: RefreshCw,
-							onClick: () => dashboard.refetch(),
-							variant: "outline",
-							loading: refreshing,
-						},
-						{
-							label: "Export Report",
-							icon: Download,
-							onClick: () => setShowItemDetails(true),
-							variant: "primary",
-						},
-					]}
-				/>
-
-				{/* Date Navigation */}
-				<div className="mb-6 flex items-center justify-center md:justify-between bg-base-200 rounded-lg p-3">
-					<DatePicker value={selectedDate} maxDate={today} onChange={setSelectedDate} className="w-full md:w-72" />
-					<div className="hidden md:flex gap-2">
-						<button
-							className={`btn btn-sm ${
-								toBangkokDateString(selectedDate) === toBangkokDateString(yesterday)
-									? "btn-primary"
-									: "btn-ghost"
-							}`}
-							onClick={() => setSelectedDate(yesterday)}>
-							Yesterday
-						</button>
-						<button
-							className={`btn btn-sm ${
-								isTodaySelected ? "btn-primary" : "btn-ghost"
-							}`}
-							onClick={() => setSelectedDate(today)}>
-							Today
-						</button>
-					</div>
+		<div>
+			<div className="mb-3.5 flex items-center gap-3.5">
+				<div className="flex w-full items-center justify-between gap-1 rounded-[10px] bg-base-100 px-1.5 py-2 text-sm font-semibold shadow-sm md:w-auto">
+					<button type="button" aria-label="Previous day" className="press px-2 text-muted" onClick={() => setDay(shift(day, -1))}>
+						<ChevronLeft className="size-4" aria-hidden />
+					</button>
+					<span>{isToday ? `Today · ${label}` : label}</span>
+					<button type="button" aria-label="Next day" className="press px-2 text-muted disabled:opacity-30" disabled={isToday} onClick={() => setDay(shift(day, 1))}>
+						<ChevronRight className="size-4" aria-hidden />
+					</button>
 				</div>
-
-				<SummaryCards salesData={salesData} />
-
-				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-					<PieChartCard
-						dailySales={salesData.dailySales}
-						totalItems={salesData.totalItems}
-						onChartClick={() => setShowItemDetails(true)}
-						date={selectedDate}
-					/>
-					<TrafficAnalyticsCard hourlyTraffic={salesData.hourlyTraffic} />
-				</div>
-
-				<div className="mb-6">
-					<PerformanceCard salesData={salesData} />
-				</div>
-
-				{/* Overheads and profit are hidden until the Dashboard reads the new overheads (after launch). */}
+				<TopBarAction>
+					<button type="button" aria-label="Refresh" className="press p-2" onClick={refresh}>
+						<RefreshCw className="size-5" aria-hidden />
+					</button>
+				</TopBarAction>
 			</div>
 
-			{/* Date picker modal removed as inline datepicker is used */}
-
-			<ItemDetailsModal
-				isOpen={showItemDetails}
-				onClose={() => setShowItemDetails(false)}
-				itemDetails={itemDetails}
-				date={selectedDate}
-				onExportCSV={exportToCSV}
-			/>
+			{q.isError ? (
+				<ErrorState title="Couldn't load the Dashboard" onRetry={q.refetch} />
+			) : (
+				<div className="grid gap-3 lg:grid-cols-6 lg:gap-3.5">
+					{d ? (
+						<TodayCard
+							data={d}
+							isToday={isToday}
+							dayLabel={label}
+							lastWeekLabel={isToday ? `last ${weekday} at this time` : format(addDays(date, -7), "EEE d MMM")}
+							nowHour={nowHour}
+							compact={compact}
+						/>
+					) : (
+						<Skeleton className="lg:col-span-4" />
+					)}
+					{isToday && (d ? <AttentionCard late={d.late} cashStatus={cashStatus} soldOut={d.sold_out} /> : <Skeleton className="lg:col-span-2" />)}
+					{d && estimate ? (
+						<MonthCard
+							month={{ ...d.month, sales: Number(d.month.sales), expenses: Number(d.month.expenses), prev_sales: Number(d.month.prev_sales) }}
+							estimate={estimate}
+							overheadsPaid={m.paid}
+							overheadsEstimate={p.estimate}
+							monthName={format(date, "MMMM")}
+							rangeLabel={`1–${date.getDate()} ${format(date, "MMM")} · ${d.month.open_so_far} shop days`}
+						/>
+					) : (
+						<Skeleton className="lg:col-span-6" />
+					)}
+					<div className="grid gap-3 lg:col-span-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-3.5">
+						{p ? (
+							<>
+								<PaceCard pace={p} dayLabel={format(date, "d MMM")} monthLabel={format(date, "MMM")} daysInMonth={getDaysInMonth(date)} today={date.getDate()} />
+								<ComingUpCard rows={comingUp({ month: m, day })} />
+							</>
+						) : (
+							<>
+								<Skeleton />
+								<Skeleton />
+							</>
+						)}
+					</div>
+					{d ? (
+						<>
+							<HoursCard hours={d.hours} nowHour={isToday ? nowHour : null} usualLabel={`Usual ${weekday}`} compact={compact} />
+							<DaysCard days={d.days} compact={compact} />
+							<DishesCard dishes={dishes.data ?? []} range={dishRange} onRange={setDishRange} />
+							<DeliveriesCard delivery={d.delivery} month={d.month} />
+						</>
+					) : (
+						[0, 1, 2, 3].map((i) => <Skeleton key={i} className="lg:col-span-3" />)
+					)}
+				</div>
+			)}
 		</div>
 	);
 };

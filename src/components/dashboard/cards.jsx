@@ -43,7 +43,7 @@ export const TodayCard = ({ data, isToday, dayLabel, lastWeekLabel, nowHour, com
 				<div className="mt-1.5">
 					<Delta pct={deltaPct(data.sales, data.by_now_last_week)} />{" "}
 					<Mut>
-						vs {isToday ? `last ${lastWeekLabel.split(" ")[0]} at this time` : lastWeekLabel} ({formatBaht(data.by_now_last_week)})
+						vs {lastWeekLabel} ({formatBaht(data.by_now_last_week)})
 					</Mut>
 				</div>
 			</div>
