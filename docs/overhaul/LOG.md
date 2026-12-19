@@ -934,3 +934,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Shipped the privacy page (Damian's go): PR #52 merged into develop, release PR #53 develop -> main; live https://shal-phyoke-admin.netlify.app/privacy returns 200, app home 200.
 - Live test passed: app switched Live without icon (Meta upload kept failing); a non-role person's chat (6 messages) reached the local bot and got replies at 05:01. Standard Access is enough for this single-shop setup; no App Review / Business Verification needed for now.
 - Dev servers stopped (functions serve + ngrok); Cocoa's test webhook deleted (back to none). Meta app still Live, pointing at the dead tunnel.
+- Docker stopped. Started the 'prompt covers every case' phase (approach A chosen by Damian: case book + prompt + small code facts). Case book draft docs/overhaul/2026-12-21-messenger-case-book.md: 41 cases from 331 chats; found currency exchange and KPay/TrueMoney payments; 5 decisions open.

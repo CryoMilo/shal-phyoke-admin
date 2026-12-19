@@ -930,3 +930,5 @@ Damian asked whether the Meta handover policy holds. Meta's docs say Standard Ac
 Damian said ship it. The privacy page went through develop (PR #52) and the release to main (PR #53), which carried nothing else; it is live at /privacy and the app still loads.
 
 The icon upload kept failing on Meta's side, so Damian switched the app Live without it, and that worked. A person with no role on the app then messaged the Page and the bot replied, so the single-shop setup works on Standard Access with no App Review and no business documents. Reminder: while Live, real customers reach the test bot, so switch it off before the shop opens.
+
+Damian stopped the dev servers and Docker and moved the work to making the bot handle every kind of customer message. I laid out options; after I explained it again he chose the case book approach: one row per kind of message with what the bot does, the fact it needs and the admins' real line, then the prompt and small code additions built from it. The draft has 41 cases and five decisions for him.
