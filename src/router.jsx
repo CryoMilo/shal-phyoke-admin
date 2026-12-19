@@ -21,6 +21,11 @@ import QuickNoteSettings from "./pages/QuickNoteSettings";
 import DailyExpenses from "./pages/DailyExpenses";
 import MonthlyOverheads from "./pages/MonthlyOverheads";
 import Settings from "./pages/Settings";
+import DispatchPage from "./pages/settings/DispatchPage";
+import AlertsPage from "./pages/settings/AlertsPage";
+import ScheduledPage from "./pages/settings/ScheduledPage";
+import AccessPage from "./pages/settings/AccessPage";
+import DevicesPage from "./pages/settings/DevicesPage";
 import Cash from "./pages/Cash";
 import CountCash from "./pages/CountCash";
 import Employees from "./pages/Employees";
@@ -177,6 +182,11 @@ const redirect = (path, to, search) => createRoute({ path, getParentRoute: () =>
 const employeesRoute = adminPage("/employees", <Employees />);
 const employeeProfileRoute = adminPage("/employees/$employeeId", <EmployeeProfile />);
 const settingsRoute = adminPage("/settings", <Settings />);
+const settingsDispatchRoute = adminPage("/settings/dispatch", <DispatchPage />);
+const settingsAlertsRoute = adminPage("/settings/alerts", <AlertsPage />);
+const settingsScheduledRoute = adminPage("/settings/scheduled", <ScheduledPage />);
+const settingsAccessRoute = adminPage("/settings/access", <AccessPage />);
+const settingsDevicesRoute = adminPage("/settings/devices", <DevicesPage />);
 const cashRoute = adminPage("/cash", <Cash />);
 const oldEmployeesRoute = redirect("/employee-management", "/employees");
 const oldDeliveryTripsRoute = redirect("/delivery-trips", "/employees", { tab: "trips" });
@@ -221,6 +231,11 @@ const routeTree = rootRoute.addChildren([
 	employeesRoute,
 	employeeProfileRoute,
 	settingsRoute,
+	settingsDispatchRoute,
+	settingsAlertsRoute,
+	settingsScheduledRoute,
+	settingsAccessRoute,
+	settingsDevicesRoute,
 	cashRoute,
 	myProfileRoute,
 	payslipRoute,

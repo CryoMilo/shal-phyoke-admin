@@ -3,7 +3,8 @@ import { Copy, Check } from "lucide-react";
 import { getCustomer, updateBuildingInfo } from "../../api/customers";
 import { showToast } from "../../utils/toastUtils";
 import { copyText } from "../../utils/clipboard";
-import { riderMessage, dispatchInstruction, PICKUP_DIRECTIONS } from "../../utils/riderMessage";
+import { riderMessage, dispatchInstruction, dispatchText } from "../../utils/riderMessage";
+import { useDispatchTexts } from "../../queries/settings";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
@@ -24,6 +25,7 @@ const DispatchSheet = ({ isOpen, onClose, order }) => {
 	const [text, setText] = useState("");
 	const [copied, setCopied] = useState(false);
 	const boxRef = useRef(null);
+	const { data: texts } = useDispatchTexts(); // edited in Settings › Dispatch message
 
 	const update = (next) => {
 		const p = next.phone ?? phone;
@@ -32,7 +34,7 @@ const DispatchSheet = ({ isOpen, onClose, order }) => {
 		setPhone(p);
 		setBuilding(b);
 		setMode(m);
-		setText(dispatchInstruction(m, p, b));
+		setText(dispatchInstruction(m, p, b, texts));
 	};
 
 	useEffect(() => {
@@ -43,7 +45,7 @@ const DispatchSheet = ({ isOpen, onClose, order }) => {
 		setBuilding(b);
 		setSavedBuilding(b);
 		setMode("drop");
-		setText(dispatchInstruction("drop", p, b));
+		setText(dispatchInstruction("drop", p, b, texts));
 		setCopied(false);
 		if (!b && order.customer_id)
 			getCustomer(order.customer_id)
@@ -51,10 +53,10 @@ const DispatchSheet = ({ isOpen, onClose, order }) => {
 					if (!c?.building_info) return;
 					setBuilding(c.building_info);
 					setSavedBuilding(c.building_info);
-					setText(dispatchInstruction("drop", p, c.building_info));
+					setText(dispatchInstruction("drop", p, c.building_info, texts));
 				})
 				.catch((err) => console.error("Failed to fetch customer building_info:", err));
-	}, [isOpen, order]);
+	}, [isOpen, order, texts]);
 
 	// Show the whole instruction: the box grows with its text.
 	useEffect(() => {
@@ -67,7 +69,7 @@ const DispatchSheet = ({ isOpen, onClose, order }) => {
 	const copy = async () => {
 		try {
 			// Pickup directions (how to find the shop) go first, then the delivery instruction.
-			await copyText(riderMessage(text));
+			await copyText(riderMessage(text, texts));
 			setCopied(true);
 			showToast.success("Rider message copied");
 			setTimeout(() => setCopied(false), 2000);
@@ -112,7 +114,7 @@ const DispatchSheet = ({ isOpen, onClose, order }) => {
 			/>
 			<div className="mb-3">
 				<div className="mb-1.5 text-[13px] font-medium">Pickup (copied first)</div>
-				<p className="rounded-field bg-base-200 px-3 py-2.5 text-sm leading-relaxed text-muted">{PICKUP_DIRECTIONS}</p>
+				<p className="rounded-field bg-base-200 px-3 py-2.5 text-sm leading-relaxed text-muted">{dispatchText("pickup", texts)}</p>
 			</div>
 			<Field label="Instruction" id="dispatch-instruction" className="mb-0">
 				<textarea
