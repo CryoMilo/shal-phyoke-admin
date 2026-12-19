@@ -22,7 +22,14 @@ export function sameSecret(got: string | null, want: string) {
 	return diff === 0;
 }
 
-export type BotEvent = { kind: "customer" | "human"; psid: string; mid: string; text: string; images?: string[] };
+export type EventKind = "text" | "image" | "sticker" | "audio" | "payment";
+export type BotEvent = { kind: "customer" | "human"; psid: string; mid: string; text: string; kinds?: EventKind[]; images?: string[]; payload?: string };
+
+// Messenger's own line when a customer pays through Messenger: "<name> sent a ฿128.00 payment." (export, 2026-12-21).
+export const PAYMENT_MESSAGE = /\bsent a (?:฿\s?[\d,.]+ )?payment\.?$/;
+
+type Attachment = { type?: string; payload?: { url?: string; sticker_id?: number } };
+const kindOf = (a: Attachment): EventKind => (a.payload?.sticker_id ? "sticker" : a.type === "audio" ? "audio" : a.type === "image" ? "image" : "text");
 
 // deno-lint-ignore no-explicit-any
 export function parseEvents(body: any): BotEvent[] {
@@ -32,14 +39,18 @@ export function parseEvents(body: any): BotEvent[] {
 		for (const ev of entry.messaging ?? []) {
 			const m = ev.message;
 			if (!m?.mid) continue;
-			const text = m.text ?? (m.attachments ?? []).map((a: { type?: string }) => `[${a.type ?? "attachment"}]`).join(" ");
+			const atts: Attachment[] = m.attachments ?? [];
+			const text = m.text ?? atts.map((a) => `[${a.type ?? "attachment"}]`).join(" ");
 			if (!text) continue;
 			if (m.is_echo) {
 				if (String(m.app_id ?? "") === APP_ID) continue;
 				if (ev.recipient?.id) out.push({ kind: "human", psid: ev.recipient.id, mid: m.mid, text });
 			} else if (ev.sender?.id) {
-				const images = (m.attachments ?? []).filter((a: { type?: string; payload?: { url?: string } }) => a.type === "image" && a.payload?.url).map((a: { payload: { url: string } }) => a.payload.url);
-				out.push({ kind: "customer", psid: ev.sender.id, mid: m.mid, text, ...(images.length ? { images } : {}) });
+				// A sticker is an image attachment with a sticker_id: never a slip.
+				const images = atts.filter((a) => kindOf(a) === "image" && a.payload?.url).map((a) => a.payload!.url!);
+				const kinds: EventKind[] = atts.length ? [...new Set(atts.map(kindOf))] : [PAYMENT_MESSAGE.test(text.trim()) ? "payment" : "text"];
+				const payload = m.quick_reply?.payload;
+				out.push({ kind: "customer", psid: ev.sender.id, mid: m.mid, text, kinds, ...(images.length ? { images } : {}), ...(payload ? { payload } : {}) });
 			}
 		}
 	}
