@@ -2,6 +2,10 @@
 // The code decides the steps; Gemini only reads the customer's words and phrases replies (design: 2026-12-21-messenger-flow-test-design.md).
 // The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
 import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
+import { availableNow, feeFor, language } from "./shop.ts";
+import { SAY, exchangeNote, feeText, handoverNote, menuLinkText, notNowText, priceText, statusText, type Lang } from "./lines.ts";
+import type { EventKind } from "./bot.ts";
+import type { Reading } from "./services.ts";
 
 export type Item = { menu_item_id: string; name: string; english?: string | null; quantity: number; price: number; note: string | null; stock_check: boolean; stock_ok?: boolean };
 export type Draft = {
@@ -13,20 +17,23 @@ export type Draft = {
 	fee: number | null;
 	messenger_name: string | null;
 };
-type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean };
+export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null };
 export type Read = { name: string; quantity?: number; note?: string | null };
 
 const norm = (s: unknown) => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 
-export function matchItems(read: Read[], dishes: Dish[]) {
+// part given: a dish from the other part of the day is "notNow" (case book row 19).
+export function matchItems(read: Read[], dishes: Dish[], part?: "day" | "night") {
 	const items: Item[] = [];
 	const unknown: string[] = [];
 	const soldOut: string[] = [];
+	const notNow: string[] = [];
 	for (const r of read) {
 		const want = norm(r.name);
 		const d = dishes.find((x) => [x.name_burmese, x.name_english, ...(Array.isArray(x.aliases) ? x.aliases : [])].some((n) => n && norm(n) === want));
 		if (!d) unknown.push(r.name.trim());
 		else if (!d.is_active) soldOut.push(d.name_burmese.trim());
+		else if (part && !availableNow(d.tags ?? null, part)) notNow.push(d.name_burmese.trim());
 		else
 			items.push({
 				menu_item_id: d.id,
@@ -38,7 +45,7 @@ export function matchItems(read: Read[], dishes: Dish[]) {
 				stock_check: !!d.requires_stock_check,
 			});
 	}
-	return { items, unknown, soldOut };
+	return { items, unknown, soldOut, notNow };
 }
 
 export function nextStep(d: Draft) {
@@ -95,3 +102,92 @@ export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) 
 // The only group a button tap is accepted from: a Staff member can't tap an admin's fee or Paid button.
 const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", fee: "fee", paid: "slip", cod: "cod" };
 export const buttonChat = (kind: string, ids: { admins: string; staff: string }) => chatFor(BUTTON_CHAT[kind] ?? "slip", ids);
+
+// ---- Pillow's decision: what to do with a customer message, before and after Gemini reads it.
+export type LastOrder = { id: string; number: string; status: string; ride: string | null; track: string; proof: string | null };
+export type Ctx = {
+	enabled: boolean;
+	humanHere: boolean;
+	text: string;
+	kinds: EventKind[];
+	state: "open" | "closed_day" | "before_open" | "after_close";
+	part: "day" | "night";
+	draft: (Draft & { lang?: string }) | null;
+	lastOrder: LastOrder | null;
+	menuLinks: { day: string; night: string };
+	menu: Dish[];
+	name: string | null;
+};
+export type Action =
+	| { do: "silent"; log: "off" | null }
+	| { do: "handover"; reason: string; say: string; note: string }
+	| { do: "say"; text: string; proof?: boolean }
+	| { do: "order"; reading: Reading }
+	| { do: "slip" }
+	| { do: "cancel" };
+
+// English only when the customer writes only English; Thai is handed over before any reply.
+// "[audio]", "[image]" are attachment tags, not the customer's words.
+export const langOf = (text: string): Lang => (language(text.replace(/\[\w+\]/g, "")) === "en" ? "en" : "my");
+
+const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
+	do: "handover",
+	reason,
+	say: SAY[langOf(ctx.text)].handover,
+	note: note ?? handoverNote(reason, ctx.name, ctx.text),
+});
+
+// Decisions that need no Gemini call.
+export function preRead(ctx: Ctx): Action | null {
+	if (!ctx.enabled) return { do: "silent", log: "off" };
+	if (ctx.humanHere) return { do: "silent", log: null };
+	const L = SAY[langOf(ctx.text)];
+	if (language(ctx.text) === "th") return handover(ctx, "thai");
+	if (ctx.kinds.includes("audio")) return { do: "say", text: L.voiceNote }; // Damian: say it's Pillow, can't hear voices
+	if (ctx.draft?.status === "pay_wait" && (ctx.kinds.includes("image") || ctx.kinds.includes("payment"))) return { do: "slip" };
+	if (ctx.kinds.length && ctx.kinds.every((k) => k === "sticker")) return handover(ctx, "media");
+	if (ctx.state !== "open" && !ctx.draft) return { do: "say", text: ctx.state === "closed_day" ? L.closedDay : L.hours };
+	return null;
+}
+
+export function decide(ctx: Ctx, reading: Reading | null): Action {
+	if (!reading) return handover(ctx, "unclear");
+	const lang = langOf(ctx.text);
+	const L = SAY[lang];
+	if (reading.pay === "kpay") return handover(ctx, "kpay");
+	if (reading.handover !== "none") return handover(ctx, reading.handover, reading.handover === "exchange" ? exchangeNote(ctx.name) : undefined);
+	const place = reading.address?.trim() || ctx.draft?.address || null;
+
+	switch (reading.intent) {
+		case "price": {
+			const found = matchItems(reading.asked.map((name) => ({ name })), ctx.menu);
+			if (found.items.length) return { do: "say", text: priceText(lang, found.items.map((i) => ({ name: i.name, english: i.english, price: i.price }))) };
+			const gone = [...found.soldOut, ...found.unknown];
+			return gone.length ? { do: "say", text: unavailableText(gone, false) } : handover(ctx, "unclear");
+		}
+		case "fee": {
+			const f = feeFor(place);
+			if (f) return { do: "say", text: feeText(lang, f.place, f.fee) };
+			if (!ctx.draft) return handover(ctx, "fee_question");
+			break; // an open order: its own fee step asks an admin
+		}
+		case "hours":
+			return { do: "say", text: L.hours };
+		case "menu": {
+			const link = ctx.menuLinks[ctx.part]?.trim();
+			return link ? { do: "say", text: menuLinkText(lang, ctx.part, link) } : handover(ctx, "unclear");
+		}
+		case "status": {
+			const o = ctx.lastOrder;
+			if (!o) return ctx.draft ? { do: "say", text: L.waiting } : handover(ctx, "status");
+			return { do: "say", text: statusText(lang, o.status, o.track, o.ride), proof: o.status === "completed" && !!o.proof };
+		}
+		case "who_are_you":
+			return { do: "say", text: L.whoAmI };
+		case "cancel":
+			if (ctx.draft) return { do: "cancel" };
+			break;
+	}
+	if (reading.pay === "cod" && place && !feeFor(place)) return { do: "say", text: L.codNo };
+	return { do: "order", reading };
+}

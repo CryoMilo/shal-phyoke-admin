@@ -4,21 +4,26 @@
 //   /messenger/event     From the database (pg_net): an order was delivered (x-telegram-secret).
 // The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
 import { json, serviceClient } from "../_shared/pin.ts";
-import { menuPart } from "./shop.ts";
+import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { buttonChat, chatFor, matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Draft, type Item } from "./flow.ts";
-import { SAY, placed } from "./lines.ts";
+import { buttonChat, chatFor, decide, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
+import { SAY, notNowText, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
 const OPEN = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
 type Db = ReturnType<typeof serviceClient>;
-type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null };
+type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null; lang: Lang; pay: string; addon_to: string | null };
 
-// Every customer line lives in lines.ts (Burmese + English); Task 5 passes the customer's language through.
-const L = SAY.my;
-const ASK: Record<string, string> = { need_items: L.needItems, need_fulfilment: L.needFulfilment, need_address: L.needAddress };
+// Every customer line lives in lines.ts, in the language the draft was started in.
+const T = (d: { lang?: string | null }) => SAY[d.lang === "en" ? "en" : "my"];
+const ASK = (d: Row, step: string) => ({ need_items: T(d).needItems, need_fulfilment: T(d).needFulfilment, need_address: T(d).needAddress })[step] ?? T(d).waiting;
+const DEFAULT_DAYS = [1, 2, 3, 4, 5, 6];
+
+// One row per thing Pillow does, for the admin page's numbers.
+const logEvent = (db: Db, psid: string, kind: string, extra: Record<string, unknown> = {}) =>
+	db.from("bot_events").insert({ psid, kind, ...extra }).then(({ error }) => error && console.error("messenger event", error.message));
 
 Deno.serve(async (req) => {
 	const url = new URL(req.url);
@@ -112,44 +117,117 @@ async function onCustomer(ev: BotEvent) {
 	if (error) throw error;
 	if (!stored?.length || ev.kind === "human") return;
 
-	const { data: lastHuman } = await db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle();
-	if (humanIsHere(lastHuman?.created_at ?? null)) return;
+	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder] = await Promise.all([
+		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+		db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN).maybeSingle(),
+		db.from("app_settings").select("key, value").in("key", ["pillow", "sidebar_permissions"]),
+		latestOrder(db, ev.psid),
+	]);
+	const setting = (k: string) => (settings ?? []).find((r) => r.key === k)?.value ?? {};
+	const pillow = setting("pillow");
+	const now = new Date();
+	const d = open ? asDraft(open as Row) : null;
+	const ctx: Ctx = {
+		enabled: pillow.enabled !== false,
+		humanHere: humanIsHere(lastHuman?.created_at ?? null),
+		text: ev.text,
+		kinds: ev.kinds ?? ["text"],
+		state: shopState(now, setting("sidebar_permissions").openingDays ?? DEFAULT_DAYS),
+		part: menuPart(now),
+		draft: d,
+		lastOrder,
+		menuLinks: { day: pillow.menuLinks?.day ?? "", night: pillow.menuLinks?.night ?? "" },
+		menu: [],
+		name: d?.messenger_name ?? null,
+	};
 
-	const { data: open } = await db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN).maybeSingle();
-	let d = open ? asDraft(open as Row) : null;
+	const pre = preRead(ctx);
+	if (pre) return act(db, ev, ctx, pre);
+	if (d && d.status !== "collecting" && d.status !== "pay_wait") return act(db, ev, ctx, { do: "say", text: T(d).waiting });
 
-	if (d?.status === "pay_wait" && ev.images?.length) return slip(db, d, ev.images[0]);
-	if (d && d.status !== "collecting" && d.status !== "pay_wait") return say(db, ev.psid, L.waiting);
-
-	const [{ data: history }, menu] = await Promise.all([
+	const [{ data: history }, menu, { data: customer }] = await Promise.all([
 		db.from("bot_messages").select("role, text").eq("psid", ev.psid).order("created_at", { ascending: false }).limit(20),
 		dishes(db),
+		db.from("customers").select("delivery_address").eq("messenger_psid", ev.psid).maybeSingle(),
 	]);
-	const { reading } = await readMessage((history ?? []).reverse(), menuText(menu, menuPart(new Date())), d, { lastAddress: null, images: ev.images ?? [] });
-	if (!reading) return; // logged; the message stays in the Page inbox for staff
+	ctx.menu = menu;
+	const { reading, tokensIn, tokensOut } = await readMessage((history ?? []).reverse(), menuText(menu, ctx.part), d, {
+		lastAddress: customer?.delivery_address ?? null,
+		images: ev.images ?? [],
+	});
+	await logEvent(db, ev.psid, reading ? "gemini" : "error", { draft_id: d?.id ?? null, tokens_in: tokensIn, tokens_out: tokensOut });
+	return act(db, ev, ctx, decide(ctx, reading));
+}
 
-	if (reading.intent === "cancel" && d) {
-		await save(db, d, { status: "handover" });
-		return say(db, ev.psid, L.cancelled);
-	}
-	const found = matchItems(reading.items ?? [], menu);
-	// Only a genuinely unclear message goes to a person; a dish we don't have is answered below (Damian, 2026-12-21).
-	if (reading.handover !== "none") {
+// The customer's last placed bot order, for "where is my order" and add-ons.
+async function latestOrder(db: Db, psid: string): Promise<LastOrder | null> {
+	const { data } = await db
+		.from("bot_orders")
+		.select("order_id, orders(order_number, pos_order_status, delivered_at, ride_link, proof_path)")
+		.eq("psid", psid)
+		.not("order_id", "is", null)
+		.order("created_at", { ascending: false })
+		.limit(1)
+		.maybeSingle();
+	// deno-lint-ignore no-explicit-any
+	const o = (data as any)?.orders;
+	if (!data?.order_id || !o) return null;
+	const { data: link } = await db.from("order_links").select("token").eq("order_id", data.order_id).maybeSingle();
+	return {
+		id: data.order_id,
+		number: o.order_number,
+		status: o.delivered_at ? "completed" : o.pos_order_status,
+		ride: o.ride_link ?? null,
+		track: `${env("APP_URL") || "http://localhost:5173"}/track/${link?.token ?? ""}`,
+		proof: o.proof_path ?? null,
+	};
+}
+
+// Carry out what decide() chose, and log it.
+async function act(db: Db, ev: BotEvent, ctx: Ctx, a: Action) {
+	const d = ctx.draft as Row | null;
+	const draft_id = d?.id ?? null;
+	if (a.do === "silent") return a.log ? logEvent(db, ev.psid, "off", { draft_id }) : undefined;
+	if (a.do === "handover") {
 		if (d) await save(db, d, { status: "handover" });
-		await tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Needs a person\n${d?.messenger_name ?? "A Messenger customer"} wrote: ${ev.text}` });
-		return say(db, ev.psid, L.handover);
+		await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: a.note });
+		await say(db, ev.psid, a.say);
+		return logEvent(db, ev.psid, "handover", { draft_id, reason: a.reason });
 	}
-	// Payment is waiting: only a slip moves it on; anything else gets an answer, not a new order.
-	if (d?.status === "pay_wait") return say(db, ev.psid, reading.reply || L.pay);
+	await logEvent(db, ev.psid, "reply", { draft_id });
+	if (a.do === "say") {
+		await say(db, ev.psid, a.text);
+		if (a.proof && ctx.lastOrder?.proof) {
+			const { data: photo } = await db.storage.from("order-proofs").download(ctx.lastOrder.proof);
+			if (photo) await sendImage(ev.psid, photo);
+		}
+		return;
+	}
+	if (a.do === "slip" && d) return slip(db, d, ev.images?.[0] ?? null);
+	if (a.do === "cancel" && d) {
+		await save(db, d, { status: "handover" });
+		return say(db, ev.psid, T(d).cancelled);
+	}
+	if (a.do === "order") return order(db, ev, ctx, a.reading);
+}
+
+// The order path: match the dishes, update the draft, then move it on.
+async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extract<Action, { do: "order" }>["reading"]>) {
+	let d = ctx.draft as Row | null;
+	const lang = d?.lang ?? langOf(ev.text);
+	// Payment waiting: only a slip moves it on; anything else gets an answer, not a new order.
+	if (d?.status === "pay_wait") return say(db, ev.psid, reading.reply || T(d).pay);
+	const found = matchItems(reading.items ?? [], ctx.menu, ctx.part);
+	const gone = [...found.soldOut, ...found.unknown];
 
 	if (!d) {
 		if (!found.items.length) {
-			const gone = [...found.soldOut, ...found.unknown];
+			if (found.notNow.length) return say(db, ev.psid, notNowText(lang, found.notNow[0], ctx.part === "day" ? "night" : "day"));
 			return say(db, ev.psid, gone.length ? unavailableText(gone, false) : reading.reply);
 		}
 		const { data: row, error: e } = await db
 			.from("bot_orders")
-			.insert({ psid: ev.psid, messenger_name: await profileName(ev.psid) })
+			.insert({ psid: ev.psid, messenger_name: await profileName(ev.psid), lang })
 			.select("*")
 			.single();
 		if (e) throw e;
@@ -166,7 +244,7 @@ async function onCustomer(ev: BotEvent) {
 	if (patch.fulfilment || patch.address) patch.fee = null; // a new place needs a new fee
 	if (Object.keys(patch).length) await save(db, d, patch);
 
-	const gone = [...found.soldOut, ...found.unknown];
+	if (found.notNow.length) return say(db, ev.psid, notNowText(d.lang, found.notNow[0], ctx.part === "day" ? "night" : "day"));
 	if (gone.length) return say(db, ev.psid, unavailableText(gone, d.items.length > 0));
 	return advance(db, d, reading.reply);
 }
@@ -174,7 +252,7 @@ async function onCustomer(ev: BotEvent) {
 // ---- move the draft on as far as it can go without a person
 async function advance(db: Db, d: Row, reply?: string) {
 	const step = nextStep(d);
-	if (step.startsWith("need_")) return say(db, d.psid, reply || ASK[step]);
+	if (step.startsWith("need_")) return say(db, d.psid, reply || ASK(d, step));
 
 	if (step === "stock_check") {
 		for (const [i, item] of d.items.entries()) {
@@ -186,7 +264,7 @@ async function advance(db: Db, d: Row, reply?: string) {
 			});
 		}
 		await save(db, d, { status: "stock_wait" });
-		return say(db, d.psid, L.checkingStock);
+		return say(db, d.psid, T(d).checkingStock);
 	}
 
 	if (step === "fee") {
@@ -194,27 +272,33 @@ async function advance(db: Db, d: Row, reply?: string) {
 			await save(db, d, { fee: 0 });
 			return advance(db, d);
 		}
+		// The nearby list: Pillow knows the fee itself (Damian, 2026-12-21).
+		const known = feeFor(d.address);
+		if (known) {
+			await save(db, d, { fee: known.fee });
+			return advance(db, d);
+		}
 		const msg = await tg("sendMessage", {
-			chat_id: adminChat(),
+			chat_id: chatFor("fee", groups()),
 			text: feeQuestion(d),
 			reply_markup: { inline_keyboard: [[{ text: "฿20", callback_data: `f:${d.id}:20` }, { text: "฿29", callback_data: `f:${d.id}:29` }]] },
 		});
 		await save(db, d, { status: "fee_wait", fee_message_id: msg?.message_id ?? null });
-		return say(db, d.psid, L.checkingFee);
+		return say(db, d.psid, T(d).checkingFee);
 	}
 
 	await save(db, d, { status: "pay_wait" });
 	await say(db, d.psid, summaryText(d));
 	await sendQr(d.psid);
-	return say(db, d.psid, L.pay);
+	return say(db, d.psid, T(d).pay);
 }
 
-async function slip(db: Db, d: Row, image: string) {
+async function slip(db: Db, d: Row, image: string | null) {
 	await save(db, d, { status: "slip_wait", slip_url: image } as Partial<Row>);
 	const markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] };
-	const sent = await tg("sendPhoto", { chat_id: adminChat(), photo: image, caption: slipCaption(d), reply_markup: markup });
-	if (!sent) await tg("sendMessage", { chat_id: adminChat(), text: `${slipCaption(d)}\nSlip: ${image}`, reply_markup: markup });
-	return say(db, d.psid, L.slip);
+	const sent = image ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: image, caption: slipCaption(d), reply_markup: markup }) : null;
+	if (!sent) await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `${slipCaption(d)}${image ? `\nSlip: ${image}` : "\n(Paid through Messenger: check the chat)"}`, reply_markup: markup });
+	return say(db, d.psid, T(d).slip);
 }
 
 // ---- an admin answered in Telegram
@@ -258,7 +342,7 @@ async function onTelegram(update: any) {
 			}
 			await done(`✅ Paid, order ${placed.order_number} (${by})`);
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;
-			return say(db, d.psid, placed("my", link));
+			return say(db, d.psid, placed(d.lang, link));
 		}
 		return; // a tap on something already handled
 	}
@@ -282,11 +366,11 @@ async function onEvent(ev: { kind: string; order_id: string }) {
 	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
 	const { data: o } = await db.from("orders").select("order_number, proof_path").eq("id", ev.order_id).maybeSingle();
 	if (!d || !o) return;
-	await say(db, d.psid, L.delivered);
+	await say(db, d.psid, T(d).delivered);
 	if (o.proof_path) {
 		const { data: photo } = await db.storage.from("order-proofs").download(o.proof_path);
 		if (photo) await sendImage(d.psid, photo);
 	}
-	await say(db, d.psid, L.thanks);
+	await say(db, d.psid, T(d).thanks);
 	await db.from("bot_orders").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", d.id);
 }
