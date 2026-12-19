@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard v1 — Shal Phyoke</title>
+<style>
+:root{
+  --y:#f5c518;--yt:#6b4e00;--ink:#1f1f1f;--mut:#6f6f6f;--line:#ebebeb;--bg:#f7f7f7;--red:#e5604f;--redt:#8a2b20;
+  --grn:#2f9e6e;--grnt:#1d6b49;--warnbg:#fdf3d0;--grid:#efefef;--cmp:#cfcfcf;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans Myanmar",sans-serif;background:oklch(93% 0 0);color:var(--ink);
+  padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:28px;font-size:14px}
+[contenteditable]:focus{outline:2px solid var(--y);outline-offset:2px;border-radius:4px}
+::selection{background:oklch(90% 0.12 92)}
+.note{font-size:14px;color:#525252;text-align:center;line-height:1.5;max-width:760px}
+.note b{color:var(--ink)}
+.caption{font-size:13px;color:#525252;text-align:center;line-height:1.45;max-width:640px}
+.caption b{color:var(--ink)}
+.frames{display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+.wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+
+/* desktop window */
+.win{width:1280px;display:flex;background:var(--bg);border:1px solid #e2e2e2;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px -20px oklch(30% 0 0/.25)}
+.side{width:200px;background:#fff;border-right:1px solid var(--line);padding:16px 12px;flex-shrink:0}
+.side div{padding:7px 10px;border-radius:8px;color:#444;font-size:13px}
+.side .on{background:var(--y);color:var(--yt);font-weight:600}
+.side .g{color:var(--mut);font-size:11.5px;padding:12px 10px 4px}
+.main{flex:1;padding:20px 24px 28px;min-width:0}
+.dgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:span 6}
+/* the saved Overheads option C split */
+.paceRow{grid-column:span 6;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+
+/* phone */
+.phone{width:390px;background:var(--bg);border-radius:36px;box-shadow:0 20px 50px -12px oklch(30% 0 0/.25),0 0 0 10px oklch(22% 0 0);overflow:hidden}
+.top{height:86px;padding:40px 16px 0;display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #e6e6e6}
+.top .t{font-size:17px;font-weight:600}
+.pbody{padding:12px 12px 28px;display:flex;flex-direction:column;gap:12px}
+.pbody .paceRow{display:flex;flex-direction:column;gap:12px}
+
+/* page head */
+.head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.head h1{font-size:22px;font-weight:650;letter-spacing:-.01em}
+.mstep{background:#fff;border-radius:10px;padding:8px 6px;font-weight:600;box-shadow:0 1px 2px rgb(0 0 0/.06);display:flex;align-items:center;gap:4px;font-size:14px}
+.mstep span{padding:0 8px;color:var(--mut)}
+.pbody .head{margin:0;justify-content:center}.pbody .mstep{width:100%;justify-content:space-between}
+
+/* cards (same values as the saved Overheads cards) */
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 2px 10px rgb(0 0 0/.04);min-width:0}
+.mut{color:var(--mut);font-size:12.5px}
+.big{font-size:30px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);vertical-align:1px;margin-right:5px}
+h2{margin:0 0 2px;font-size:15px;font-weight:600}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pin{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.day{width:38px;text-align:center;font-size:11px;color:var(--mut);line-height:1.1}
+.day b{display:block;font-size:17px;color:var(--ink)}
+
+/* new pieces */
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.hero{font-size:48px;font-weight:650;letter-spacing:-.03em;line-height:1.05}
+.pbody .hero{font-size:42px}
+.delta{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--grnt);background:oklch(96% 0.04 160);border-radius:6px;padding:2px 7px}
+.stats{display:flex;gap:22px}
+.stats div{display:flex;flex-direction:column}
+.stats b{font-size:17px;font-weight:600}
+.todayTop{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--mut);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend i.ln{height:2px;width:14px;border-radius:1px;vertical-align:3px}
+.split{display:flex;height:8px;gap:2px;margin:12px 0 7px}
+.split i{border-radius:4px}
+.count{font-size:12px;font-weight:600;background:var(--warnbg);color:var(--yt);border-radius:10px;padding:1px 8px}
+.alert{display:flex;gap:11px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.alert:first-of-type{border-top:0}
+.ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--warnbg);color:var(--yt)}
+.ic.red{background:#fdecea;color:var(--redt)}
+.alert .tx{flex:1;min-width:0}
+.alert .n{font-size:14px;font-weight:500}
+.alert .s{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go{color:#b5b5b5;flex:none}
+.clear{font-size:12.5px;color:var(--mut);padding-top:8px;border-top:1px dashed var(--line);margin-top:2px}
+.mrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pbody .mrow{grid-template-columns:1fr 1fr;row-gap:12px}
+.est{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.estv b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--grnt)}
+.pbody .row:has(.estv){flex-direction:column;align-items:flex-start;gap:2px}
+.pbody .row:has(.estv)>.mut{text-align:left!important}
+.tall{display:flex;gap:2px;height:28px;margin:12px 0 8px}
+.tall i{border-radius:4px;font-style:normal;font-size:12px;font-weight:600;display:flex;align-items:center;padding-left:8px;white-space:nowrap;overflow:hidden;min-width:0}
+.mrow>div{display:flex;flex-direction:column;gap:2px}
+.mrow b{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.seg{display:flex;background:var(--bg);border-radius:8px;padding:3px;gap:3px}
+.seg span{padding:4px 10px;border-radius:6px;font-size:12.5px;color:var(--mut)}
+.seg span.on{background:var(--y);color:var(--yt);font-weight:600}
+.dish{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0}
+.dish span{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:22px;display:flex;align-items:center}
+.track i{height:14px;background:var(--ink);border-radius:0 4px 4px 0}
+.track b{font-size:12.5px;font-weight:600;margin-left:6px;font-variant-numeric:tabular-nums}
+.dv{display:grid;grid-template-columns:minmax(0,1fr) 2px minmax(0,1fr);align-items:center;margin:10px 0 4px}
+.dv .axis{height:46px;background:#d6d6d6}
+.dv .l{display:flex;justify-content:flex-end}.dv .r{display:flex}
+.dv i{height:18px}
+.dv .l i{background:var(--red);border-radius:4px 0 0 4px}
+.dv .r i{background:var(--grn);border-radius:0 4px 4px 0}
+.dvlab{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dvlab>div:first-child{text-align:right}
+.dvlab b{font-size:20px;font-weight:600;display:block}
+svg text{font-family:inherit}
+.chart{width:100%;display:block;overflow:visible}
+</style>
+</head>
+<body contenteditable="true" spellcheck="false">
+<p class="note"><b>Dashboard v1.</b> Desktop and phone, built from the same cards. Click any text to change it. Hover a bar or point for its number. Sample day: Saturday 19 Dec, 19:40.</p>
+
+<div class="frames">
+  <div class="wrap">
+    <div class="win">
+      <div class="side"><div>Orders</div><div class="on">Dashboard</div><div>Customers</div><div>Menu</div><div class="g">Money</div><div>Cash</div><div>Daily expenses</div><div>Monthly overheads</div><div class="g">Team</div><div>Employees</div><div class="g">Shop</div><div>Settings</div></div>
+      <div class="main">
+        <div class="head"><h1>Dashboard</h1><span class="mstep"><span>‹</span>Today · Sat 19 Dec<span>›</span></span></div>
+        <div class="dgrid" id="desk"></div>
+      </div>
+    </div>
+    <p class="caption"><b>Desktop.</b> Today and what needs you on top, then the month (your saved pace and Coming up cards, unchanged), then the charts in pairs.</p>
+  </div>
+  <div class="wrap">
+    <div class="phone">
+      <div class="top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="t">Dashboard</span></div>
+      <div class="pbody" id="phone">
+        <div class="head"><span class="mstep"><span>‹</span>Today · Sat 19 Dec<span>›</span></span></div>
+      </div>
+    </div>
+    <p class="caption"><b>Phone.</b> One column, same order. Charts keep their shape and get shorter; nothing scrolls sideways.</p>
+  </div>
+</div>
+
+<!-- The cards, once. The script puts a copy in each frame and draws the charts. -->
+<template id="cards">
+  <!-- 1. Today -->
+  <div class="card s4" data-c="today">
+    <div class="todayTop">
+      <div>
+        <div class="mut">Sales today, by 19:40</div>
+        <div class="hero">฿18,420</div>
+        <div style="margin-top:6px"><span class="delta"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>12%</span> <span class="mut">vs last Saturday at this time (฿16,450)</span></div>
+      </div>
+      <div class="stats">
+        <div><span class="mut">Orders</span><b class="num">64</b></div>
+        <div><span class="mut">Average</span><b class="num">฿288</b></div>
+        <div><span class="mut">Deliveries</span><b class="num">23</b></div>
+      </div>
+    </div>
+    <svg class="chart" data-chart="cumulative" role="img" aria-label="Sales through the day, today against last Saturday"></svg>
+    <div class="split"><i style="flex:9100;background:var(--ink)"></i><i style="flex:9320;background:var(--y)"></i></div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>Cash ฿9,100</span><span><i style="background:var(--y)"></i>QR ฿9,320</span></div>
+  </div>
+
+  <!-- 2. Needs attention -->
+  <div class="card s2" data-c="attention">
+    <div class="ch"><h2>Needs attention</h2><span class="count">3</span></div>
+    <div class="alert"><span class="ic red"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"/></svg></span><div class="tx"><div class="n">Delivery late</div><div class="s">Ko Zaw · #031 · 46 min, not out yet</div></div><svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="alert"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></span><div class="tx"><div class="n">Cash count gap</div><div class="s">Morning close · drawer −฿120 · Su Su</div></div><svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="alert"><span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg></span><div class="tx"><div class="n">Sold out</div><div class="s">ရှမ်းခေါက်ဆွဲ, လက်ဖက်သုပ်</div></div><svg class="go" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="clear">Printer fine · change bag fine. When nothing needs you, this card says “All clear”.</div>
+  </div>
+
+  <!-- 3. This month -->
+  <div class="card s6" data-c="month">
+    <div class="ch"><h2>December so far</h2><span class="mut">1–19 Dec · 16 shop days</span></div>
+    <div class="mrow">
+      <div><span class="mut">Sales</span><b class="num">฿312,400</b><span class="mut">↑ 6% on November by this date</span></div>
+      <div><span class="mut">Daily expenses</span><b class="num">฿38,600</b><span class="mut">about ฿2,410 a shop day</span></div>
+      <div><span class="mut">Overheads paid</span><b class="num">฿251,700</b><span class="mut">of ฿414,200 estimate</span></div>
+      <div><span class="mut">Profit so far</span><b class="num">฿22,100</b><span class="mut">sales − expenses − overheads</span></div>
+    </div>
+    <div class="est">
+      <div class="row"><div><span class="mut">Estimated profit for December</span><div class="estv"><b class="num">฿24,000</b> <span class="mut">4.7% of sales</span></div></div>
+        <div class="mut" style="text-align:right">on estimated sales of <b class="num" style="color:var(--ink)">฿507,700</b></div></div>
+      <div class="tall" role="img" aria-label="Estimated December sales ฿507,700: overheads ฿421,000, daily expenses ฿62,700, profit ฿24,000">
+        <i style="flex:421000;background:#1f1f1f;color:#fff" title="Overheads ฿421,000 (83%)">Overheads ฿421K</i>
+        <i style="flex:62700;background:#d4d4d4;color:#1f1f1f" title="Daily expenses ฿62,700 (12%)">฿63K</i>
+        <i style="flex:24000;background:#2f9e6e" title="Profit ฿24,000 (5%)"></i>
+      </div>
+      <div class="legend"><span><i style="background:#1f1f1f"></i>Overheads (on pace)</span><span><i style="background:#d4d4d4"></i>Daily expenses</span><span><i style="background:#2f9e6e"></i>Profit ฿24,000</span></div>
+      <div class="mut" style="margin-top:6px">Sales and daily expenses at this month's pace over 26 shop days; overheads at their on-pace figure from the card below. If costs pass sales, the profit block turns red and shows the loss.</div>
+    </div>
+  </div>
+
+  <!-- 4 + 5. The saved Overheads option C cards, unchanged -->
+  <div class="paceRow" data-c="pace">
+   <div class="card">
+    <div class="row"><div><div class="mut">Spent by 19 Dec</div><div class="big">฿251,700</div></div><div style="text-align:right"><div class="mut">On pace for</div><div class="num" style="font-weight:600;font-size:20px">฿421,000</div><div class="mut">estimate ฿414,200</div></div></div>
+    <svg viewBox="0 0 600 170" style="width:100%;margin-top:10px" aria-hidden="true">
+     <line x1="0" y1="155" x2="600" y2="20" stroke="#cfcfcf" stroke-dasharray="5 5"/>
+     <text x="598" y="14" text-anchor="end" font-size="11" fill="#6f6f6f">estimate pace</text>
+     <polyline points="0,155 20,105 60,101 100,96 140,92 180,86 220,80 250,72" fill="none" stroke="#1f1f1f" stroke-width="2.5"/>
+     <polyline points="250,72 600,18" fill="none" stroke="#1f1f1f" stroke-width="1.5" stroke-dasharray="2 4"/>
+     <circle cx="250" cy="72" r="5" fill="#f5c518" stroke="#1f1f1f"/>
+     <line x1="0" y1="164" x2="600" y2="164" stroke="#ebebeb"/>
+     <text x="0" y="170" font-size="10" fill="#6f6f6f">1 Dec</text><text x="250" y="170" font-size="10" fill="#6f6f6f" text-anchor="middle">today</text><text x="600" y="170" font-size="10" fill="#6f6f6f" text-anchor="end">31 Dec</text>
+    </svg>
+    <div class="g3" style="margin-top:12px">
+     <div><div class="mut">Groceries</div><b class="num">฿142,300</b> <span class="mut">/ 200,000</span></div>
+     <div><div class="mut">Bills</div><b class="num">฿25,400</b> <span class="mut">/ 128,000</span></div>
+     <div><div class="mut">Salaries</div><b class="num">฿0</b> <span class="mut">/ 84,000</span></div>
+    </div>
+   </div>
+   <div class="card" style="padding:12px 16px">
+    <h2 style="margin-bottom:4px">Coming up</h2>
+    <div class="pin"><div class="day">Sun<b>20</b></div><div style="flex:1"><span class="dot"></span>Electricity<div class="mut">Bills · unpaid</div></div><span class="num">฿9,200</span></div>
+    <div class="pin"><div class="day">Tue<b>22</b></div><div style="flex:1">Water<div class="mut">Bills · estimate</div></div><span class="num mut">฿1,500</span></div>
+    <div class="pin"><div class="day">Fri<b>25</b></div><div style="flex:1">Internet<div class="mut">Bills · estimate</div></div><span class="num mut">฿1,200</span></div>
+    <div class="pin"><div class="day">Thu<b>31</b></div><div style="flex:1">Salaries<div class="mut">From base pay · Employees</div></div><span class="num mut">฿84,000</span></div>
+    <div class="pin"><div class="day">—</div><div style="flex:1">Groceries left<div class="mut">5 vendors · Emergency over</div></div><span class="num mut">฿57,700</span></div>
+   </div>
+  </div>
+
+  <!-- 6. Today by hour -->
+  <div class="card s3" data-c="hours">
+    <div class="ch"><h2>Today by hour</h2><div class="legend"><span><i style="background:var(--ink)"></i>Today</span><span><i class="ln" style="background:#9a9a9a"></i>Usual Saturday</span></div></div>
+    <svg class="chart" data-chart="hours" role="img" aria-label="Sales per hour today against a usual Saturday"></svg>
+    <div class="mut" style="margin-top:6px">Busiest so far 12:00 (฿3,100). Usual Saturday: average of the last 4.</div>
+  </div>
+
+  <!-- 7. Last 14 days -->
+  <div class="card s3" data-c="days">
+    <div class="ch"><h2>Last 2 weeks</h2><span class="mut">Sundays closed</span></div>
+    <svg class="chart" data-chart="days" role="img" aria-label="Sales per day for the last two weeks"></svg>
+  </div>
+
+  <!-- 8. Top dishes -->
+  <div class="card s3" data-c="dishes">
+    <div class="ch"><h2>Top dishes</h2><div class="seg"><span>Today</span><span class="on">This week</span></div></div>
+    <div data-chart="dishes"></div>
+  </div>
+
+  <!-- 9. Deliveries -->
+  <div class="card s3" data-c="deliveries">
+    <div class="ch"><h2>Deliveries today</h2><span class="mut">fees charged − what the trip cost</span></div>
+    <div class="dvlab">
+      <div><span class="mut">Bolt · 9 orders</span><b class="num" style="color:var(--redt)">−฿162</b></div>
+      <div><span class="mut">In-house · 14 orders, 6 trips</span><b class="num" style="color:var(--grnt)">+฿580</b></div>
+    </div>
+    <div class="dv"><div class="l"><i style="width:28%" title="Bolt −฿162"></i></div><div class="axis"></div><div class="r"><i style="width:100%" title="In-house +฿580"></i></div></div>
+    <div class="dvlab">
+      <div class="mut">fees ฿450 · rides ฿612</div>
+      <div class="mut">fees ฿700 · trip pay ฿120</div>
+    </div>
+    <div class="mut" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">This month: Bolt −฿1,040 · In-house +฿3,620</div>
+  </div>
+</template>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+};
+const tip = (node, text) => (node.appendChild(el("title", {}, text)), node);
+const baht = (n) => "฿" + n.toLocaleString("en-US");
+const k = (n) => (n === 0 ? "0" : n / 1000 + "K");
+// A column with a 4px rounded data end and a square foot on the baseline.
+const col = (x, w, top, base, fill) => {
+  const r = Math.min(4, (base - top) / 2);
+  return el("path", { d: `M${x},${base}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${base}Z`, fill });
+};
+
+const DATA = {
+  // cumulative sales, hour -> baht
+  today: [[9, 0], [10, 1200], [11, 3050], [12, 5450], [13, 8550], [14, 10600], [15, 11700], [16, 12600], [17, 13650], [18, 15150], [19, 17300], [19.67, 18420]],
+  lastSat: [[9, 0], [10, 1000], [11, 2600], [12, 5000], [13, 7900], [14, 9900], [15, 11000], [16, 11800], [17, 12700], [18, 14100], [19, 15800], [20, 17900], [21, 19600]],
+  hourToday: [1200, 1850, 2400, 3100, 2050, 1100, 900, 1050, 1500, 2150, 1120, null],
+  hourUsual: [900, 1700, 2600, 2900, 2200, 1300, 1000, 1100, 1400, 1900, 1800, 1200],
+  days: [["Sun", 6, null], ["Mon", 7, 15200], ["Tue", 8, 16100], ["Wed", 9, 14800], ["Thu", 10, 17300], ["Fri", 11, 18900], ["Sat", 12, 21450],
+         ["Sun", 13, null], ["Mon", 14, 15600], ["Tue", 15, 16800], ["Wed", 16, 15100], ["Thu", 17, 17900], ["Fri", 18, 19300], ["Sat", 19, 18420]],
+  dishes: [["မုန့်ဟင်းခါး", 96], ["ရှမ်းခေါက်ဆွဲ", 71], ["ကြက်ဆီထမင်း", 55], ["အုန်းနို့ခေါက်ဆွဲ", 48], ["လက်ဖက်သုပ်", 39]],
+};
+
+function cumulative(svg, phone) {
+  const W = 640, H = phone ? 170 : 200, top = 14, base = H - 22, left = 34, right = 70;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = (h) => left + ((h - 9) / 12) * (W - left - right);
+  const y = (v) => base - (v / 20000) * (base - top);
+  for (const v of [0, 10000, 20000]) {
+    svg.append(el("line", { x1: left, x2: W - right, y1: y(v), y2: y(v), stroke: v ? "#efefef" : "#e2e2e2" }));
+    svg.append(el("text", { x: left - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#6f6f6f" }, k(v)));
+  }
+  for (const h of [9, 12, 15, 18, 21]) svg.append(el("text", { x: x(h), y: H - 4, "text-anchor": "middle", "font-size": 11, fill: "#6f6f6f" }, `${h}:00`));
+  const pts = (arr) => arr.map(([h, v]) => `${x(h)},${y(v)}`).join(" ");
+  svg.append(el("polyline", { points: pts(DATA.lastSat), fill: "none", stroke: "#c4c4c4", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  const t = DATA.today, end = t[t.length - 1];
+  svg.append(el("polygon", { points: `${x(9)},${base} ${pts(t)} ${x(end[0])},${base}`, fill: "#1f1f1f", "fill-opacity": 0.06 }));
+  svg.append(el("polyline", { points: pts(t), fill: "none", stroke: "#1f1f1f", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  svg.append(el("line", { x1: x(end[0]), x2: x(end[0]), y1: y(end[1]) + 8, y2: base, stroke: "#1f1f1f", "stroke-opacity": 0.25, "stroke-dasharray": "2 3" }));
+  svg.append(el("circle", { cx: x(end[0]), cy: y(end[1]), r: 5.5, fill: "#f5c518", stroke: "#fff", "stroke-width": 2 }));
+  svg.append(el("text", { x: x(end[0]) + 10, y: y(end[1]) + 4, "font-size": 12, "font-weight": 600, fill: "#1f1f1f" }, "Today"));
+  const ls = DATA.lastSat[DATA.lastSat.length - 1];
+  svg.append(el("text", { x: x(ls[0]) + 6, y: y(ls[1]) + 4, "font-size": 12, fill: "#6f6f6f" }, "Last Sat"));
+  // hover targets, bigger than the marks
+  for (const [h, v] of t) tip(svg.appendChild(el("circle", { cx: x(h), cy: y(v), r: 10, fill: "transparent" })), `${Math.floor(h)}:${h % 1 ? "40" : "00"} · today ${baht(v)}`);
+  for (const [h, v] of DATA.lastSat) tip(svg.appendChild(el("circle", { cx: x(h), cy: y(v), r: 10, fill: "transparent" })), `${h}:00 · last Saturday ${baht(v)}`);
+}
+
+function hours(svg, phone) {
+  const W = 640, H = phone ? 180 : 190, top = 10, base = H - 22, left = 34, n = 12;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const slot = (W - left) / n, bw = phone ? 22 : 24;
+  const y = (v) => base - (v / 3500) * (base - top);
+  for (const v of [0, 1000, 2000, 3000]) {
+    svg.append(el("line", { x1: left, x2: W, y1: y(v), y2: y(v), stroke: v ? "#efefef" : "#e2e2e2" }));
+    svg.append(el("text", { x: left - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#6f6f6f" }, v ? v / 1000 + "K" : "0"));
+  }
+  DATA.hourUsual.forEach((u, i) => {
+    const h = 9 + i, cx = left + slot * i + slot / 2, v = DATA.hourToday[i];
+    if (v != null) {
+      const live = i === 10;
+      tip(svg.appendChild(col(cx - bw / 2, bw, y(v), base, live ? "#f5c518" : "#1f1f1f")), `${h}:00 · today ${baht(v)}${live ? " so far" : ""} · usual ${baht(u)}`);
+    }
+    svg.append(el("line", { x1: cx - bw / 2 - 5, x2: cx + bw / 2 + 5, y1: y(u), y2: y(u), stroke: "#9a9a9a", "stroke-width": 2, "stroke-linecap": "round" }));
+    if (i % (phone ? 3 : 2) === 0) svg.append(el("text", { x: cx, y: H - 4, "text-anchor": "middle", "font-size": 11, fill: "#6f6f6f" }, `${h}:00`));
+  });
+  const lx = left + slot * 10 + slot / 2;
+  svg.append(el("text", { x: lx, y: y(1120) - 8, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#1f1f1f" }, "now"));
+}
+
+function days(svg, phone) {
+  const W = 640, H = phone ? 190 : 200, top = 22, base = H - 34, left = 34;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const n = DATA.days.length, slot = (W - left) / n, bw = Math.min(24, slot - 8);
+  const y = (v) => base - (v / 24000) * (base - top);
+  for (const v of [0, 10000, 20000]) {
+    svg.append(el("line", { x1: left, x2: W, y1: y(v), y2: y(v), stroke: v ? "#efefef" : "#e2e2e2" }));
+    svg.append(el("text", { x: left - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#6f6f6f" }, k(v)));
+  }
+  const open = DATA.days.filter((d) => d[2] != null && d[1] !== 19);
+  const avg = Math.round(open.reduce((s, d) => s + d[2], 0) / open.length / 100) * 100;
+  DATA.days.forEach(([wd, d, v], i) => {
+    const cx = left + slot * i + slot / 2, last = i === n - 1;
+    if (v == null) svg.append(el("text", { x: cx, y: base - 6, "text-anchor": "middle", "font-size": 10, fill: "#b0b0b0" }, "—"));
+    else tip(svg.appendChild(col(cx - bw / 2, bw, y(v), base, last ? "#f5c518" : "#1f1f1f")), `${wd} ${d} Dec · ${baht(v)}${last ? " so far" : ""}`);
+    svg.append(el("text", { x: cx, y: H - 18, "text-anchor": "middle", "font-size": 11, fill: last ? "#1f1f1f" : "#6f6f6f", "font-weight": last ? 600 : 400 }, d));
+    if (!phone || i % 2 === 0 || last) svg.append(el("text", { x: cx, y: H - 4, "text-anchor": "middle", "font-size": 10, fill: "#9a9a9a" }, wd[0]));
+  });
+  // reference line: dashed, secondary text color, ends in its name and number
+  svg.append(el("line", { x1: left, x2: W - 2, y1: y(avg), y2: y(avg), stroke: "#6f6f6f", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+  svg.append(el("text", { x: left + 2, y: y(avg) - 6, "font-size": 11, fill: "#6f6f6f" }, `average ${baht(avg)}`));
+  const best = DATA.days.reduce((a, b) => ((b[2] ?? 0) > (a[2] ?? 0) ? b : a));
+  const bi = DATA.days.indexOf(best);
+  svg.append(el("text", { x: left + slot * bi + slot / 2, y: y(best[2]) - 6, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#1f1f1f" }, baht(best[2])));
+}
+
+function dishes(box) {
+  const max = DATA.dishes[0][1];
+  for (const [name, q] of DATA.dishes) {
+    const r = document.createElement("div");
+    r.className = "dish";
+    r.innerHTML = `<span>${name}</span><div class="track" title="${name} · ${q} sold this week"><i style="width:${(q / max) * 82}%"></i><b>${q}</b></div>`;
+    box.append(r);
+  }
+}
+
+const tpl = document.getElementById("cards");
+for (const [id, phone] of [["desk", false], ["phone", true]]) {
+  const host = document.getElementById(id);
+  host.append(tpl.content.cloneNode(true));
+  host.querySelectorAll('[data-chart="cumulative"]').forEach((s) => cumulative(s, phone));
+  host.querySelectorAll('[data-chart="hours"]').forEach((s) => hours(s, phone));
+  host.querySelectorAll('[data-chart="days"]').forEach((s) => days(s, phone));
+  host.querySelectorAll('[data-chart="dishes"]').forEach((b) => dishes(b));
+}
+</script>
+</body>
+</html>

@@ -909,3 +909,6 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
   - Dispatch message texts editable (app_settings 'dispatch_message'); today's wording stays the default.
   - Settings rebuilt to the mockup: /settings plus /settings/dispatch, /alerts, /scheduled, /access, /devices. Auto-print switch removed.
   - Tests: vitest 625, pgTAP 530 (clean reset), function boots in the local runtime. Not checked in a browser (Damian checks by hand).
+
+- 2026-12-19: Dashboard mockup v1 at `docs/overhaul/assets/dashboard-v1.html`. It reuses the saved pace and Coming up cards unchanged. Waiting for Damian's review; no code yet.
+- 2026-12-19: Dashboard mockup: daily expenses split out, estimated month profit added.
