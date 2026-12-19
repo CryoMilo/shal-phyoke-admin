@@ -61,7 +61,7 @@ When a past day is picked: the titles say "Sales on Fri 18 Dec", the comparison 
   - overheads use the pace card's "on pace" figure;
   - estimated profit = estimated sales − estimated daily expenses − overheads on pace.
   - In the first 7 days of a month the estimate is labelled "rough".
-- **Overheads "on pace"** is, line by line, the larger of the line's estimate and what is already recorded on it (paid or unpaid), summed. Salaries use base pay until payslips are paid. "Spent by <date>" is the sum of records paid up to that date. The pace line plots that sum by paid date.
+- **Overheads "on pace"** is the Overheads page's own month total (`overheadMonth` in `src/utils/overheadLogic.js`), so the two pages always agree. Line by line it takes the larger of the estimate and what has been **paid**, and salaries use base pay until payslips are paid. An unpaid bill over its estimate raises the figure only once it is paid. "Spent by <date>" is the sum of records paid up to that date, and the pace line plots it by paid date.
 
 ## Left to the builder
 
