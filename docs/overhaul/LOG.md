@@ -909,3 +909,8 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
   - Dispatch message texts editable (app_settings 'dispatch_message'); today's wording stays the default.
   - Settings rebuilt to the mockup: /settings plus /settings/dispatch, /alerts, /scheduled, /access, /devices. Auto-print switch removed.
   - Tests: vitest 625, pgTAP 530 (clean reset), function boots in the local runtime. Not checked in a browser (Damian checks by hand).
+
+- 2026-12-19: Dashboard mockup v1 at `docs/overhaul/assets/dashboard-v1.html`. It reuses the saved pace and Coming up cards unchanged. Waiting for Damian's review; no code yet.
+- 2026-12-19: Dashboard mockup: daily expenses split out, estimated month profit added.
+- 2026-12-19: Dashboard built on feat/dashboard (dashboard_day migration, new page and charts, recharts removed). vitest 640, pgTAP 549, lint and build clean. Not pushed; production needs Damian's go.
+- 2026-12-19: Dashboard final review: 4 fixes (estimate leaves out an unfinished today, past-day titles, overheads error state, past-day overheads paid). Deferred minors: "rough" may show on day 8; hour chart has no empty state; 0% shows as up; late rows open the Orders list; sales before 9:00 hide "No sales yet"; Coming up keys can repeat; no index on orders.closed_at; "usual" counts closed days as ฿0. vitest 648, pgTAP pass.
