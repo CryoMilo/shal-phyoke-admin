@@ -938,3 +938,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Case book decisions (Damian): bare ဖက်တီးထမင်း always ask; exchange -> hand over + Admins post '{name} ဘတ်လာလဲနေပါတယ်'; ฿20 Rich Park, Lumpini A/B/Huamak, The Rich, Blitz A/B/C, ฿10 Rye A/B, else admin; English reply in English, Thai hand over; later/tomorrow orders hand over.
 - Payment rules (Damian): PromptPay QR default, TrueMoney QR on request, KPay hand over, COD only for nearby-list addresses with 'COD' in the order's General Note.
 - Repeat orders (Damian): add-on while the first order is pending/ready -> no second fee, bot places its own order noted 'Add to #ORD-…', Cocoa asks Admins to combine, admin combines in the POS; after it left -> normal new order.
+- Rule (Damian): the AI never works with amounts. Gemini gets the menu without prices and only returns intent (dishes, quantities, place, price/fee question); code looks up and writes every price, fee and total.
