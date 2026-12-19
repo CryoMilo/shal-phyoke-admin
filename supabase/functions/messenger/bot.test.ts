@@ -28,6 +28,10 @@ describe("parseEvents", () => {
 		const out = parseEvents(page([{ sender: { id: "U1" }, message: { mid: "m2", attachments: [{ type: "image" }, { type: "location" }] } }]));
 		expect(out[0].text).toBe("[image] [location]");
 	});
+	it("keeps the links of photos (payment slips)", () => {
+		const out = parseEvents(page([{ sender: { id: "U1" }, message: { mid: "m5", attachments: [{ type: "image", payload: { url: "https://cdn/slip.jpg" } }] } }]));
+		expect(out[0].images).toEqual(["https://cdn/slip.jpg"]);
+	});
 	it("a reply typed from the Page by a person is 'human', keyed to the customer", () => {
 		expect(parseEvents(page([{ sender: { id: "PAGE" }, recipient: { id: "U1" }, message: { mid: "m3", is_echo: true, text: "ok ပါ" } }]))).toEqual([
 			{ kind: "human", psid: "U1", mid: "m3", text: "ok ပါ" },

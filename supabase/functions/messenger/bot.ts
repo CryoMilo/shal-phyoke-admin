@@ -11,14 +11,18 @@ export async function verifySignature(body: string, header: string | null, secre
 	const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
 	const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
 	const want = Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join("");
-	const got = header.slice(7);
-	if (got.length !== want.length) return false;
+	return sameSecret(header.slice(7), want);
+}
+
+// Constant-time comparison, so a secret can't be guessed from response times.
+export function sameSecret(got: string | null, want: string) {
+	if (!want || got == null || got.length !== want.length) return false;
 	let diff = 0;
 	for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
 	return diff === 0;
 }
 
-export type BotEvent = { kind: "customer" | "human"; psid: string; mid: string; text: string };
+export type BotEvent = { kind: "customer" | "human"; psid: string; mid: string; text: string; images?: string[] };
 
 // deno-lint-ignore no-explicit-any
 export function parseEvents(body: any): BotEvent[] {
@@ -33,7 +37,10 @@ export function parseEvents(body: any): BotEvent[] {
 			if (m.is_echo) {
 				if (String(m.app_id ?? "") === APP_ID) continue;
 				if (ev.recipient?.id) out.push({ kind: "human", psid: ev.recipient.id, mid: m.mid, text });
-			} else if (ev.sender?.id) out.push({ kind: "customer", psid: ev.sender.id, mid: m.mid, text });
+			} else if (ev.sender?.id) {
+				const images = (m.attachments ?? []).filter((a: { type?: string; payload?: { url?: string } }) => a.type === "image" && a.payload?.url).map((a: { payload: { url: string } }) => a.payload.url);
+				out.push({ kind: "customer", psid: ev.sender.id, mid: m.mid, text, ...(images.length ? { images } : {}) });
+			}
 		}
 	}
 	return out;

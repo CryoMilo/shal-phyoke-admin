@@ -1,19 +1,55 @@
-// Meta's Messenger webhook for the Shal Phyoke Page. GET: Meta checks the address. POST: messages, signed with the app secret.
-// First working test: replies with Gemini from the live menu; goes quiet while a person handles the chat. No orders yet.
+// Meta's Messenger webhook for the Shal Phyoke Page, plus the flow test's two internal routes:
+//   /messenger           GET: Meta checks the address. POST: messages, signed with the app secret.
+//   /messenger/telegram  Cocoa's webhook: button taps and replies in the Admins group (Telegram secret-token header).
+//   /messenger/event     From the database (pg_net): an order was delivered (x-telegram-secret).
+// The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
 import { json, serviceClient } from "../_shared/pin.ts";
-import { humanIsHere, menuText, parseEvents, systemPrompt, toHistory, verifySignature, type BotEvent } from "./bot.ts";
+import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
+import { matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, type Draft, type Item } from "./flow.ts";
+import { adminChat, cocoa, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
-const GRAPH = "https://graph.facebook.com/v21.0/me/messages";
+const OPEN = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+type Db = ReturnType<typeof serviceClient>;
+type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null };
+
+const SAY = {
+	checkingStock: "ဆိုင်မှာ ရှိမရှိ ခဏစစ်ပေးပါမယ်ရှင်။",
+	checkingFee: "ပို့ခ ခဏစစ်ပေးပါမယ်ရှင်။",
+	summary: (s: string) => `အော်ဒါလေး ပြန်စစ်ပေးပါဦးရှင်-\n${s}`,
+	pay: "ဒီ QR နဲ့ ငွေလွှဲပြီး slip လေး ပို့ပေးပါနော်ရှင်။",
+	slip: "Slip လေး ရပါပြီရှင်။ Admin က စစ်ပြီး အတည်ပြုပေးပါမယ်။",
+	waiting: "ခဏလေး စောင့်ပေးပါနော်ရှင်၊ ဆိုင်က စစ်နေပါတယ်။",
+	soldOut: (names: string[]) => `${names.join("၊ ")} ကတော့ ဒီနေ့ ကုန်သွားပါပြီရှင်။ တခြားတစ်ခု ပြောင်းယူမလား၊ ဒါမှမဟုတ် ကျန်တာပဲ ယူမလား?`,
+	handover: "ဝန်ထမ်းက ခဏနေရင် ပြန်ဖြေပေးပါမယ်ရှင်။",
+	cancelled: "ဟုတ်ကဲ့ရှင်၊ အော်ဒါကို ပယ်ဖျက်လိုက်ပါပြီ။",
+	placed: (no: string, link: string) => `ငွေရပါပြီရှင်၊ ကျေးဇူးတင်ပါတယ်။ အော်ဒါ ${no} ကို ပြင်ဆင်နေပါပြီ။ ဒီ link မှာ အခြေအနေ ကြည့်လို့ရပါတယ်-\n${link}`,
+	delivered: (no: string) => `အော်ဒါ ${no} ပို့ပြီးပါပြီရှင်။ အားပေးတဲ့အတွက် ကျေးဇူးတင်ပါတယ်။`,
+	ask: { need_items: "ဘာမှာယူမလဲရှင်?", need_fulfilment: "ပို့ပေးရမလား၊ ဆိုင်မှာ လာယူမလားရှင်?", need_address: "ပို့ရမယ့် လိပ်စာလေး ပြောပေးပါဦးရှင်။" } as Record<string, string>,
+};
 
 Deno.serve(async (req) => {
 	const url = new URL(req.url);
+	const run = (p: Promise<unknown>) =>
+		// @ts-ignore EdgeRuntime is the Supabase edge runtime global
+		EdgeRuntime.waitUntil(p.catch((e) => console.error("messenger", String(e))));
+
+	if (url.pathname.endsWith("/telegram")) {
+		if (!sameSecret(req.headers.get("x-telegram-bot-api-secret-token"), env("TELEGRAM_WEBHOOK_SECRET"))) return json({ error: "Not allowed" }, 401);
+		run(onTelegram(await req.json()));
+		return json({ ok: true });
+	}
+	if (url.pathname.endsWith("/event")) {
+		if (!sameSecret(req.headers.get("x-telegram-secret"), env("TELEGRAM_SECRET"))) return json({ error: "Not allowed" }, 401);
+		run(onEvent(await req.json()));
+		return json({ ok: true });
+	}
+
 	if (req.method === "GET") {
-		const ok = url.searchParams.get("hub.mode") === "subscribe" && env("META_VERIFY_TOKEN") && url.searchParams.get("hub.verify_token") === env("META_VERIFY_TOKEN");
+		const ok = url.searchParams.get("hub.mode") === "subscribe" && sameSecret(url.searchParams.get("hub.verify_token"), env("META_VERIFY_TOKEN"));
 		return ok ? new Response(url.searchParams.get("hub.challenge") ?? "", { status: 200 }) : json({ error: "Not allowed" }, 403);
 	}
 	if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
 	const raw = await req.text();
 	if (!(await verifySignature(raw, req.headers.get("x-hub-signature-256"), env("META_APP_SECRET")))) return json({ error: "Not allowed" }, 401);
 	let body;
@@ -23,12 +59,43 @@ Deno.serve(async (req) => {
 		return json({ error: "Bad body" }, 400);
 	}
 	// Answer Meta at once (it retries slow webhooks); the replies happen after.
-	// @ts-ignore EdgeRuntime is the Supabase edge runtime global
-	EdgeRuntime.waitUntil(Promise.all(parseEvents(body).map((ev) => handle(ev).catch((e) => console.error("messenger", String(e))))));
+	run(Promise.all(parseEvents(body).map((ev) => onCustomer(ev))));
 	return new Response("EVENT_RECEIVED", { status: 200 });
 });
 
-async function handle(ev: BotEvent) {
+// ---- helpers
+async function say(db: Db, psid: string, text: string) {
+	const mid = await sendText(psid, text);
+	if (mid) await db.from("bot_messages").insert({ psid, role: "bot", mid, text });
+}
+
+let qrId: string | null = null; // Messenger attachment id of the QR, uploaded once per server start
+async function sendQr(psid: string) {
+	if (qrId) return void (await sendImage(psid, qrId));
+	const blob = await qrImage();
+	if (blob) qrId = await sendImage(psid, blob);
+}
+
+const asDraft = (r: Row): Row => ({ ...r, fee: r.fee == null ? null : Number(r.fee), items: (r.items ?? []) as Item[] });
+
+async function save(db: Db, d: Row, patch: Partial<Row>) {
+	const { error } = await db.from("bot_orders").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", d.id);
+	if (error) throw error;
+	Object.assign(d, patch);
+}
+
+const dishes = async (db: Db) => {
+	const { data, error } = await db
+		.from("menu_items")
+		.select("id, name_burmese, name_english, price, category, aliases, is_active, requires_stock_check")
+		.is("archived_at", null)
+		.order("category");
+	if (error) throw error;
+	return data ?? [];
+};
+
+// ---- the customer wrote
+async function onCustomer(ev: BotEvent) {
 	const db = serviceClient();
 	// A retried delivery has the same mid: the unique index stores it once and we stop there.
 	const { data: stored, error } = await db
@@ -38,56 +105,176 @@ async function handle(ev: BotEvent) {
 	if (error) throw error;
 	if (!stored?.length || ev.kind === "human") return;
 
-	const { data: lastHuman } = await db
-		.from("bot_messages")
-		.select("created_at")
-		.eq("psid", ev.psid)
-		.eq("role", "human")
-		.order("created_at", { ascending: false })
-		.limit(1)
-		.maybeSingle();
+	const { data: lastHuman } = await db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle();
 	if (humanIsHere(lastHuman?.created_at ?? null)) return;
 
-	const [{ data: history, error: e1 }, { data: dishes, error: e2 }] = await Promise.all([
+	const { data: open } = await db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN).maybeSingle();
+	let d = open ? asDraft(open as Row) : null;
+
+	if (d?.status === "pay_wait" && ev.images?.length) return slip(db, d, ev.images[0]);
+	if (d && d.status !== "collecting" && d.status !== "pay_wait") return say(db, ev.psid, SAY.waiting);
+
+	const [{ data: history }, menu] = await Promise.all([
 		db.from("bot_messages").select("role, text").eq("psid", ev.psid).order("created_at", { ascending: false }).limit(20),
-		db.from("menu_items").select("name_burmese, name_english, price, category, aliases, is_active").is("archived_at", null).order("category"),
+		dishes(db),
 	]);
-	if (e1 || e2) throw e1 ?? e2;
+	const { reading } = await readMessage((history ?? []).reverse(), menuText(menu), d);
+	if (!reading) return; // logged; the message stays in the Page inbox for staff
 
-	const model = env("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-	const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-		method: "POST",
-		headers: { "content-type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
-		body: JSON.stringify({
-			systemInstruction: { parts: [{ text: systemPrompt(menuText(dishes ?? [])) }] },
-			contents: toHistory((history ?? []).reverse()),
-		}),
-		// A hung call would otherwise leave the customer unanswered with nothing in the log.
-		signal: AbortSignal.timeout(30_000),
-	}).catch((e) => new Response(JSON.stringify({ error: { message: String(e) } }), { status: 599 }));
-	const out = await res.json().catch(() => ({}));
-	const reply = (out.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
-	const usage = out.usageMetadata ?? {};
-	const tokensOut = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
-	console.log("messenger tokens", model, "in", usage.promptTokenCount, "cached", usage.cachedContentTokenCount ?? 0, "out", tokensOut);
-	// No reply on a Gemini failure: the message stays in the Page inbox for staff.
-	if (!res.ok || !reply) return console.error("messenger gemini", res.status, out.error?.message ?? "empty reply");
+	if (reading.intent === "cancel" && d) {
+		await save(db, d, { status: "handover" });
+		return say(db, ev.psid, SAY.cancelled);
+	}
+	const found = matchItems(reading.items ?? [], menu);
+	if (reading.unsure || found.unknown.length) {
+		if (d) await save(db, d, { status: "handover" });
+		await cocoa("sendMessage", { chat_id: adminChat(), text: `[TEST] Needs a person\n${d?.messenger_name ?? "A Messenger customer"} wrote: ${ev.text}` });
+		return say(db, ev.psid, SAY.handover);
+	}
+	// Payment is waiting: only a slip moves it on; anything else gets an answer, not a new order.
+	if (d?.status === "pay_wait") return say(db, ev.psid, reading.reply || SAY.pay);
 
-	const sent = await fetch(GRAPH, {
-		method: "POST",
-		headers: { "content-type": "application/json", authorization: `Bearer ${env("META_PAGE_TOKEN")}` },
-		body: JSON.stringify({ recipient: { id: ev.psid }, messaging_type: "RESPONSE", message: { text: reply.slice(0, 2000) } }),
-	});
-	const sentOut = await sent.json().catch(() => ({}));
-	if (!sent.ok) return console.error("messenger send", sent.status, sentOut.error?.message);
+	if (!d) {
+		if (!found.items.length && !found.soldOut.length) return say(db, ev.psid, reading.reply);
+		const { data: row, error: e } = await db
+			.from("bot_orders")
+			.insert({ psid: ev.psid, messenger_name: await profileName(ev.psid) })
+			.select("*")
+			.single();
+		if (e) throw e;
+		d = asDraft(row as Row);
+	}
 
-	const { error: e3 } = await db.from("bot_messages").insert({
-		psid: ev.psid,
-		role: "bot",
-		mid: sentOut.message_id ?? null,
-		text: reply,
-		tokens_in: usage.promptTokenCount ?? null,
-		tokens_out: tokensOut,
-	});
-	if (e3) console.error("messenger log", e3.message);
+	const patch: Partial<Row> = {};
+	if (found.items.length) {
+		const had = new Map(d.items.map((i) => [i.menu_item_id, i]));
+		patch.items = found.items.map((i) => (had.get(i.menu_item_id)?.stock_ok ? { ...i, stock_ok: true } : i));
+	}
+	if (reading.fulfilment !== "unknown" && reading.fulfilment !== d.fulfilment) patch.fulfilment = reading.fulfilment;
+	if (reading.address?.trim() && reading.address.trim() !== d.address) patch.address = reading.address.trim();
+	if (patch.fulfilment || patch.address) patch.fee = null; // a new place needs a new fee
+	if (Object.keys(patch).length) await save(db, d, patch);
+
+	if (found.soldOut.length) return say(db, ev.psid, SAY.soldOut(found.soldOut));
+	return advance(db, d, reading.reply);
+}
+
+// ---- move the draft on as far as it can go without a person
+async function advance(db: Db, d: Row, reply?: string) {
+	const step = nextStep(d);
+	if (step.startsWith("need_")) return say(db, d.psid, reply || SAY.ask[step]);
+
+	if (step === "stock_check") {
+		for (const [i, item] of d.items.entries()) {
+			if (!item.stock_check || item.stock_ok !== undefined) continue;
+			await cocoa("sendMessage", {
+				chat_id: adminChat(),
+				text: stockQuestion(item.name, d.messenger_name),
+				reply_markup: { inline_keyboard: [[{ text: "✅ Yes", callback_data: `s:${d.id}:${i}:y` }, { text: "❌ No", callback_data: `s:${d.id}:${i}:n` }]] },
+			});
+		}
+		await save(db, d, { status: "stock_wait" });
+		return say(db, d.psid, SAY.checkingStock);
+	}
+
+	if (step === "fee") {
+		if (d.fulfilment === "pickup") {
+			await save(db, d, { fee: 0 });
+			return advance(db, d);
+		}
+		const msg = await cocoa("sendMessage", {
+			chat_id: adminChat(),
+			text: feeQuestion(d),
+			reply_markup: { inline_keyboard: [[{ text: "฿20", callback_data: `f:${d.id}:20` }, { text: "฿29", callback_data: `f:${d.id}:29` }]] },
+		});
+		await save(db, d, { status: "fee_wait", fee_message_id: msg?.message_id ?? null });
+		return say(db, d.psid, SAY.checkingFee);
+	}
+
+	await save(db, d, { status: "pay_wait" });
+	await say(db, d.psid, SAY.summary(summaryText(d)));
+	await sendQr(d.psid);
+	return say(db, d.psid, SAY.pay);
+}
+
+async function slip(db: Db, d: Row, image: string) {
+	await save(db, d, { status: "slip_wait", slip_url: image } as Partial<Row>);
+	const markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] };
+	const sent = await cocoa("sendPhoto", { chat_id: adminChat(), photo: image, caption: slipCaption(d), reply_markup: markup });
+	if (!sent) await cocoa("sendMessage", { chat_id: adminChat(), text: `${slipCaption(d)}\nSlip: ${image}`, reply_markup: markup });
+	return say(db, d.psid, SAY.slip);
+}
+
+// ---- an admin answered in Telegram
+// deno-lint-ignore no-explicit-any
+async function onTelegram(update: any) {
+	const db = serviceClient();
+	const cq = update.callback_query;
+	if (cq) {
+		await cocoa("answerCallbackQuery", { callback_query_id: cq.id });
+		if (String(cq.message?.chat?.id) !== adminChat()) return;
+		const p = parseCallback(cq.data ?? "");
+		if (!p) return;
+		const { data } = await db.from("bot_orders").select("*").eq("id", p.draft).maybeSingle();
+		if (!data) return;
+		const d = asDraft(data as Row);
+		const by = cq.from?.first_name ?? "admin";
+		const done = (note: string) =>
+			cq.message.photo
+				? cocoa("editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption}\n\n${note}`, reply_markup: { inline_keyboard: [] } })
+				: cocoa("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: { inline_keyboard: [] } });
+
+		if (p.kind === "stock" && d.status === "stock_wait" && d.items[p.index]) {
+			const item = d.items[p.index];
+			item.stock_ok = p.ok;
+			if (!p.ok) await db.from("menu_items").update({ is_active: false }).eq("id", item.menu_item_id);
+			await done(p.ok ? `✅ In stock (${by})` : `❌ Sold out, dish switched off (${by})`);
+			if (d.items.some((i) => i.stock_check && i.stock_ok === undefined)) return save(db, d, { items: d.items });
+			const gone = d.items.filter((i) => i.stock_ok === false);
+			await save(db, d, { items: d.items.filter((i) => i.stock_ok !== false), status: "collecting" });
+			return gone.length ? say(db, d.psid, SAY.soldOut(gone.map((i) => i.name))) : advance(db, d);
+		}
+		if (p.kind === "fee" && d.status === "fee_wait") {
+			await done(`Fee ฿${p.fee} (${by})`);
+			await save(db, d, { fee: p.fee, status: "collecting" });
+			return advance(db, d);
+		}
+		if (p.kind === "paid" && d.status === "slip_wait") {
+			const { data: placed, error } = await db.rpc("bot_place_order", { p_draft: d.id });
+			if (error) {
+				console.error("messenger place", error.message);
+				return cocoa("sendMessage", { chat_id: adminChat(), text: `[TEST] Could not create the order: ${error.message}` });
+			}
+			await done(`✅ Paid, order ${placed.order_number} (${by})`);
+			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;
+			return say(db, d.psid, SAY.placed(placed.order_number, link));
+		}
+		return; // a tap on something already handled
+	}
+
+	// A typed price, as a reply to the fee question.
+	const m = update.message;
+	const reply = m?.reply_to_message?.message_id;
+	const fee = Number(/\d{1,4}/.exec(m?.text ?? "")?.[0]);
+	if (!reply || String(m.chat?.id) !== adminChat() || !Number.isFinite(fee)) return;
+	const { data } = await db.from("bot_orders").select("*").eq("fee_message_id", reply).eq("status", "fee_wait").maybeSingle();
+	if (!data) return;
+	const d = asDraft(data as Row);
+	await save(db, d, { fee, status: "collecting" });
+	return advance(db, d);
+}
+
+// ---- the database says an order was delivered
+async function onEvent(ev: { kind: string; order_id: string }) {
+	if (ev.kind !== "delivered") return;
+	const db = serviceClient();
+	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
+	const { data: o } = await db.from("orders").select("order_number, proof_path").eq("id", ev.order_id).maybeSingle();
+	if (!d || !o) return;
+	await say(db, d.psid, SAY.delivered(o.order_number));
+	if (o.proof_path) {
+		const { data: photo } = await db.storage.from("order-proofs").download(o.proof_path);
+		if (photo) await sendImage(d.psid, photo);
+	}
+	await db.from("bot_orders").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", d.id);
 }
