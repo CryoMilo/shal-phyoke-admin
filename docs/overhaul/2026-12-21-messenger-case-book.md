@@ -19,8 +19,9 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 | 5 | "မုန့်ဟင်းခါး ရသေးလား" | 146 | Answers | Dish on and in stock; day or night menu | ရပါတယ်ရှင့် / အီကြာကွေးက ကုန်သွားပြီရှင့် | ✅ + 🔧 time of day |
 | 6 | "တစ်ပွဲ ဘယ်လောက်လဲ" | 69 | Answers | Menu price | 79 ပါရှင့် | 📝 |
 | 7 | "ပို့ပေးလား", "Lumpini ပို့ခ ဘယ်လောက်လဲ" | 73 | Answers for the places below; asks an admin for anywhere else | Fee list: ฿20 Rich Park, Lumpini A, Lumpini B, Lumpini Huamak, The Rich, Blitz A, Blitz B, Blitz C; ฿10 Rye A, Rye B; elsewhere the Bolt price from an admin | Online deli ပို့ပေးပါတယ်ရှင့် ဆိုင်နားနီးတဝိုက်ကို deli ခ ၂၀ ... / ခဏလေးနော် ပို့ခ ကြည့်ပေးပါမယ်ရှင့် | 🔧 |
-| 8 | "COD ရလား", "ငွေသားမရဘူးလား" | ~15 | Answers | Payment rules | Deli ကို bolt နဲ့ ပို့ပေးပါတယ်ရှင့် COD မရသေးပါဘူးရှင့် | 📝 |
-| 9 | "Kpay no လေး", "TrueMoney နဲ့ရလား" | ~15 | Answers | Accepted ways to pay and the KPay number (kept in settings, not in the prompt) | KPay number / ဟုတ်ကဲ့ ရပါတယ်ရှင့် | 🔧 |
+| 8 | "COD ရလား", "ငွေသားမရဘူးလား" | ~15 | Answers: COD only for the nearby list (row 7); elsewhere no | Fee list; the order gets "COD" in its General Note and no slip step | nearby: ဟုတ်ကဲ့ ရပါတယ်ရှင့် / elsewhere: Deli ကို bolt နဲ့ ပို့ပေးပါတယ်ရှင့် COD မရသေးပါဘူးရှင့် | 🔧 |
+| 9 | How to pay | ~15 | Answers | PromptPay QR by default; TrueMoney QR when they ask for TrueMoney | QR + the payment line | 🔧 |
+| 9a | "Kpay no လေး", "Kpay နဲ့ရှင်းမယ်" | ~10 | Hands over (Damian) | – | ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့် | 📝 |
 
 ## 2. Ordering
 
@@ -94,6 +95,7 @@ Every kind of message customers sent in 3 weeks of real chats (331 chats, 3,423 
 3. Fees the bot answers itself: ฿20 for Rich Park, Lumpini A, Lumpini B, Lumpini Huamak, The Rich, Blitz A, Blitz B, Blitz C; ฿10 for Rye A and Rye B. Anywhere else asks an admin.
 4. English only → reply in English. Thai → hand over at once.
 5. Orders for later or tomorrow → hand over for now.
+6. Payment: PromptPay QR scan by default; TrueMoney QR for those who ask; KPay → hand over. COD only for addresses on the nearby list, marked "COD" in the order's General Note (no slip step).
 
 ## Size
 
