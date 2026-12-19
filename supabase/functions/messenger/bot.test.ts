@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createHmac } from "node:crypto";
-import { verifySignature, parseEvents, humanIsHere, menuText, toHistory, APP_ID } from "./bot";
+import { verifySignature, parseEvents, humanIsHere, menuText, toHistory, systemPrompt, APP_ID } from "./bot";
 
 const sign = (body: string, secret: string) => "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
 
@@ -57,12 +57,27 @@ describe("humanIsHere", () => {
 });
 
 describe("menuText", () => {
-	it("one short line per active dish: names, price, category, search words; nothing else", () => {
-		const out = menuText([
-			{ name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", category: "Noodles", aliases: ["mohinga"], is_active: true },
-			{ name_burmese: "ပဲကြော်", name_english: "Bean fried", price: 10, category: "Extra", aliases: [], is_active: false },
-		]);
-		expect(out).toBe("မုန့်ဟင်းခါး | Mohinga | ฿59 | Noodles | mohinga\nပဲကြော် | Bean fried | ฿10 | Extra | SOLD OUT");
+	const dish = (o: object) => ({ name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 69, category: "Noodles", aliases: [], is_active: true, tags: null, ...o });
+	it("one line per dish: names, category, search words, whether it's on now; never a price", () => {
+		const out = menuText([dish({ aliases: ["mohinga"] }), dish({ name_burmese: "ပဲကြော်", name_english: "Bean fried", price: 10, category: "Extra", is_active: false })], "day");
+		expect(out).toBe("မုန့်ဟင်းခါး | Mohinga | Noodles | mohinga | NOW\nပဲကြော် | Bean fried | Extra |  | SOLD OUT");
+		expect(out).not.toMatch(/฿|69/);
+	});
+	it("marks a night dish NOT NOW in the day", () => {
+		expect(menuText([dish({ tags: ["night"] })], "day")).toContain("NOT NOW (night menu)");
+	});
+	it("lists a set's contents and a dish's add-ons", () => {
+		const out = menuText([dish({ set: ["ကြက်ဥ", "ထမင်း"], extras: ["ပဲကြော်", "ငါးဖယ်"], requires_addon: true })], "day");
+		expect(out).toContain("SET: ကြက်ဥ, ထမင်း");
+		expect(out).toContain("ADD-ONS (ask which): ပဲကြော်, ငါးဖယ်");
+	});
+});
+
+describe("systemPrompt", () => {
+	it("names Pillow and forbids amounts", () => {
+		const p = systemPrompt("");
+		expect(p).toContain("Pillow");
+		expect(p).toMatch(/never write an amount/i);
 	});
 });
 

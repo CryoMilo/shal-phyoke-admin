@@ -4,6 +4,7 @@
 //   /messenger/event     From the database (pg_net): an order was delivered (x-telegram-secret).
 // The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
 import { json, serviceClient } from "../_shared/pin.ts";
+import { menuPart } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
 import { buttonChat, chatFor, matchItems, nextStep, parseCallback, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Draft, type Item } from "./flow.ts";
 import { SAY, placed } from "./lines.ts";
@@ -83,14 +84,21 @@ async function save(db: Db, d: Row, patch: Partial<Row>) {
 	Object.assign(d, patch);
 }
 
+// The menu with what Gemini needs to match it: tags (day/night), add-ons and set contents, as names.
 const dishes = async (db: Db) => {
-	const { data, error } = await db
-		.from("menu_items")
-		.select("id, name_burmese, name_english, price, category, aliases, is_active, requires_stock_check")
-		.is("archived_at", null)
-		.order("category");
-	if (error) throw error;
-	return data ?? [];
+	const [items, extras, steps] = await Promise.all([
+		db.from("menu_items").select("id, name_burmese, name_english, price, category, aliases, is_active, requires_stock_check, requires_addon, tags").is("archived_at", null).order("category"),
+		db.from("menu_item_extras").select("menu_item_id, extra:extra_item_id(name_burmese, is_active, archived_at)").eq("is_active", true).order("sort_order"),
+		db.from("combo_steps").select("combo_id, position, combo_step_options(position, item:menu_item_id(name_burmese))").order("position"),
+	]);
+	for (const r of [items, extras, steps]) if (r.error) throw r.error;
+	const extrasOf: Record<string, string[]> = {};
+	// deno-lint-ignore no-explicit-any
+	for (const l of (extras.data ?? []) as any[]) if (l.extra?.is_active && !l.extra.archived_at) (extrasOf[l.menu_item_id] ||= []).push(l.extra.name_burmese.trim());
+	const setOf: Record<string, string[]> = {};
+	// deno-lint-ignore no-explicit-any
+	for (const st of (steps.data ?? []) as any[]) for (const o of st.combo_step_options ?? []) if (o.item) (setOf[st.combo_id] ||= []).push(o.item.name_burmese.trim());
+	return (items.data ?? []).map((d) => ({ ...d, extras: extrasOf[d.id], set: setOf[d.id] }));
 };
 
 // ---- the customer wrote
@@ -117,7 +125,7 @@ async function onCustomer(ev: BotEvent) {
 		db.from("bot_messages").select("role, text").eq("psid", ev.psid).order("created_at", { ascending: false }).limit(20),
 		dishes(db),
 	]);
-	const { reading } = await readMessage((history ?? []).reverse(), menuText(menu), d);
+	const { reading } = await readMessage((history ?? []).reverse(), menuText(menu, menuPart(new Date())), d, { lastAddress: null, images: ev.images ?? [] });
 	if (!reading) return; // logged; the message stays in the Page inbox for staff
 
 	if (reading.intent === "cancel" && d) {
@@ -126,7 +134,7 @@ async function onCustomer(ev: BotEvent) {
 	}
 	const found = matchItems(reading.items ?? [], menu);
 	// Only a genuinely unclear message goes to a person; a dish we don't have is answered below (Damian, 2026-12-21).
-	if (reading.unsure) {
+	if (reading.handover !== "none") {
 		if (d) await save(db, d, { status: "handover" });
 		await tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Needs a person\n${d?.messenger_name ?? "A Messenger customer"} wrote: ${ev.text}` });
 		return say(db, ev.psid, L.handover);

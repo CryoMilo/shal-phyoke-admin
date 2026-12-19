@@ -4,51 +4,81 @@ import type { Draft, Read } from "./flow.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 
-// ---- Gemini: the customer's words -> structured reading + a reply. The code decides the steps.
+// ---- Gemini: the customer's words (and photos) -> what they mean + one reply line. The code decides the steps.
+export const INTENTS = ["order", "cancel", "price", "fee", "hours", "menu", "status", "pay_method", "who_are_you", "thanks", "smalltalk", "other"] as const;
+export const HANDOVERS = ["none", "unclear", "complaint", "exchange", "later_order", "paid_change", "discount"] as const;
 export type Reading = {
-	intent: "order" | "question" | "cancel" | "other";
-	items: Read[];
+	intent: (typeof INTENTS)[number];
+	items: Read[]; // the full current order, menu names copied exactly
+	asked: string[]; // dishes a price question is about
 	fulfilment: "delivery" | "pickup" | "unknown";
 	address: string;
-	unsure: boolean;
-	reply: string;
+	pay: "promptpay" | "truemoney" | "cod" | "kpay" | "none";
+	handover: (typeof HANDOVERS)[number];
+	photo: "none" | "menu" | "dish" | "map" | "slip" | "other";
+	reply: string; // one line, admins' style; never an amount
 };
 
+const str = { type: "STRING" };
 const SCHEMA = {
 	type: "OBJECT",
 	properties: {
-		intent: { type: "STRING", enum: ["order", "question", "cancel", "other"] },
-		items: {
-			type: "ARRAY",
-			items: { type: "OBJECT", properties: { name: { type: "STRING" }, quantity: { type: "INTEGER" }, note: { type: "STRING" } }, required: ["name", "quantity"] },
-		},
+		intent: { type: "STRING", enum: [...INTENTS] },
+		items: { type: "ARRAY", items: { type: "OBJECT", properties: { name: str, quantity: { type: "INTEGER" }, note: str }, required: ["name", "quantity"] } },
+		asked: { type: "ARRAY", items: str },
 		fulfilment: { type: "STRING", enum: ["delivery", "pickup", "unknown"] },
-		address: { type: "STRING" },
-		unsure: { type: "BOOLEAN" },
-		reply: { type: "STRING" },
+		address: str,
+		pay: { type: "STRING", enum: ["promptpay", "truemoney", "cod", "kpay", "none"] },
+		handover: { type: "STRING", enum: [...HANDOVERS] },
+		photo: { type: "STRING", enum: ["none", "menu", "dish", "map", "slip", "other"] },
+		reply: str,
 	},
-	required: ["intent", "items", "fulfilment", "address", "unsure", "reply"],
+	required: ["intent", "items", "asked", "fulfilment", "address", "pay", "handover", "photo", "reply"],
 };
 
-const task = (draft: Draft | null) => `
+export type Facts = { lastAddress: string | null; images: string[] };
+
+const task = (draft: Draft | null, facts: Facts) => `
 TASK
-Read the whole conversation and return JSON:
-- intent: "order" when the customer orders or changes their order, "question" for a question, "cancel" when they cancel, otherwise "other".
-- items: the customer's FULL current order so far (not only this message). Copy each dish name exactly as the Burmese name in the menu. If they ask for a dish that is not on the menu, list it in their own words (the system tells them it is not available); never swap in a different dish. quantity is a number; note is a request like "less spicy" or "".
-- fulfilment: "delivery", "pickup" or "unknown". address: the delivery place if given, else "".
-- unsure: true only if they are ordering and you cannot tell which dish they mean, or they ask for something only a person can do (a complaint, a discount, changing a paid order). Greetings and small talk are not unsure: just reply.
-- reply: one short line to the customer, in the admins' style from TONE. If something is missing, ask only for that: the dishes, pickup or delivery, the delivery address. Never state a total, a delivery fee or that the order is confirmed: the system sends the summary and staff confirm.
+Read the whole conversation (and any photo) and return JSON:
+- intent: "order" when they order or change the order, "cancel" when they cancel it, "price" / "fee" / "hours" / "menu" (they want the menu) / "status" (where is my order, how long) / "pay_method" (how to pay, COD, KPay, TrueMoney) / "who_are_you" / "thanks" / "smalltalk", else "other".
+- items: the customer's FULL current order so far (not only this message), as described in ORDERS. quantity is a number; note is a request or "".
+- asked: for a price question, the dishes asked about, menu names; else [].
+- fulfilment: "delivery", "pickup" or "unknown". address: the delivery place if given (a Maps link counts), else "".
+- pay: as in PAYING, else "none". handover: as in HANDING OVER, else "none". photo: what the latest photo shows, else "none".
+- reply: one short line to the customer in the admins' style from TONE. If something is missing, ask only for that: which dish, pickup or delivery, the address. Never an amount, and never say the order is confirmed.
 Current draft order (from the system): ${draft ? JSON.stringify({ items: draft.items.map((i) => `${i.name} x${i.quantity}`), fulfilment: draft.fulfilment, address: draft.address }) : "none"}
+Last delivery address this customer used: ${facts.lastAddress || "none"}
 `;
 
-export async function readMessage(history: { role: string; text: string }[], menu: string, draft: Draft | null) {
+// Up to two photos go to Gemini with the latest message, so it can read a menu photo or a map screenshot.
+async function photoParts(urls: string[]) {
+	const parts = [];
+	for (const url of urls.slice(0, 2)) {
+		const res = await fetch(url, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+		const type = res?.headers.get("content-type") ?? "";
+		if (!res?.ok || !type.startsWith("image/")) continue;
+		const bytes = new Uint8Array(await res.arrayBuffer());
+		if (bytes.length > 4_000_000) continue;
+		let bin = "";
+		for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+		parts.push({ inlineData: { mimeType: type, data: btoa(bin) } });
+	}
+	return parts;
+}
+
+export async function readMessage(history: { role: string; text: string }[], menu: string, draft: Draft | null, facts: Facts = { lastAddress: null, images: [] }) {
+	const contents = toHistory(history);
+	const photos = await photoParts(facts.images);
+	const last = contents[contents.length - 1];
+	if (photos.length && last?.role === "user") (last.parts as unknown[]).push(...photos);
 	const model = env("GEMINI_MODEL") || "gemini-3.5-flash-lite";
 	const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
 		method: "POST",
 		headers: { "content-type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
 		body: JSON.stringify({
-			systemInstruction: { parts: [{ text: systemPrompt(menu) + task(draft) }] },
-			contents: toHistory(history),
+			systemInstruction: { parts: [{ text: systemPrompt(menu) + task(draft, facts) }] },
+			contents,
 			generationConfig: {
 				responseMimeType: "application/json",
 				responseSchema: SCHEMA,
