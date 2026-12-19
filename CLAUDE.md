@@ -1,12 +1,11 @@
 # Shal Phyoke POS
 
-Before doing anything, read these in order:
-1. `docs/overhaul/CONVERSATION.md`: the session handoff (what was discussed, decided and done).
-2. `docs/overhaul/LOG.md`: the dated log and the fix list.
-3. `docs/overhaul/2026-12-05-codebase-map.md`: the map of the code, the database and print-bridge.
+Before doing anything, read `docs/overhaul/PROJECT-CONTEXT.md`: the compact project state (rules, production state, pending work). Read other docs it points to only when the task needs them.
+
+Never read `docs/overhaul/CONVERSATION.md` or `docs/overhaul/LOG.md` unless Damian asks. They are write-only logs.
 
 Rules:
-- Log every discussion, decision and action in `docs/overhaul/`. Append to CONVERSATION.md in the same conversational summary style, and to LOG.md.
+- After every run, log every discussion, decision and action: append to CONVERSATION.md (conversational summary style) and LOG.md (dated lines) without reading them, and update PROJECT-CONTEXT.md so it stays a short, current summary.
 - Anything touching the `print_jobs` columns or `src/services/printerService.js` can break the shop's thermal tickets via print-bridge. Before changing it, check the bridge: `print-bridge-code-for-ref.js` here, or the real repo at /Users/damianaung/Code/print-bridge.
 - Use the installed skills: superpowers (brainstorming and plans), untangle, ponytail, impeccable and supabase.
 - Never trust `user_metadata` for roles.
