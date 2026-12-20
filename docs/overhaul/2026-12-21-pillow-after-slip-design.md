@@ -25,6 +25,18 @@ First live evening (2026-12-20): after the slip, Pillow answered every message w
 
 5. **Delivered for everyone bound to Messenger** (added 2026-12-21): when a delivery order is marked Delivered and its customer has a Messenger ID, send the Delivered message (and photo, thanks) even if Pillow is switched off and even if Pillow didn't take the order. Delivery orders only. Meta allows this only within 24 hours of the customer's last message; outside it the message is skipped.
 
+## Interview, 2026-12-21 (Damian's answers)
+
+6. **Cancel after paying** and **a slip that doesn't match the amount** are handovers, each with its own note to Admins.
+7. **Sold out after paying** is not Pillow's: the kitchen tells Admins, who take over.
+8. **A half order expires** after 1 hour of customer silence: the next message starts a new conversation. *(My calls: only drafts still being built or waiting for payment expire; a paid one, or one waiting on an admin's stock or fee answer, never does.)*
+9. **No hand-back button** for now. **No pausing orders** when the kitchen is busy.
+10. **"How long?"** is always `မိနစ် 30 လောက်ကြာပါမယ်ရှင့်`. *(My call: after Paid, the tracking link goes with it.)*
+11. **A different address** from a Messenger-bound customer (not word for word: the same building or known place counts as a match): Pillow asks `လိပ်စာပြောင်းထားတာလားရှင့်` with quick replies `ဟုတ်ကဲ့ ပြောင်းပြီ` / `ဒီတစ်ခါပဲ`. Changed → the customer's saved address is updated; this time only → only this order. Typed answers are read too.
+12. **Two slips for one order** are fine: the second goes to Admins on the same order with its own buttons.
+13. **❗ Wrong amount** button on the slip message: Pillow sends a set line (no amount) and goes quiet on the chat like Take over. Draft copy: `Slip ထဲက ငွေပမာဏ order နဲ့ မကိုက်ညီလို့ပါရှင့်` / `ဆိုင်ကနေ ခဏနေ ပြန်ဆက်သွယ်ပေးပါမယ်ရှင့်`.
+14. **Wrong or missing item after delivery** is a complaint: hand over at once, with the order number in the Admins note.
+
 ## My calls (Damian agreed: "Solid take")
 
 - More items while the first order still waits for Paid ride with it like add-ons do today: same address, no second fee. Today that only works once the first order is placed.

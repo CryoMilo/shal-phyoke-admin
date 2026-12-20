@@ -99,7 +99,7 @@ Flip existing English-reply tests (`answers in English…`) to expect `SAY.my`; 
 **Files:** Create `supabase/migrations/20261222100700_pillow_after_slip.sql`, `supabase/tests/pillow_after_slip.test.sql`; Modify `flow.ts` (`parseCallback`, `preRead`, `Ctx.takenOver`, new `quietFor`), `index.ts` (slip markup, tap handler, ctx load); Test `decide.test.ts`, `flow.test.ts`.
 
 **Interfaces:**
-- Migration: `alter table public.bot_orders add column taken_by text, add column follows uuid references public.bot_orders (id) on delete set null;` and recreate `bot_orders_one_open` with `where status not in ('placed', 'delivered', 'handover', 'slip_wait')`.
+- Migration: `alter table public.bot_orders add column taken_by text, add column follows uuid references public.bot_orders (id) on delete set null;`; the status check gains `'expired'` (Task 9); recreate `bot_orders_one_open` with `where status not in ('placed', 'delivered', 'handover', 'slip_wait', 'expired')`.
 - Produces: `parseCallback("t:<id>")` → `{ kind: "take", draft }`. `Ctx.takenOver: boolean`. `quietFor(taken: { status: string; order_status: string | null; delivered_at: string | null }[]): boolean` → true when any taken draft is still open (status in OPEN) or its order is not delivered (`delivered_at` null and order status not `completed`/`cancelled`).
 - Slip markup: `[[✅ Paid, 🙋 Take over]]` (`t:${d.id}`). On tap: `taken_by = <tapper's first name>`, edit the message to append `🙋 Taken over by <name>` and keep only the Paid button.
 
@@ -140,7 +140,52 @@ Damian, 2026-12-21: when an order is marked Delivered and its customer has a Mes
   - `deliveredPlan({ order_type: "delivery", proof_path: "p.jpg" }, null)` → `["delivered", "photo", "thanks"]`; `deliveredPlan({ order_type: "pickup", proof_path: null }, null)` → `[]`; a hands-free draft without feedback → ends with `"feedback"`.
 - [ ] **Step 2:** FAIL. **Step 3:** implement. **Step 4:** apply locally, `supabase test db` PASS, vitest PASS. **Step 5:** commit `feat(pillow): Delivered message to every Messenger-bound delivery order`.
 
-### Task 8: Checks, docs, ship
+### Task 8: Handover notes and "how long"
+
+**Files:** Modify `lines.ts` (`my.eta`, notes), `flow.ts` (`decide` cases `status`, `cancel`, complaint), `index.ts` (status reply); Test `decide.test.ts`, `lines.test.ts`.
+
+**Interfaces:**
+- `SAY.my.eta = "မိနစ် 30 လောက်ကြာပါမယ်ရှင့်"`. Intent `status`: no placed order → say `eta`; placed and not delivered → `eta` then the tracking line (today's `statusText`).
+- Handover notes (`handoverNote` reasons): `cancel_paid` → `<name> wants to cancel after paying (order X / waiting for Paid). Refund needed.`; `complaint` after a delivered order → `<name> complains about delivered order X: <their words>`. REASONS on the Pillow page gain `cancel_paid: "Cancel after paying"`.
+- Routing: intent `cancel` with `ctx.paid` set → handover `cancel_paid`; Gemini handover `complaint` (or intent `other` within 24 h of a delivered last order and text reads as a problem, left to Gemini's `handover` field) → handover `complaint` with the last order's number.
+
+- [ ] **Step 1: Failing tests:** status with no order → `SAY.my.eta`; status with `lastOrder.status "preparing"` → text starts with `SAY.my.eta` and contains the track link; cancel with `paid` → handover `cancel_paid` whose note contains `Refund needed`; complaint with `lastOrder` completed number `ORD-9` → note contains `ORD-9`.
+- [ ] **Step 2–5:** FAIL → implement → PASS → commit `feat(pillow): 30-minute answer; notes for cancel-after-paying and complaints`.
+
+### Task 9: A half order expires after an hour
+
+**Files:** Modify `flow.ts` (new `isStale`), `index.ts` (ctx load); Test `flow.test.ts`; pgTAP in Task 5's test covers `'expired'`.
+
+**Interfaces:** `isStale(d: { status: string }, lastCustomerAt: string | null, now = new Date()): boolean` → true when `status` is `collecting` or `pay_wait` and the customer's previous message (before this one) is over 60 minutes old. When true, `index.ts` sets the draft `status = 'expired'` and continues with no draft.
+
+- [ ] **Step 1: Failing tests:** collecting, 61 min → true; collecting, 59 min → false; `slip_wait`, `stock_wait`, `fee_wait` at 5 h → false; pay_wait 2 h → true.
+- [ ] **Step 2–5:** FAIL → implement → PASS → commit `feat(pillow): an unfinished order starts over after an hour`.
+
+### Task 10: Address changed?
+
+**Files:** Modify `shop.ts` (new `samePlace`), `flow.ts`, `lines.ts` (`my.addressChanged`, chip labels), `index.ts` (ask with `sendQuickReplies`, payloads `ad:<draft>:keep|once`, update `customers.delivery_address` on keep); Test `shop.test.ts`, `flow.test.ts`.
+
+**Interfaces:**
+- `samePlace(a: string, b: string): boolean` → true when both name the same known place (`feeFor(a)?.place === feeFor(b)?.place`, both non-null) or their normalised words (lower case, letters and digits only, spaces removed) are equal or one contains the other. Example: `"Rich Park"`, `"richpark"`, `"Rich Park condo"` all true; `"Rich Park"` vs `"Lumpini A"` false.
+- Ask only when the customer is bound (`customers.messenger_psid = psid`), has a saved `delivery_address`, the draft's new address is set and `!samePlace`. Lines: `my.addressChanged = "လိပ်စာပြောင်းထားတာလားရှင့်"`, chips `"ဟုတ်ကဲ့ ပြောင်းပြီ"` (`keep`) / `"ဒီတစ်ခါပဲ"` (`once`). A typed yes/no is read by Gemini as `asked`-style answer (`address_changed: "yes" | "no" | null`, new reading field). Until answered, the draft waits at its current step (no summary).
+- `keep` → `update customers set delivery_address = <new>`; both → continue to the summary with the new address on this order.
+
+- [ ] **Step 1: Failing tests:** the three `samePlace` examples; `needsAddressAsk({ bound: true, saved: "Rich Park", given: "Lumpini A" })` → true; same place → false; unbound → false.
+- [ ] **Step 2–5:** FAIL → implement → PASS → commit `feat(pillow): ask before changing a customer's address`.
+
+### Task 11: Wrong amount, and a second slip
+
+**Files:** Modify `flow.ts` (`parseCallback` `w:<id>`), `lines.ts` (`my.wrongAmount`), `index.ts` (slip markup, tap handler, `slip()` while `slip_wait`); Test `flow.test.ts`.
+
+**Interfaces:**
+- Slip markup row: `✅ Paid` (`p:`), `🙋 Take over` (`t:`), `❗ Wrong amount` (`w:`).
+- `w:` tap: say `SAY.my.wrongAmount` = `"Slip ထဲက ငွေပမာဏ order နဲ့ မကိုက်ညီလို့ပါရှင့်\nဆိုင်ကနေ ခဏနေ ပြန်ဆက်သွယ်ပေးပါမယ်ရှင့်"` (draft copy, Damian may reword), set `taken_by`, edit the message: `❗ Wrong amount, taken over by <name>`, keep only Paid.
+- A slip (image) while the draft is `slip_wait`: post it to Admins as another slip message for the same draft with the same three buttons; the customer gets `ဟုတ်ကဲ့ရှင့်`.
+
+- [ ] **Step 1: Failing tests:** `parseCallback("w:abc")` → `{ kind: "wrong_amount", draft: "abc" }`; `SAY.my.wrongAmount` has no digits (no amount).
+- [ ] **Step 2–5:** FAIL → implement → PASS → commit `feat(pillow): Wrong amount button; a second slip goes to admins`.
+
+### Task 12: Checks, docs, ship
 
 - [ ] Full checks: `npx vitest run`, `npm run lint`, `npx vite build --logLevel error`, `supabase test db`, esbuild bundle check.
 - [ ] Replay the 2026-12-20 evening by hand on local data in `decide.test.ts` (hello → Burmese; order → summary + AI line; slip → "no chilli" → note; "ဖက်တီးကြက် 2 ပွဲ" → new following draft).
