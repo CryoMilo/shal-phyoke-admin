@@ -1,0 +1,152 @@
+import { useEffect, useState } from "react";
+import { addDays, format, parseISO } from "date-fns";
+import { ChevronLeft, ChevronRight, Moon, Sun, ThumbsDown, ThumbsUp } from "lucide-react";
+import { usePillow, usePillowDay, useSavePillow } from "../../queries/pillow";
+import { toBangkokDateString } from "../../utils/dateUtils";
+import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/settings/parts";
+import pillowFace from "../../assets/bots/pillow.png";
+
+// Gemini's list price, for an estimate only (USD per million tokens). Update if the model or price changes.
+const PRICE_IN = 1.5;
+const PRICE_OUT = 7.5;
+
+// The reasons index.ts logs on a handover; an unknown one shows as it was logged.
+const REASONS = {
+	unclear: "Not sure what they meant",
+	thai: "Wrote in Thai",
+	media: "Sent only a sticker",
+	kpay: "Wants to pay with KPay",
+	exchange: "Changing baht",
+	complaint: "A complaint",
+	later_order: "Order for later",
+	paid_change: "Change after paying",
+	discount: "Asked for a discount",
+	fee_question: "Asked about the fee",
+	status: "Asked where the order is",
+	menu: "Asked for the menu",
+};
+
+const LINKS = [
+	["day", "Day menu", "9:30 to 18:00", Sun],
+	["night", "Night menu", "18:00 to 21:30", Moon],
+];
+
+const shift = (day, n) => format(addDays(parseISO(day), n), "yyyy-MM-dd");
+const num = (n) => (n == null ? "–" : n.toLocaleString("en-US"));
+
+// A Canva link box that saves when you leave it, only if it changed.
+const LinkInput = ({ label, value, onSave }) => {
+	const [text, setText] = useState(value);
+	useEffect(() => setText(value), [value]);
+	return (
+		<input
+			type="url"
+			aria-label={label}
+			value={text}
+			placeholder="Paste the Canva link"
+			onChange={(e) => setText(e.target.value)}
+			onBlur={() => text.trim() !== value && onSave(text.trim())}
+			className="w-full truncate rounded-lg border border-base-300 bg-base-100 px-3 py-[9px] text-sm outline-none placeholder:text-muted focus:border-primary focus:ring-3 focus:ring-primary/25"
+		/>
+	);
+};
+
+// Settings › Pillow: the Messenger bot's switch, the menu links it sends, and one day's numbers.
+const PillowPage = () => {
+	const { data: settings, isPending } = usePillow();
+	const save = useSavePillow();
+	const today = toBangkokDateString();
+	const [day, setDay] = useState(today);
+	const { data: n } = usePillowDay(day);
+
+	const on = settings?.enabled ?? true;
+	const links = settings?.menuLinks ?? { day: "", night: "" };
+	// Saves the whole row, never before it has loaded. The shared toast says what failed.
+	const put = (patch) => !isPending && save.mutateAsync({ ...settings, ...patch }).catch(() => {});
+
+	const handovers = Object.entries(n?.handovers ?? {}).sort((a, b) => b[1] - a[1]);
+	const handed = n && handovers.reduce((sum, [, count]) => sum + count, 0);
+	const cost = n && (n.tokens_in * PRICE_IN + n.tokens_out * PRICE_OUT) / 1e6;
+	const label = day === today ? "Today" : day === shift(today, -1) ? "Yesterday" : format(parseISO(day), "EEEE");
+
+	return (
+		<SettingsPage title="Pillow">
+			<div className="mt-1 overflow-hidden rounded-xl bg-base-100 shadow-card">
+				<div className="flex min-h-16 items-center gap-3 px-4 py-2">
+					<img src={pillowFace} alt="Pillow" className="size-10 shrink-0 rounded-full object-cover" />
+					<span className="min-w-0 flex-1">
+						<span className="block text-[15px] font-semibold">Pillow answers Messenger</span>
+						<span className="mt-px block truncate text-[13px] text-muted">{on ? "On · answering customers" : "Off · messages wait in the inbox"}</span>
+					</span>
+					<Switch label="Pillow answers Messenger" on={on} disabled={isPending} onChange={(v) => put({ enabled: v })} />
+				</div>
+			</div>
+			<p className="px-1 pt-1.5 text-[12.5px] leading-snug text-muted">
+				{on
+					? "Turn it off and Pillow stays quiet: customers' messages wait in the Page inbox for you, and an order in progress carries on from its step when you turn it back on."
+					: "Pillow is off. Nothing is sent to customers; answer them from the Page inbox. Turn it on and an open order carries on from its step."}
+			</p>
+
+			<div className={on ? "" : "opacity-55"}>
+				<Group title="Menu links" help="Pillow sends the link for the time of day. With no link, it hands the request to you.">
+					{LINKS.map(([key, title, hours, icon]) => (
+						<div key={key}>
+							<Row lead={<IconTile icon={icon} />} title={title} sub={hours} />
+							<div className="px-4 pb-3">
+								<LinkInput label={`${title} link`} value={links[key]} onSave={(v) => put({ menuLinks: { ...links, [key]: v } })} />
+							</div>
+						</div>
+					))}
+				</Group>
+
+				<Group title="Numbers" bare>
+					<div className="flex items-center gap-2 rounded-xl bg-base-100 p-1.5 shadow-card">
+						<button type="button" aria-label="Day before" onClick={() => setDay(shift(day, -1))} className="press grid size-10 place-items-center rounded-lg bg-base-200">
+							<ChevronLeft size={18} aria-hidden />
+						</button>
+						<div className="flex-1 text-center leading-tight">
+							<b className="block text-[15px]">{label}</b>
+							<span className="text-[12.5px] text-muted">{format(parseISO(day), "EEE d MMM")}</span>
+						</div>
+						<button
+							type="button"
+							aria-label="Day after"
+							disabled={day >= today}
+							onClick={() => setDay(shift(day, 1))}
+							className="press grid size-10 place-items-center rounded-lg bg-base-200 disabled:opacity-35">
+							<ChevronRight size={18} aria-hidden />
+						</button>
+					</div>
+					<div className="mt-1.5 overflow-hidden rounded-xl bg-base-100 shadow-card">
+						<Row title="Chats answered" value={num(n?.chats)} />
+						<Row title="Replies sent" value={num(n?.replies)} />
+						<Row title="Orders placed" value={num(n?.placed)} />
+						<Row title="Hands-free" sub="Placed with no one stepping in" value={n ? `${n.hands_free} of ${n.placed}` : "–"} />
+						<Row title="Handed to you" value={num(handed)} />
+					</div>
+				</Group>
+
+				{handovers.length > 0 && (
+					<Group title="Handed to you, by reason">
+						{handovers.map(([reason, count]) => (
+							<Row key={reason} title={REASONS[reason] ?? reason} value={num(count)} />
+						))}
+					</Group>
+				)}
+
+				<Group title="Feedback" help={'Asked after each hands-free order is delivered. A "not smooth" also goes to the Admins group.'}>
+					<Row lead={<IconTile icon={ThumbsUp} />} title="Smooth" value={num(n?.feedback_up)} />
+					<Row lead={<IconTile icon={ThumbsDown} />} title="Not smooth" value={num(n?.feedback_down)} />
+				</Group>
+
+				<Group title="Gemini use" help={`Estimated at $${PRICE_IN.toFixed(2)} per million tokens in and $${PRICE_OUT.toFixed(2)} per million out.`}>
+					<Row title="Tokens in" value={num(n?.tokens_in)} />
+					<Row title="Tokens out" value={num(n?.tokens_out)} />
+					<Row title="Cost" value={n ? `≈ $${cost.toFixed(2)}` : "–"} />
+				</Group>
+			</div>
+		</SettingsPage>
+	);
+};
+
+export default PillowPage;
