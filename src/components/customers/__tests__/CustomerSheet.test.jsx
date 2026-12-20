@@ -74,6 +74,16 @@ describe("CustomerSheet", () => {
 		expect(link).toHaveBeenCalledWith({ customerId: "c1", psid: "PSID-AYE" });
 	});
 
+	it("searches the chats by Messenger or customer name", () => {
+		render(<CustomerSheet customer={HLA} onClose={vi.fn()} />);
+		fireEvent.click(screen.getByRole("button", { name: "Link a Messenger chat" }));
+		fireEvent.change(screen.getByPlaceholderText("Search chats"), { target: { value: "ko" } });
+		expect(screen.getByRole("button", { name: /Ko Ko/ })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: /Aye Aye/ })).toBeNull();
+		fireEvent.change(screen.getByPlaceholderText("Search chats"), { target: { value: "zzz" } });
+		expect(screen.getByText("No chat matches")).toBeTruthy();
+	});
+
 	it("staff can't merge: that chat waits for an admin", () => {
 		auth.isAdmin = false;
 		render(<CustomerSheet customer={HLA} onClose={vi.fn()} />);

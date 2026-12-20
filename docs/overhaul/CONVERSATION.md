@@ -987,3 +987,6 @@ An automated security review pointed out that the merge let staff delete a custo
 
 ## 2026-12-20: Keys, groups, App Review
 Damian will test on free Gemini keys for now. The Pillow bot is in the Admins group; the Staff group waits, so stock questions go to Admins. He thinks App Review is not needed because the app is published; we agreed to confirm with a chat from an account that has no role on the app. I explained the search words go into each dish's Search words (one migration from the approved list, then editable on the dish page).
+
+## 2026-12-20: Searchable chat list
+Damian confirmed a friend with no role on the app got a reply, so no App Review. He asked for the Messenger chat list to be searchable when linking a customer; it now has a search box that matches the Messenger name or the saved customer name.

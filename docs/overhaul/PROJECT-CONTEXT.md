@@ -75,3 +75,4 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Shared items (2026-12-20): merged to develop (PR #54). Before develop → main: apply migration `20261222100300_shared_items.sql` to production first (closed hours, Damian's go), or the menu won't load. Pillow's line is on `feat/messenger-bot`; Pillow needs these tables live.
 - Pillow additions (2026-12-20, feat/messenger-bot): 4-second wait for more lines, If out, suggest (migration `20261222100400_menu_suggest.sql`), code-written add-on question. Draft lines to approve: suggestion and add-on question.
 - Customers ↔ Messenger (2026-12-20, feat/messenger-bot): customer sheet links a regular to their chat, merging any customer Pillow made (migration `20261222100500_link_messenger.sql`).
+- Meta App Review: not needed (confirmed 2026-12-20 with an account that has no role on the app).
