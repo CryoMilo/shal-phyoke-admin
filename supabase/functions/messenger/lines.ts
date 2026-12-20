@@ -94,3 +94,23 @@ export const exchangeNote = (name: string | null) => `${who(name)} ဘတ်လ�
 export const handoverNote = (reason: string, name: string | null, text: string) => `[TEST] Needs a person (${reason})\n${who(name)} wrote: ${text}`;
 export const addonNote = (orderNumber: string) => `[add-on] combine into #${orderNumber}`; // Damian
 export const feedbackDownNote = (name: string | null, orderNumber: string) => `👎 ${who(name)} order #${orderNumber} အဆင်မပြေဘူးလို့ ပြောပါတယ်`;
+
+// ---- Ways to pay (Settings › Pillow › Payment methods). The code copies the numbers; Gemini never writes them.
+export type PayWay = {
+	method: "promptpay" | "truemoney" | "kpay";
+	kind: "qr" | "account" | "phone";
+	bank: string | null;
+	name: string | null;
+	number: string | null;
+	image_path: string | null;
+	is_default: boolean;
+	enabled: boolean;
+};
+// KPay is paid in kyat: an admin sends the amount (Damian, 2026-12-20, option A).
+export const wayText = (lang: "my" | "en", w: PayWay) => {
+	const to = [w.bank, w.number].filter(Boolean).join(" ") + (w.name ? ` (${w.name})` : "");
+	const line = lang === "en" ? `Please transfer to ${to}` : `${to} ကို လွှဲပေးပါရှင့်`;
+	if (w.method !== "kpay") return line;
+	return line + (lang === "en" ? "\nAn admin will send you the kyat amount 🙏🏼" : "\nကျပ်ငွေ ပမာဏကို admin က ပြောပေးပါမယ်ရှင့်");
+};
+export const kpayNote = (name: string | null) => `[KPay] ${name || "A Messenger customer"} is paying by KPay: send the MMK amount in the chat`;

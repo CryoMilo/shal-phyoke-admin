@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, preRead, matchItems, type Ctx, type Draft } from "./flow.ts";
+import { decide, preRead, matchItems, type Ctx, type Draft, type PayWay } from "./flow.ts";
 import { SAY } from "./lines.ts";
 import type { Reading } from "./services.ts";
 
@@ -8,10 +8,10 @@ const nightDish = (name: string) => dish(name, 99, { tags: ["night"] });
 const draftAt = (status: string, o: Partial<Draft> = {}): Draft => ({ id: "d1", status, items: [], fulfilment: null, address: null, fee: null, messenger_name: null, ...o });
 const ctx = (o: Partial<Ctx> = {}): Ctx => ({
 	enabled: true, humanHere: false, text: "မုန့်ဟင်းခါး ရလား", kinds: ["text"], state: "open", part: "day",
-	draft: null, lastOrder: null, menuLinks: { day: "https://day", night: "" }, menu: [], name: null, ...o,
+	draft: null, lastOrder: null, menuLinks: { day: "https://day", night: "" }, menu: [], name: null, ways: [], ...o,
 });
 const reading = (o: Partial<Reading> = {}): Reading => ({
-	intent: "other", items: [], asked: [], fulfilment: "unknown", address: "", pay: "none", handover: "none", photo: "none", reply: "ဟုတ်ကဲ့ပါရှင့်", ...o,
+	intent: "other", items: [], asked: [], fulfilment: "unknown", address: "", pay: "none", handover: "none", photo: "none", pay_way: "none", reply: "ဟုတ်ကဲ့ပါရှင့်", ...o,
 });
 
 describe("preRead", () => {
@@ -37,7 +37,8 @@ describe("decide", () => {
 		expect(decide(ctx({ menu: [dish("ရှမ်းခေါက်ဆွဲ", 79)] }), reading({ intent: "price", asked: ["ရှမ်းခေါက်ဆွဲ"] }))).toEqual({ do: "say", text: "ရှမ်းခေါက်ဆွဲ 79 ပါရှင့်" }));
 	it("answers a nearby fee itself", () => expect(decide(ctx(), reading({ intent: "fee", address: "Rye B" }))).toEqual({ do: "say", text: "Rye B ကို ပို့ခ 10 ပါရှင့်" }));
 	it("hands a fee question for elsewhere over when no order is open", () => expect(decide(ctx(), reading({ intent: "fee", address: "Bang Na" }))).toMatchObject({ do: "handover", reason: "fee_question" }));
-	it("hands KPay over", () => expect(decide(ctx(), reading({ pay: "kpay" }))).toMatchObject({ do: "handover", reason: "kpay" }));
+	it("takes KPay as an order now: the account goes out and an admin sends the kyat amount", () =>
+		expect(decide(ctx({ ways: WAYS }), reading({ intent: "order", pay: "kpay" }))).toMatchObject({ do: "order" }));
 	it("posts the exchange note", () => expect(decide(ctx({ name: "Ko Ko" }), reading({ handover: "exchange" }))).toMatchObject({ reason: "exchange", note: "Ko Ko ဘတ်လာလဲနေပါတယ်" }));
 	it("hands a complaint over", () => expect(decide(ctx(), reading({ handover: "complaint" }))).toMatchObject({ do: "handover", reason: "complaint", say: SAY.my.handover }));
 	it("sends the menu for the time of day", () => expect(decide(ctx(), reading({ intent: "menu" }))).toEqual({ do: "say", text: "မနက် 9:30 ကနေ ညနေ ၆:၀၀ နာရီအထိရတဲ့ Menu လေးပါ\nhttps://day" }));
@@ -55,4 +56,23 @@ describe("decide", () => {
 describe("matchItems by time of day", () => {
 	it("keeps a night dish out of a day order", () => expect(matchItems([{ name: "ကြက်ကင်" }], [nightDish("ကြက်ကင်")], "day").notNow).toEqual(["ကြက်ကင်"]));
 	it("takes it at night", () => expect(matchItems([{ name: "ကြက်ကင်" }], [nightDish("ကြက်ကင်")], "night").items).toHaveLength(1));
+});
+
+const way = (method: PayWay["method"], kind: PayWay["kind"], o: Partial<PayWay> = {}): PayWay => ({ method, kind, bank: null, name: "Shal Phyoke", number: "123", image_path: null, is_default: false, enabled: true, ...o });
+const WAYS = [way("promptpay", "qr", { is_default: true }), way("promptpay", "account", { bank: "KBank" }), way("promptpay", "phone", { enabled: false }), way("truemoney", "qr", { is_default: true }), way("kpay", "account", { is_default: true })];
+
+describe("decide: ways to pay on request", () => {
+	const paying = (o: Partial<Ctx> = {}) => ctx({ ways: WAYS, draft: draftAt("pay_wait", { pay: "promptpay" }), ...o });
+	it("sends the bank account when asked while paying", () =>
+		expect(decide(paying(), reading({ intent: "pay_method", pay_way: "account" }))).toEqual({ do: "way", method: "promptpay", kind: "account" }));
+	it("sends TrueMoney's default way when they ask for TrueMoney", () =>
+		expect(decide(paying(), reading({ intent: "pay_method", pay: "truemoney" }))).toEqual({ do: "way", method: "truemoney", kind: "qr" }));
+	it("sends the KPay account when they ask for KPay", () =>
+		expect(decide(paying(), reading({ intent: "pay_method", pay: "kpay" }))).toEqual({ do: "way", method: "kpay", kind: "account" }));
+	it("hands over a way that is switched off", () =>
+		expect(decide(paying(), reading({ intent: "pay_method", pay_way: "phone" }))).toMatchObject({ do: "handover", reason: "pay_way_off" }));
+	it("hands over a way asked for before paying when it is not set up", () =>
+		expect(decide(ctx({ ways: WAYS }), reading({ intent: "order", pay: "truemoney", pay_way: "phone" }))).toMatchObject({ do: "handover", reason: "pay_way_off" }));
+	it("drops a Gemini reply that writes an amount", () =>
+		expect(decide(ctx(), reading({ intent: "smalltalk", reply: "Total is 120 baht ရှင့်" }))).toMatchObject({ do: "order", reading: { reply: "" } }));
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableNow, feeFor, language, menuPart, shopState } from "./shop.ts";
+import { availableNow, feeFor, hasAmount, language, menuPart, shopState } from "./shop.ts";
 
 const bkk = (iso: string) => new Date(`${iso}+07:00`);
 const DAYS = [1, 2, 3, 4, 5, 6];
@@ -52,5 +52,14 @@ describe("language", () => {
 		expect(language("👍")).toBe("my"); // nothing to go on: the shop's default
 		expect(language("Ko Ko sent a ฿128.00 payment.")).toBe("en"); // ฿ sits in the Thai block but is not Thai
 		expect(language("฿79 ရလား")).toBe("my");
+	});
+});
+
+describe("hasAmount", () => {
+	it("finds money amounts", () => {
+		for (const t of ["Blitz D is ฿20", "20 baht", "20฿", "၂၀ ဘတ်", "20 ဘတ်", "Total 120 THB", "5000 kyat", "5000 ကျပ်", "20 บาท"]) expect(hasAmount(t), t).toBe(true);
+	});
+	it("lets plain numbers through", () => {
+		for (const t of ["We're closed on 31 Dec", "Rye B", "Set A 2 ခု", "open 9:30"]) expect(hasAmount(t), t).toBe(false);
 	});
 });

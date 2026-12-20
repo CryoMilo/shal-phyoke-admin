@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createHmac } from "node:crypto";
-import { verifySignature, parseEvents, humanIsHere, menuText, toHistory, systemPrompt, APP_ID } from "./bot";
+import { verifySignature, parseEvents, humanIsHere, menuText, toHistory, systemPrompt, DEFAULT_PERSONALITY, APP_ID } from "./bot";
 
 const sign = (body: string, secret: string) => "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
 
@@ -91,6 +91,18 @@ describe("systemPrompt", () => {
 		const p = systemPrompt("");
 		expect(p).toContain("Pillow");
 		expect(p).toMatch(/never write an amount/i);
+	});
+	it("uses the admins' personality but keeps the locked rules", () => {
+		const p = systemPrompt("", { personality: "Be cheerful.", notes: "" });
+		expect(p).toContain("Be cheerful.");
+		expect(p).not.toContain(DEFAULT_PERSONALITY);
+		expect(p).toMatch(/never write an amount/i);
+		expect(p).toContain('intent "who_are_you"');
+	});
+	it("falls back to the default personality when it is blank", () => expect(systemPrompt("", { personality: "  ", notes: "" })).toContain(DEFAULT_PERSONALITY));
+	it("adds the shop notes, unless they carry an amount", () => {
+		expect(systemPrompt("", { personality: "", notes: "Closed on 31 Dec." })).toContain("Closed on 31 Dec.");
+		expect(systemPrompt("", { personality: "", notes: "Blitz D is ฿20" })).not.toContain("Blitz D");
 	});
 });
 

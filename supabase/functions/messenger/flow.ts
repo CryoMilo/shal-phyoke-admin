@@ -2,8 +2,9 @@
 // The code decides the steps; Gemini only reads the customer's words and phrases replies (design: 2026-12-21-messenger-flow-test-design.md).
 // The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
 import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
-import { availableNow, feeFor, language } from "./shop.ts";
-import { SAY, exchangeNote, feeText, handoverNote, menuLinkText, notNowText, priceText, statusText, type Lang } from "./lines.ts";
+import { availableNow, feeFor, hasAmount, language } from "./shop.ts";
+import { SAY, exchangeNote, feeText, handoverNote, menuLinkText, notNowText, priceText, statusText, type Lang, type PayWay } from "./lines.ts";
+export type { PayWay } from "./lines.ts";
 import type { EventKind } from "./bot.ts";
 import type { Reading } from "./services.ts";
 
@@ -16,7 +17,8 @@ export type Draft = {
 	address: string | null;
 	fee: number | null;
 	messenger_name: string | null;
-	pay?: string; // promptpay | truemoney | cod
+	pay?: string; // promptpay | truemoney | kpay | cod
+	pay_way?: string | null; // qr | account | phone: the way the customer asked for
 	lang?: string;
 	addon_to?: string | null;
 };
@@ -102,7 +104,7 @@ export const unavailableText = (names: string[], hasRest: boolean) =>
 	`${names.join("၊ ")}က မရတော့ပါဘူးရှင့် ` + (hasRest ? "တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်" : "ဘာသုံးဆောင်မလဲရှင့်");
 
 // Which Telegram group the Pillow bot posts to: the kitchen answers stock checks, admins do the rest (Damian, 2026-12-21).
-export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback";
+export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback" | "kpay";
 export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) => (kind === "stock" ? ids.staff : ids.admins);
 // The only group a button tap is accepted from: a Staff member can't tap an admin's fee or Paid button.
 const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", fee: "fee", paid: "slip", cod: "cod" };
@@ -122,6 +124,7 @@ export type Ctx = {
 	menuLinks: { day: string; night: string };
 	menu: Dish[];
 	name: string | null;
+	ways: PayWay[];
 };
 export type Action =
 	| { do: "silent"; log: "off" | null }
@@ -129,6 +132,7 @@ export type Action =
 	| { do: "say"; text: string; proof?: boolean }
 	| { do: "order"; reading: Reading }
 	| { do: "slip" }
+	| { do: "way"; method: PayWay["method"]; kind: PayWay["kind"] }
 	| { do: "cancel" };
 
 // English only when the customer writes only English; Thai is handed over before any reply.
@@ -159,7 +163,7 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 	if (!reading) return handover(ctx, "unclear");
 	const lang = langOf(ctx.text);
 	const L = SAY[lang];
-	if (reading.pay === "kpay") return handover(ctx, "kpay");
+	if (hasAmount(reading.reply)) reading = { ...reading, reply: "" }; // Gemini never writes amounts; the code's own line is used
 	if (reading.handover !== "none") return handover(ctx, reading.handover, reading.handover === "exchange" ? exchangeNote(ctx.name) : undefined);
 	const place = reading.address?.trim() || ctx.draft?.address || null;
 
@@ -194,17 +198,36 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 			break;
 	}
 	if (reading.pay === "cod" && place && !feeFor(place)) return { do: "say", text: L.codNo };
+	// A way to pay asked for by name (TrueMoney, KPay, bank account, phone): only one that is set up and on.
+	const method = (["truemoney", "kpay", "promptpay"].includes(reading.pay) ? reading.pay : ctx.draft?.pay === "cod" ? "promptpay" : ctx.draft?.pay ?? "promptpay") as PayWay["method"];
+	const kind = reading.pay_way !== "none" ? (reading.pay_way as PayWay["kind"]) : undefined;
+	if (kind || reading.pay === "truemoney" || reading.pay === "kpay") {
+		const w = pickWay(ctx.ways, method, kind);
+		if (!w) return handover(ctx, "pay_way_off");
+		if (ctx.draft?.status === "pay_wait") return { do: "way", method, kind: w.kind };
+	}
 	return { do: "order", reading };
 }
 
 // What the summary step sends. COD (nearby list only; pickup pays at the shop) skips the slip: an admin places it.
 // COD to anywhere else goes back to the QR with the "no COD" line (Damian, 2026-12-21).
+// Everyone gets the PromptPay QR; another way only when the customer asked for it (Damian, 2026-12-20).
+// "way:<method>:<kind>": an empty kind means that method's default.
 export function summaryPlan(d: Draft): string[] {
 	if (d.pay === "cod") {
 		if (d.fulfilment === "pickup" || feeFor(d.address)) return ["receipt", "cod_note", "admin_place"];
-		return ["receipt", "cod_no", "qr:promptpay", "pay_line"];
+		return ["receipt", "cod_no", "way:promptpay:qr", "pay_line"];
 	}
-	return ["receipt", `qr:${d.pay === "truemoney" ? "truemoney" : "promptpay"}`, "pay_line"];
+	const method = d.pay === "truemoney" || d.pay === "kpay" ? d.pay : "promptpay";
+	const kind = d.pay_way ?? (method === "promptpay" ? "qr" : "");
+	return ["receipt", `way:${method}:${kind}`, ...(method === "kpay" ? ["kpay_admin"] : []), "pay_line"];
+}
+
+// The way to send: the one asked for if it is on, else the method's default, else its only way that is on.
+export function pickWay(ways: PayWay[], method: string, kind?: string): PayWay | null {
+	const on = ways.filter((w) => w.method === method && w.enabled);
+	if (kind) return on.find((w) => w.kind === kind) ?? null;
+	return on.find((w) => w.is_default) ?? on[0] ?? null;
 }
 
 // Ordering again while the last order is still in the kitchen: an add-on, no second fee (Damian, 2026-12-21).

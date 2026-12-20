@@ -64,3 +64,8 @@ export function language(text: string): "my" | "en" | "th" {
 	if (/[\u1000-\u109F]/.test(text)) return "my";
 	return /[A-Za-z]/.test(text) ? "en" : "my";
 }
+
+// A money amount in any form customers or admins write it: ฿20, 20 baht, 20 ဘတ်, 5000 ကျပ်. Plain numbers (dates, times) pass.
+const DIGITS = "[0-9၀-၉][0-9၀-၉,.]*";
+const AMOUNT = new RegExp(`฿\\s*${DIGITS}|${DIGITS}\\s*(฿|baht\\b|thb\\b|บาท|ဘတ်|kyats?\\b|ks\\b|mmk\\b|ကျပ်)`, "i");
+export const hasAmount = (text: string) => AMOUNT.test(text);

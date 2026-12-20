@@ -12,6 +12,9 @@ const { menuText } = await import(new URL("bot.ts", dir));
 const { SAY } = await import(new URL("lines.ts", dir));
 
 const fixture = load("menu.fixture.json");
+// Sample ways to pay: everything set up except the PromptPay phone number (switched off).
+const way = (method, kind, o = {}) => ({ method, kind, bank: null, name: "Shal Phyoke", number: "123", image_path: null, is_default: false, enabled: true, ...o });
+const WAYS = [way("promptpay", "qr", { is_default: true }), way("promptpay", "account", { bank: "KBank" }), way("promptpay", "phone", { enabled: false }), way("truemoney", "qr", { is_default: true }), way("truemoney", "phone"), way("kpay", "account", { is_default: true })];
 const only = process.argv.slice(2);
 const cases = load("cases.json").filter((c) => !only.length || only.includes(c.row));
 const PACE_MS = Number(process.env.EVAL_PACE_MS ?? 4000); // free key: about 15 calls a minute
@@ -57,7 +60,7 @@ for (const c of cases) {
 	};
 	const ctx = {
 		enabled: c.enabled !== false, humanHere: false, text, kinds: c.kinds ?? ["text"], state: c.state ?? "open", part,
-		draft, lastOrder: last(c.lastOrder), menuLinks: { day: "https://day", night: "https://night" }, menu, name: "Test",
+		draft, lastOrder: last(c.lastOrder), menuLinks: { day: "https://day", night: "https://night" }, menu, name: "Test", ways: WAYS,
 	};
 	const pre = c.payload ? { do: "feedback" } : preRead(ctx);
 	let a = pre;

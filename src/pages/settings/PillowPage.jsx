@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight, Moon, Sun, ThumbsDown, ThumbsUp } from "lucide-react";
-import { usePillow, usePillowDay, useSavePillow } from "../../queries/pillow";
+import { ChevronLeft, ChevronRight, KeyRound, Landmark, Moon, NotebookText, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Wallet } from "lucide-react";
+import { usePillow, usePillowDay, usePillowKey, useSavePillow, useWays } from "../../queries/pillow";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/settings/parts";
+import { KeySheet, MethodSheet, TextSettingSheet } from "../../components/settings/PillowSheets";
+import { METHODS, wayLabel } from "../../components/settings/payWays";
 import pillowFace from "../../assets/bots/pillow.png";
 
 // Gemini's list price, for an estimate only (USD per million tokens). Update if the model or price changes.
@@ -24,6 +26,21 @@ const REASONS = {
 	fee_question: "Asked about the fee",
 	status: "Asked where the order is",
 	menu: "Asked for the menu",
+	pay_way_off: "Asked for a way to pay that is off",
+};
+const METHOD_ICON = { promptpay: QrCode, truemoney: Wallet, kpay: Landmark };
+const short = (at) => (at ? format(new Date(at), "d MMM") : "");
+
+// What a method's row says: who gets what, from the ways that are on.
+const methodSub = (method, ways) => {
+	const on = ways.filter((w) => w.method === method && w.enabled);
+	const names = on.filter((w) => method !== "promptpay" || w.kind !== "qr").map((w) => wayLabel(method, w.kind).toLowerCase());
+	if (method === "promptpay") {
+		const qr = on.some((w) => w.kind === "qr") ? "QR sent to everyone" : "No QR yet";
+		return names.length ? `${qr} · ${names.join(", ")} on request` : qr;
+	}
+	if (!on.length) return "Not set up";
+	return `On request · ${names.join(", ")}${method === "kpay" ? ", kyat amount from you" : ""}`;
 };
 
 const LINKS = [
@@ -58,6 +75,9 @@ const PillowPage = () => {
 	const today = toBangkokDateString();
 	const [day, setDay] = useState(today);
 	const { data: n } = usePillowDay(day);
+	const { data: key = {} } = usePillowKey();
+	const { data: ways = [] } = useWays();
+	const [sheet, setSheet] = useState(null); // "key" | "personality" | "shopNotes" | a method
 
 	const on = settings?.enabled ?? true;
 	const links = settings?.menuLinks ?? { day: "", night: "" };
@@ -88,6 +108,37 @@ const PillowPage = () => {
 			</p>
 
 			<div className={on ? "" : "opacity-55"}>
+				<Group title="Setup" help="Changes reach Pillow with the next message she answers.">
+					<Row
+						lead={<IconTile icon={KeyRound} />}
+						title="Gemini key"
+						sub={key.last4 ? `Ending …${key.last4} · changed ${format(new Date(key.at), "d MMM, HH:mm")}` : "Not set here yet"}
+						onClick={() => setSheet("key")}
+					/>
+					<Row
+						lead={<IconTile icon={Smile} />}
+						title="Personality"
+						sub={settings?.personality ? `Your wording · edited ${short(settings.personalityAt)}` : "Default wording"}
+						onClick={() => setSheet("personality")}
+					/>
+					<Row
+						lead={<IconTile icon={NotebookText} />}
+						title="Shop notes"
+						sub={
+							settings?.shopNotes
+								? `${settings.shopNotes.split("\n").filter((l) => l.trim()).length} notes · edited ${short(settings.shopNotesAt)}`
+								: "None yet"
+						}
+						onClick={() => setSheet("shopNotes")}
+					/>
+				</Group>
+
+				<Group title="Payment methods" help="Pillow always sends the PromptPay QR first. The other ways go out only when a customer asks for them, if they are on.">
+					{Object.entries(METHODS).map(([m, { label: name }]) => (
+						<Row key={m} lead={<IconTile icon={METHOD_ICON[m]} />} title={name} sub={methodSub(m, ways)} onClick={() => setSheet(m)} />
+					))}
+				</Group>
+
 				<Group title="Menu links" help="Pillow sends the link for the time of day. With no link, it hands the request to you.">
 					{LINKS.map(([key, title, hours, icon]) => (
 						<div key={key}>
@@ -145,6 +196,11 @@ const PillowPage = () => {
 					<Row title="Cost" value={n ? `≈ $${cost.toFixed(2)}` : "–"} />
 				</Group>
 			</div>
+			<KeySheet open={sheet === "key"} onClose={() => setSheet(null)} />
+			{["personality", "shopNotes"].map((field) => (
+				<TextSettingSheet key={field} open={sheet === field} onClose={() => setSheet(null)} field={field} settings={settings} saving={save.isPending} onSave={(patch) => save.mutateAsync({ ...settings, ...patch })} />
+			))}
+			<MethodSheet open={sheet in METHODS} method={sheet in METHODS ? sheet : "promptpay"} onClose={() => setSheet(null)} />
 		</SettingsPage>
 	);
 };

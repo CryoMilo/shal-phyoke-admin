@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAY, feeText, priceText, statusText, exchangeNote, menuLinkText, notNowText, addonNote } from "./lines.ts";
+import { SAY, feeText, priceText, statusText, exchangeNote, menuLinkText, notNowText, addonNote, wayText, kpayNote } from "./lines.ts";
 
 describe("lines", () => {
 	it("writes prices from the numbers it is given", () => {
@@ -29,4 +29,15 @@ describe("lines", () => {
 	it("has an English line for every Burmese one", () => {
 		expect(Object.keys(SAY.en).sort()).toEqual(Object.keys(SAY.my).sort());
 	});
+});
+
+describe("ways to pay", () => {
+	const w = (kind: string, o: object = {}) => ({ method: "promptpay", kind, bank: "KBank", name: "Shal Phyoke", number: "123-4-56789-0", image_path: null, is_default: false, enabled: true, ...o }) as never;
+	it("copies the bank account exactly", () => {
+		expect(wayText("my", w("account"))).toBe("KBank 123-4-56789-0 (Shal Phyoke) ကို လွှဲပေးပါရှင့်");
+		expect(wayText("en", w("account"))).toBe("Please transfer to KBank 123-4-56789-0 (Shal Phyoke)");
+	});
+	it("copies the phone number exactly", () => expect(wayText("my", w("phone", { bank: null, number: "081-234-5678" }))).toBe("081-234-5678 (Shal Phyoke) ကို လွှဲပေးပါရှင့်"));
+	it("tells a KPay customer an admin sends the kyat amount", () => expect(wayText("my", w("account", { method: "kpay", bank: "KBZ Pay" }))).toContain("ကျပ်"));
+	it("asks admins for the kyat amount", () => expect(kpayNote("Ko Ko")).toBe("[KPay] Ko Ko is paying by KPay: send the MMK amount in the chat"));
 });

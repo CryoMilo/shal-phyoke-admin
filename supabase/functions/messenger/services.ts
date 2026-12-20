@@ -14,6 +14,7 @@ export type Reading = {
 	fulfilment: "delivery" | "pickup" | "unknown";
 	address: string;
 	pay: "promptpay" | "truemoney" | "cod" | "kpay" | "none";
+	pay_way: "qr" | "account" | "phone" | "none";
 	handover: (typeof HANDOVERS)[number];
 	photo: "none" | "menu" | "dish" | "map" | "slip" | "other";
 	reply: string; // one line, admins' style; never an amount
@@ -29,11 +30,12 @@ const SCHEMA = {
 		fulfilment: { type: "STRING", enum: ["delivery", "pickup", "unknown"] },
 		address: str,
 		pay: { type: "STRING", enum: ["promptpay", "truemoney", "cod", "kpay", "none"] },
+		pay_way: { type: "STRING", enum: ["qr", "account", "phone", "none"] },
 		handover: { type: "STRING", enum: [...HANDOVERS] },
 		photo: { type: "STRING", enum: ["none", "menu", "dish", "map", "slip", "other"] },
 		reply: str,
 	},
-	required: ["intent", "items", "asked", "fulfilment", "address", "pay", "handover", "photo", "reply"],
+	required: ["intent", "items", "asked", "fulfilment", "address", "pay", "pay_way", "handover", "photo", "reply"],
 };
 
 export type Facts = { lastAddress: string | null; images: string[] };
@@ -45,7 +47,7 @@ Read the whole conversation (and any photo) and return JSON:
 - items: the customer's FULL current order so far (not only this message), as described in ORDERS. quantity is a number; note is a request or "".
 - asked: for a price question, the dishes asked about, menu names; else [].
 - fulfilment: "delivery", "pickup" or "unknown". address: the delivery place if given (a Maps link counts), else "".
-- pay: as in PAYING, else "none". handover: as in HANDING OVER, else "none". photo: what the latest photo shows, else "none".
+- pay: as in PAYING, else "none". pay_way: as in PAYING, else "none". handover: as in HANDING OVER, else "none". photo: what the latest photo shows, else "none".
 - reply: one short line to the customer in the admins' style from TONE. If something is missing, ask only for that: which dish, pickup or delivery, the address. Never an amount, and never say the order is confirmed.
 Current draft order (from the system): ${draft ? JSON.stringify({ items: draft.items.map((i) => `${i.name} x${i.quantity}`), fulfilment: draft.fulfilment, address: draft.address }) : "none"}
 Last delivery address this customer used: ${facts.lastAddress || "none"}
@@ -67,7 +69,14 @@ async function photoParts(urls: string[]) {
 	return parts;
 }
 
-export async function readMessage(history: { role: string; text: string }[], menu: string, draft: Draft | null, facts: Facts = { lastAddress: null, images: [] }) {
+// admin: the Gemini key from Vault (else the env key) and the admins' personality and shop notes.
+export async function readMessage(
+	history: { role: string; text: string }[],
+	menu: string,
+	draft: Draft | null,
+	facts: Facts = { lastAddress: null, images: [] },
+	admin: { key?: string | null; personality?: string; notes?: string } = {},
+) {
 	const contents = toHistory(history);
 	const photos = await photoParts(facts.images);
 	const last = contents[contents.length - 1];
@@ -75,9 +84,9 @@ export async function readMessage(history: { role: string; text: string }[], men
 	const model = env("GEMINI_MODEL") || "gemini-3.5-flash-lite";
 	const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
 		method: "POST",
-		headers: { "content-type": "application/json", "x-goog-api-key": env("GEMINI_API_KEY") },
+		headers: { "content-type": "application/json", "x-goog-api-key": admin.key || env("GEMINI_API_KEY") },
 		body: JSON.stringify({
-			systemInstruction: { parts: [{ text: systemPrompt(menu) + task(draft, facts) }] },
+			systemInstruction: { parts: [{ text: systemPrompt(menu, admin) + task(draft, facts) }] },
 			contents,
 			generationConfig: {
 				responseMimeType: "application/json",

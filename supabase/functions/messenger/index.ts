@@ -6,15 +6,15 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
-import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang } from "./lines.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
 const OPEN = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
 type Db = ReturnType<typeof serviceClient>;
-type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null; lang: Lang; pay: string; addon_to: string | null };
+type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null; lang: Lang; pay: string; pay_way: string | null; addon_to: string | null };
 
 // Every customer line lives in lines.ts, in the language the draft was started in.
 const T = (d: { lang?: string | null }) => SAY[d.lang === "en" ? "en" : "my"];
@@ -62,6 +62,7 @@ Deno.serve(async (req) => {
 
 // ---- helpers
 async function say(db: Db, psid: string, text: string) {
+	if (!text?.trim()) return;
 	const mid = await sendText(psid, text);
 	if (mid) await db.from("bot_messages").insert({ psid, role: "bot", mid, text });
 }
@@ -69,11 +70,31 @@ async function say(db: Db, psid: string, text: string) {
 // The PromptPay / TrueMoney QR from the private "pillow" bucket, uploaded to Messenger once per server start.
 // Until the real files are there, Mint's photo stands in (local tests).
 const qrIds: Record<string, string | null> = {};
-async function sendQr(db: Db, psid: string, kind: string) {
-	if (qrIds[kind]) return void (await sendImage(psid, qrIds[kind]!));
-	const { data: file } = await db.storage.from("pillow").download(`${kind}.jpg`);
+async function sendQr(db: Db, psid: string, path: string) {
+	if (qrIds[path]) return void (await sendImage(psid, qrIds[path]!));
+	const { data: file } = await db.storage.from("pillow").download(path);
 	const blob = file ?? (await qrImage());
-	if (blob) qrIds[kind] = await sendImage(psid, blob);
+	if (blob) qrIds[path] = await sendImage(psid, blob);
+}
+
+// Settings › Pillow › Payment methods. Read on each message, so an admin's change reaches the next one.
+const payWays = async (db: Db): Promise<PayWay[]> => ((await db.from("payment_ways").select("*")).data ?? []) as PayWay[];
+
+// The Gemini key admins set from the panel (Vault), else the env key. Kept a minute per server.
+let keyCache: { key: string | null; at: number } = { key: null, at: 0 };
+async function geminiKey(db: Db) {
+	if (Date.now() - keyCache.at > 60_000) keyCache = { key: ((await db.rpc("pillow_gemini_key")).data as string | null) ?? null, at: Date.now() };
+	return keyCache.key;
+}
+
+// Send one way to pay: a QR image or the typed details. Before any way is set up, the old QR files stand in.
+// A replaced QR gets a new path, so the Messenger upload cache never sends the old picture.
+async function sendWay(db: Db, d: Row, method: string, kind: string, ways?: PayWay[]) {
+	const list = ways ?? (await payWays(db));
+	const w = pickWay(list, method, kind || undefined) ?? pickWay(list, "promptpay", "qr");
+	if (!w) return sendQr(db, d.psid, `${method === "truemoney" ? "truemoney" : "promptpay"}.jpg`);
+	if (w.kind === "qr" && w.image_path) return sendQr(db, d.psid, w.image_path);
+	return say(db, d.psid, wayText(d.lang, w));
 }
 
 const asDraft = (r: Row): Row => ({ ...r, fee: r.fee == null ? null : Number(r.fee), items: (r.items ?? []) as Item[] });
@@ -144,22 +165,26 @@ async function onCustomer(ev: BotEvent) {
 		menuLinks: { day: pillow.menuLinks?.day ?? "", night: pillow.menuLinks?.night ?? "" },
 		menu: [],
 		name: d?.messenger_name ?? null,
+		ways: [],
 	};
 
 	const pre = preRead(ctx);
 	if (pre) return act(db, ev, ctx, pre);
 	if (d && d.status !== "collecting" && d.status !== "pay_wait") return act(db, ev, ctx, { do: "say", text: T(d).waiting });
 
-	const [{ data: history }, menu, { data: customer }] = await Promise.all([
+	const [{ data: history }, menu, { data: customer }, ways, key] = await Promise.all([
 		db.from("bot_messages").select("role, text").eq("psid", ev.psid).order("created_at", { ascending: false }).limit(20),
 		dishes(db),
 		db.from("customers").select("delivery_address").eq("messenger_psid", ev.psid).maybeSingle(),
+		payWays(db),
+		geminiKey(db),
 	]);
 	ctx.menu = menu;
+	ctx.ways = ways;
 	const { reading, tokensIn, tokensOut } = await readMessage((history ?? []).reverse(), menuText(menu, ctx.part), d, {
 		lastAddress: customer?.delivery_address ?? null,
 		images: ev.images ?? [],
-	});
+	}, { key, personality: pillow.personality, notes: pillow.shopNotes });
 	await logEvent(db, ev.psid, reading ? "gemini" : "error", { draft_id: d?.id ?? null, tokens_in: tokensIn, tokens_out: tokensOut });
 	return act(db, ev, ctx, decide(ctx, reading));
 }
@@ -217,6 +242,12 @@ async function act(db: Db, ev: BotEvent, ctx: Ctx, a: Action) {
 		return;
 	}
 	if (a.do === "slip" && d) return slip(db, d, ev.images?.[0] ?? null);
+	if (a.do === "way" && d) {
+		await save(db, d, { pay: a.method, pay_way: a.kind });
+		await sendWay(db, d, a.method, a.kind, ctx.ways);
+		if (a.method === "kpay") await tg("sendMessage", { chat_id: chatFor("kpay", groups()), text: `${kpayNote(d.messenger_name)}\n${summaryText(d)}` });
+		return;
+	}
 	if (a.do === "cancel" && d) {
 		await save(db, d, { status: "handover" });
 		return say(db, ev.psid, T(d).cancelled);
@@ -261,7 +292,8 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	}
 	if (reading.fulfilment !== "unknown" && reading.fulfilment !== d.fulfilment) patch.fulfilment = reading.fulfilment;
 	if (reading.address?.trim() && reading.address.trim() !== d.address) patch.address = reading.address.trim();
-	if (["promptpay", "truemoney", "cod"].includes(reading.pay) && reading.pay !== d.pay) patch.pay = reading.pay;
+	if (["promptpay", "truemoney", "kpay", "cod"].includes(reading.pay) && reading.pay !== d.pay) patch.pay = reading.pay;
+	if (reading.pay_way !== "none" && reading.pay_way !== d.pay_way) patch.pay_way = reading.pay_way;
 	if (Object.keys(patch).length) await save(db, d, placePatch(d, patch) as Partial<Row>);
 
 	if (found.notNow.length) return say(db, ev.psid, notNowText(d.lang, found.notNow[0], ctx.part === "day" ? "night" : "day"));
@@ -322,7 +354,10 @@ async function summary(db: Db, d: Row) {
 	for (const step of plan) {
 		if (step === "receipt") await say(db, d.psid, summaryText(d));
 		else if (step === "pay_line") await say(db, d.psid, T(d).pay);
-		else if (step.startsWith("qr:")) await sendQr(db, d.psid, step.slice(3));
+		else if (step.startsWith("way:")) {
+			const [, method, kind] = step.split(":");
+			await sendWay(db, d, method, kind);
+		} else if (step === "kpay_admin") await tg("sendMessage", { chat_id: chatFor("kpay", groups()), text: `${kpayNote(d.messenger_name)}\n${summaryText(d)}` });
 		else if (step === "cod_no") {
 			await save(db, d, { pay: "promptpay" });
 			await say(db, d.psid, T(d).codNo);

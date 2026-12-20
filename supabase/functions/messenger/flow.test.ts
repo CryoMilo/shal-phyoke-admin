@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -113,9 +113,11 @@ describe("paying", () => {
 	const d = (o: Partial<Draft>): Draft => ({ id: "x", status: "collecting", items: [], fulfilment: "delivery", address: "Rye B", fee: 10, messenger_name: null, ...o });
 	it("parses the COD place button", () => expect(parseCallback("c:abc-1")).toEqual({ kind: "cod", draft: "abc-1" }));
 	it("skips the slip for COD at the summary", () => expect(summaryPlan(d({ pay: "cod" }))).toEqual(["receipt", "cod_note", "admin_place"]));
-	it("sends the TrueMoney QR when asked", () => expect(summaryPlan(d({ pay: "truemoney" }))).toEqual(["receipt", "qr:truemoney", "pay_line"]));
-	it("sends the PromptPay QR by default", () => expect(summaryPlan(d({}))).toEqual(["receipt", "qr:promptpay", "pay_line"]));
-	it("turns COD back to a QR when the place is not on the list", () => expect(summaryPlan(d({ pay: "cod", address: "Bang Na" }))).toEqual(["receipt", "cod_no", "qr:promptpay", "pay_line"]));
+	it("sends TrueMoney's way when they asked for TrueMoney", () => expect(summaryPlan(d({ pay: "truemoney" }))).toEqual(["receipt", "way:truemoney:", "pay_line"]));
+	it("sends the PromptPay QR by default", () => expect(summaryPlan(d({}))).toEqual(["receipt", "way:promptpay:qr", "pay_line"]));
+	it("sends the PromptPay way they asked for", () => expect(summaryPlan(d({ pay_way: "account" }))).toEqual(["receipt", "way:promptpay:account", "pay_line"]));
+	it("sends the KPay account and asks an admin for the kyat amount", () => expect(summaryPlan(d({ pay: "kpay" }))).toEqual(["receipt", "way:kpay:", "kpay_admin", "pay_line"]));
+	it("turns COD back to a QR when the place is not on the list", () => expect(summaryPlan(d({ pay: "cod", address: "Bang Na" }))).toEqual(["receipt", "cod_no", "way:promptpay:qr", "pay_line"]));
 });
 
 describe("addonTarget", () => {
@@ -150,5 +152,18 @@ describe("add-on stays honest", () => {
 		expect(addonStillOpen({ pos_order_status: "out_for_delivery", delivered_at: null, combined_into: null })).toBe(false);
 		expect(addonStillOpen({ pos_order_status: "pending", delivered_at: null, combined_into: "o9" })).toBe(false);
 		expect(addonStillOpen(null)).toBe(false);
+	});
+});
+
+describe("pickWay", () => {
+	const w = (method: string, kind: string, o: object = {}) => ({ method, kind, bank: null, name: null, number: "1", image_path: null, is_default: false, enabled: true, ...o }) as never;
+	const ways = [w("promptpay", "account"), w("promptpay", "qr", { is_default: true }), w("truemoney", "phone", { enabled: false }), w("kpay", "qr")];
+	it("takes the asked way when it is on", () => expect(pickWay(ways, "promptpay", "account")).toMatchObject({ kind: "account" }));
+	it("takes the default when no way is named", () => expect(pickWay(ways, "promptpay")).toMatchObject({ kind: "qr" }));
+	it("takes the only way on when there is no default", () => expect(pickWay(ways, "kpay")).toMatchObject({ kind: "qr" }));
+	it("gives nothing for a way that is off or missing", () => {
+		expect(pickWay(ways, "truemoney", "phone")).toBeNull();
+		expect(pickWay(ways, "truemoney")).toBeNull();
+		expect(pickWay(ways, "promptpay", "phone")).toBeNull();
 	});
 });
