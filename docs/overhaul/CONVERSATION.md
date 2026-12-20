@@ -966,3 +966,6 @@ Damian approved the mockup and said build it. The shared items work sits on its 
 
 ## 2026-12-20: Shared items merged to develop
 Damian checked shared items and said it works; merge it to develop. My local develop was behind, so I rebased onto GitHub's develop; a docs PR had just appended to the logs, so I kept both sides. PR #54 passed CI and is merged. Still to do: apply the shared items migration to production before develop goes to main, in closed hours with his go, or the menu won't load.
+
+## 2026-12-20: Three more Pillow cases
+Damian: ဖက်တီးကြက် means ဖက်တီး (ကြက်), but while the giant fried chicken is out Pillow should offer the 2-drumstick one and say ပေါင်ကြီးကုန်သွားလို့ပါ. A bare ဇလုံထမင်း gets the which-paste question. A dish that needs an add-on gets "ဘာထည့်ဦးမလဲ" with the add-ons and prices, in-stock only. He asked whether Pillow reads only the latest line: it sends Gemini the last 20 messages and Gemini returns the whole order, but it replies to every message at once, so a two-line order gets a "which one?" after the first line. I proposed waiting a few seconds for more lines, a per-dish "If out, suggest" pick, and code-written add-on questions.

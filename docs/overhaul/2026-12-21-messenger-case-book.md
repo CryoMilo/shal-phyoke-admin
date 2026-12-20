@@ -126,3 +126,8 @@ The bot is named **Pillow**.
 
 - 📝 prompt and wording: rows 1, 6, 8, 11, 12, 25, 27, 32, 35, 36, 38–40, and the reply rules.
 - 🔧 small code additions: opening hours and day/night menu (2–4, 19), fee list (7), payment info (9), add-ons and sets (13, 14), photos (15), map links (24), past address (26), Messenger payment messages (30), order status and proof photo (33, 34).
+
+## Added by Damian, 2026-12-20 (not built yet)
+- "ဖက်တီးကြက်" means ဖက်တီး (ကြက်). While the giant fried chicken is out, offer ဖက်တီး (ကြက်ပေါင် 2 တုံး) instead, saying it's because ပေါင်ကြီးကုန်သွားလို့ပါ.
+- A bare "ဇလုံထမင်း" is never guessed: ask ချဉ်ပေါင်အနှစ် or ခရမ်းချဉ်သီးအနှစ်, like a bare ဖက်တီးထမင်း.
+- A dish that requires an add-on: Pillow asks "ဘာထည့်ဦးမလဲ" and lists the add-ons with their prices from the menu, leaving out any that are out of stock. The code writes this line, not Gemini.
