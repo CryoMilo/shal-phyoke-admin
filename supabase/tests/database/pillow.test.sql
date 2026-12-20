@@ -1,7 +1,7 @@
 -- Pillow: COD and add-on orders, the events log, the daily numbers and the on/off setting.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(13);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000003', 'role', 'authenticated', 'app_metadata', app)::text, true);
@@ -38,6 +38,18 @@ create temp table a as select * from public.orders where id = (select (r ->> 'or
 select is((select delivery_fee from a), 0::numeric, 'add-ons have no delivery fee');
 select is((select notes from a), 'Add to #' || (select order_number from qr), 'add-ons point at the first order');
 select is((select r ->> 'addon_to_number' from addon), (select order_number from qr), 'the first order number comes back');
+
+-- The customer keeps the latest delivery address; a pickup leaves it alone.
+-- (The first order is moved a day back: inside one test transaction both orders would share a time.)
+update public.orders set created_at = now() - interval '1 day' where id = (select id from cod);
+insert into public.bot_orders (id, psid, status, fulfilment, address, fee, pay, items)
+values ('7c000000-0000-0000-0000-000000000004', 'PSID-C', 'slip_wait', 'delivery', 'Rich Park', 10, 'cod', pg_temp.item());
+select public.bot_place_order('7c000000-0000-0000-0000-000000000004');
+select is((select delivery_address from public.customers where messenger_psid = 'PSID-C'), 'Rich Park', 'a new delivery address replaces the old one');
+insert into public.bot_orders (id, psid, status, fulfilment, address, fee, items)
+values ('7c000000-0000-0000-0000-000000000005', 'PSID-C', 'slip_wait', 'pickup', null, 0, pg_temp.item());
+select public.bot_place_order('7c000000-0000-0000-0000-000000000005');
+select is((select delivery_address from public.customers where messenger_psid = 'PSID-C'), 'Rich Park', 'a pickup keeps the address');
 
 -- The daily numbers.
 select pg_temp.as_app('{"role":"admin"}');

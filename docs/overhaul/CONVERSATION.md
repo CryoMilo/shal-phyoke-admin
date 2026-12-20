@@ -976,3 +976,6 @@ Damian asked to drop the New tag on the Uses row, since nothing would ever hide 
 
 ## 2026-12-20: Wait, suggest, add-on question built
 Damian said build all three. Pillow now waits 4 seconds after a message; if another line comes in, only the last one answers, reading all of them. A dish page has "If out, suggest"; when the dish is out (own switch or shared item), Pillow adds "{suggested}လေး ယူမလားရှင့်". Dishes with Extras / toppings get a code-written question listing the in-stock add-ons with prices and "ဘာမှမထည့်ပါဘူး", once per dish, skipped if the customer already named one. I also added ဇလုံထမင်း to the which-one rule. The new lines are drafts for his OK. Nothing has run against Gemini or real Messenger yet.
+
+## 2026-12-20: Customers linked to Messenger
+Damian asked to fix both gaps. The address one turned out not to be a gap: I had missed that the totals function copies the latest order's address onto the customer, so Pillow's orders already keep it current; I only added tests. For regulars, the customer sheet now has a Messenger row: staff pick the chat from a list of chats Pillow has seen. If Pillow had already made a customer for that chat, they confirm a merge and the orders move over. Unlink is there too.
