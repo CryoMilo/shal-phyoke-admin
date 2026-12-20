@@ -69,6 +69,13 @@ async function photoParts(urls: string[]) {
 	return parts;
 }
 
+// Google's model is sometimes busy (503) or slow: the same model once more after a pause, then the lighter one,
+// before the chat goes to a person (Damian, 2026-12-21).
+const LITE = "gemini-3.5-flash-lite";
+export const timing = { pauseMs: 1500 };
+export const attempts = (model: string) => (model === LITE ? [model, model] : [model, model, LITE]);
+export const retryable = (status: number) => [429, 500, 503, 504, 599].includes(status);
+
 // admin: the Gemini key from Vault (else the env key) and the admins' personality and shop notes.
 export async function readMessage(
 	history: { role: string; text: string }[],
@@ -81,35 +88,42 @@ export async function readMessage(
 	const photos = await photoParts(facts.images);
 	const last = contents[contents.length - 1];
 	if (photos.length && last?.role === "user") (last.parts as unknown[]).push(...photos);
-	const model = env("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-	const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-		method: "POST",
-		headers: { "content-type": "application/json", "x-goog-api-key": admin.key || env("GEMINI_API_KEY") },
-		body: JSON.stringify({
-			systemInstruction: { parts: [{ text: systemPrompt(menu, admin) + task(draft, facts) }] },
-			contents,
-			generationConfig: {
-				responseMimeType: "application/json",
-				responseSchema: SCHEMA,
-				// Flash thinks for 30 s+ by default; "minimal" answers in ~5 s. Unset = the model's default.
-				...(env("GEMINI_THINKING") ? { thinkingConfig: { thinkingLevel: env("GEMINI_THINKING") } } : {}),
-			},
-		}),
-		// A hung call would otherwise leave the customer unanswered with nothing in the log.
-		signal: AbortSignal.timeout(30_000),
-	}).catch((e) => new Response(JSON.stringify({ error: { message: String(e) } }), { status: 599 }));
-	const out = await res.json().catch(() => ({}));
-	const usage = out.usageMetadata ?? {};
-	const tokensOut = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
-	console.log("messenger tokens", model, "in", usage.promptTokenCount, "out", tokensOut);
-	let reading: Reading | null = null;
-	try {
-		reading = JSON.parse((out.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join(""));
-	} catch {
-		reading = null;
+	const body = JSON.stringify({
+		systemInstruction: { parts: [{ text: systemPrompt(menu, admin) + task(draft, facts) }] },
+		contents,
+		generationConfig: {
+			responseMimeType: "application/json",
+			responseSchema: SCHEMA,
+			// Flash thinks for 30 s+ by default; "minimal" answers in ~5 s. Unset = the model's default.
+			...(env("GEMINI_THINKING") ? { thinkingConfig: { thinkingLevel: env("GEMINI_THINKING") } } : {}),
+		},
+	});
+	const tries = attempts(env("GEMINI_MODEL") || LITE);
+	for (let i = 0; i < tries.length; i++) {
+		if (i === 1) await new Promise((r) => setTimeout(r, timing.pauseMs));
+		const model = tries[i];
+		const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+			method: "POST",
+			headers: { "content-type": "application/json", "x-goog-api-key": admin.key || env("GEMINI_API_KEY") },
+			body,
+			// A hung call would otherwise leave the customer unanswered with nothing in the log.
+			signal: AbortSignal.timeout(12_000),
+		}).catch((e) => new Response(JSON.stringify({ error: { message: String(e) } }), { status: 599 }));
+		const out = await res.json().catch(() => ({}));
+		const usage = out.usageMetadata ?? {};
+		const tokensOut = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
+		console.log("messenger tokens", model, "in", usage.promptTokenCount, "out", tokensOut);
+		let reading: Reading | null = null;
+		try {
+			reading = JSON.parse((out.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join(""));
+		} catch {
+			reading = null;
+		}
+		if (res.ok && reading) return { reading, tokensIn: usage.promptTokenCount ?? null, tokensOut };
+		console.error("messenger gemini", res.status, model, out.error?.message ?? "unreadable reply");
+		if (!retryable(res.status)) return { reading: null, tokensIn: usage.promptTokenCount ?? null, tokensOut };
 	}
-	if (!res.ok || !reading) console.error("messenger gemini", res.status, out.error?.message ?? "unreadable reply");
-	return { reading, tokensIn: usage.promptTokenCount ?? null, tokensOut };
+	return { reading: null, tokensIn: null, tokensOut: 0 };
 }
 
 // ---- Meta: send to the customer as the Page.
