@@ -969,3 +969,5 @@ Damian checked shared items and said it works; merge it to develop. My local dev
 
 ## 2026-12-20: Three more Pillow cases
 Damian: ဖက်တီးကြက် means ဖက်တီး (ကြက်), but while the giant fried chicken is out Pillow should offer the 2-drumstick one and say ပေါင်ကြီးကုန်သွားလို့ပါ. A bare ဇလုံထမင်း gets the which-paste question. A dish that needs an add-on gets "ဘာထည့်ဦးမလဲ" with the add-ons and prices, in-stock only. He asked whether Pillow reads only the latest line: it sends Gemini the last 20 messages and Gemini returns the whole order, but it replies to every message at once, so a two-line order gets a "which one?" after the first line. I proposed waiting a few seconds for more lines, a per-dish "If out, suggest" pick, and code-written add-on questions.
+
+Damian corrected the add-on case: it follows the POS, where any dish with Extras / toppings assigned opens a choice sheet with a no-add-on option. Pillow asks once with the add-ons and prices, in stock only, plus "no add-on"; if the customer already named add-ons, it does not ask.
