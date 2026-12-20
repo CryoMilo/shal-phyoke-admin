@@ -8,7 +8,9 @@ export type { PayWay } from "./lines.ts";
 import type { EventKind } from "./bot.ts";
 import type { Reading } from "./services.ts";
 
-export type Item = { menu_item_id: string; name: string; english?: string | null; quantity: number; price: number; note: string | null; stock_check: boolean; stock_ok?: boolean };
+export type Addon = { id: string; name: string; price: number }; // a dish's Extras / toppings, in stock, price from the menu
+// addons/addons_asked: the add-on question (Damian, 2026-12-20). Not "extras": write_order_lines reads that key.
+export type Item = { menu_item_id: string; name: string; english?: string | null; quantity: number; price: number; note: string | null; stock_check: boolean; stock_ok?: boolean; addons?: Addon[]; addons_asked?: boolean };
 export type Draft = {
 	id: string;
 	status: string;
@@ -22,7 +24,7 @@ export type Draft = {
 	lang?: string;
 	addon_to?: string | null;
 };
-export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null; out_by?: string[] };
+export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null; out_by?: string[]; suggest_id?: string | null; extras?: Addon[] };
 export type Read = { name: string; quantity?: number; note?: string | null };
 
 const norm = (s: unknown) => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -34,12 +36,22 @@ export function matchItems(read: Read[], dishes: Dish[], part?: "day" | "night")
 	const soldOut: string[] = [];
 	const notNow: string[] = [];
 	const held: Record<string, string[]> = {}; // shared item that is out → the dishes asked for that use it
+	const suggest: string[] = []; // "If out, suggest" dishes of the out dishes, when they can be ordered
+	const offer = (d: Dish) => {
+		const s = d.suggest_id ? dishes.find((x) => x.id === d.suggest_id) : null;
+		if (s && s.is_active && !s.out_by?.length && (!part || availableNow(s.tags ?? null, part)) && !suggest.includes(s.name_burmese.trim())) suggest.push(s.name_burmese.trim());
+	};
 	for (const r of read) {
 		const want = norm(r.name);
 		const d = dishes.find((x) => [x.name_burmese, x.name_english, ...(Array.isArray(x.aliases) ? x.aliases : [])].some((n) => n && norm(n) === want));
 		if (!d) unknown.push(r.name.trim());
-		else if (!d.is_active) soldOut.push(d.name_burmese.trim());
-		else if (d.out_by?.length) (held[d.out_by[0]] ||= []).push(d.name_burmese.trim());
+		else if (!d.is_active) {
+			soldOut.push(d.name_burmese.trim());
+			offer(d);
+		} else if (d.out_by?.length) {
+			(held[d.out_by[0]] ||= []).push(d.name_burmese.trim());
+			offer(d);
+		}
 		else if (part && !availableNow(d.tags ?? null, part)) notNow.push(d.name_burmese.trim());
 		else
 			items.push({
@@ -50,13 +62,28 @@ export function matchItems(read: Read[], dishes: Dish[], part?: "day" | "night")
 				price: Number(d.price),
 				note: r.note?.trim() || null,
 				stock_check: !!d.requires_stock_check,
+				...(d.extras?.length ? { addons: d.extras } : {}),
 			});
 	}
-	return { items, unknown, soldOut, notNow, held };
+	return { items, unknown, soldOut, notNow, held, suggest };
 }
+
+// Like the POS choice sheet: a dish with add-ons is asked about once, unless the order already has one of them.
+export const needsAddonQuestion = (d: Draft, i: Item) =>
+	!!i.addons?.length && !i.addons_asked && !d.items.some((o) => i.addons!.some((a) => a.id === o.menu_item_id));
+
+// A new reading replaces the dishes; the ones already there keep their stock answer and add-on question.
+export const keepMarks = (old: Item[], fresh: Item[]) => {
+	const had = new Map(old.map((i) => [i.menu_item_id, i]));
+	return fresh.map((i) => {
+		const h = had.get(i.menu_item_id);
+		return { ...i, ...(h?.stock_ok ? { stock_ok: true } : {}), ...(h?.addons_asked ? { addons_asked: true } : {}) };
+	});
+};
 
 export function nextStep(d: Draft) {
 	if (!d.items.length) return "need_items";
+	if (d.items.some((i) => needsAddonQuestion(d, i))) return "need_addons";
 	if (!d.fulfilment) return "need_fulfilment";
 	if (d.fulfilment === "delivery" && !d.address?.trim()) return "need_address";
 	if (d.items.some((i) => i.stock_check && !i.stock_ok)) return "stock_check";
@@ -107,11 +134,12 @@ export const unavailableText = (names: string[], hasRest: boolean) =>
 
 // Every dish asked for that can't be made: Damian's line for each shared item that ran out
 // ("{item}လေးမရတော့ပါဘူးရှင့်" / "{shared_item}လေးကုန်သွားလို့ပါ", 2026-12-20), then the usual line.
-export const goneText = (found: { soldOut: string[]; unknown: string[]; held: Record<string, string[]> }, hasRest: boolean) => {
+export const goneText = (found: { soldOut: string[]; unknown: string[]; held: Record<string, string[]>; suggest?: string[] }, hasRest: boolean) => {
 	const lines = Object.entries(found.held).map(([shared, names]) => `${names.join("၊ ")}လေးမရတော့ပါဘူးရှင့်\n${shared}လေးကုန်သွားလို့ပါ`);
 	const gone = [...found.soldOut, ...found.unknown];
 	if (gone.length) lines.push(unavailableText(gone, hasRest));
 	else if (lines.length && hasRest) lines.push("တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်");
+	if (lines.length) for (const s of found.suggest ?? []) lines.push(`${s}လေး ယူမလားရှင့်`); // draft
 	return lines.join("\n");
 };
 

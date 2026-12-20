@@ -114,3 +114,11 @@ export const wayText = (lang: "my" | "en", w: PayWay) => {
 	return line + (lang === "en" ? "\nAn admin will send you the kyat amount 🙏🏼" : "\nကျပ်ငွေ ပမာဏကို admin က ပြောပေးပါမယ်ရှင့်");
 };
 export const kpayNote = (name: string | null) => `[KPay] ${name || "A Messenger customer"} is paying by KPay: send the MMK amount in the chat`;
+
+// The add-on question, written by the code with the menu's prices (Damian, 2026-12-20). Draft wording.
+export const addonText = (lang: "my" | "en", i: { name: string; english?: string | null; addons?: { name: string; price: number }[] }) => {
+	const list = (i.addons ?? []).map((a) => `${a.name} +${lang === "en" ? "฿" : ""}${a.price}`);
+	return lang === "en"
+		? [`Anything to add to your ${i.english || i.name}?`, ...list, "No add-ons"].join("\n")
+		: [`${i.name}မှာ ဘာထည့်ဦးမလဲရှင့်`, ...list, "ဘာမှမထည့်ပါဘူး"].join("\n");
+};

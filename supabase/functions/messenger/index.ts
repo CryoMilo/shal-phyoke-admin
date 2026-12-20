@@ -6,8 +6,8 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
-import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote } from "./lines.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -116,18 +116,21 @@ async function save(db: Db, d: Row, patch: Partial<Row>) {
 // The menu with what Gemini needs to match it: tags (day/night), add-ons and set contents, as names.
 const dishes = async (db: Db) => {
 	const [items, extras, steps, uses] = await Promise.all([
-		db.from("menu_items").select("id, name_burmese, name_english, price, category, aliases, is_active, requires_stock_check, requires_addon, tags").is("archived_at", null).order("category"),
-		db.from("menu_item_extras").select("menu_item_id, extra:extra_item_id(name_burmese, is_active, archived_at)").eq("is_active", true).order("sort_order"),
+		db.from("menu_items").select("id, name_burmese, name_english, price, category, aliases, is_active, requires_stock_check, requires_addon, tags, suggest_id").is("archived_at", null).order("category"),
+		db.from("menu_item_extras").select("menu_item_id, additional_price, extra:extra_item_id(id, name_burmese, is_active, archived_at)").eq("is_active", true).order("sort_order"),
 		db.from("combo_steps").select("combo_id, position, combo_step_options(position, item:menu_item_id(name_burmese))").order("position"),
 		db.from("menu_item_shared_items").select("menu_item_id, shared:shared_item_id(name_burmese, in_stock)"),
 	]);
 	for (const r of [items, extras, steps, uses]) if (r.error) throw r.error;
+
 	const outBy: Record<string, string[]> = {};
 	// deno-lint-ignore no-explicit-any
 	for (const u of (uses.data ?? []) as any[]) if (u.shared && !u.shared.in_stock) (outBy[u.menu_item_id] ||= []).push(u.shared.name_burmese.trim());
-	const extrasOf: Record<string, string[]> = {};
+	// The add-ons POS would offer: active, not archived, not held out by a shared item; the link's price.
+	const extrasOf: Record<string, { id: string; name: string; price: number }[]> = {};
 	// deno-lint-ignore no-explicit-any
-	for (const l of (extras.data ?? []) as any[]) if (l.extra?.is_active && !l.extra.archived_at) (extrasOf[l.menu_item_id] ||= []).push(l.extra.name_burmese.trim());
+	for (const l of (extras.data ?? []) as any[])
+		if (l.extra?.is_active && !l.extra.archived_at && !outBy[l.extra.id]) (extrasOf[l.menu_item_id] ||= []).push({ id: l.extra.id, name: l.extra.name_burmese.trim(), price: Number(l.additional_price ?? 0) });
 	const setOf: Record<string, string[]> = {};
 	// deno-lint-ignore no-explicit-any
 	for (const st of (steps.data ?? []) as any[]) for (const o of st.combo_step_options ?? []) if (o.item) (setOf[st.combo_id] ||= []).push(o.item.name_burmese.trim());
@@ -135,6 +138,8 @@ const dishes = async (db: Db) => {
 };
 
 // ---- the customer wrote
+const WAIT_MS = 4000;
+
 async function onCustomer(ev: BotEvent) {
 	const db = serviceClient();
 	// A retried delivery has the same mid: the unique index stores it once and we stop there.
@@ -146,6 +151,13 @@ async function onCustomer(ev: BotEvent) {
 	if (!stored?.length || ev.kind === "human") return;
 	const vote = parseFeedback(ev.payload ?? "");
 	if (vote) return onFeedback(db, ev.psid, vote); // works even when Pillow is switched off
+
+	// Customers often send one order as several lines ("ဖက်တီး", then "ကြက် ၁ ဝက် ၁"). Wait a moment;
+	// if another line came in, its own run answers them all (Gemini reads the recent messages) (Damian, 2026-12-20).
+	await new Promise((r) => setTimeout(r, WAIT_MS));
+	const { data: newer, error: e2 } = await db.from("bot_messages").select("id").eq("psid", ev.psid).eq("role", "customer").gt("id", stored[0].id).limit(1);
+	if (e2) throw e2;
+	if (newer?.length) return;
 
 	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder] = await Promise.all([
 		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle(),
@@ -290,8 +302,7 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 
 	const patch: Partial<Row> = {};
 	if (found.items.length) {
-		const had = new Map(d.items.map((i) => [i.menu_item_id, i]));
-		patch.items = found.items.map((i) => (had.get(i.menu_item_id)?.stock_ok ? { ...i, stock_ok: true } : i));
+		patch.items = keepMarks(d.items, found.items);
 	}
 	if (reading.fulfilment !== "unknown" && reading.fulfilment !== d.fulfilment) patch.fulfilment = reading.fulfilment;
 	if (reading.address?.trim() && reading.address.trim() !== d.address) patch.address = reading.address.trim();
@@ -312,6 +323,12 @@ async function advance(db: Db, d: Row, reply?: string) {
 		if (!addonStillOpen(first)) await save(db, d, { addon_to: null, fee: d.fulfilment === "pickup" ? 0 : null }); // it left: a normal order with its own fee
 	}
 	const step = nextStep(d);
+	if (step === "need_addons") {
+		// The code asks, with prices; Gemini's reply is not used here. Asked once per dish.
+		const i = d.items.findIndex((x) => needsAddonQuestion(d, x));
+		await save(db, d, { items: d.items.map((x, n) => (n === i ? { ...x, addons_asked: true } : x)) });
+		return say(db, d.psid, addonText(d.lang === "en" ? "en" : "my", d.items[i]));
+	}
 	if (step.startsWith("need_")) return say(db, d.psid, reply || ASK(d, step));
 
 	if (step === "stock_check") {

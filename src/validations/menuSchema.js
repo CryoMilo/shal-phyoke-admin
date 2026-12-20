@@ -20,6 +20,7 @@ export const menuSchema = z.object({
 	aliases: z.any().optional().default([]),
 	requires_addon: z.boolean().default(false),
 	requires_stock_check: z.boolean().default(false),
+	suggest_id: z.string().nullable().optional().default(null), // If out, suggest (Pillow offers it)
 	// A combo's steps live in the combo_steps tables (api/menu saveComboSteps).
 	is_combo: z.boolean().default(false),
 });

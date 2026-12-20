@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -33,6 +33,20 @@ describe("matchItems", () => {
 		expect(out.soldOut).toEqual([]);
 		expect(out.held).toEqual({ ကြက်ပေါင်: ["ဖက်တီး", "ဆီစမ်း"] });
 	});
+	it("an out dish's suggested dish is offered when it can be ordered", () => {
+		const menu = [
+			{ ...dishes[0], id: "p", name_burmese: "ဖက်တီး (ကြက်)", name_english: "Phat Tee", aliases: [], out_by: ["ပေါင်ကြီး"], suggest_id: "q" },
+			{ ...dishes[0], id: "q", name_burmese: "ဖက်တီး (ကြက်ပေါင် 2တုံး)", name_english: null, aliases: [] },
+			{ ...dishes[0], id: "r", name_burmese: "R", name_english: null, aliases: [], is_active: false, suggest_id: "p" },
+		];
+		expect(matchItems([{ name: "Phat Tee" }], menu).suggest).toEqual(["ဖက်တီး (ကြက်ပေါင် 2တုံး)"]);
+		expect(matchItems([{ name: "R" }], menu).suggest).toEqual([]); // its suggestion is out too
+	});
+	it("a dish with add-ons carries its add-ons with prices", () => {
+		const menu = [{ ...dishes[0], extras: [{ id: "x1", name: "ပဲကြော်", price: 10 }] }];
+		expect(matchItems([{ name: "mohinga" }], menu).items[0].addons).toEqual([{ id: "x1", name: "ပဲကြော်", price: 10 }]);
+		expect(matchItems([{ name: "mohinga" }], dishes).items[0].addons).toBeUndefined();
+	});
 	it("a missing or silly quantity counts as 1", () => {
 		expect(matchItems([{ name: "mohinga", quantity: 0 }], dishes).items[0].quantity).toBe(1);
 	});
@@ -40,6 +54,21 @@ describe("matchItems", () => {
 
 const base: Draft = { id: "d1", status: "collecting", items: [], fulfilment: null, address: null, fee: null, messenger_name: "Ko Test" };
 const item = (over = {}) => ({ menu_item_id: "a", name: "မုန့်ဟင်းခါး", quantity: 2, price: 59, note: null, stock_check: false, ...over });
+
+describe("add-on question", () => {
+	const bowl = item({ addons: [{ id: "x1", name: "ပဲကြော်", price: 10 }, { id: "x2", name: "အိုးဘဲဥ", price: 15 }] });
+	it("a dish with add-ons, none named, asks right after the dishes", () => {
+		expect(nextStep({ ...base, items: [bowl] })).toBe("need_addons");
+	});
+	it("no question once asked, or when the customer named an add-on", () => {
+		expect(nextStep({ ...base, items: [{ ...bowl, addons_asked: true }] })).toBe("need_fulfilment");
+		expect(nextStep({ ...base, items: [bowl, item({ menu_item_id: "x2", name: "အိုးဘဲဥ" })] })).toBe("need_fulfilment");
+	});
+	it("a new reading keeps the asked and stock marks of the dishes already there", () => {
+		const old = [{ ...bowl, addons_asked: true, stock_ok: true }];
+		expect(keepMarks(old, [bowl, item({ menu_item_id: "z" })])).toEqual([{ ...bowl, addons_asked: true, stock_ok: true }, item({ menu_item_id: "z" })]);
+	});
+});
 
 describe("nextStep", () => {
 	it("asks for what is missing, in order", () => {
@@ -87,7 +116,12 @@ describe("unavailableText", () => {
 });
 
 describe("goneText", () => {
-	const none = { soldOut: [], unknown: [], held: {} };
+	const none = { soldOut: [], unknown: [], held: {}, suggest: [] };
+	it("offers the suggested dish last", () => {
+		expect(goneText({ ...none, held: { ပေါင်ကြီး: ["ဖက်တီး (ကြက်)"] }, suggest: ["ဖက်တီး (ကြက်ပေါင် 2တုံး)"] }, false)).toBe(
+			"ဖက်တီး (ကြက်)လေးမရတော့ပါဘူးရှင့်\nပေါင်ကြီးလေးကုန်သွားလို့ပါ\nဖက်တီး (ကြက်ပေါင် 2တုံး)လေး ယူမလားရှင့်"
+		);
+	});
 	it("a dish held out by a shared item gets Damian's two lines", () => {
 		expect(goneText({ ...none, held: { ကြက်ပေါင်: ["ဖက်တီး"] } }, false)).toBe("ဖက်တီးလေးမရတော့ပါဘူးရှင့်\nကြက်ပေါင်လေးကုန်သွားလို့ပါ");
 	});

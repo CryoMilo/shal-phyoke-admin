@@ -83,9 +83,10 @@ describe("menuText", () => {
 		expect(menuText([dish({ tags: ["night"] })], "day")).toContain("NOT NOW (night menu)");
 	});
 	it("lists a set's contents and a dish's add-ons", () => {
-		const out = menuText([dish({ set: ["ကြက်ဥ", "ထမင်း"], extras: ["ပဲကြော်", "ငါးဖယ်"], requires_addon: true })], "day");
+		const out = menuText([dish({ set: ["ကြက်ဥ", "ထမင်း"], extras: [{ id: "x1", name: "ပဲကြော်", price: 10 }, { id: "x2", name: "ငါးဖယ်", price: 15 }] })], "day");
 		expect(out).toContain("SET: ကြက်ဥ, ထမင်း");
-		expect(out).toContain("ADD-ONS (ask which): ပဲကြော်, ငါးဖယ်");
+		expect(out).toContain("add-ons: ပဲကြော်, ငါးဖယ်");
+		expect(out).not.toMatch(/10|15/);
 	});
 });
 

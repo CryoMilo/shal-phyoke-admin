@@ -25,12 +25,17 @@ vi.mock("../../../queries/menu", () => ({
 	useDeleteMenuItem: () => ({ mutateAsync: remove, isPending: false }),
 	useMenuExtras: () => ({ data: [{ id: "e1" }, { id: "e2" }] }),
 	useMenuItems: () => ({
+		items: [
+			{ id: "m1", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga" },
+			{ id: "m2", name_burmese: "ဖက်တီး (ကြက်ပေါင် 2တုံး)", name_english: "Phat Tee drumsticks" },
+		],
 		shared: [
 			{ id: "s1", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, dish_ids: ["m1"] },
 			{ id: "s2", name_burmese: "အီကြာကွေး", name_english: "Dough stick", in_stock: true, dish_ids: [] },
 		],
 	}),
 }));
+vi.mock("../DishSuggestSheet", () => ({ default: ({ open, onPick }) => (open ? <button onClick={() => onPick("m2")}>pick m2</button> : null) }));
 vi.mock("../DishUsesSheet", () => ({ default: ({ open }) => (open ? <div>uses sheet</div> : null) }));
 vi.mock("../../../queries/quickNotes", () => ({ useQuickNotes: () => ({ notes: [] }), notesByIds: () => [] }));
 vi.mock("../ExtrasSheet", () => ({ default: ({ open }) => (open ? <div>extras sheet</div> : null) }));
@@ -65,6 +70,15 @@ describe("DishPage", () => {
 		expect(row.textContent).toMatch("Out");
 		fireEvent.click(row);
 		expect(screen.getByText("uses sheet")).toBeTruthy();
+	});
+
+	it("If out, suggest: picks another dish for Pillow to offer", () => {
+		render(<Harness item={DISH} />);
+		const row = screen.getByRole("button", { name: /If out, suggest/ });
+		expect(row.textContent).toMatch("None");
+		fireEvent.click(row);
+		fireEvent.click(screen.getByText("pick m2"));
+		expect(screen.getByRole("button", { name: /If out, suggest/ }).textContent).toMatch("ဖက်တီး (ကြက်ပေါင် 2တုံး)");
 	});
 
 	it("the Available card says when a shared item holds the dish out", () => {

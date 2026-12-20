@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAY, feeText, priceText, statusText, exchangeNote, menuLinkText, notNowText, addonNote, wayText, kpayNote } from "./lines.ts";
+import { SAY, feeText, priceText, statusText, exchangeNote, menuLinkText, notNowText, addonNote, wayText, kpayNote, addonText } from "./lines.ts";
 
 describe("lines", () => {
 	it("writes prices from the numbers it is given", () => {
@@ -40,4 +40,12 @@ describe("ways to pay", () => {
 	it("copies the phone number exactly", () => expect(wayText("my", w("phone", { bank: null, number: "081-234-5678" }))).toBe("081-234-5678 (Shal Phyoke) ကို လွှဲပေးပါရှင့်"));
 	it("tells a KPay customer an admin sends the kyat amount", () => expect(wayText("my", w("account", { method: "kpay", bank: "KBZ Pay" }))).toContain("ကျပ်"));
 	it("asks admins for the kyat amount", () => expect(kpayNote("Ko Ko")).toBe("[KPay] Ko Ko is paying by KPay: send the MMK amount in the chat"));
+});
+
+describe("addonText", () => {
+	const it2 = { name: "မုန့်ဟင်းခါး", english: "Mohinga", addons: [{ id: "x1", name: "ပဲကြော်", price: 10 }, { id: "x2", name: "အိုးဘဲဥ", price: 15 }] };
+	it("asks which add-on, with prices from the menu and a no-add-on choice", () => {
+		expect(addonText("my", it2)).toBe("မုန့်ဟင်းခါးမှာ ဘာထည့်ဦးမလဲရှင့်\nပဲကြော် +10\nအိုးဘဲဥ +15\nဘာမှမထည့်ပါဘူး");
+		expect(addonText("en", it2)).toBe("Anything to add to your Mohinga?\nပဲကြော် +฿10\nအိုးဘဲဥ +฿15\nNo add-ons");
+	});
 });

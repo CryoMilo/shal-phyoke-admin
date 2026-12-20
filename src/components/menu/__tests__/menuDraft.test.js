@@ -50,6 +50,14 @@ describe("toPayload", () => {
 	});
 });
 
+describe("If out, suggest", () => {
+	it("keeps the suggested dish, and sends none as null", () => {
+		expect(toFormValues({ name_burmese: "A", suggest_id: "m2" }).suggest_id).toBe("m2");
+		expect(toPayload({ ...toFormValues({ name_burmese: "A", suggest_id: "m2" }) }).suggest_id).toBe("m2");
+		expect(toPayload(toFormValues(null)).suggest_id).toBe(null);
+	});
+});
+
 describe("shouldBlock", () => {
 	it("lets the dish hop to its own pages", () => {
 		expect(shouldBlock({ dirty: true, to: "/regular-menu/abc/quick-notes", itemId: "abc" })).toBe(false);

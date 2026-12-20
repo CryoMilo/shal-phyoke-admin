@@ -71,7 +71,7 @@ export type MenuDish = {
 	is_active: boolean;
 	tags?: string[] | null;
 	set?: string[]; // a set's dishes (combo steps)
-	extras?: string[]; // add-ons the dish can take
+	extras?: { name: string }[]; // add-ons the dish can take (in stock)
 	requires_addon?: boolean;
 	out_by?: string[]; // shared items that are out (dough stick, drumsticks)
 };
@@ -87,7 +87,7 @@ export const menuText = (dishes: MenuDish[], part: "day" | "night") =>
 			const words = Array.isArray(d.aliases) ? d.aliases.join(", ") : "";
 			const cols = [d.name_burmese.trim(), (d.name_english ?? "").trim(), d.category ?? "", words, status(d, part)];
 			if (d.set?.length) cols.push(`SET: ${d.set.join(", ")}`);
-			if (d.extras?.length) cols.push(`${d.requires_addon ? "ADD-ONS (ask which)" : "add-ons"}: ${d.extras.join(", ")}`);
+			if (d.extras?.length) cols.push(`add-ons: ${d.extras.map((e) => e.name).join(", ")}`);
 			return cols.join(" | ");
 		})
 		.join("\n");
@@ -132,8 +132,8 @@ AMOUNTS
 
 ORDERS
 - Copy dish names exactly as the Burmese name in the menu [10, 11]. A dish that is not on the menu goes in items in the customer's own words; never swap in another dish [17].
-- A bare "ဖက်တီးထမင်း", or any name that fits several dishes, is not added: ask which one, naming the choices [12].
-- A dish marked "ADD-ONS (ask which)" whose add-ons the customer did not name: ask which add-ons [13].
+- A bare "ဖက်တီးထမင်း" or "ဇလုံထမင်း", or any name that fits several dishes, is not added: ask which one, naming the choices [12].
+- Never ask about add-ons yourself: the system asks, with prices. Add-ons the customer names are items of their own [13]. When the system has just listed add-ons and the customer wants none, the intent is "order" with the same items.
 - Sets: match by the set's name or by its contents [14].
 - A photo: decide what it shows. A menu or dish photo: match it to menu names; ask if unsure [15]. A map: it is the address [24].
 - A Google Maps link or map pin is the address [24]. "Same address as last time" means the last address given below [26].

@@ -973,3 +973,6 @@ Damian: ဖက်တီးကြက် means ဖက်တီး (ကြက်), 
 Damian corrected the add-on case: it follows the POS, where any dish with Extras / toppings assigned opens a choice sheet with a no-add-on option. Pillow asks once with the add-ons and prices, in stock only, plus "no add-on"; if the customer already named add-ons, it does not ask.
 ## 2026-12-20: New tag removed
 Damian asked to drop the New tag on the Uses row, since nothing would ever hide it. Removed.
+
+## 2026-12-20: Wait, suggest, add-on question built
+Damian said build all three. Pillow now waits 4 seconds after a message; if another line comes in, only the last one answers, reading all of them. A dish page has "If out, suggest"; when the dish is out (own switch or shared item), Pillow adds "{suggested}လေး ယူမလားရှင့်". Dishes with Extras / toppings get a code-written question listing the in-stock add-ons with prices and "ဘာမှမထည့်ပါဘူး", once per dish, skipped if the customer already named one. I also added ဇလုံထမင်း to the which-one rule. The new lines are drafts for his OK. Nothing has run against Gemini or real Messenger yet.
