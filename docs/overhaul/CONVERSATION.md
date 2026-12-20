@@ -1013,3 +1013,6 @@ Damian said "Native, build it". I worked through the 12 tasks myself on feat/pil
 
 ## 2026-12-21: final review of Pillow after the slip
 Damian said run the review. A fresh reviewer found two serious holes. First, a draft whose slip never got a Paid tap would shape every later order with no fee. Second, a slip sent more than an hour after the QR was silently dropped. It also found four smaller ones: the refund note was being lost, dishes could repeat, tapping Paid out of order lost the add-on link, and a double tap could send the Wrong amount line twice. I fixed all six with tests; six minors are listed for Damian. Still not in production.
+
+## 2026-12-21: Pillow after the slip shipped
+Damian said "ship now" at 01:37 Monday, with the shop closed and Pillow outside its hours. I merged PR #61, pushed the two migrations, deployed Pillow, and released to main through PR #62. A check on production showed the new columns in place and the Delivered helper locked away from the app. One draft is still waiting for Paid, which is probably his test order.
