@@ -982,3 +982,5 @@ Damian asked to fix both gaps. The address one turned out not to be a gap: I had
 
 ## 2026-12-20: Wrap-up
 Damian wrapped up the session. Shared items are in develop; Pillow, its additions and the Messenger link sit on feat/messenger-bot on his laptop, waiting for his copy approvals, a paid Gemini key, the Telegram details and his go for production.
+
+An automated security review pointed out that the merge let staff delete a customer, which is admin-only. Merging is now admin-only; staff can still link a chat that has no customer yet.

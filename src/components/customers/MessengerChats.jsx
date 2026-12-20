@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useMessengerChats } from "../../queries/customers";
+import { useAuth } from "../../contexts/AuthContext";
 import { Button } from "../ui/Button";
 import { lastOrderLabel } from "./customerFilters";
 
@@ -9,6 +10,7 @@ import { lastOrderLabel } from "./customerFilters";
 const MessengerChats = ({ customer, onBack, onLink, linking }) => {
 	const { data: chats = [], isPending } = useMessengerChats(true);
 	const [merging, setMerging] = useState(null);
+	const { isAdmin } = useAuth();
 	const list = chats.filter((c) => c.customer_id !== customer.id);
 
 	return (
@@ -43,13 +45,13 @@ const MessengerChats = ({ customer, onBack, onLink, linking }) => {
 						<li key={c.psid}>
 							<button
 								type="button"
-								disabled={linking}
+								disabled={linking || (c.customer_id && !isAdmin)}
 								onClick={() => (c.customer_id ? setMerging(c) : onLink(c))}
 								className="press flex min-h-12 w-full flex-col justify-center py-2 text-left">
 								<span className="text-[15px]">{c.messenger_name || "Messenger customer"}</span>
 								<span className="text-xs text-muted">
 									{lastOrderLabel(c.last_at)}
-									{c.customer_id && ` · saved as ${c.customer_name}, will merge`}
+									{c.customer_id && ` · saved as ${c.customer_name}, ${isAdmin ? "will merge" : "an admin can merge"}`}
 								</span>
 							</button>
 						</li>

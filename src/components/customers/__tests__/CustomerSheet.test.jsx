@@ -3,7 +3,8 @@ import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import CustomerSheet from "../CustomerSheet";
 
-const { update, link } = vi.hoisted(() => ({ update: vi.fn(() => Promise.resolve({})), link: vi.fn(() => Promise.resolve()) }));
+const { update, link, auth } = vi.hoisted(() => ({ update: vi.fn(() => Promise.resolve({})), link: vi.fn(() => Promise.resolve()), auth: { isAdmin: true } }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 const CHATS = [
 	{ psid: "PSID-NEW", messenger_name: "Ko Ko", last_at: "2026-12-20T05:00:00Z", customer_id: null, customer_name: null },
 	{ psid: "PSID-AYE", messenger_name: "Aye Aye", last_at: "2026-12-19T05:00:00Z", customer_id: "c9", customer_name: "Aye Aye" },
@@ -71,6 +72,15 @@ describe("CustomerSheet", () => {
 		expect(screen.getByText(/Merge Aye Aye into Ma Hla/)).toBeTruthy();
 		await act(() => fireEvent.click(screen.getByRole("button", { name: "Merge" })));
 		expect(link).toHaveBeenCalledWith({ customerId: "c1", psid: "PSID-AYE" });
+	});
+
+	it("staff can't merge: that chat waits for an admin", () => {
+		auth.isAdmin = false;
+		render(<CustomerSheet customer={HLA} onClose={vi.fn()} />);
+		fireEvent.click(screen.getByRole("button", { name: "Link a Messenger chat" }));
+		expect(screen.getByRole("button", { name: /Aye Aye/ }).disabled).toBe(true);
+		expect(screen.getByText(/an admin can merge/)).toBeTruthy();
+		auth.isAdmin = true;
 	});
 
 	it("a linked customer shows the chat and can unlink it", async () => {

@@ -1,7 +1,7 @@
 -- Linking a saved customer to their Messenger chat; a customer Pillow made for that chat is merged in.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000003', 'role', 'authenticated', 'app_metadata', app)::text, true);
@@ -21,6 +21,8 @@ select pg_temp.as_app('{"role": "staff"}');
 select is((select count(*)::int from public.messenger_chats() where psid in ('PSID-AYE', 'PSID-NEW')), 2, 'staff see the Messenger chats');
 select is((select customer_name from public.messenger_chats() where psid = 'PSID-AYE'), 'Aye Aye', 'a chat shows the customer it belongs to');
 
+select throws_ok($$ select public.link_messenger('c1000000-0000-0000-0000-000000000001', 'PSID-AYE') $$, '42501', null, 'staff cannot merge: deleting a customer is for admins');
+select pg_temp.as_app('{"role": "admin"}');
 select public.link_messenger('c1000000-0000-0000-0000-000000000001', 'PSID-AYE');
 select is((select messenger_psid || '/' || messenger_name from public.customers where id = 'c1000000-0000-0000-0000-000000000001'), 'PSID-AYE/Aye Aye', 'the regular now has the chat');
 select is((select customer_id from public.orders where id = '0d000000-0000-0000-0000-000000000001'), 'c1000000-0000-0000-0000-000000000001'::uuid, 'the Pillow order moved to the regular');

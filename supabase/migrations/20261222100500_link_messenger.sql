@@ -1,5 +1,5 @@
 -- Link a saved customer to their Messenger chat (Damian, 2026-12-20), so Pillow knows a regular.
--- If Pillow already made a customer for that chat, it is merged in: its orders move over and it is deleted.
+-- If another customer already has that chat, an admin can merge it in: its orders move over and it is deleted.
 
 -- The chats Pillow has seen, newest first, with the customer each belongs to.
 create function public.messenger_chats()
@@ -44,6 +44,10 @@ begin
     (select b.messenger_name from public.bot_orders b where b.psid = p_psid and b.messenger_name is not null order by b.created_at desc limit 1));
 
   if v_dup.id is not null then
+    -- Merging deletes a customer, which only admins may do (customers: admin delete).
+    if not (select public.is_admin()) then
+      raise exception 'Only an admin can merge customers' using errcode = '42501';
+    end if;
     update public.orders set customer_id = p_customer where customer_id = v_dup.id;
     delete from public.customers where id = v_dup.id;
   end if;
