@@ -1005,3 +1005,5 @@ Damian settled it: weekly hours only, a row per day with on/off and from–to ti
 
 ## 2026-12-20: Pillow hours built
 Damian approved the mockup and I built it as shown. Pillow now reads its own hours from the Hours card instead of the shop's opening days, says nothing outside them (even to Thai messages), and finishes any order already in progress. The status under the switch says how long Pillow answers for, or when it's back. A time that ends before it starts is refused with a short message. He asked to push it all the way to production.
+
+Shipped it to production the same evening: both PRs merged, the app is live on build 19feb31 and the messenger function is redeployed. Pillow is still switched off until he adds payment ways.
