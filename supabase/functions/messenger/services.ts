@@ -38,7 +38,7 @@ const SCHEMA = {
 	required: ["intent", "items", "asked", "fulfilment", "address", "pay", "pay_way", "handover", "photo", "reply"],
 };
 
-export type Facts = { lastAddress: string | null; images: string[] };
+export type Facts = { lastAddress: string | null; images: string[]; paid?: string[] | null };
 
 const task = (draft: Draft | null, facts: Facts) => `
 TASK
@@ -51,6 +51,7 @@ Read the whole conversation (and any photo) and return JSON:
 - reply: one short line to the customer in the admins' style from TONE. If something is missing, ask only for that: which dish, pickup or delivery, the address. Never an amount, and never say the order is confirmed.
 Current draft order (from the system): ${draft ? JSON.stringify({ items: draft.items.map((i) => `${i.name} x${i.quantity}`), fulfilment: draft.fulfilment, address: draft.address }) : "none"}
 Last delivery address this customer used: ${facts.lastAddress || "none"}
+Already paid, waiting for the shop to confirm (never repeat these in items; items lists only what they add now): ${facts.paid?.length ? facts.paid.join(", ") : "none"}
 `;
 
 // Up to two photos go to Gemini with the latest message, so it can read a menu photo or a map screenshot.

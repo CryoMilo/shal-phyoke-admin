@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, preRead, matchItems, langOf, waitOnce, adminNote, quietFor, parseCallback, type Ctx, type Draft, type PayWay } from "./flow.ts";
+import { decide, preRead, matchItems, langOf, waitOnce, adminNote, quietFor, parseCallback, followPatch, newItemsOnly, type Ctx, type Draft, type PayWay } from "./flow.ts";
 import { SAY } from "./lines.ts";
 import type { Reading } from "./services.ts";
 
@@ -113,4 +113,17 @@ describe("Take over (Damian, 2026-12-21)", () => {
 	it("quiet ends when the order is delivered", () => expect(quietFor([{ status: "placed", order_status: "completed", delivered_at: "2026-12-21T10:00:00Z" }])).toBe(false));
 	it("quiet ends when the order is cancelled", () => expect(quietFor([{ status: "placed", order_status: "cancelled", delivered_at: null }])).toBe(false));
 	it("nothing taken over, nothing quiet", () => expect(quietFor([])).toBe(false));
+});
+
+describe("more items while a paid order waits (Damian, 2026-12-21)", () => {
+	const item = (id: string, quantity = 1, note: string | null = null) => ({ menu_item_id: id, name: id, quantity, price: 50, note, stock_check: false });
+	const waiting = { paid: { id: "p1", number: null } };
+	it("rides with the paid order: same place, no fee", () =>
+		expect(followPatch({ id: "p1", fulfilment: "delivery", address: "Rich Park" })).toEqual({ follows: "p1", fee: 0, fulfilment: "delivery", address: "Rich Park" }));
+	it("ignores items already in the paid order", () => expect(newItemsOnly([item("fatty"), item("samosa")], [item("fatty")])).toEqual([item("samosa")]));
+	it("keeps a different amount of a paid dish as new", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty")])).toEqual([item("fatty", 2)]));
+	it("takes more items as an order", () => expect(decide(ctx(waiting), reading({ intent: "order", items: [{ name: "x", quantity: 1 }] })).do).toBe("order"));
+	it("hands 'where is it' to a person while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "status" }))).toMatchObject({ do: "handover" }));
+	it("hands a cancel to a person while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "cancel" }))).toMatchObject({ do: "handover" }));
+	it("still answers the menu while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "menu" })).do).toBe("say"));
 });

@@ -7,7 +7,7 @@ import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -175,12 +175,14 @@ async function onCustomer(ev: BotEvent) {
 	if (e2) throw e2;
 	if (newer?.length) return;
 
-	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder, { data: taken }] = await Promise.all([
+	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder, { data: taken }, { data: paidRow }] = await Promise.all([
 		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle(),
-		db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN).maybeSingle(),
+		// The draft being built; a paid one waiting for Paid is loaded apart (a new draft can follow it).
+		db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN.filter((s) => s !== "slip_wait")).maybeSingle(),
 		db.from("app_settings").select("key, value").in("key", ["pillow"]),
 		latestOrder(db, ev.psid),
 		db.from("bot_orders").select("status, orders(pos_order_status, delivered_at)").eq("psid", ev.psid).not("taken_by", "is", null).order("created_at", { ascending: false }).limit(5),
+		db.from("bot_orders").select("*").eq("psid", ev.psid).eq("status", "slip_wait").order("created_at", { ascending: false }).limit(1).maybeSingle(),
 	]);
 	const setting = (k: string) => (settings ?? []).find((r) => r.key === k)?.value ?? {};
 	const pillow = setting("pillow");
@@ -199,8 +201,13 @@ async function onCustomer(ev: BotEvent) {
 		lastOrder,
 		menuLinks: { day: pillow.menuLinks?.day ?? "", night: pillow.menuLinks?.night ?? "" },
 		menu: [],
-		name: d?.messenger_name ?? null,
+		name: d?.messenger_name ?? paidRow?.messenger_name ?? null,
 		ways: [],
+		paid: paidRow
+			? { id: paidRow.id, number: null, items: asDraft(paidRow as Row).items, fulfilment: paidRow.fulfilment, address: paidRow.address }
+			: orderActive(lastOrder)
+				? { id: lastOrder!.id, number: lastOrder!.number }
+				: null,
 	};
 
 	const pre = preRead(ctx);
@@ -223,6 +230,7 @@ async function onCustomer(ev: BotEvent) {
 	const { reading, tokensIn, tokensOut } = await readMessage((history ?? []).reverse(), menuText(menu, ctx.part), d, {
 		lastAddress: customer?.delivery_address ?? null,
 		images: ev.images ?? [],
+		paid: ctx.paid?.items?.map((i) => `${i.name} x${i.quantity}`) ?? null,
 	}, { key, personality: pillow.personality, notes: pillow.shopNotes });
 	await logEvent(db, ev.psid, reading ? "gemini" : "error", { draft_id: d?.id ?? null, tokens_in: tokensIn, tokens_out: tokensOut });
 	return act(db, ev, ctx, decide(ctx, reading));
@@ -311,6 +319,8 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	let d = ctx.draft as Row | null;
 	const lang = langOf(ev.text);
 	const found = matchItems(reading.items ?? [], ctx.menu, ctx.part);
+	const following = !d && ctx.paid?.number === null && ctx.paid.items ? ctx.paid : null;
+	if (following) found.items = newItemsOnly(found.items, following.items ?? []);
 	// Payment waiting: a slip moves it on. A change to the dishes goes back to a new summary; anything else gets an answer.
 	if (d?.status === "pay_wait") {
 		if (!found.items.length || sameItems(d.items, foldAddons(found.items))) return say(db, ev.psid, reading.reply || T(d).pay);
@@ -328,7 +338,7 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 		}
 		const { data: row, error: e } = await db
 			.from("bot_orders")
-			.insert({ psid: ev.psid, messenger_name: await profileName(ev.psid), lang, ...addon(ctx) })
+			.insert({ psid: ev.psid, messenger_name: await profileName(ev.psid), lang, ...(following ? followPatch(following) : addon(ctx)) })
 			.select("*")
 			.single();
 		if (e) throw e;
@@ -495,6 +505,11 @@ async function onTelegram(update: any) {
 			return advance(db, d);
 		}
 		if ((p.kind === "paid" && d.status === "slip_wait" && d.pay !== "cod") || (p.kind === "cod" && d.status === "slip_wait" && d.pay === "cod")) {
+			// A draft that followed a paid one becomes its add-on once that one is placed.
+			if (d.follows && !d.addon_to) {
+				const { data: first } = await db.from("bot_orders").select("order_id").eq("id", d.follows).maybeSingle();
+				if (first?.order_id) await save(db, d, { addon_to: first.order_id });
+			}
 			const { data: res, error } = await db.rpc("bot_place_order", { p_draft: d.id });
 			if (error) {
 				console.error("messenger place", error.message);

@@ -26,6 +26,7 @@ export type Draft = {
 	pay_way?: string | null; // qr | account | phone: the way the customer asked for
 	lang?: string;
 	addon_to?: string | null;
+	follows?: string | null;
 };
 export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null; out_by?: string[]; suggest_id?: string | null; extras?: Addon[] };
 export type Read = { name: string; quantity?: number; note?: string | null };
@@ -203,7 +204,8 @@ export type Ctx = {
 	part: "day" | "night";
 	draft: (Draft & { lang?: string }) | null;
 	lastOrder: LastOrder | null;
-	paid?: { id: string; number: string | null } | null; // a draft whose slip waits for Paid, or the placed order not yet delivered
+	// A draft whose slip waits for Paid (number null), or the placed order not yet delivered.
+	paid?: { id: string; number: string | null; items?: Item[]; fulfilment?: string | null; address?: string | null } | null;
 	menuLinks: { day: string; night: string };
 	menu: Dish[];
 	name: string | null;
@@ -247,6 +249,21 @@ export function preRead(ctx: Ctx): Action | null {
 	return null;
 }
 
+// A draft started while another's slip waits for Paid rides with it: same place, no second fee.
+export const followPatch = (paid: { id: string; fulfilment?: string | null; address?: string | null }) => ({
+	follows: paid.id,
+	fee: 0,
+	fulfilment: paid.fulfilment ?? null,
+	address: paid.address ?? null,
+});
+
+// Gemini may repeat the paid order as if it were new: only lines not already paid for are kept.
+const paidKey = (i: Item) => `${i.menu_item_id}|${i.quantity}|${i.note ?? ""}`;
+export const newItemsOnly = (items: Item[], paid: Item[]) => {
+	const had = new Set(paid.map(paidKey));
+	return items.filter((i) => !had.has(paidKey(i)));
+};
+
 // A placed order still with the shop: being made, ready, or on its way.
 export const orderActive = (o: LastOrder | null) => !!o && ["pending", "preparing", "ready", "out_for_delivery"].includes(o.status);
 
@@ -261,6 +278,11 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 	if (hasAmount(reading.reply)) reading = { ...reading, reply: "" }; // Gemini never writes amounts; the code's own line is used
 	if (reading.handover !== "none") return handover(ctx, reading.handover, reading.handover === "exchange" ? exchangeNote(ctx.name) : undefined);
 	const place = reading.address?.trim() || ctx.draft?.address || null;
+	// While a slip waits for Paid, a cancel or anything unclear goes to a person (Damian, 2026-12-21).
+	if (ctx.paid && ctx.paid.number === null && !ctx.draft) {
+		if (reading.intent === "status") return handover(ctx, "status");
+		if (["cancel", "other", "pay_method"].includes(reading.intent)) return handover(ctx, "paid_change");
+	}
 
 	switch (reading.intent) {
 		case "price": {
@@ -345,7 +367,7 @@ export function parseFeedback(payload: string) {
 // A new place needs a new fee; an add-on that moves somewhere else is no longer riding with the first order.
 export function placePatch(d: Draft, patch: Partial<Draft>): Partial<Draft> {
 	if (!("fulfilment" in patch) && !("address" in patch)) return patch;
-	return { ...patch, fee: null, ...(d.addon_to ? { addon_to: null } : {}) };
+	return { ...patch, fee: null, ...(d.addon_to ? { addon_to: null } : {}), ...(d.follows ? { follows: null } : {}) };
 }
 
 // Checked again just before the summary: the first order must still be in the kitchen and not combined.
