@@ -25,6 +25,7 @@ const REASONS = {
 	complaint: "A complaint",
 	later_order: "Order for later",
 	paid_change: "Change after paying",
+	cancel_paid: "Cancel after paying",
 	discount: "Asked for a discount",
 	fee_question: "Asked about the fee",
 	status: "Asked where the order is",

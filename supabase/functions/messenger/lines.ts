@@ -10,6 +10,7 @@ const my = {
 	pay: "ဟုတ်ကဲ့ Order လေးစစ်ကြည့်ပြီးမှန်ရင်လွှဲလို့ရပါပြီ\n\nလွှဲပြီးရင် slip လေးပို့ပေးပါရှင့်🙏🏼\nPayment Slip လေး confirm ဖြစ်မှ order တင်ပေးတာမို့လို့ပါရှင့်🙏🏼", // real
 	slip: "Slip လေး ရပါပြီရှင့် ခဏလေး စစ်ပေးပါမယ်", // real
 	waiting: "ခဏလေးနော်ရှင့်", // real
+	eta: "မိနစ် 30 လောက်ကြာပါမယ်ရှင့်", // "how long?" is always this (Damian, 2026-12-21)
 	handover: "ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့်", // real
 	cancelled: "ဟုတ်ကဲ့ order လေး ဖျက်လိုက်ပါပြီရှင့်",
 	delivered: "ပို့ခဲ့ပါပြီရှင့်", // real
@@ -37,6 +38,7 @@ const en: typeof my = {
 	pay: "Please check your order, and if it's right you can pay now\n\nSend us the slip once you've paid 🙏🏼\nWe place the order once the slip is confirmed 🙏🏼",
 	slip: "Got your slip, one moment while we check it",
 	waiting: "One moment please",
+	eta: "မိနစ် 30 လောက်ကြာပါမယ်ရှင့်",
 	handover: "One moment, we'll get back to you",
 	cancelled: "Okay, your order is cancelled",
 	delivered: "Your order has been delivered",
@@ -94,7 +96,8 @@ export function statusText(lang: Lang, status: string, trackLink: string, rideLi
 // Telegram notes (Admins / Staff).
 const who = (name: string | null) => name || "A Messenger customer";
 export const exchangeNote = (name: string | null) => `${who(name)} ဘတ်လာလဲနေပါတယ်`; // Damian
-export const handoverNote = (reason: string, name: string | null, text: string) => `Needs a person (${reason})\n${who(name)} wrote: ${text}`;
+export const handoverNote = (reason: string, name: string | null, text: string, order?: string | null) =>
+	`${reason === "cancel_paid" ? "💸 Refund needed: cancel after paying" : `Needs a person (${reason})`}${order ? ` · order ${order}` : ""}\n${who(name)} wrote: ${text}`;
 export const addonNote = (orderNumber: string) => `[add-on] combine into #${orderNumber}`; // Damian
 export const feedbackDownNote = (name: string | null, orderNumber: string) => `👎 ${who(name)} order #${orderNumber} အဆင်မပြေဘူးလို့ ပြောပါတယ်`;
 

@@ -123,7 +123,26 @@ describe("more items while a paid order waits (Damian, 2026-12-21)", () => {
 	it("ignores items already in the paid order", () => expect(newItemsOnly([item("fatty"), item("samosa")], [item("fatty")])).toEqual([item("samosa")]));
 	it("keeps a different amount of a paid dish as new", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty")])).toEqual([item("fatty", 2)]));
 	it("takes more items as an order", () => expect(decide(ctx(waiting), reading({ intent: "order", items: [{ name: "x", quantity: 1 }] })).do).toBe("order"));
-	it("hands 'where is it' to a person while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "status" }))).toMatchObject({ do: "handover" }));
+	it("says 30 minutes while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "status" }))).toEqual({ do: "say", text: SAY.my.eta, proof: false }));
 	it("hands a cancel to a person while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "cancel" }))).toMatchObject({ do: "handover" }));
 	it("still answers the menu while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "menu" })).do).toBe("say"));
+});
+
+describe("how long, cancel after paying, complaints (Damian, 2026-12-21)", () => {
+	const lo = (status: string) => ({ id: "o1", number: "ORD-9", status, ride: null, track: "https://t/x", proof: null });
+	it("how long with no order yet: 30 minutes", () => expect(decide(ctx(), reading({ intent: "status" }))).toEqual({ do: "say", text: SAY.my.eta, proof: false }));
+	it("how long once placed: 30 minutes and the tracking link", () =>
+		expect(decide(ctx({ lastOrder: lo("preparing") }), reading({ intent: "status" }))).toEqual({ do: "say", text: `${SAY.my.eta}\nhttps://t/x`, proof: false }));
+	it("a cancel after paying is a refund for a person", () => {
+		const a = decide(ctx({ paid: { id: "p1", number: null }, name: "Oak" }), reading({ intent: "cancel" }));
+		expect(a).toMatchObject({ do: "handover", reason: "cancel_paid" });
+		expect((a as { note: string }).note).toContain("Refund needed");
+	});
+	it("a cancel of a placed order is a refund for a person", () =>
+		expect(decide(ctx({ lastOrder: lo("preparing"), paid: { id: "o1", number: "ORD-9" } }), reading({ intent: "cancel" }))).toMatchObject({ do: "handover", reason: "cancel_paid" }));
+	it("a complaint names the delivered order", () => {
+		const a = decide(ctx({ lastOrder: lo("completed"), text: "စမူဆာ မပါလာဘူး" }), reading({ handover: "complaint" }));
+		expect(a).toMatchObject({ do: "handover", reason: "complaint" });
+		expect((a as { note: string }).note).toContain("ORD-9");
+	});
 });

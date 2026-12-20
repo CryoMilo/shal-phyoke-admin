@@ -227,11 +227,12 @@ export const langOf = (_text: string): "my" => "my";
 // "One moment" is said once per wait: silent when it was already the last thing Pillow said.
 export const waitOnce = (lastBotText: string | null, line: string): string | null => (lastBotText === line ? null : line);
 
+// The note names the order when there is one: the paid one, else the last placed one (a complaint after delivery).
 const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
 	do: "handover",
 	reason,
 	say: SAY[langOf(ctx.text)].handover,
-	note: note ?? handoverNote(reason, ctx.name, ctx.text),
+	note: note ?? handoverNote(reason, ctx.name, ctx.text, ctx.paid?.number ?? ctx.lastOrder?.number ?? null),
 });
 
 // Decisions that need no Gemini call.
@@ -279,10 +280,9 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 	if (reading.handover !== "none") return handover(ctx, reading.handover, reading.handover === "exchange" ? exchangeNote(ctx.name) : undefined);
 	const place = reading.address?.trim() || ctx.draft?.address || null;
 	// While a slip waits for Paid, a cancel or anything unclear goes to a person (Damian, 2026-12-21).
-	if (ctx.paid && ctx.paid.number === null && !ctx.draft) {
-		if (reading.intent === "status") return handover(ctx, "status");
-		if (["cancel", "other", "pay_method"].includes(reading.intent)) return handover(ctx, "paid_change");
-	}
+	// A cancel after paying means a refund (Damian, 2026-12-21).
+	if (reading.intent === "cancel" && !ctx.draft && (ctx.paid || orderActive(ctx.lastOrder))) return handover(ctx, "cancel_paid");
+	if (ctx.paid && ctx.paid.number === null && !ctx.draft && ["other", "pay_method"].includes(reading.intent)) return handover(ctx, "paid_change");
 
 	switch (reading.intent) {
 		case "price": {
@@ -304,9 +304,11 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 			return link ? { do: "say", text: menuLinkText(lang, ctx.part, link) } : handover(ctx, "unclear");
 		}
 		case "status": {
+			// "How long?" is always 30 minutes; once placed, the tracking link goes with it (Damian, 2026-12-21).
 			const o = ctx.lastOrder;
-			if (!o) return ctx.draft ? { do: "say", text: L.waiting } : handover(ctx, "status");
-			return { do: "say", text: statusText(lang, o.status, o.track, o.ride), proof: o.status === "completed" && !!o.proof };
+			if (o && o.status === "completed") return { do: "say", text: statusText(lang, o.status, o.track, o.ride), proof: !!o.proof };
+			if (o && o.status === "out_for_delivery") return { do: "say", text: statusText(lang, o.status, o.track, o.ride), proof: false };
+			return { do: "say", text: orderActive(o) ? `${L.eta}\n${o!.track}` : L.eta, proof: false };
 		}
 		case "who_are_you":
 			return { do: "say", text: L.whoAmI };
