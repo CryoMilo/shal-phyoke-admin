@@ -1,6 +1,6 @@
 # Project context (read this, not the logs)
 
-Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at the start. `CONVERSATION.md` and `LOG.md` are write-only logs: append after every run, never read them unless Damian asks. Update this file after every run too: change the facts that changed, keep it short. Last updated 2026-12-19.
+Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at the start. `CONVERSATION.md` and `LOG.md` are write-only logs: append after every run, never read them unless Damian asks. Update this file after every run too: change the facts that changed, keep it short. Last updated 2026-12-19. **The overhaul is finished (Damian, 2026-12-19); everything is on production.**
 
 ## Product
 - Shal Phyoke: a Burmese restaurant in a Bangkok market. A production POS plus admin app, built by Damian (owner, admin). Staff use their own Android phones; admins use iPhones. No dedicated till device. Shared tablets get device accounts.
@@ -13,7 +13,7 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 ## Standing rules (Damian)
 - Production changes (migrations, Auth, function deploys, DB-dependent Netlify deploys): only after 22:00 Mon–Sat or any time Sunday (Bangkok), and only with his explicit go. No production DB change without his OK.
 - No paid Supabase branches. Test on the local stack (`supabase start`, `supabase db reset`). Rehearse risky pushes on a read-only production dump restored locally.
-- PRs go into `develop` only. develop → main only when he says so (the exception was hotfixes he asked for).
+- PRs go into `develop`; develop → main (Netlify production) only with his go, after any migrations are on production.
 - Roles come from JWT `app_metadata` (`jwt_role()`, `is_admin()`), never `user_metadata`.
 - Anything touching `print_jobs` columns or `src/services/printerService.js`: check the bridge first.
 - Every page redesign: its own brainstorm → Impeccable mockup (editable, phone + desktop) → his approval → build exactly the mockup. Propose changes, never slip them in.
@@ -43,19 +43,12 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - `dashboard_day(p_day, p_now)`: admin-only JSON read for the Dashboard.
 
 ## Production state
-- Live: everything through PR #44 (released 14–16 Dec) plus `20261217100000_telegram_scheduled`. Telegram alerts live.
-- Merged into develop, NOT on production yet:
-  - Settings/Telegram batch (PR #47): migration `20261219100000_settings_telegram`, redeploy the telegram function, then the app.
-  - Dashboard (PR #48): migration `20261220100000_dashboard`, then the app.
-  - Both need develop → main plus migrations first, in the window, with his go.
+- Everything is live: develop merged into main (PR #50, 816ae0b) on 2026-12-19 23:40 Bangkok, after migrations `20261219100000_settings_telegram` and `20261220100000_dashboard` and the redeployed telegram function. Backup taken before: `exports/2026-12-19-release/`.
+- To check: realtime.messages has "anyone can receive/send" policies (not from our migrations, probably the dashboard's public-channels switch for the status page).
 - Known: the 44 menu photos are broken in production (files gone); they need re-uploading.
 
 ## Page status
-- Done in develop: app shell, login (card), POS New Order, Active orders, History, Quick notes, Menu (dishes + combos), Customers, Daily expenses, Employees, Cash + Count cash, Overheads, Settings, Dashboard.
-- Not yet redesigned: anything still in `legacy-ui.md` that isn't listed above. Deferred print items: logo on tickets, Thai/Myanmar/English on tickets.
+- Every page is redesigned and live.
 
-## Deferred / backlog
-- Dashboard minors: "rough" can show on day 8; hour chart has no empty state; 0% shows as up; late rows open the Orders list; sales before 9:00 hide "No sales yet"; Coming up keys can repeat; no index on `orders.closed_at`; "usual" counts closed days as ฿0. Past-day spend still counts payslips paid later (no paid date).
-- Telegram later: ride-cost-over-fee warning (Wobble), Mint expense bot via webhook, `/today` and `/cash`, out-of-stock alerts.
-- Messenger later: Delivered message with photo; a Gemini order chatbot with Cocoa as order manager.
-- Other: staff language switch (English/Burmese), receipt photos for drawer expenses, print-bridge `.env` untracking.
+## Dropped (Damian, 2026-12-19)
+- Ticket logo and three-language tickets, the old table-bill and payment pop-ups, the Dashboard minors, print-bridge `.env` untracking, and all parked ideas (more Telegram, staff language switch, receipt photos, Messenger). Bring back only if he asks.
