@@ -118,6 +118,22 @@ export async function sendText(psid: string, text: string) {
 	return res.ok ? (out.message_id as string) : null;
 }
 
+// A line with tap buttons under it (Messenger quick replies); a tap comes back as a message carrying the payload.
+export async function sendQuickReplies(psid: string, text: string, replies: { title: string; payload: string }[]) {
+	const res = await fetch(`${GRAPH}/me/messages`, {
+		method: "POST",
+		headers: { "content-type": "application/json", ...pageAuth() },
+		body: JSON.stringify({
+			recipient: { id: psid },
+			messaging_type: "RESPONSE",
+			message: { text, quick_replies: replies.map((r) => ({ content_type: "text", title: r.title.slice(0, 20), payload: r.payload })) },
+		}),
+	});
+	const out = await res.json().catch(() => ({}));
+	if (!res.ok) console.error("messenger quick replies", res.status, out.error?.message);
+	return res.ok ? (out.message_id as string) : null;
+}
+
 // Upload a picture as an attachment; returns its id so it can be sent again without uploading.
 export async function sendImage(psid: string, image: Blob | string) {
 	const form = new FormData();

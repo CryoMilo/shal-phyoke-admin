@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, addonTarget, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, addonTarget, isHandsFree, parseFeedback, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -126,5 +126,14 @@ describe("addonTarget", () => {
 	it("starts a new order once the first has left", () => {
 		for (const s of ["out_for_delivery", "completed", "cancelled"]) expect(addonTarget(last({ status: s }))).toBeNull();
 		expect(addonTarget(null)).toBeNull();
+	});
+});
+
+describe("feedback", () => {
+	it("is hands-free when no person typed during the order", () => expect(isHandsFree("2026-12-22T10:00:00Z", "2026-12-22T10:20:00Z", ["2026-12-22T09:00:00Z"])).toBe(true));
+	it("is not hands-free when an admin typed", () => expect(isHandsFree("2026-12-22T10:00:00Z", "2026-12-22T10:20:00Z", ["2026-12-22T10:05:00Z"])).toBe(false));
+	it("parses feedback payloads", () => {
+		expect(parseFeedback("fb:abc:down")).toEqual({ draft: "abc", vote: "down" });
+		expect(parseFeedback("fb:abc:maybe")).toBeNull();
 	});
 });

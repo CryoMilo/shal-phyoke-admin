@@ -6,9 +6,9 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonTarget, buttonChat, chatFor, decide, summaryPlan, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
-import { SAY, addonNote, notNowText, placed, type Lang } from "./lines.ts";
-import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendText } from "./services.ts";
+import { addonTarget, isHandsFree, parseFeedback, buttonChat, chatFor, decide, summaryPlan, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
+import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang } from "./lines.ts";
+import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -119,6 +119,8 @@ async function onCustomer(ev: BotEvent) {
 		.select("id");
 	if (error) throw error;
 	if (!stored?.length || ev.kind === "human") return;
+	const vote = parseFeedback(ev.payload ?? "");
+	if (vote) return onFeedback(db, ev.psid, vote); // works even when Pillow is switched off
 
 	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder] = await Promise.all([
 		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle(),
@@ -380,6 +382,8 @@ async function onTelegram(update: any) {
 				return tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Could not create the order: ${error.message}` });
 			}
 			await done(`✅ ${p.kind === "cod" ? "Placed (COD)" : "Paid"}, order ${placed.order_number} (${by})`);
+			const { data: humans } = await db.from("bot_messages").select("created_at").eq("psid", d.psid).eq("role", "human").gte("created_at", (data as Row & { created_at: string }).created_at);
+			await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree((data as Row & { created_at: string }).created_at, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
 			if (placed.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(placed.addon_to_number) });
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;
 			return say(db, d.psid, placed(d.lang, link));
@@ -412,5 +416,25 @@ async function onEvent(ev: { kind: string; order_id: string }) {
 		if (photo) await sendImage(d.psid, photo);
 	}
 	await say(db, d.psid, T(d).thanks);
+	// Only after an order Pillow handled with no person: here it says it's an AI (Damian, 2026-12-21).
+	const { data: placedEv } = await db.from("bot_events").select("hands_free").eq("draft_id", d.id).eq("kind", "placed").limit(1).maybeSingle();
+	if (placedEv?.hands_free && !d.feedback) {
+		const L = T(d);
+		const mid = await sendQuickReplies(d.psid, L.feedbackAsk, [{ title: L.feedbackUp, payload: `fb:${d.id}:up` }, { title: L.feedbackDown, payload: `fb:${d.id}:down` }]);
+		if (mid) await db.from("bot_messages").insert({ psid: d.psid, role: "bot", mid, text: L.feedbackAsk });
+	}
 	await db.from("bot_orders").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", d.id);
+}
+
+// ---- a feedback button was tapped
+async function onFeedback(db: Db, psid: string, vote: { draft: string; vote: "up" | "down" }) {
+	// Saved once: a second tap (or a retried delivery) changes nothing.
+	const { data: rows } = await db.from("bot_orders").update({ feedback: vote.vote }).eq("id", vote.draft).eq("psid", psid).is("feedback", null).select("*");
+	const d = rows?.[0] as (Row & { order_id: string | null }) | undefined;
+	if (!d) return;
+	await logEvent(db, psid, "feedback", { draft_id: d.id, reason: vote.vote });
+	if (vote.vote === "up") return say(db, psid, T(d).feedbackThanks);
+	const { data: o } = await db.from("orders").select("order_number").eq("id", d.order_id ?? "").maybeSingle();
+	await tg("sendMessage", { chat_id: chatFor("feedback", groups()), text: feedbackDownNote(d.messenger_name, o?.order_number ?? "?") });
+	return say(db, psid, T(d).handover);
 }

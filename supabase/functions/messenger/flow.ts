@@ -209,3 +209,13 @@ export function summaryPlan(d: Draft): string[] {
 
 // Ordering again while the last order is still in the kitchen: an add-on, no second fee (Damian, 2026-12-21).
 export const addonTarget = (last: LastOrder | null) => (last && ["pending", "preparing", "ready"].includes(last.status) ? last.id : null);
+
+// Hands-free: no person typed in the chat between the draft starting and the order being placed.
+export const isHandsFree = (draftCreatedAt: string, placedAt: string, humanTimes: string[]) =>
+	!humanTimes.some((t) => t >= draftCreatedAt && t <= placedAt);
+
+// The feedback buttons' payload: fb:<draft>:up | fb:<draft>:down
+export function parseFeedback(payload: string) {
+	const m = /^fb:([\w-]+):(up|down)$/.exec(payload);
+	return m ? { draft: m[1], vote: m[2] as "up" | "down" } : null;
+}
