@@ -8,8 +8,30 @@ const saveWay = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const toggleWay = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const day = vi.hoisted(() => ({ current: null }));
 const WAYS = vi.hoisted(() => [
-	{ id: "w1", method: "promptpay", kind: "qr", bank: null, name: null, number: null, image_path: "qr/p.jpg", is_default: true, enabled: true, updated_at: "2026-12-20T07:00:00Z" },
-	{ id: "w2", method: "promptpay", kind: "account", bank: "KBank", name: "Shal Phyoke", number: "123-4-56789-0", image_path: null, is_default: false, enabled: true, updated_at: "2026-12-20T07:00:00Z" },
+	{
+		id: "w1",
+		method: "promptpay",
+		kind: "qr",
+		bank: null,
+		name: null,
+		number: null,
+		image_path: "qr/p.jpg",
+		is_default: true,
+		enabled: true,
+		updated_at: "2026-12-20T07:00:00Z",
+	},
+	{
+		id: "w2",
+		method: "promptpay",
+		kind: "account",
+		bank: "KBank",
+		name: "Shal Phyoke",
+		number: "123-4-56789-0",
+		image_path: null,
+		is_default: false,
+		enabled: true,
+		updated_at: "2026-12-20T07:00:00Z",
+	},
 ]);
 const mut = (fn) => ({ mutateAsync: fn, mutate: fn, isPending: false, reset: () => {} });
 vi.mock("../../../queries/pillow", () => ({
@@ -135,5 +157,41 @@ describe("PillowPage payment methods", () => {
 		render(<PillowPage />);
 		fireEvent.click(screen.getByText("PromptPay"));
 		expect(screen.getByRole("button", { name: /Add phone number/ })).toBeTruthy();
+	});
+});
+
+describe("PillowPage hours", () => {
+	afterEach(() => vi.useRealTimers());
+
+	it("lists a row per day as the shop's hours, Sunday quiet", () => {
+		render(<PillowPage />);
+		expect(screen.getByRole("button", { name: "Monday · from: 09:30" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Monday · until: 21:30" })).toBeTruthy();
+		expect(screen.getByRole("switch", { name: "Pillow on Sunday" }).getAttribute("aria-checked")).toBe("false");
+		expect(screen.getByText("Quiet all day")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: /Sunday · from/ })).toBeNull();
+	});
+
+	it("turning a day on saves that day, keeping the rest of the settings", () => {
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("switch", { name: "Pillow on Sunday" }));
+		expect(save).toHaveBeenCalledWith(
+			expect.objectContaining({
+				enabled: true,
+				menuLinks: { day: "https://canva.com/day", night: "" },
+				hours: expect.objectContaining({ 0: { on: true, from: "09:30", to: "21:30" } }),
+			}),
+		);
+	});
+
+	it("the line under the switch says until when, or when Pillow is back", () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(new Date("2026-12-21T12:00:00+07:00")); // Monday noon
+		render(<PillowPage />);
+		expect(screen.getByText("On · answering now, until 21:30")).toBeTruthy();
+		cleanup();
+		vi.setSystemTime(new Date("2026-12-20T19:00:00+07:00")); // Sunday evening
+		render(<PillowPage />);
+		expect(screen.getByText("On · quiet now, back Mon 9:30")).toBeTruthy();
 	});
 });

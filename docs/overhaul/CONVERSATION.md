@@ -1002,3 +1002,6 @@ Damian said yes to deleting the four old September slips, to resetting shared it
 
 ## 2026-12-20: Pillow hours mockup
 Damian settled it: weekly hours only, a row per day with on/off and from–to times, starting as the shop's (Mon–Sat 9:30–21:30, Sunday off). Outside them Pillow stays silent; for holidays he will just switch Pillow off. I mocked up an Hours card under the main switch, with the status line saying when Pillow is answering until or back. One call of mine is in it for him to confirm: an order already started gets finished after closing time.
+
+## 2026-12-20: Pillow hours built
+Damian approved the mockup and I built it as shown. Pillow now reads its own hours from the Hours card instead of the shop's opening days, says nothing outside them (even to Thai messages), and finishes any order already in progress. The status under the switch says how long Pillow answers for, or when it's back. A time that ends before it starts is refused with a short message. He asked to push it all the way to production.

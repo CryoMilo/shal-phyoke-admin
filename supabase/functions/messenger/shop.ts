@@ -1,20 +1,11 @@
-// Shop facts Pillow needs, as pure functions: hours, the day/night menu, the fee list, the language of a message.
+// Shop facts Pillow needs, as pure functions: the day/night menu, the fee list, the language of a message.
 // Bangkok is UTC+7 all year (no daylight saving).
 
-const OPEN_AT = 9 * 60 + 30; // orders from 09:30
-const LAST_ORDER = 21 * 60 + 30; // to 21:30, when the night menu ends
 const NIGHT_FROM = 18 * 60;
 
 export function bangkokNow(now: Date) {
 	const t = new Date(now.getTime() + 7 * 3600_000);
 	return { day: t.getUTCDay(), minutes: t.getUTCHours() * 60 + t.getUTCMinutes() };
-}
-
-export function shopState(now: Date, openingDays: number[]): "open" | "closed_day" | "before_open" | "after_close" {
-	const { day, minutes } = bangkokNow(now);
-	if (!openingDays.includes(day)) return "closed_day";
-	if (minutes < OPEN_AT) return "before_open";
-	return minutes < LAST_ORDER ? "open" : "after_close";
 }
 
 export const menuPart = (now: Date): "day" | "night" => (bangkokNow(now).minutes >= NIGHT_FROM ? "night" : "day");

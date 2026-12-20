@@ -30,9 +30,9 @@ describe("preRead", () => {
 		expect(preRead(ctx({ kinds: ["image"], draft: draftAt("pay_wait") }))).toEqual({ do: "slip" });
 		expect(preRead(ctx({ kinds: ["payment"], draft: draftAt("pay_wait") }))).toEqual({ do: "slip" });
 	});
-	it("says closed on Sunday", () => expect(preRead(ctx({ state: "closed_day" }))).toEqual({ do: "say", text: SAY.my.closedDay }));
-	it("gives the hours outside them", () => expect(preRead(ctx({ state: "after_close" }))).toEqual({ do: "say", text: SAY.my.hours }));
-	it("answers in English when they write only English", () => expect(preRead(ctx({ state: "closed_day", text: "are you open?" }))).toEqual({ do: "say", text: SAY.en.closedDay }));
+	it("stays silent outside its hours", () => expect(preRead(ctx({ state: "closed" }))).toEqual({ do: "silent", log: null }));
+	it("stays silent outside its hours even in Thai", () => expect(preRead(ctx({ state: "closed", text: "สวัสดีค่ะ" }))).toEqual({ do: "silent", log: null }));
+	it("finishes an order already started after its hours", () => expect(preRead(ctx({ state: "closed", draft: draftAt("collecting") }))).toBeNull());
 });
 
 describe("decide", () => {

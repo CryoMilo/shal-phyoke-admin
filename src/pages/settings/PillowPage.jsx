@@ -3,6 +3,9 @@ import { addDays, format, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight, KeyRound, Landmark, Moon, NotebookText, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Wallet } from "lucide-react";
 import { usePillow, usePillowDay, usePillowKey, useSavePillow, useWays } from "../../queries/pillow";
 import { toBangkokDateString } from "../../utils/dateUtils";
+import { hoursOf, statusLine, validRange } from "../../utils/pillowHours";
+import { showToast } from "../../utils/toastUtils";
+import { TimeField } from "../../components/ui/PickerFields";
 import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/settings/parts";
 import { KeySheet, MethodSheet, TextSettingSheet } from "../../components/settings/PillowSheets";
 import { METHODS, wayLabel } from "../../components/settings/payWays";
@@ -48,6 +51,17 @@ const LINKS = [
 	["night", "Night menu", "18:00 to 21:30", Moon],
 ];
 
+// Monday first, as the shop's week reads; keys are getDay() numbers (0 is Sunday).
+const WEEK = [
+	[1, "Monday"],
+	[2, "Tuesday"],
+	[3, "Wednesday"],
+	[4, "Thursday"],
+	[5, "Friday"],
+	[6, "Saturday"],
+	[0, "Sunday"],
+];
+
 const shift = (day, n) => format(addDays(parseISO(day), n), "yyyy-MM-dd");
 const num = (n) => (n == null ? "–" : n.toLocaleString("en-US"));
 
@@ -81,8 +95,14 @@ const PillowPage = () => {
 
 	const on = settings?.enabled ?? true;
 	const links = settings?.menuLinks ?? { day: "", night: "" };
+	const hours = hoursOf(settings);
 	// Saves the whole row, never before it has loaded. The shared toast says what failed.
 	const put = (patch) => !isPending && save.mutateAsync({ ...settings, ...patch }).catch(() => {});
+	const putDay = (d, patch) => {
+		const next = { ...hours[d], ...patch };
+		if (!validRange(next.from, next.to)) return showToast.error("The until time has to come after the from time.");
+		put({ hours: { ...hours, [d]: next } });
+	};
 
 	const handovers = Object.entries(n?.handovers ?? {}).sort((a, b) => b[1] - a[1]);
 	const handed = n && handovers.reduce((sum, [, count]) => sum + count, 0);
@@ -96,7 +116,7 @@ const PillowPage = () => {
 					<img src={pillowFace} alt="Pillow" className="size-10 shrink-0 rounded-full object-cover" />
 					<span className="min-w-0 flex-1">
 						<span className="block text-[15px] font-semibold">Pillow answers Messenger</span>
-						<span className="mt-px block truncate text-[13px] text-muted">{on ? "On · answering customers" : "Off · messages wait in the inbox"}</span>
+						<span className="mt-px block truncate text-[13px] text-muted">{on ? `On · ${statusLine(new Date(), hours)}` : "Off · messages wait in the inbox"}</span>
 					</span>
 					<Switch label="Pillow answers Messenger" on={on} disabled={isPending} onChange={(v) => put({ enabled: v })} />
 				</div>
@@ -108,6 +128,30 @@ const PillowPage = () => {
 			</p>
 
 			<div className={on ? "" : "opacity-55"}>
+				<Group title="Hours" help="Bangkok time, first message to last orders. Outside these hours Pillow stays quiet and messages wait in the Page inbox. An order already started is finished.">
+					{WEEK.map(([d, name]) => (
+						<Row
+							key={d}
+							title={name}
+							sub={hours[d].on ? null : "Quiet all day"}
+							end={
+								<>
+									{hours[d].on && (
+										<span className="flex shrink-0 items-center gap-1.5">
+											<TimeField bare size="sm" label={`${name} · from`} value={hours[d].from} onChange={(from) => putDay(d, { from })} className="w-[66px]" />
+											<span className="text-muted" aria-hidden>
+												–
+											</span>
+											<TimeField bare size="sm" label={`${name} · until`} value={hours[d].to} onChange={(to) => putDay(d, { to })} className="w-[66px]" />
+										</span>
+									)}
+									<Switch label={`Pillow on ${name}`} on={hours[d].on} disabled={isPending} onChange={(v) => putDay(d, { on: v })} />
+								</>
+							}
+						/>
+					))}
+				</Group>
+
 				<Group title="Setup" help="Changes reach Pillow with the next message she answers.">
 					<Row
 						lead={<IconTile icon={KeyRound} />}
