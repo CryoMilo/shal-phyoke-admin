@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, preRead, matchItems, langOf, waitOnce, adminNote, quietFor, parseCallback, followPatch, newItemsOnly, type Ctx, type Draft, type PayWay } from "./flow.ts";
+import { decide, preRead, matchItems, langOf, waitOnce, adminNote, quietFor, parseCallback, followPatch, newItemsOnly, summaryPlan, type Ctx, type Draft, type PayWay } from "./flow.ts";
 import { SAY } from "./lines.ts";
 import type { Reading } from "./services.ts";
 
@@ -151,4 +151,15 @@ describe("a second slip (Damian, 2026-12-21)", () => {
 	it("a photo while the slip waits for Paid goes to admins as another slip", () =>
 		expect(preRead(ctx({ paid: { id: "p1", number: null }, kinds: ["image"] }))).toEqual({ do: "slip_again" }));
 	it("not once the order is placed", () => expect(preRead(ctx({ paid: { id: "o1", number: "ORD-1" }, kinds: ["image"] }))).not.toEqual({ do: "slip_again" }));
+});
+
+describe("replay of the 2026-12-20 evening", () => {
+	const paid = { paid: { id: "p1", number: null, items: [], fulfilment: "delivery", address: "Rich Park" } };
+	it("a Hello is answered in Burmese", () => expect(langOf("Hello")).toBe("my"));
+	it("the summary says it's an AI before the way to pay", () => expect(summaryPlan({ pay: "promptpay", fulfilment: "delivery", address: "Rich Park" } as never)[1]).toBe("ai_line"));
+	it("'no chilli' after the slip goes to admins", () => expect(decide(ctx(paid), reading({ intent: "note" }))).toEqual({ do: "note" }));
+	it("more dishes after the slip are a new order riding with the paid one", () => {
+		expect(decide(ctx(paid), reading({ intent: "order", items: [{ name: "ဖက်တီးကြက်", quantity: 2 }] })).do).toBe("order");
+		expect(followPatch(paid.paid)).toMatchObject({ follows: "p1", fee: 0, address: "Rich Park" });
+	});
 });
