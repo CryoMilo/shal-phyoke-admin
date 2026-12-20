@@ -996,3 +996,6 @@ Damian said make it live. It was Sunday, so production work was allowed. He chos
 
 ## 2026-12-20: Last orders line; how images are kept
 Damian confirmed last orders are 9:30 PM, so the hours line now says so (Burmese wording is a draft). He asked how images are saved and whether anything cleans them. Delivery proofs and refund photos have a cleanup job (20 minutes after the order closes, and 60 days). Staff photos and documents are kept on purpose. Pillow keeps no pictures of its own: payment slips stay as Facebook links. Found: an unused payment-slips bucket with 4 old slips from September, 37 menu photos pointing at an empty bucket, nothing that ever cleans Pillow's chat log, and shared items are not switched back on each morning like dishes are.
+
+## 2026-12-20: Cleanups done; Pillow schedule asked for
+Damian said yes to deleting the four old September slips, to resetting shared items each morning, and to keeping Pillow's chat log for two months; he will re-upload the menu photos himself. Both cleanup jobs are live, and the unused payment-slips and user_profiles buckets are deleted. He then asked for Pillow to have its own opening days, dates and hours instead of reading the shop's; I sent a proposal and one question before building.
