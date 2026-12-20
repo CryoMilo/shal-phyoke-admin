@@ -26,6 +26,8 @@ const my = {
 	feedbackUp: "👍 အဆင်ပြေတယ်",
 	feedbackDown: "👎 အဆင်မပြေဘူး",
 	feedbackThanks: "ကျေးဇူးပါရှင့် 🙏🏼", // real
+	// Right after the summary, before any way to pay (Damian's words, 2026-12-21).
+	aiNote: "အခု order လက်ခံပေးနေတဲ့ တာက Shal Phyoke ရဲ့ AI assistant, Pillow ဖြစ်ပါတယ်ရှင့်\n\nPillow က AI ဖြစ်လို့ မှားနိုင်ပါတယ်ရှင့်\nငွေမလွှဲခင် order လေးပြန်စစ်ပေးပါရှင်",
 };
 
 const en: typeof my = {
@@ -50,6 +52,7 @@ const en: typeof my = {
 	feedbackUp: "👍 Yes",
 	feedbackDown: "👎 Not really",
 	feedbackThanks: "Thank you! 🙏🏼",
+	aiNote: "အခု order လက်ခံပေးနေတဲ့ တာက Shal Phyoke ရဲ့ AI assistant, Pillow ဖြစ်ပါတယ်ရှင့်\n\nPillow က AI ဖြစ်လို့ မှားနိုင်ပါတယ်ရှင့်\nငွေမလွှဲခင် order လေးပြန်စစ်ပေးပါရှင်",
 };
 
 export const SAY = { my, en };

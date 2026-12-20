@@ -175,12 +175,12 @@ describe("buttonChat", () => {
 describe("paying", () => {
 	const d = (o: Partial<Draft>): Draft => ({ id: "x", status: "collecting", items: [], fulfilment: "delivery", address: "Rye B", fee: 10, messenger_name: null, ...o });
 	it("parses the COD place button", () => expect(parseCallback("c:abc-1")).toEqual({ kind: "cod", draft: "abc-1" }));
-	it("skips the slip for COD at the summary", () => expect(summaryPlan(d({ pay: "cod" }))).toEqual(["receipt", "cod_note", "admin_place"]));
-	it("sends TrueMoney's way when they asked for TrueMoney", () => expect(summaryPlan(d({ pay: "truemoney" }))).toEqual(["receipt", "way:truemoney:", "pay_line"]));
-	it("sends the PromptPay QR by default", () => expect(summaryPlan(d({}))).toEqual(["receipt", "way:promptpay:qr", "pay_line"]));
-	it("sends the PromptPay way they asked for", () => expect(summaryPlan(d({ pay_way: "account" }))).toEqual(["receipt", "way:promptpay:account", "pay_line"]));
-	it("sends the KPay account and asks an admin for the kyat amount", () => expect(summaryPlan(d({ pay: "kpay" }))).toEqual(["receipt", "way:kpay:", "kpay_admin", "pay_line"]));
-	it("turns COD back to a QR when the place is not on the list", () => expect(summaryPlan(d({ pay: "cod", address: "Bang Na" }))).toEqual(["receipt", "cod_no", "way:promptpay:qr", "pay_line"]));
+	it("skips the slip for COD at the summary", () => expect(summaryPlan(d({ pay: "cod" }))).toEqual(["receipt", "ai_line", "cod_note", "admin_place"]));
+	it("sends TrueMoney's way when they asked for TrueMoney", () => expect(summaryPlan(d({ pay: "truemoney" }))).toEqual(["receipt", "ai_line", "way:truemoney:", "pay_line"]));
+	it("sends the PromptPay QR by default", () => expect(summaryPlan(d({}))).toEqual(["receipt", "ai_line", "way:promptpay:qr", "pay_line"]));
+	it("sends the PromptPay way they asked for", () => expect(summaryPlan(d({ pay_way: "account" }))).toEqual(["receipt", "ai_line", "way:promptpay:account", "pay_line"]));
+	it("sends the KPay account and asks an admin for the kyat amount", () => expect(summaryPlan(d({ pay: "kpay" }))).toEqual(["receipt", "ai_line", "way:kpay:", "kpay_admin", "pay_line"]));
+	it("turns COD back to a QR when the place is not on the list", () => expect(summaryPlan(d({ pay: "cod", address: "Bang Na" }))).toEqual(["receipt", "ai_line", "cod_no", "way:promptpay:qr", "pay_line"]));
 });
 
 describe("addonTarget", () => {

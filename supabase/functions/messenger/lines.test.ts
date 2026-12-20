@@ -54,3 +54,8 @@ describe("addonText", () => {
 		expect(SAY.en.hours).toContain("last orders 9:30 PM");
 	});
 });
+
+describe("AI line before paying (Damian, 2026-12-21)", () => {
+	it("is Damian's words exactly", () =>
+		expect(SAY.my.aiNote).toBe("အခု order လက်ခံပေးနေတဲ့ တာက Shal Phyoke ရဲ့ AI assistant, Pillow ဖြစ်ပါတယ်ရှင့်\n\nPillow က AI ဖြစ်လို့ မှားနိုင်ပါတယ်ရှင့်\nငွေမလွှဲခင် order လေးပြန်စစ်ပေးပါရှင်"));
+});

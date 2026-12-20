@@ -292,12 +292,12 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 // "way:<method>:<kind>": an empty kind means that method's default.
 export function summaryPlan(d: Draft): string[] {
 	if (d.pay === "cod") {
-		if (d.fulfilment === "pickup" || feeFor(d.address)) return ["receipt", "cod_note", "admin_place"];
-		return ["receipt", "cod_no", "way:promptpay:qr", "pay_line"];
+		if (d.fulfilment === "pickup" || feeFor(d.address)) return ["receipt", "ai_line", "cod_note", "admin_place"];
+		return ["receipt", "ai_line", "cod_no", "way:promptpay:qr", "pay_line"];
 	}
 	const method = d.pay === "truemoney" || d.pay === "kpay" ? d.pay : "promptpay";
 	const kind = d.pay_way ?? (method === "promptpay" ? "qr" : "");
-	return ["receipt", `way:${method}:${kind}`, ...(method === "kpay" ? ["kpay_admin"] : []), "pay_line"];
+	return ["receipt", "ai_line", `way:${method}:${kind}`, ...(method === "kpay" ? ["kpay_admin"] : []), "pay_line"];
 }
 
 // The way to send: the one asked for if it is on, else the method's default, else its only way that is on.

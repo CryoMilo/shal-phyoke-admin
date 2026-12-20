@@ -401,6 +401,7 @@ async function summary(db: Db, d: Row) {
 	await save(db, d, { status: plan.includes("admin_place") ? "slip_wait" : "pay_wait" });
 	for (const step of plan) {
 		if (step === "receipt") await say(db, d.psid, summaryText(d));
+		else if (step === "ai_line") await say(db, d.psid, T(d).aiNote);
 		else if (step === "pay_line") await say(db, d.psid, T(d).pay);
 		else if (step.startsWith("way:")) {
 			const [, method, kind] = step.split(":");
