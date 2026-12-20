@@ -8,6 +8,7 @@ import useOrderStore from "../../../../stores/orderStore";
 const menu = [
 	{ id: "a", name_burmese: "ရှမ်းခေါက်ဆွဲ", name_english: "Shan noodles", price: 59, category: "Noodles", is_regular: true, is_active: true, tags: [] },
 	{ id: "b", name_burmese: "အုန်းနို့ခေါက်ဆွဲ", name_english: "Coconut noodle", price: 69, category: "Noodles", is_regular: true, is_active: false, tags: [] },
+	{ id: "p", name_burmese: "ဖက်တီး", name_english: "Phat Tee", price: 99, category: "Noodles", is_regular: true, is_active: true, tags: [], out_by: ["ကြက်ပေါင်"] },
 ];
 
 const setup = (props = {}) => {
@@ -64,6 +65,13 @@ describe("MenuPanel", () => {
 		fireEvent.click(screen.getByRole("button", { name: /Coconut noodle/ }));
 		expect(onItem).toHaveBeenCalledTimes(1);
 		expect(screen.getByText("Sold out")).toBeTruthy();
+	});
+
+	it("a dish held off by a shared item reads Out with its name and can't be added", () => {
+		const { onItem } = setup();
+		fireEvent.click(screen.getByRole("button", { name: /Phat Tee/ }));
+		expect(onItem).not.toHaveBeenCalled();
+		expect(screen.getByText("Out: ကြက်ပေါင်")).toBeTruthy();
 	});
 
 	it("Drafts shows the count; there is no Sync button", () => {

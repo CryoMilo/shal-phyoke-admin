@@ -3,7 +3,7 @@
 // A combo: { price, combo_steps: [{ id, label, min_pick, max_pick, options: [{ menu_item_id,
 // extra_price, quantity, is_default }] }] }. byId: menu item id → menu item.
 
-const isAvailable = (item) => Boolean(item && item.is_active && !item.archived_at);
+const isAvailable = (item) => Boolean(item && item.is_active && !item.archived_at && !item.out_by?.length);
 const steps = (combo) => combo?.combo_steps || [];
 
 // Each step's default picks that can be sold; a one-option step needs no default flag.

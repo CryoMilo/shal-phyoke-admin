@@ -24,7 +24,14 @@ vi.mock("../../../queries/menu", () => ({
 	useArchiveMenuItem: () => ({ mutateAsync: archive, isPending: false }),
 	useDeleteMenuItem: () => ({ mutateAsync: remove, isPending: false }),
 	useMenuExtras: () => ({ data: [{ id: "e1" }, { id: "e2" }] }),
+	useMenuItems: () => ({
+		shared: [
+			{ id: "s1", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, dish_ids: ["m1"] },
+			{ id: "s2", name_burmese: "အီကြာကွေး", name_english: "Dough stick", in_stock: true, dish_ids: [] },
+		],
+	}),
 }));
+vi.mock("../DishUsesSheet", () => ({ default: ({ open }) => (open ? <div>uses sheet</div> : null) }));
 vi.mock("../../../queries/quickNotes", () => ({ useQuickNotes: () => ({ notes: [] }), notesByIds: () => [] }));
 vi.mock("../ExtrasSheet", () => ({ default: ({ open }) => (open ? <div>extras sheet</div> : null) }));
 vi.mock("../../../api/storage", () => ({ uploadImage: vi.fn(), removeImageByUrl: vi.fn() }));
@@ -51,6 +58,25 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 describe("DishPage", () => {
+	it("Uses lists the dish's shared items and opens their picker", () => {
+		render(<Harness item={{ ...DISH, shared_ids: ["s1"], out_by: ["ကြက်ပေါင်"] }} />);
+		const row = screen.getByRole("button", { name: /Uses/ });
+		expect(row.textContent).toMatch("ကြက်ပေါင် · Drumsticks");
+		expect(row.textContent).toMatch("Out");
+		fireEvent.click(row);
+		expect(screen.getByText("uses sheet")).toBeTruthy();
+	});
+
+	it("the Available card says when a shared item holds the dish out", () => {
+		render(<Harness item={{ ...DISH, shared_ids: ["s1"], out_by: ["ကြက်ပေါင်"] }} />);
+		expect(screen.getByText(/On, but out while/).textContent).toBe("On, but out while ကြက်ပေါင် is out");
+	});
+
+	it("a new dish saves first before it can use shared items", () => {
+		render(<Harness item={null} />);
+		expect(screen.getByText("Uses").closest("div").parentElement.textContent).toMatch("Save the dish first");
+	});
+
 	it("shows the item's own category beside the six, selected", () => {
 		render(<Harness item={{ ...DISH, category: "Discontinued" }} />);
 		expect(screen.getByRole("button", { name: "Discontinued" }).getAttribute("aria-pressed")).toBe("true");
@@ -64,7 +90,7 @@ describe("DishPage", () => {
 
 	it("a new dish can't open Extras yet", () => {
 		render(<Harness item={null} />);
-		expect(screen.getByText("Save the dish first")).toBeTruthy();
+		expect(screen.getAllByText("Save the dish first")).toHaveLength(2);
 		expect(screen.queryByRole("button", { name: /Extras \/ toppings/ })).toBeNull();
 		expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
 	});

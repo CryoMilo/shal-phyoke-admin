@@ -43,6 +43,13 @@ describe("comboAvailability", () => {
 	});
 });
 
+describe("shared items", () => {
+	it("a dish held off by a shared item counts as out", () => {
+		const held = { ...byId, M: { ...byId.M, out_by: ["ကြက်ပေါင်"] } };
+		expect(defaultPicks(setA, held).s1).toEqual([]);
+	});
+});
+
 describe("picksValid", () => {
 	it("accepts the defaults", () => expect(picksValid(setA, { s1: ["M"], s2: ["T"], s3: ["D"] })).toBe(true));
 	it("refuses too few picks", () => expect(picksValid(setA, { s1: ["M"], s2: ["T"], s3: [] })).toBe(false));
