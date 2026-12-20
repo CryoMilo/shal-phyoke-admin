@@ -7,7 +7,7 @@ import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -175,11 +175,12 @@ async function onCustomer(ev: BotEvent) {
 	if (e2) throw e2;
 	if (newer?.length) return;
 
-	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder] = await Promise.all([
+	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder, { data: taken }] = await Promise.all([
 		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle(),
 		db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN).maybeSingle(),
 		db.from("app_settings").select("key, value").in("key", ["pillow"]),
 		latestOrder(db, ev.psid),
+		db.from("bot_orders").select("status, orders(pos_order_status, delivered_at)").eq("psid", ev.psid).not("taken_by", "is", null).order("created_at", { ascending: false }).limit(5),
 	]);
 	const setting = (k: string) => (settings ?? []).find((r) => r.key === k)?.value ?? {};
 	const pillow = setting("pillow");
@@ -188,6 +189,8 @@ async function onCustomer(ev: BotEvent) {
 	const ctx: Ctx = {
 		enabled: pillow.enabled !== false,
 		humanHere: humanIsHere(lastHuman?.created_at ?? null),
+		// deno-lint-ignore no-explicit-any
+		takenOver: quietFor((taken ?? []).map((t: any) => ({ status: t.status, order_status: t.orders?.pos_order_status ?? null, delivered_at: t.orders?.delivered_at ?? null }))),
 		text: ev.text,
 		kinds: ev.kinds ?? ["text"],
 		state: isAnswering(now, hoursOf(pillow)) ? "open" : "closed",
@@ -434,7 +437,7 @@ async function slip(db: Db, d: Row, image: string | null) {
 		await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: `A payment slip came in while ${d.messenger_name || "a Messenger customer"} was changing the order. Please check the chat.${image ? `\nSlip: ${image}` : ""}` });
 		return say(db, d.psid, T(d).slip);
 	}
-	const markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] };
+	const markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }, { text: "🙋 Take over", callback_data: `t:${d.id}` }]] };
 	const sent = image ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: image, caption: slipCaption(d), reply_markup: markup }) : null;
 	if (!sent) await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `${slipCaption(d)}${image ? `\nSlip: ${image}` : "\n(Paid through Messenger: check the chat)"}`, reply_markup: markup });
 	return say(db, d.psid, T(d).slip);
@@ -476,6 +479,15 @@ async function onTelegram(update: any) {
 				cur = asDraft(again as Row);
 			}
 			throw new Error(`stock answer for draft ${d.id} not saved after 5 tries`);
+		}
+		// Take over: Pillow goes quiet on this chat until the order is delivered; Paid stays for the admin.
+		if (p.kind === "take" && !(data as Row & { taken_by: string | null }).taken_by) {
+			await db.from("bot_orders").update({ taken_by: by, updated_at: new Date().toISOString() }).eq("id", d.id);
+			const keep = d.status === "slip_wait" ? { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] } : { inline_keyboard: [] };
+			const note = `🙋 Taken over by ${by}`;
+			return cq.message.photo
+				? tg("editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption}\n\n${note}`, reply_markup: keep })
+				: tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: keep });
 		}
 		if (p.kind === "fee" && d.status === "fee_wait") {
 			await done(`Fee ฿${p.fee} (${by})`);

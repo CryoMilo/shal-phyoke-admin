@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, preRead, matchItems, langOf, waitOnce, adminNote, type Ctx, type Draft, type PayWay } from "./flow.ts";
+import { decide, preRead, matchItems, langOf, waitOnce, adminNote, quietFor, parseCallback, type Ctx, type Draft, type PayWay } from "./flow.ts";
 import { SAY } from "./lines.ts";
 import type { Reading } from "./services.ts";
 
@@ -103,4 +103,14 @@ describe("notes after paying (Damian, 2026-12-21)", () => {
 		expect(adminNote("Oak", "ORD-12", "no chilli")).toBe("📝 Oak · order ORD-12\nno chilli");
 		expect(adminNote(null, null, "x")).toBe("📝 A Messenger customer · waiting for Paid\nx");
 	});
+});
+
+describe("Take over (Damian, 2026-12-21)", () => {
+	it("reads the Take over tap", () => expect(parseCallback("t:abc")).toEqual({ kind: "take", draft: "abc" }));
+	it("stays silent on a chat an admin took over", () => expect(preRead(ctx({ takenOver: true }))).toEqual({ do: "silent", log: null }));
+	it("keeps quiet while the order is with the shop", () => expect(quietFor([{ status: "placed", order_status: "preparing", delivered_at: null }])).toBe(true));
+	it("keeps quiet while the slip waits for Paid", () => expect(quietFor([{ status: "slip_wait", order_status: null, delivered_at: null }])).toBe(true));
+	it("quiet ends when the order is delivered", () => expect(quietFor([{ status: "placed", order_status: "completed", delivered_at: "2026-12-21T10:00:00Z" }])).toBe(false));
+	it("quiet ends when the order is cancelled", () => expect(quietFor([{ status: "placed", order_status: "cancelled", delivered_at: null }])).toBe(false));
+	it("nothing taken over, nothing quiet", () => expect(quietFor([])).toBe(false));
 });

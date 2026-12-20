@@ -159,6 +159,8 @@ export function parseCallback(data: string) {
 	if (m) return { kind: "paid" as const, draft: m[1] };
 	m = /^c:([\w-]+)$/.exec(data);
 	if (m) return { kind: "cod" as const, draft: m[1] };
+	m = /^t:([\w-]+)$/.exec(data);
+	if (m) return { kind: "take" as const, draft: m[1] };
 	return null;
 }
 
@@ -184,11 +186,17 @@ export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) 
 const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", fee: "fee", paid: "slip", cod: "cod" };
 export const buttonChat = (kind: string, ids: { admins: string; staff: string }) => chatFor(BUTTON_CHAT[kind] ?? "slip", ids);
 
+// Take over holds while a taken draft is still open, or its order is still with the shop (Damian, 2026-12-21).
+const OPEN_STEPS = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+export const quietFor = (taken: { status: string; order_status: string | null; delivered_at: string | null }[]) =>
+	taken.some((t) => OPEN_STEPS.includes(t.status) || (t.status === "placed" && !t.delivered_at && !["completed", "cancelled"].includes(t.order_status ?? "")));
+
 // ---- Pillow's decision: what to do with a customer message, before and after Gemini reads it.
 export type LastOrder = { id: string; number: string; status: string; ride: string | null; track: string; proof: string | null; fulfilment?: string | null; address?: string | null };
 export type Ctx = {
 	enabled: boolean;
 	humanHere: boolean;
+	takenOver?: boolean; // an admin tapped Take over: quiet until that order is delivered
 	text: string;
 	kinds: EventKind[];
 	state: "open" | "closed"; // Pillow's own hours (Settings › Pillow), not the shop's opening days
@@ -228,6 +236,7 @@ const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
 export function preRead(ctx: Ctx): Action | null {
 	if (!ctx.enabled) return { do: "silent", log: "off" };
 	if (ctx.humanHere) return { do: "silent", log: null };
+	if (ctx.takenOver) return { do: "silent", log: null };
 	if (ctx.state !== "open" && !ctx.draft) return { do: "silent", log: null }; // outside Pillow's hours; an order already started is finished
 	const L = SAY[langOf(ctx.text)];
 	if (language(ctx.text) === "th") return handover(ctx, "thai");
