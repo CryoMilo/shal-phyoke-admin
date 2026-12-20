@@ -254,6 +254,11 @@ describe("foldAddons", () => {
 	});
 	it("two dishes, two add-ons: one each", () =>
 		expect(foldAddons([zalone({ quantity: 2 }), pork({ quantity: 2 })])[0].extras).toEqual([{ menu_item_id: "x", name: "ဝက်ကြော်", price: 59, quantity: 1 }]));
+	it("more add-ons than dishes stay their own dishes at their own price", () => expect(foldAddons([zalone(), pork({ quantity: 5 })])).toHaveLength(2));
+	it("an add-on waiting on a stock check stays its own dish until the kitchen says yes", () => {
+		expect(foldAddons([zalone(), pork({ stock_check: true })])).toHaveLength(2);
+		expect(foldAddons([zalone(), pork({ stock_check: true, stock_ok: true })])).toHaveLength(1);
+	});
 	it("an amount that doesn't split evenly stays its own dish", () => expect(foldAddons([zalone({ quantity: 2 }), pork({ quantity: 3 })])).toHaveLength(2));
 	it("a dish on its own stays its own dish", () => expect(foldAddons([pork()])).toEqual([pork()]));
 	it("a dish with its add-on folded in needs no add-on question", () =>

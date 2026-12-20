@@ -302,6 +302,10 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	// Payment waiting: a slip moves it on. A change to the dishes goes back to a new summary; anything else gets an answer.
 	if (d?.status === "pay_wait") {
 		if (!found.items.length || sameItems(d.items, foldAddons(found.items))) return say(db, ev.psid, reading.reply || T(d).pay);
+		// Something came in after this line (most likely the slip): the slip wins, the change waits for a person.
+		const { data: me } = await db.from("bot_messages").select("id").eq("mid", ev.mid).maybeSingle();
+		const { data: later } = await db.from("bot_messages").select("id").eq("psid", ev.psid).eq("role", "customer").gt("id", me?.id ?? 0).limit(1);
+		if (later?.length) return say(db, ev.psid, reading.reply || T(d).pay);
 		await save(db, d, { status: "collecting" });
 	}
 
@@ -413,7 +417,13 @@ async function summary(db: Db, d: Row) {
 }
 
 async function slip(db: Db, d: Row, image: string | null) {
-	await save(db, d, { status: "slip_wait", slip_url: image } as Partial<Row>);
+	try {
+		await save(db, d, { status: "slip_wait", slip_url: image } as Partial<Row>);
+	} catch {
+		// The order changed at the same moment: never lose a slip. Admins check it against the chat.
+		await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: `A payment slip came in while ${d.messenger_name || "a Messenger customer"} was changing the order. Please check the chat.${image ? `\nSlip: ${image}` : ""}` });
+		return say(db, d.psid, T(d).slip);
+	}
 	const markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] };
 	const sent = image ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: image, caption: slipCaption(d), reply_markup: markup }) : null;
 	if (!sent) await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `${slipCaption(d)}${image ? `\nSlip: ${image}` : "\n(Paid through Messenger: check the chat)"}`, reply_markup: markup });

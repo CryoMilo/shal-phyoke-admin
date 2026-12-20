@@ -80,16 +80,17 @@ export const needsAddonQuestion = (d: Draft, i: Item) =>
 const lineKey = (i: Item) => `${i.menu_item_id}|${i.quantity}|${i.note ?? ""}|${(i.extras ?? []).map((e) => `${e.menu_item_id}x${e.quantity}`).join("+")}`;
 
 // An add-on the customer named ("မုန့်ဟင်းခါး ပဲကြော်") rides on its dish, as on the POS choice sheet, so it is billed
-// at the add-on price. One per dish when the amounts split evenly; otherwise it stays its own dish.
+// at the add-on price. Exactly one per dish (so the add-on price can't buy extra portions), and only once any stock
+// check on it said yes; otherwise it stays its own dish at its own price.
 export function foldAddons(items: Item[]): Item[] {
 	const out = items.map((i) => ({ ...i, extras: [] as Extra[] }));
 	const folded = new Set<number>();
 	out.forEach((x, xi) => {
-		if (x.addons?.length) return;
-		const pi = out.findIndex((p, n) => n !== xi && !folded.has(n) && p.addons?.some((a) => a.id === x.menu_item_id) && x.quantity % p.quantity === 0);
+		if (x.addons?.length || (x.stock_check && x.stock_ok !== true)) return;
+		const pi = out.findIndex((p, n) => n !== xi && !folded.has(n) && !p.extras.length && p.addons?.some((a) => a.id === x.menu_item_id) && x.quantity === p.quantity);
 		if (pi < 0) return;
 		const a = out[pi].addons!.find((a) => a.id === x.menu_item_id)!;
-		out[pi].extras.push({ menu_item_id: a.id, name: a.name, price: a.price, quantity: x.quantity / out[pi].quantity });
+		out[pi].extras.push({ menu_item_id: a.id, name: a.name, price: a.price, quantity: 1 });
 		folded.add(xi);
 	});
 	return out.filter((_, n) => !folded.has(n)).map(({ extras, ...i }) => (extras.length ? { ...i, extras } : i));
