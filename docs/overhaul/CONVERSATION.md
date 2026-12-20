@@ -984,3 +984,6 @@ Damian asked to fix both gaps. The address one turned out not to be a gap: I had
 Damian wrapped up the session. Shared items are in develop; Pillow, its additions and the Messenger link sit on feat/messenger-bot on his laptop, waiting for his copy approvals, a paid Gemini key, the Telegram details and his go for production.
 
 An automated security review pointed out that the merge let staff delete a customer, which is admin-only. Merging is now admin-only; staff can still link a chat that has no customer yet.
+
+## 2026-12-20: Keys, groups, App Review
+Damian will test on free Gemini keys for now. The Pillow bot is in the Admins group; the Staff group waits, so stock questions go to Admins. He thinks App Review is not needed because the app is published; we agreed to confirm with a chat from an account that has no role on the app. I explained the search words go into each dish's Search words (one migration from the approved list, then editable on the dish page).
