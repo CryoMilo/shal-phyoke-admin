@@ -146,3 +146,9 @@ describe("how long, cancel after paying, complaints (Damian, 2026-12-21)", () =>
 		expect((a as { note: string }).note).toContain("ORD-9");
 	});
 });
+
+describe("a second slip (Damian, 2026-12-21)", () => {
+	it("a photo while the slip waits for Paid goes to admins as another slip", () =>
+		expect(preRead(ctx({ paid: { id: "p1", number: null }, kinds: ["image"] }))).toEqual({ do: "slip_again" }));
+	it("not once the order is placed", () => expect(preRead(ctx({ paid: { id: "o1", number: "ORD-1" }, kinds: ["image"] }))).not.toEqual({ do: "slip_again" }));
+});

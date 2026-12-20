@@ -298,3 +298,7 @@ describe("address changed? (Damian, 2026-12-21)", () => {
 	it("a customer not bound is not asked", () => expect(needsAddressAsk({ bound: false, saved: "Rich Park", given: "Lumpini A" })).toBe(false));
 	it("no saved address, nothing to ask", () => expect(needsAddressAsk({ bound: true, saved: null, given: "Lumpini A" })).toBe(false));
 });
+
+describe("Wrong amount (Damian, 2026-12-21)", () => {
+	it("reads the Wrong amount tap", () => expect(parseCallback("w:abc")).toEqual({ kind: "wrong_amount", draft: "abc" }));
+});

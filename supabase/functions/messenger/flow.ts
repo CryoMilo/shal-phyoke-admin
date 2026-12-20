@@ -163,6 +163,8 @@ export function parseCallback(data: string) {
 	if (m) return { kind: "cod" as const, draft: m[1] };
 	m = /^t:([\w-]+)$/.exec(data);
 	if (m) return { kind: "take" as const, draft: m[1] };
+	m = /^w:([\w-]+)$/.exec(data);
+	if (m) return { kind: "wrong_amount" as const, draft: m[1] };
 	return null;
 }
 
@@ -218,6 +220,7 @@ export type Action =
 	| { do: "say"; text: string; proof?: boolean }
 	| { do: "order"; reading: Reading }
 	| { do: "slip" }
+	| { do: "slip_again" }
 	| { do: "way"; method: PayWay["method"]; kind: PayWay["kind"] }
 	| { do: "cancel" }
 	| { do: "note" };
@@ -246,6 +249,8 @@ export function preRead(ctx: Ctx): Action | null {
 	if (language(ctx.text) === "th") return handover(ctx, "thai");
 	if (ctx.kinds.includes("audio")) return { do: "say", text: L.voiceNote }; // Damian: say it's Pillow, can't hear voices
 	if (ctx.draft?.status === "pay_wait" && (ctx.kinds.includes("image") || ctx.kinds.includes("payment"))) return { do: "slip" };
+	// Two slips for one order are fine: the second goes to admins too (Damian, 2026-12-21).
+	if (!ctx.draft && ctx.paid && ctx.paid.number === null && ctx.kinds.includes("image")) return { do: "slip_again" };
 	if (ctx.kinds.length && ctx.kinds.every((k) => k === "sticker")) return ctx.draft ? { do: "silent", log: null } : handover(ctx, "media"); // mid-order 👍 is a nod
 
 	return null;

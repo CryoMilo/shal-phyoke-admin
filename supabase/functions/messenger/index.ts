@@ -299,6 +299,11 @@ async function act(db: Db, ev: BotEvent, ctx: Ctx, a: Action) {
 		return;
 	}
 	if (a.do === "slip" && d) return slip(db, d, ev.images?.[0] ?? null);
+	if (a.do === "slip_again" && ctx.paid) {
+		const { data: row } = await db.from("bot_orders").select("*").eq("id", ctx.paid.id).maybeSingle();
+		if (row) await postSlip(asDraft(row as Row), ev.images?.[0] ?? null);
+		return say(db, ev.psid, SAY.my.noted);
+	}
 	if (a.do === "way" && d) {
 		await save(db, d, { pay: a.method, pay_way: a.kind });
 		await sendWay(db, d, a.method, a.kind, ctx.ways);
@@ -472,10 +477,17 @@ async function slip(db: Db, d: Row, image: string | null) {
 		await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: `A payment slip came in while ${d.messenger_name || "a Messenger customer"} was changing the order. Please check the chat.${image ? `\nSlip: ${image}` : ""}` });
 		return say(db, d.psid, T(d).slip);
 	}
-	const markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }, { text: "🙋 Take over", callback_data: `t:${d.id}` }]] };
+	await postSlip(d, image);
+	return say(db, d.psid, T(d).slip);
+}
+
+// The slip goes to Admins with Paid, Take over and Wrong amount (a second slip gets the same message).
+async function postSlip(d: Row, image: string | null) {
+	const markup = {
+		inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }, { text: "🙋 Take over", callback_data: `t:${d.id}` }, { text: "❗ Wrong amount", callback_data: `w:${d.id}` }]],
+	};
 	const sent = image ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: image, caption: slipCaption(d), reply_markup: markup }) : null;
 	if (!sent) await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `${slipCaption(d)}${image ? `\nSlip: ${image}` : "\n(Paid through Messenger: check the chat)"}`, reply_markup: markup });
-	return say(db, d.psid, T(d).slip);
 }
 
 // "Has your address changed?" answered: keep saves it on the customer; either way this order uses it.
@@ -523,10 +535,12 @@ async function onTelegram(update: any) {
 			throw new Error(`stock answer for draft ${d.id} not saved after 5 tries`);
 		}
 		// Take over: Pillow goes quiet on this chat until the order is delivered; Paid stays for the admin.
-		if (p.kind === "take" && !(data as Row & { taken_by: string | null }).taken_by) {
+		// Wrong amount: Pillow says so (no amount), then goes quiet like Take over.
+		if ((p.kind === "take" || p.kind === "wrong_amount") && !(data as Row & { taken_by: string | null }).taken_by) {
 			await db.from("bot_orders").update({ taken_by: by, updated_at: new Date().toISOString() }).eq("id", d.id);
+			if (p.kind === "wrong_amount") await say(db, d.psid, T(d).wrongAmount);
 			const keep = d.status === "slip_wait" ? { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] } : { inline_keyboard: [] };
-			const note = `🙋 Taken over by ${by}`;
+			const note = p.kind === "wrong_amount" ? `❗ Wrong amount, taken over by ${by}` : `🙋 Taken over by ${by}`;
 			return cq.message.photo
 				? tg("editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption}\n\n${note}`, reply_markup: keep })
 				: tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: keep });

@@ -10,6 +10,8 @@ const my = {
 	pay: "ဟုတ်ကဲ့ Order လေးစစ်ကြည့်ပြီးမှန်ရင်လွှဲလို့ရပါပြီ\n\nလွှဲပြီးရင် slip လေးပို့ပေးပါရှင့်🙏🏼\nPayment Slip လေး confirm ဖြစ်မှ order တင်ပေးတာမို့လို့ပါရှင့်🙏🏼", // real
 	slip: "Slip လေး ရပါပြီရှင့် ခဏလေး စစ်ပေးပါမယ်", // real
 	waiting: "ခဏလေးနော်ရှင့်", // real
+	// Draft copy, Damian may reword; never an amount.
+	wrongAmount: "Slip ထဲက ငွေပမာဏ order နဲ့ မကိုက်ညီလို့ပါရှင့်\nဆိုင်ကနေ ခဏနေ ပြန်ဆက်သွယ်ပေးပါမယ်ရှင့်",
 	addressChanged: "လိပ်စာပြောင်းထားတာလားရှင့်", // a bound customer gave another place (Damian, 2026-12-21)
 	addressKeep: "ဟုတ်ကဲ့ ပြောင်းပြီ",
 	addressOnce: "ဒီတစ်ခါပဲ",
@@ -42,6 +44,7 @@ const en: typeof my = {
 	slip: "Got your slip, one moment while we check it",
 	waiting: "One moment please",
 	eta: "မိနစ် 30 လောက်ကြာပါမယ်ရှင့်",
+	wrongAmount: "Slip ထဲက ငွေပမာဏ order နဲ့ မကိုက်ညီလို့ပါရှင့်\nဆိုင်ကနေ ခဏနေ ပြန်ဆက်သွယ်ပေးပါမယ်ရှင့်",
 	addressChanged: "လိပ်စာပြောင်းထားတာလားရှင့်",
 	addressKeep: "ဟုတ်ကဲ့ ပြောင်းပြီ",
 	addressOnce: "ဒီတစ်ခါပဲ",

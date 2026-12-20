@@ -59,3 +59,8 @@ describe("AI line before paying (Damian, 2026-12-21)", () => {
 	it("is Damian's words exactly", () =>
 		expect(SAY.my.aiNote).toBe("အခု order လက်ခံပေးနေတဲ့ တာက Shal Phyoke ရဲ့ AI assistant, Pillow ဖြစ်ပါတယ်ရှင့်\n\nPillow က AI ဖြစ်လို့ မှားနိုင်ပါတယ်ရှင့်\nငွေမလွှဲခင် order လေးပြန်စစ်ပေးပါရှင်"));
 });
+
+describe("Wrong amount line", () => {
+	it("never names an amount", () => expect(/[0-9၀-၉]/.test(SAY.my.wrongAmount)).toBe(false));
+	it("is Damian's draft copy", () => expect(SAY.my.wrongAmount).toBe("Slip ထဲက ငွေပမာဏ order နဲ့ မကိုက်ညီလို့ပါရှင့်\nဆိုင်ကနေ ခဏနေ ပြန်ဆက်သွယ်ပေးပါမယ်ရှင့်"));
+});
