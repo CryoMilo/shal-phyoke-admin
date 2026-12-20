@@ -5,7 +5,7 @@ import type { Draft, Read } from "./flow.ts";
 const env = (k: string) => Deno.env.get(k) ?? "";
 
 // ---- Gemini: the customer's words (and photos) -> what they mean + one reply line. The code decides the steps.
-export const INTENTS = ["order", "cancel", "price", "fee", "hours", "menu", "status", "pay_method", "who_are_you", "thanks", "smalltalk", "other"] as const;
+export const INTENTS = ["order", "cancel", "price", "fee", "hours", "menu", "status", "pay_method", "who_are_you", "thanks", "smalltalk", "note", "other"] as const;
 export const HANDOVERS = ["none", "unclear", "complaint", "exchange", "later_order", "paid_change", "discount"] as const;
 export type Reading = {
 	intent: (typeof INTENTS)[number];
@@ -43,7 +43,7 @@ export type Facts = { lastAddress: string | null; images: string[] };
 const task = (draft: Draft | null, facts: Facts) => `
 TASK
 Read the whole conversation (and any photo) and return JSON:
-- intent: "order" when they order or change the order, "cancel" when they cancel it, "price" / "fee" / "hours" / "menu" (they want the menu) / "status" (where is my order, how long) / "pay_method" (how to pay, COD, KPay, TrueMoney) / "who_are_you" / "thanks" / "smalltalk", else "other".
+- intent: "order" when they order or change the order, "cancel" when they cancel it, "price" / "fee" / "hours" / "menu" (they want the menu) / "status" (where is my order, how long) / "pay_method" (how to pay, COD, KPay, TrueMoney) / "who_are_you" / "thanks" / "smalltalk" / "note" (after they paid: a note for food already ordered, like no chilli or no greens, or delivery instructions, like call me downstairs or leave it with the guard), else "other".
 - items: the customer's FULL current order so far (not only this message), as described in ORDERS. quantity is a number; note is a request or "".
 - asked: for a price question, the dishes asked about, menu names; else [].
 - fulfilment: "delivery", "pickup" or "unknown". address: the delivery place if given (a Maps link counts), else "".

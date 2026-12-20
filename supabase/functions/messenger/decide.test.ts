@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, preRead, matchItems, langOf, waitOnce, type Ctx, type Draft, type PayWay } from "./flow.ts";
+import { decide, preRead, matchItems, langOf, waitOnce, adminNote, type Ctx, type Draft, type PayWay } from "./flow.ts";
 import { SAY } from "./lines.ts";
 import type { Reading } from "./services.ts";
 
@@ -88,5 +88,19 @@ describe("Burmese only (Damian, 2026-12-21)", () => {
 		expect(waitOnce(null, SAY.my.waiting)).toBe(SAY.my.waiting);
 		expect(waitOnce("ဟုတ်ကဲ့ပါရှင့်", SAY.my.waiting)).toBe(SAY.my.waiting);
 		expect(waitOnce(SAY.my.waiting, SAY.my.waiting)).toBeNull();
+	});
+});
+
+describe("notes after paying (Damian, 2026-12-21)", () => {
+	const lo = (status: string) => ({ id: "o1", number: "ORD-12", status, ride: null, track: "https://t", proof: null });
+	it("a note while the slip waits for Paid goes to admins", () =>
+		expect(decide(ctx({ paid: { id: "d1", number: null } }), reading({ intent: "note" }))).toEqual({ do: "note" }));
+	it("a note while the order is being made goes to admins", () => expect(decide(ctx({ lastOrder: lo("preparing") }), reading({ intent: "note" }))).toEqual({ do: "note" }));
+	it("a note on its way out goes to admins", () => expect(decide(ctx({ lastOrder: lo("out_for_delivery") }), reading({ intent: "note" }))).toEqual({ do: "note" }));
+	it("a note with nothing paid stays on the order being built", () =>
+		expect(decide(ctx({ lastOrder: lo("completed") }), reading({ intent: "note", items: [{ name: "မုန့်ဟင်းခါး", quantity: 1, note: "no chilli" }] })).do).toBe("order"));
+	it("names the customer and the order for admins", () => {
+		expect(adminNote("Oak", "ORD-12", "no chilli")).toBe("📝 Oak · order ORD-12\nno chilli");
+		expect(adminNote(null, null, "x")).toBe("📝 A Messenger customer · waiting for Paid\nx");
 	});
 });

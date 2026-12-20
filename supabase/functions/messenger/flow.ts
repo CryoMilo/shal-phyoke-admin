@@ -195,6 +195,7 @@ export type Ctx = {
 	part: "day" | "night";
 	draft: (Draft & { lang?: string }) | null;
 	lastOrder: LastOrder | null;
+	paid?: { id: string; number: string | null } | null; // a draft whose slip waits for Paid, or the placed order not yet delivered
 	menuLinks: { day: string; night: string };
 	menu: Dish[];
 	name: string | null;
@@ -207,7 +208,8 @@ export type Action =
 	| { do: "order"; reading: Reading }
 	| { do: "slip" }
 	| { do: "way"; method: PayWay["method"]; kind: PayWay["kind"] }
-	| { do: "cancel" };
+	| { do: "cancel" }
+	| { do: "note" };
 
 // Burmese only, greetings in English included (Damian, 2026-12-21); Thai is handed over before any reply.
 export const langOf = (_text: string): "my" => "my";
@@ -235,6 +237,13 @@ export function preRead(ctx: Ctx): Action | null {
 
 	return null;
 }
+
+// A placed order still with the shop: being made, ready, or on its way.
+export const orderActive = (o: LastOrder | null) => !!o && ["pending", "preparing", "ready", "out_for_delivery"].includes(o.status);
+
+// What admins get for a note after paying: who, which order, and the customer's own words.
+export const adminNote = (name: string | null, number: string | null, text: string) =>
+	`📝 ${name || "A Messenger customer"} · ${number ? `order ${number}` : "waiting for Paid"}\n${text}`;
 
 export function decide(ctx: Ctx, reading: Reading | null): Action {
 	if (!reading) return handover(ctx, "unclear");
@@ -270,6 +279,10 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 		}
 		case "who_are_you":
 			return { do: "say", text: L.whoAmI };
+		case "note":
+			// After paying, a food note or delivery instruction goes to admins as it is (Damian, 2026-12-21).
+			if (ctx.paid || orderActive(ctx.lastOrder)) return { do: "note" };
+			break; // nothing paid: the note rides on the order being built
 		case "cancel":
 			if (ctx.draft) return { do: "cancel" };
 			break;

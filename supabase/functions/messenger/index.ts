@@ -7,7 +7,7 @@ import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -268,7 +268,7 @@ async function act(db: Db, ev: BotEvent, ctx: Ctx, a: Action) {
 		await say(db, ev.psid, a.say);
 		return logEvent(db, ev.psid, "handover", { draft_id, reason: a.reason });
 	}
-	await logEvent(db, ev.psid, "reply", { draft_id });
+	await logEvent(db, ev.psid, "reply", { draft_id, ...(a.do === "note" ? { reason: "note" } : {}) });
 	if (a.do === "say") {
 		await say(db, ev.psid, a.text);
 		if (a.proof && ctx.lastOrder?.proof) {
@@ -283,6 +283,11 @@ async function act(db: Db, ev: BotEvent, ctx: Ctx, a: Action) {
 		await sendWay(db, d, a.method, a.kind, ctx.ways);
 		if (a.method === "kpay") await tg("sendMessage", { chat_id: chatFor("kpay", groups()), text: `${kpayNote(d.messenger_name)}\n${summaryText(d)}` });
 		return;
+	}
+	if (a.do === "note") {
+		const number = ctx.paid?.number ?? (orderActive(ctx.lastOrder) ? ctx.lastOrder!.number : null);
+		await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: adminNote(ctx.name, number, ctx.text) });
+		return say(db, ev.psid, T(d).noted);
 	}
 	if (a.do === "cancel" && d) {
 		await save(db, d, { status: "handover" });
