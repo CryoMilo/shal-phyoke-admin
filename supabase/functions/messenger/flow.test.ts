@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -175,12 +175,12 @@ describe("buttonChat", () => {
 describe("paying", () => {
 	const d = (o: Partial<Draft>): Draft => ({ id: "x", status: "collecting", items: [], fulfilment: "delivery", address: "Rye B", fee: 10, messenger_name: null, ...o });
 	it("parses the COD place button", () => expect(parseCallback("c:abc-1")).toEqual({ kind: "cod", draft: "abc-1" }));
-	it("skips the slip for COD at the summary", () => expect(summaryPlan(d({ pay: "cod" }))).toEqual(["receipt", "cod_note", "admin_place"]));
-	it("sends TrueMoney's way when they asked for TrueMoney", () => expect(summaryPlan(d({ pay: "truemoney" }))).toEqual(["receipt", "way:truemoney:", "pay_line"]));
-	it("sends the PromptPay QR by default", () => expect(summaryPlan(d({}))).toEqual(["receipt", "way:promptpay:qr", "pay_line"]));
-	it("sends the PromptPay way they asked for", () => expect(summaryPlan(d({ pay_way: "account" }))).toEqual(["receipt", "way:promptpay:account", "pay_line"]));
-	it("sends the KPay account and asks an admin for the kyat amount", () => expect(summaryPlan(d({ pay: "kpay" }))).toEqual(["receipt", "way:kpay:", "kpay_admin", "pay_line"]));
-	it("turns COD back to a QR when the place is not on the list", () => expect(summaryPlan(d({ pay: "cod", address: "Bang Na" }))).toEqual(["receipt", "cod_no", "way:promptpay:qr", "pay_line"]));
+	it("skips the slip for COD at the summary", () => expect(summaryPlan(d({ pay: "cod" }))).toEqual(["receipt", "ai_line", "cod_note", "admin_place"]));
+	it("sends TrueMoney's way when they asked for TrueMoney", () => expect(summaryPlan(d({ pay: "truemoney" }))).toEqual(["receipt", "ai_line", "way:truemoney:", "pay_line"]));
+	it("sends the PromptPay QR by default", () => expect(summaryPlan(d({}))).toEqual(["receipt", "ai_line", "way:promptpay:qr", "pay_line"]));
+	it("sends the PromptPay way they asked for", () => expect(summaryPlan(d({ pay_way: "account" }))).toEqual(["receipt", "ai_line", "way:promptpay:account", "pay_line"]));
+	it("sends the KPay account and asks an admin for the kyat amount", () => expect(summaryPlan(d({ pay: "kpay" }))).toEqual(["receipt", "ai_line", "way:kpay:", "kpay_admin", "pay_line"]));
+	it("turns COD back to a QR when the place is not on the list", () => expect(summaryPlan(d({ pay: "cod", address: "Bang Na" }))).toEqual(["receipt", "ai_line", "cod_no", "way:promptpay:qr", "pay_line"]));
 });
 
 describe("addonTarget", () => {
@@ -265,4 +265,52 @@ describe("foldAddons", () => {
 		expect(needsAddonQuestion({ ...base, items: foldAddons([zalone(), pork()]) }, foldAddons([zalone(), pork()])[0])).toBe(false));
 	it("the summary shows the add-on and its price on the dish line", () =>
 		expect(summaryText({ ...base, fulfilment: "pickup", fee: 0, items: foldAddons([zalone(), pork()]) })).toMatch(/➕ ဝက်ကြော်[\s\S]*1 x ฿138 = \*฿138\*/));
+});
+
+describe("Delivered for Messenger-bound deliveries (Damian, 2026-12-21)", () => {
+	it("a delivery Pillow didn't take: delivered, photo, thanks", () =>
+		expect(deliveredPlan({ order_type: "delivery", proof_path: "p.jpg" }, null)).toEqual(["delivered", "photo", "thanks"]));
+	it("no photo, no photo step", () => expect(deliveredPlan({ order_type: "delivery", proof_path: null }, null)).toEqual(["delivered", "thanks"]));
+	it("nothing for a takeaway Pillow didn't take", () => expect(deliveredPlan({ order_type: "takeaway", proof_path: null }, null)).toEqual([]));
+	it("Pillow's hands-free order still asks for feedback", () =>
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: null })).toEqual(["delivered", "thanks", "feedback"]));
+	it("no feedback twice, or after a person stepped in", () => {
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: "up" })).toEqual(["delivered", "thanks"]);
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: false, feedback: null })).toEqual(["delivered", "thanks"]);
+	});
+});
+
+describe("a half order expires after an hour (Damian, 2026-12-21)", () => {
+	const now = new Date("2026-12-21T12:00:00Z");
+	const ago = (min: number) => new Date(now.getTime() - min * 60_000).toISOString();
+	it("collecting, 61 minutes quiet: starts over", () => expect(isStale({ status: "collecting" }, ago(61), now)).toBe(true));
+	it("collecting, 59 minutes: carries on", () => expect(isStale({ status: "collecting" }, ago(59), now)).toBe(false));
+	it("waiting on the shop never expires", () => {
+		for (const status of ["slip_wait", "stock_wait", "fee_wait"]) expect(isStale({ status }, ago(300), now)).toBe(false);
+	});
+	it("waiting to pay, 2 hours: starts over", () => expect(isStale({ status: "pay_wait" }, ago(120), now)).toBe(true));
+	it("no earlier message: carries on", () => expect(isStale({ status: "collecting" }, null, now)).toBe(false));
+});
+
+describe("address changed? (Damian, 2026-12-21)", () => {
+	it("a bound customer giving another place is asked", () => expect(needsAddressAsk({ bound: true, saved: "Rich Park", given: "Lumpini A" })).toBe(true));
+	it("the same place is not asked", () => expect(needsAddressAsk({ bound: true, saved: "Rich Park", given: "rich park condo" })).toBe(false));
+	it("a customer not bound is not asked", () => expect(needsAddressAsk({ bound: false, saved: "Rich Park", given: "Lumpini A" })).toBe(false));
+	it("no saved address, nothing to ask", () => expect(needsAddressAsk({ bound: true, saved: null, given: "Lumpini A" })).toBe(false));
+});
+
+describe("Wrong amount (Damian, 2026-12-21)", () => {
+	it("reads the Wrong amount tap", () => expect(parseCallback("w:abc")).toEqual({ kind: "wrong_amount", draft: "abc" }));
+});
+
+describe("final review fixes", () => {
+	const now = new Date("2026-12-21T12:00:00Z");
+	const ago = (min: number) => new Date(now.getTime() - min * 60_000).toISOString();
+	it("C2: the slip itself never expires a draft waiting to pay", () => expect(isStale({ status: "pay_wait" }, ago(65), now, ["image"])).toBe(false));
+	it("C2: nor a payment attachment", () => expect(isStale({ status: "pay_wait" }, ago(65), now, ["payment"])).toBe(false));
+	it("C2: a typed line after an hour still starts over", () => expect(isStale({ status: "pay_wait" }, ago(65), now, ["text"])).toBe(true));
+	it("C1: a paid draft counts only for 12 hours", () => expect(paidSince(now)).toBe(ago(12 * 60)));
+	const item = (id: string, quantity = 1) => ({ menu_item_id: id, name: id, quantity, price: 50, note: null, stock_check: false });
+	it("I2: one paid plus two listed leaves one new", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty", 1)])).toEqual([item("fatty", 1)]));
+	it("I2: the paid order restated leaves nothing", () => expect(newItemsOnly([item("fatty"), item("samosa")], [item("fatty"), item("samosa")])).toEqual([]));
 });

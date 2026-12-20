@@ -4,7 +4,7 @@
 {"row":"2","text":"Menu လေး ပြပေးပါ","expect":{"do":"say","contains":"https://day"}},
 {"row":"2","text":"ညစာ menu ရှိလား","part":"night","expect":{"do":"say","contains":"https://night"}},
 {"row":"3","text":"ဘယ်ချိန်ပိတ်လဲ","expect":{"do":"say","line":"hours"}},
-{"row":"3","text":"What time do you open?","expect":{"do":"say","line":"hours","lang":"en"}},
+{"row":"3","text":"What time do you open?","expect":{"do":"say","line":"hours"}},
 {"row":"4","text":"မုန့်ဟင်းခါး ရလား","state":"closed","expect":{"do":"silent"}},
 {"row":"4","text":"order ရသေးလား","state":"closed","expect":{"do":"silent"}},
 {"row":"5","text":"တို့ဖူးနွေး ရသေးလား","expect":[{"do":"order","items":["တို့ဖူးနွေး"]},{"do":"order","items":[]}]},
@@ -97,7 +97,7 @@
 {"row":"43","text":"👍 အဆင်ပြေတယ်","payload":"fb:d1:up","expect":{"feedback":"up"}},
 {"row":"43","text":"👎","payload":"fb:d1:down","expect":{"feedback":"down"}},
 {"row":"44","text":"bot လား လူလား","expect":{"do":"say","line":"whoAmI"}},
-{"row":"44","text":"Are you a robot?","expect":{"do":"say","line":"whoAmI","lang":"en"}},
+{"row":"44","text":"Are you a robot?","expect":{"do":"say","line":"whoAmI"}},
 {"row":"45","text":"လက်ဖက်သုပ် 1","enabled":false,"expect":{"do":"silent"}},
 {"row":"45","text":"[image]","kinds":["image"],"enabled":false,"draftStatus":"pay_wait","draft":["လက်ဖက်သုပ်"],"expect":{"do":"silent"}}
 ]

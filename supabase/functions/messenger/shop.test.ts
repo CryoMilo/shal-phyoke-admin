@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableNow, feeFor, hasAmount, language, menuPart } from "./shop.ts";
+import { availableNow, feeFor, hasAmount, language, menuPart, samePlace } from "./shop.ts";
 
 const bkk = (iso: string) => new Date(`${iso}+07:00`);
 const DAYS = [1, 2, 3, 4, 5, 6];
@@ -49,4 +49,11 @@ describe("hasAmount", () => {
 	it("lets plain numbers through", () => {
 		for (const t of ["We're closed on 31 Dec", "Rye B", "Set A 2 ခု", "open 9:30"]) expect(hasAmount(t), t).toBe(false);
 	});
+});
+
+describe("samePlace: a match, not word for word (Damian, 2026-12-21)", () => {
+	it("same words, any spacing or case", () => expect(samePlace("Rich Park", "richpark")).toBe(true));
+	it("one contains the other", () => expect(samePlace("Rich Park", "Rich Park condo")).toBe(true));
+	it("a different place", () => expect(samePlace("Rich Park", "Lumpini A")).toBe(false));
+	it("empty is never a match", () => expect(samePlace("", "Rich Park")).toBe(false));
 });

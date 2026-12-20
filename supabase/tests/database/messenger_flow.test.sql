@@ -19,6 +19,7 @@ select '7b000000-0000-0000-0000-000000000001', 'PSID-1', 'slip_wait', 'delivery'
   jsonb_build_array(jsonb_build_object('menu_item_id', (select id from d order by price limit 1), 'quantity', 2),
                     jsonb_build_object('menu_item_id', (select id from d order by price desc limit 1), 'quantity', 1, 'note', 'less spicy'));
 
+insert into public.bot_orders (psid, status) values ('PSID-1', 'collecting'); -- a paid draft (slip_wait) no longer blocks one (2026-12-21)
 select throws_ok($$ insert into public.bot_orders (psid, status) values ('PSID-1', 'collecting') $$, '23505', null,
   'one open draft per customer');
 

@@ -5,7 +5,7 @@ import type { Draft, Read } from "./flow.ts";
 const env = (k: string) => Deno.env.get(k) ?? "";
 
 // ---- Gemini: the customer's words (and photos) -> what they mean + one reply line. The code decides the steps.
-export const INTENTS = ["order", "cancel", "price", "fee", "hours", "menu", "status", "pay_method", "who_are_you", "thanks", "smalltalk", "other"] as const;
+export const INTENTS = ["order", "cancel", "price", "fee", "hours", "menu", "status", "pay_method", "who_are_you", "thanks", "smalltalk", "note", "other"] as const;
 export const HANDOVERS = ["none", "unclear", "complaint", "exchange", "later_order", "paid_change", "discount"] as const;
 export type Reading = {
 	intent: (typeof INTENTS)[number];
@@ -18,6 +18,7 @@ export type Reading = {
 	handover: (typeof HANDOVERS)[number];
 	photo: "none" | "menu" | "dish" | "map" | "slip" | "other";
 	reply: string; // one line, admins' style; never an amount
+	address_changed?: "yes" | "no" | "none"; // the answer to "has your address changed?"
 };
 
 const str = { type: "STRING" };
@@ -31,6 +32,7 @@ const SCHEMA = {
 		address: str,
 		pay: { type: "STRING", enum: ["promptpay", "truemoney", "cod", "kpay", "none"] },
 		pay_way: { type: "STRING", enum: ["qr", "account", "phone", "none"] },
+		address_changed: { type: "STRING", enum: ["yes", "no", "none"] },
 		handover: { type: "STRING", enum: [...HANDOVERS] },
 		photo: { type: "STRING", enum: ["none", "menu", "dish", "map", "slip", "other"] },
 		reply: str,
@@ -38,19 +40,21 @@ const SCHEMA = {
 	required: ["intent", "items", "asked", "fulfilment", "address", "pay", "pay_way", "handover", "photo", "reply"],
 };
 
-export type Facts = { lastAddress: string | null; images: string[] };
+export type Facts = { lastAddress: string | null; images: string[]; paid?: string[] | null };
 
 const task = (draft: Draft | null, facts: Facts) => `
 TASK
 Read the whole conversation (and any photo) and return JSON:
-- intent: "order" when they order or change the order, "cancel" when they cancel it, "price" / "fee" / "hours" / "menu" (they want the menu) / "status" (where is my order, how long) / "pay_method" (how to pay, COD, KPay, TrueMoney) / "who_are_you" / "thanks" / "smalltalk", else "other".
+- intent: "order" when they order or change the order, "cancel" when they cancel it, "price" / "fee" / "hours" / "menu" (they want the menu) / "status" (where is my order, how long) / "pay_method" (how to pay, COD, KPay, TrueMoney) / "who_are_you" / "thanks" / "smalltalk" / "note" (after they paid: a note for food already ordered, like no chilli or no greens, or delivery instructions, like call me downstairs or leave it with the guard), else "other".
 - items: the customer's FULL current order so far (not only this message), as described in ORDERS. quantity is a number; note is a request or "".
 - asked: for a price question, the dishes asked about, menu names; else [].
 - fulfilment: "delivery", "pickup" or "unknown". address: the delivery place if given (a Maps link counts), else "".
 - pay: as in PAYING, else "none". pay_way: as in PAYING, else "none". handover: as in HANDING OVER, else "none". photo: what the latest photo shows, else "none".
+- address_changed: when the shop just asked whether their address changed: "yes" (they moved), "no" (only this time), else "none".
 - reply: one short line to the customer in the admins' style from TONE. If something is missing, ask only for that: which dish, pickup or delivery, the address. Never an amount, and never say the order is confirmed.
 Current draft order (from the system): ${draft ? JSON.stringify({ items: draft.items.map((i) => `${i.name} x${i.quantity}`), fulfilment: draft.fulfilment, address: draft.address }) : "none"}
 Last delivery address this customer used: ${facts.lastAddress || "none"}
+Already paid, waiting for the shop to confirm (never repeat these in items; items lists only what they add now): ${facts.paid?.length ? facts.paid.join(", ") : "none"}
 `;
 
 // Up to two photos go to Gemini with the latest message, so it can read a menu photo or a map screenshot.
@@ -69,6 +73,13 @@ async function photoParts(urls: string[]) {
 	return parts;
 }
 
+// Google's model is sometimes busy (503) or slow: the same model once more after a pause, then the lighter one,
+// before the chat goes to a person (Damian, 2026-12-21).
+const LITE = "gemini-3.5-flash-lite";
+export const timing = { pauseMs: 1500 };
+export const attempts = (model: string) => (model === LITE ? [model, model] : [model, model, LITE]);
+export const retryable = (status: number) => [429, 500, 503, 504, 599].includes(status);
+
 // admin: the Gemini key from Vault (else the env key) and the admins' personality and shop notes.
 export async function readMessage(
 	history: { role: string; text: string }[],
@@ -81,35 +92,42 @@ export async function readMessage(
 	const photos = await photoParts(facts.images);
 	const last = contents[contents.length - 1];
 	if (photos.length && last?.role === "user") (last.parts as unknown[]).push(...photos);
-	const model = env("GEMINI_MODEL") || "gemini-3.5-flash-lite";
-	const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-		method: "POST",
-		headers: { "content-type": "application/json", "x-goog-api-key": admin.key || env("GEMINI_API_KEY") },
-		body: JSON.stringify({
-			systemInstruction: { parts: [{ text: systemPrompt(menu, admin) + task(draft, facts) }] },
-			contents,
-			generationConfig: {
-				responseMimeType: "application/json",
-				responseSchema: SCHEMA,
-				// Flash thinks for 30 s+ by default; "minimal" answers in ~5 s. Unset = the model's default.
-				...(env("GEMINI_THINKING") ? { thinkingConfig: { thinkingLevel: env("GEMINI_THINKING") } } : {}),
-			},
-		}),
-		// A hung call would otherwise leave the customer unanswered with nothing in the log.
-		signal: AbortSignal.timeout(30_000),
-	}).catch((e) => new Response(JSON.stringify({ error: { message: String(e) } }), { status: 599 }));
-	const out = await res.json().catch(() => ({}));
-	const usage = out.usageMetadata ?? {};
-	const tokensOut = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
-	console.log("messenger tokens", model, "in", usage.promptTokenCount, "out", tokensOut);
-	let reading: Reading | null = null;
-	try {
-		reading = JSON.parse((out.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join(""));
-	} catch {
-		reading = null;
+	const body = JSON.stringify({
+		systemInstruction: { parts: [{ text: systemPrompt(menu, admin) + task(draft, facts) }] },
+		contents,
+		generationConfig: {
+			responseMimeType: "application/json",
+			responseSchema: SCHEMA,
+			// Flash thinks for 30 s+ by default; "minimal" answers in ~5 s. Unset = the model's default.
+			...(env("GEMINI_THINKING") ? { thinkingConfig: { thinkingLevel: env("GEMINI_THINKING") } } : {}),
+		},
+	});
+	const tries = attempts(env("GEMINI_MODEL") || LITE);
+	for (let i = 0; i < tries.length; i++) {
+		if (i === 1) await new Promise((r) => setTimeout(r, timing.pauseMs));
+		const model = tries[i];
+		const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+			method: "POST",
+			headers: { "content-type": "application/json", "x-goog-api-key": admin.key || env("GEMINI_API_KEY") },
+			body,
+			// A hung call would otherwise leave the customer unanswered with nothing in the log.
+			signal: AbortSignal.timeout(12_000),
+		}).catch((e) => new Response(JSON.stringify({ error: { message: String(e) } }), { status: 599 }));
+		const out = await res.json().catch(() => ({}));
+		const usage = out.usageMetadata ?? {};
+		const tokensOut = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
+		console.log("messenger tokens", model, "in", usage.promptTokenCount, "out", tokensOut);
+		let reading: Reading | null = null;
+		try {
+			reading = JSON.parse((out.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join(""));
+		} catch {
+			reading = null;
+		}
+		if (res.ok && reading) return { reading, tokensIn: usage.promptTokenCount ?? null, tokensOut };
+		console.error("messenger gemini", res.status, model, out.error?.message ?? "unreadable reply");
+		if (!retryable(res.status)) return { reading: null, tokensIn: usage.promptTokenCount ?? null, tokensOut };
 	}
-	if (!res.ok || !reading) console.error("messenger gemini", res.status, out.error?.message ?? "unreadable reply");
-	return { reading, tokensIn: usage.promptTokenCount ?? null, tokensOut };
+	return { reading: null, tokensIn: null, tokensOut: 0 };
 }
 
 // ---- Meta: send to the customer as the Page.

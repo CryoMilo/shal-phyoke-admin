@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, preRead, matchItems, type Ctx, type Draft, type PayWay } from "./flow.ts";
+import { decide, preRead, matchItems, langOf, waitOnce, adminNote, quietFor, parseCallback, followPatch, newItemsOnly, summaryPlan, type Ctx, type Draft, type PayWay } from "./flow.ts";
 import { SAY } from "./lines.ts";
 import type { Reading } from "./services.ts";
 
@@ -79,4 +79,95 @@ describe("decide: ways to pay on request", () => {
 		expect(decide(ctx({ ways: WAYS }), reading({ intent: "order", pay: "truemoney", pay_way: "phone" }))).toMatchObject({ do: "handover", reason: "pay_way_off" }));
 	it("drops a Gemini reply that writes an amount", () =>
 		expect(decide(ctx(), reading({ intent: "smalltalk", reply: "Total is 120 baht ရှင့်" }))).toMatchObject({ do: "order", reading: { reply: "" } }));
+});
+
+describe("Burmese only (Damian, 2026-12-21)", () => {
+	it("answers a greeting in Burmese", () => expect(langOf("Hello")).toBe("my"));
+	it("hands over in Burmese even to English", () => expect(decide(ctx({ text: "hello?" }), null)).toMatchObject({ do: "handover", say: SAY.my.handover }));
+	it("says wait once", () => {
+		expect(waitOnce(null, SAY.my.waiting)).toBe(SAY.my.waiting);
+		expect(waitOnce("ဟုတ်ကဲ့ပါရှင့်", SAY.my.waiting)).toBe(SAY.my.waiting);
+		expect(waitOnce(SAY.my.waiting, SAY.my.waiting)).toBeNull();
+	});
+});
+
+describe("notes after paying (Damian, 2026-12-21)", () => {
+	const lo = (status: string) => ({ id: "o1", number: "ORD-12", status, ride: null, track: "https://t", proof: null });
+	it("a note while the slip waits for Paid goes to admins", () =>
+		expect(decide(ctx({ paid: { id: "d1", number: null } }), reading({ intent: "note" }))).toEqual({ do: "note" }));
+	it("a note while the order is being made goes to admins", () => expect(decide(ctx({ lastOrder: lo("preparing") }), reading({ intent: "note" }))).toEqual({ do: "note" }));
+	it("a note on its way out goes to admins", () => expect(decide(ctx({ lastOrder: lo("out_for_delivery") }), reading({ intent: "note" }))).toEqual({ do: "note" }));
+	it("a note with nothing paid stays on the order being built", () =>
+		expect(decide(ctx({ lastOrder: lo("completed") }), reading({ intent: "note", items: [{ name: "မုန့်ဟင်းခါး", quantity: 1, note: "no chilli" }] })).do).toBe("order"));
+	it("names the customer and the order for admins", () => {
+		expect(adminNote("Oak", "ORD-12", "no chilli")).toBe("📝 Oak · order ORD-12\nno chilli");
+		expect(adminNote(null, null, "x")).toBe("📝 A Messenger customer · waiting for Paid\nx");
+	});
+});
+
+describe("Take over (Damian, 2026-12-21)", () => {
+	it("reads the Take over tap", () => expect(parseCallback("t:abc")).toEqual({ kind: "take", draft: "abc" }));
+	it("stays silent on a chat an admin took over", () => expect(preRead(ctx({ takenOver: true }))).toEqual({ do: "silent", log: null }));
+	it("keeps quiet while the order is with the shop", () => expect(quietFor([{ status: "placed", order_status: "preparing", delivered_at: null }])).toBe(true));
+	it("keeps quiet while the slip waits for Paid", () => expect(quietFor([{ status: "slip_wait", order_status: null, delivered_at: null }])).toBe(true));
+	it("quiet ends when the order is delivered", () => expect(quietFor([{ status: "placed", order_status: "completed", delivered_at: "2026-12-21T10:00:00Z" }])).toBe(false));
+	it("quiet ends when the order is cancelled", () => expect(quietFor([{ status: "placed", order_status: "cancelled", delivered_at: null }])).toBe(false));
+	it("nothing taken over, nothing quiet", () => expect(quietFor([])).toBe(false));
+});
+
+describe("more items while a paid order waits (Damian, 2026-12-21)", () => {
+	const item = (id: string, quantity = 1, note: string | null = null) => ({ menu_item_id: id, name: id, quantity, price: 50, note, stock_check: false });
+	const waiting = { paid: { id: "p1", number: null } };
+	it("rides with the paid order: same place, no fee", () =>
+		expect(followPatch({ id: "p1", fulfilment: "delivery", address: "Rich Park" })).toEqual({ follows: "p1", fee: 0, fulfilment: "delivery", address: "Rich Park" }));
+	it("ignores items already in the paid order", () => expect(newItemsOnly([item("fatty"), item("samosa")], [item("fatty")])).toEqual([item("samosa")]));
+	it("subtracts what was paid from a bigger amount", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty")])).toEqual([item("fatty", 1)]));
+	it("takes more items as an order", () => expect(decide(ctx(waiting), reading({ intent: "order", items: [{ name: "x", quantity: 1 }] })).do).toBe("order"));
+	it("says 30 minutes while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "status" }))).toEqual({ do: "say", text: SAY.my.eta, proof: false }));
+	it("hands a cancel to a person while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "cancel" }))).toMatchObject({ do: "handover" }));
+	it("still answers the menu while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "menu" })).do).toBe("say"));
+});
+
+describe("how long, cancel after paying, complaints (Damian, 2026-12-21)", () => {
+	const lo = (status: string) => ({ id: "o1", number: "ORD-9", status, ride: null, track: "https://t/x", proof: null });
+	it("how long with no order yet: 30 minutes", () => expect(decide(ctx(), reading({ intent: "status" }))).toEqual({ do: "say", text: SAY.my.eta, proof: false }));
+	it("how long once placed: 30 minutes and the tracking link", () =>
+		expect(decide(ctx({ lastOrder: lo("preparing") }), reading({ intent: "status" }))).toEqual({ do: "say", text: `${SAY.my.eta}\nhttps://t/x`, proof: false }));
+	it("a cancel after paying is a refund for a person", () => {
+		const a = decide(ctx({ paid: { id: "p1", number: null }, name: "Oak" }), reading({ intent: "cancel" }));
+		expect(a).toMatchObject({ do: "handover", reason: "cancel_paid" });
+		expect((a as { note: string }).note).toContain("Refund needed");
+	});
+	it("a cancel of a placed order is a refund for a person", () =>
+		expect(decide(ctx({ lastOrder: lo("preparing"), paid: { id: "o1", number: "ORD-9" } }), reading({ intent: "cancel" }))).toMatchObject({ do: "handover", reason: "cancel_paid" }));
+	it("a complaint names the delivered order", () => {
+		const a = decide(ctx({ lastOrder: lo("completed"), text: "စမူဆာ မပါလာဘူး" }), reading({ handover: "complaint" }));
+		expect(a).toMatchObject({ do: "handover", reason: "complaint" });
+		expect((a as { note: string }).note).toContain("ORD-9");
+	});
+});
+
+describe("a second slip (Damian, 2026-12-21)", () => {
+	it("a photo while the slip waits for Paid goes to admins as another slip", () =>
+		expect(preRead(ctx({ paid: { id: "p1", number: null }, kinds: ["image"] }))).toEqual({ do: "slip_again" }));
+	it("not once the order is placed", () => expect(preRead(ctx({ paid: { id: "o1", number: "ORD-1" }, kinds: ["image"] }))).not.toEqual({ do: "slip_again" }));
+});
+
+describe("replay of the 2026-12-20 evening", () => {
+	const paid = { paid: { id: "p1", number: null, items: [], fulfilment: "delivery", address: "Rich Park" } };
+	it("a Hello is answered in Burmese", () => expect(langOf("Hello")).toBe("my"));
+	it("the summary says it's an AI before the way to pay", () => expect(summaryPlan({ pay: "promptpay", fulfilment: "delivery", address: "Rich Park" } as never)[1]).toBe("ai_line"));
+	it("'no chilli' after the slip goes to admins", () => expect(decide(ctx(paid), reading({ intent: "note" }))).toEqual({ do: "note" }));
+	it("more dishes after the slip are a new order riding with the paid one", () => {
+		expect(decide(ctx(paid), reading({ intent: "order", items: [{ name: "ဖက်တီးကြက်", quantity: 2 }] })).do).toBe("order");
+		expect(followPatch(paid.paid)).toMatchObject({ follows: "p1", fee: 0, address: "Rich Park" });
+	});
+});
+
+describe("final review fixes: decide", () => {
+	it("I1: a cancel after paying is a refund even when Gemini says paid_change", () =>
+		expect(decide(ctx({ paid: { id: "p1", number: null } }), reading({ intent: "cancel", handover: "paid_change" }))).toMatchObject({ reason: "cancel_paid" }));
+	it("C2: a slip with no order anywhere goes to a person", () => expect(decide(ctx(), reading({ photo: "slip" }))).toMatchObject({ do: "handover", reason: "slip_no_order" }));
+	it("C2: a slip while building an order still goes the normal way", () =>
+		expect(decide(ctx({ draft: { id: "d", status: "collecting", items: [], fulfilment: null, address: null, fee: null } as never }), reading({ photo: "slip" })).do).not.toBe("handover"));
 });

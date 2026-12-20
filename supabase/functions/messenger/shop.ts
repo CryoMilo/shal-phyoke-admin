@@ -60,3 +60,13 @@ export function language(text: string): "my" | "en" | "th" {
 const DIGITS = "[0-9၀-၉][0-9၀-၉,.]*";
 const AMOUNT = new RegExp(`฿\\s*${DIGITS}|${DIGITS}\\s*(฿|baht\\b|thb\\b|บาท|ဘတ်|kyats?\\b|ks\\b|mmk\\b|ကျပ်)`, "i");
 export const hasAmount = (text: string) => AMOUNT.test(text);
+
+// Two addresses name the same place: the same known building, or the same words however they are spaced
+// ("Rich Park", "richpark", "Rich Park condo"). Not word for word (Damian, 2026-12-21).
+export function samePlace(a: string, b: string) {
+	const fa = feeFor(a), fb = feeFor(b);
+	if (fa && fb && fa.place === fb.place) return true;
+	const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+	const x = norm(a), y = norm(b);
+	return !!x && !!y && (x.includes(y) || y.includes(x));
+}
