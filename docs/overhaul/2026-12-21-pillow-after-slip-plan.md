@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Pillow replies in Burmese only, survives a busy Gemini, says it is an AI before payment, keeps listening after the slip (more items, notes, delivery instructions), and admins can take a chat over from the slip message.
+**Goal:** Pillow replies in Burmese only, tells every Messenger-bound delivery customer their order was delivered, survives a busy Gemini, says it is an AI before payment, keeps listening after the slip (more items, notes, delivery instructions), and admins can take a chat over from the slip message.
 
 **Architecture:** Pure decisions stay in `flow.ts` (tested with vitest); `index.ts` wires them to the database, Messenger and Telegram; one migration adds two `bot_orders` columns and relaxes the one-open-draft index so a new draft can start while a paid one waits for Paid.
 
@@ -124,7 +124,23 @@ Flip existing English-reply tests (`answers in English…`) to expect `SAY.my`; 
 - [ ] **Step 1: Failing tests:** `followPatch` returns fee 0 and copies place; `ignores items already in the paid order`: `newItemsOnly([fatty, samosa], [fatty])` → `[samosa]`; `decide` with `paid` set and intent `"status"` → handover `"paid_change"`; with intent `"cancel"` → handover.
 - [ ] **Step 2:** FAIL. **Step 3:** implement. **Step 4:** vitest PASS, esbuild bundle OK. **Step 5:** commit `feat(pillow): more items after paying ride with the paid order`.
 
-### Task 7: Checks, docs, ship
+### Task 7: Delivered message for every Messenger-bound delivery order
+
+Damian, 2026-12-21: when an order is marked Delivered and its customer has a Messenger ID bound, send the Delivered message even when Pillow is switched off and even when Pillow did not handle the order. Delivery orders only.
+
+**Files:** Create `supabase/migrations/20261222100800_delivered_to_messenger.sql`, `supabase/tests/delivered_to_messenger.test.sql`; Modify `index.ts` (`onEvent`), `flow.ts` (new `deliveredPlan`); Test `flow.test.ts`.
+
+**Interfaces:**
+- Migration: replace `public.orders_messenger_delivered()` so it posts the event when `delivered_at` goes from null to set and either a `bot_orders` row has `order_id = new.id` (as today) or `new.order_type = 'delivery'` and `exists (select 1 from public.customers where id = new.customer_id and messenger_psid is not null)`. Body, headers and Vault lookups unchanged.
+- Produces: `deliveredPlan(o: { order_type: string; proof_path: string | null }, draft: { hands_free: boolean; feedback: string | null } | null): ("delivered" | "photo" | "thanks" | "feedback")[]`. No draft: `["delivered", ...photo, "thanks"]` for delivery, `[]` for anything else. With a draft: as today, `"feedback"` only when hands-free and not yet asked.
+- `onEvent`: psid = the draft's psid, else the customer's `messenger_psid` via `orders.customer_id`. Never reads `app_settings.pillow.enabled`. A Meta refusal (outside the 24-hour window) is logged and skipped, no retry. The `bot_orders` status update runs only when a draft exists.
+
+- [ ] **Step 1: Failing tests:**
+  - pgTAP (stub `net.http_post` is not needed: assert with a counter table the trigger function writes to under test, or call the function's condition as a `select`): a delivery order of a bound customer with no `bot_orders` row → event posted; a pickup order of a bound customer → none; a delivery order of an unbound customer with no draft → none; a Pillow order (draft exists) → posted, as before.
+  - `deliveredPlan({ order_type: "delivery", proof_path: "p.jpg" }, null)` → `["delivered", "photo", "thanks"]`; `deliveredPlan({ order_type: "pickup", proof_path: null }, null)` → `[]`; a hands-free draft without feedback → ends with `"feedback"`.
+- [ ] **Step 2:** FAIL. **Step 3:** implement. **Step 4:** apply locally, `supabase test db` PASS, vitest PASS. **Step 5:** commit `feat(pillow): Delivered message to every Messenger-bound delivery order`.
+
+### Task 8: Checks, docs, ship
 
 - [ ] Full checks: `npx vitest run`, `npm run lint`, `npx vite build --logLevel error`, `supabase test db`, esbuild bundle check.
 - [ ] Replay the 2026-12-20 evening by hand on local data in `decide.test.ts` (hello → Burmese; order → summary + AI line; slip → "no chilli" → note; "ဖက်တီးကြက် 2 ပွဲ" → new following draft).

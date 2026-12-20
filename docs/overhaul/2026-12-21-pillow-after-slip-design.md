@@ -23,6 +23,8 @@ First live evening (2026-12-20): after the slip, Pillow answered every message w
 
    This replaces the earlier rule "only reveal it's AI at the end".
 
+5. **Delivered for everyone bound to Messenger** (added 2026-12-21): when a delivery order is marked Delivered and its customer has a Messenger ID, send the Delivered message (and photo, thanks) even if Pillow is switched off and even if Pillow didn't take the order. Delivery orders only. Meta allows this only within 24 hours of the customer's last message; outside it the message is skipped.
+
 ## My calls (Damian agreed: "Solid take")
 
 - More items while the first order still waits for Paid ride with it like add-ons do today: same address, no second fee. Today that only works once the first order is placed.
