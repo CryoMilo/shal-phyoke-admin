@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -22,6 +22,16 @@ describe("matchItems", () => {
 		expect(out.items).toEqual([]);
 		expect(out.unknown).toEqual(["pizza"]);
 		expect(out.soldOut).toEqual(["ပဲကြော်"]);
+	});
+	it("a dish held out by a shared item goes under that shared item, not sold out", () => {
+		const held = [
+			{ ...dishes[0], id: "p", name_burmese: "ဖက်တီး", name_english: "Phat Tee", aliases: [], out_by: ["ကြက်ပေါင်"] },
+			{ ...dishes[0], id: "r", name_burmese: "ဆီစမ်း", name_english: "Peanut rice", aliases: [], out_by: ["ကြက်ပေါင်", "အီကြာ"] },
+		];
+		const out = matchItems([{ name: "Phat Tee" }, { name: "Peanut rice" }], held);
+		expect(out.items).toEqual([]);
+		expect(out.soldOut).toEqual([]);
+		expect(out.held).toEqual({ ကြက်ပေါင်: ["ဖက်တီး", "ဆီစမ်း"] });
 	});
 	it("a missing or silly quantity counts as 1", () => {
 		expect(matchItems([{ name: "mohinga", quantity: 0 }], dishes).items[0].quantity).toBe(1);
@@ -73,6 +83,25 @@ describe("unavailableText", () => {
 	});
 	it("with nothing left in the order, asks what else they'd like", () => {
 		expect(unavailableText(["A", "B"], false)).toBe("A၊ Bက မရတော့ပါဘူးရှင့် ဘာသုံးဆောင်မလဲရှင့်");
+	});
+});
+
+describe("goneText", () => {
+	const none = { soldOut: [], unknown: [], held: {} };
+	it("a dish held out by a shared item gets Damian's two lines", () => {
+		expect(goneText({ ...none, held: { ကြက်ပေါင်: ["ဖက်တီး"] } }, false)).toBe("ဖက်တီးလေးမရတော့ပါဘူးရှင့်\nကြက်ပေါင်လေးကုန်သွားလို့ပါ");
+	});
+	it("several dishes of one shared item share a line; the rest of the order gets the usual question", () => {
+		expect(goneText({ ...none, held: { ကြက်ပေါင်: ["A", "B"] } }, true)).toBe(
+			"A၊ Bလေးမရတော့ပါဘူးရှင့်\nကြက်ပေါင်လေးကုန်သွားလို့ပါ\nတခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်"
+		);
+	});
+	it("with a sold-out dish too, the sold-out line follows", () => {
+		expect(goneText({ ...none, soldOut: ["C"], held: { အီကြာ: ["D"] } }, false)).toBe("Dလေးမရတော့ပါဘူးရှင့်\nအီကြာလေးကုန်သွားလို့ပါ\nCက မရတော့ပါဘူးရှင့် ဘာသုံးဆောင်မလဲရှင့်");
+	});
+	it("without a shared item it is the usual line, or nothing", () => {
+		expect(goneText({ ...none, unknown: ["pizza"] }, true)).toBe(unavailableText(["pizza"], true));
+		expect(goneText(none, false)).toBe("");
 	});
 });
 

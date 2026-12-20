@@ -6,7 +6,7 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -115,19 +115,23 @@ async function save(db: Db, d: Row, patch: Partial<Row>) {
 
 // The menu with what Gemini needs to match it: tags (day/night), add-ons and set contents, as names.
 const dishes = async (db: Db) => {
-	const [items, extras, steps] = await Promise.all([
+	const [items, extras, steps, uses] = await Promise.all([
 		db.from("menu_items").select("id, name_burmese, name_english, price, category, aliases, is_active, requires_stock_check, requires_addon, tags").is("archived_at", null).order("category"),
 		db.from("menu_item_extras").select("menu_item_id, extra:extra_item_id(name_burmese, is_active, archived_at)").eq("is_active", true).order("sort_order"),
 		db.from("combo_steps").select("combo_id, position, combo_step_options(position, item:menu_item_id(name_burmese))").order("position"),
+		db.from("menu_item_shared_items").select("menu_item_id, shared:shared_item_id(name_burmese, in_stock)"),
 	]);
-	for (const r of [items, extras, steps]) if (r.error) throw r.error;
+	for (const r of [items, extras, steps, uses]) if (r.error) throw r.error;
+	const outBy: Record<string, string[]> = {};
+	// deno-lint-ignore no-explicit-any
+	for (const u of (uses.data ?? []) as any[]) if (u.shared && !u.shared.in_stock) (outBy[u.menu_item_id] ||= []).push(u.shared.name_burmese.trim());
 	const extrasOf: Record<string, string[]> = {};
 	// deno-lint-ignore no-explicit-any
 	for (const l of (extras.data ?? []) as any[]) if (l.extra?.is_active && !l.extra.archived_at) (extrasOf[l.menu_item_id] ||= []).push(l.extra.name_burmese.trim());
 	const setOf: Record<string, string[]> = {};
 	// deno-lint-ignore no-explicit-any
 	for (const st of (steps.data ?? []) as any[]) for (const o of st.combo_step_options ?? []) if (o.item) (setOf[st.combo_id] ||= []).push(o.item.name_burmese.trim());
-	return (items.data ?? []).map((d) => ({ ...d, extras: extrasOf[d.id], set: setOf[d.id] }));
+	return (items.data ?? []).map((d) => ({ ...d, extras: extrasOf[d.id], set: setOf[d.id], out_by: outBy[d.id] }));
 };
 
 // ---- the customer wrote
@@ -269,12 +273,11 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	// Payment waiting: only a slip moves it on; anything else gets an answer, not a new order.
 	if (d?.status === "pay_wait") return say(db, ev.psid, reading.reply || T(d).pay);
 	const found = matchItems(reading.items ?? [], ctx.menu, ctx.part);
-	const gone = [...found.soldOut, ...found.unknown];
 
 	if (!d) {
 		if (!found.items.length) {
 			if (found.notNow.length) return say(db, ev.psid, notNowText(lang, found.notNow[0], ctx.part === "day" ? "night" : "day"));
-			return say(db, ev.psid, gone.length ? unavailableText(gone, false) : reading.reply);
+			return say(db, ev.psid, goneText(found, false) || reading.reply);
 		}
 		const { data: row, error: e } = await db
 			.from("bot_orders")
@@ -297,7 +300,8 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	if (Object.keys(patch).length) await save(db, d, placePatch(d, patch) as Partial<Row>);
 
 	if (found.notNow.length) return say(db, ev.psid, notNowText(d.lang, found.notNow[0], ctx.part === "day" ? "night" : "day"));
-	if (gone.length) return say(db, ev.psid, unavailableText(gone, d.items.length > 0));
+	const gone = goneText(found, d.items.length > 0);
+	if (gone) return say(db, ev.psid, gone);
 	return advance(db, d, reading.reply);
 }
 

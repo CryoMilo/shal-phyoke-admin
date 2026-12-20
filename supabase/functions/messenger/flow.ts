@@ -22,7 +22,7 @@ export type Draft = {
 	lang?: string;
 	addon_to?: string | null;
 };
-export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null };
+export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null; out_by?: string[] };
 export type Read = { name: string; quantity?: number; note?: string | null };
 
 const norm = (s: unknown) => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -33,11 +33,13 @@ export function matchItems(read: Read[], dishes: Dish[], part?: "day" | "night")
 	const unknown: string[] = [];
 	const soldOut: string[] = [];
 	const notNow: string[] = [];
+	const held: Record<string, string[]> = {}; // shared item that is out → the dishes asked for that use it
 	for (const r of read) {
 		const want = norm(r.name);
 		const d = dishes.find((x) => [x.name_burmese, x.name_english, ...(Array.isArray(x.aliases) ? x.aliases : [])].some((n) => n && norm(n) === want));
 		if (!d) unknown.push(r.name.trim());
 		else if (!d.is_active) soldOut.push(d.name_burmese.trim());
+		else if (d.out_by?.length) (held[d.out_by[0]] ||= []).push(d.name_burmese.trim());
 		else if (part && !availableNow(d.tags ?? null, part)) notNow.push(d.name_burmese.trim());
 		else
 			items.push({
@@ -50,7 +52,7 @@ export function matchItems(read: Read[], dishes: Dish[], part?: "day" | "night")
 				stock_check: !!d.requires_stock_check,
 			});
 	}
-	return { items, unknown, soldOut, notNow };
+	return { items, unknown, soldOut, notNow, held };
 }
 
 export function nextStep(d: Draft) {
@@ -102,6 +104,16 @@ export function parseCallback(data: string) {
 // A dish that is sold out, switched off by a stock check, or not on the menu at all.
 export const unavailableText = (names: string[], hasRest: boolean) =>
 	`${names.join("၊ ")}က မရတော့ပါဘူးရှင့် ` + (hasRest ? "တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်" : "ဘာသုံးဆောင်မလဲရှင့်");
+
+// Every dish asked for that can't be made: Damian's line for each shared item that ran out
+// ("{item}လေးမရတော့ပါဘူးရှင့်" / "{shared_item}လေးကုန်သွားလို့ပါ", 2026-12-20), then the usual line.
+export const goneText = (found: { soldOut: string[]; unknown: string[]; held: Record<string, string[]> }, hasRest: boolean) => {
+	const lines = Object.entries(found.held).map(([shared, names]) => `${names.join("၊ ")}လေးမရတော့ပါဘူးရှင့်\n${shared}လေးကုန်သွားလို့ပါ`);
+	const gone = [...found.soldOut, ...found.unknown];
+	if (gone.length) lines.push(unavailableText(gone, hasRest));
+	else if (lines.length && hasRest) lines.push("တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်");
+	return lines.join("\n");
+};
 
 // Which Telegram group the Pillow bot posts to: the kitchen answers stock checks, admins do the rest (Damian, 2026-12-21).
 export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback" | "kpay";
@@ -171,8 +183,8 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 		case "price": {
 			const found = matchItems(reading.asked.map((name) => ({ name })), ctx.menu);
 			if (found.items.length) return { do: "say", text: priceText(lang, found.items.map((i) => ({ name: i.name, english: i.english, price: i.price }))) };
-			const gone = [...found.soldOut, ...found.unknown];
-			return gone.length ? { do: "say", text: unavailableText(gone, false) } : handover(ctx, "unclear");
+			const text = goneText(found, false);
+			return text ? { do: "say", text } : handover(ctx, "unclear");
 		}
 		case "fee": {
 			const f = feeFor(place);

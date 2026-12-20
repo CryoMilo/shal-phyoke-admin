@@ -76,6 +76,9 @@ describe("menuText", () => {
 		expect(out).toBe("မုန့်ဟင်းခါး | Mohinga | Noodles | mohinga | NOW\nပဲကြော် | Bean fried | Extra |  | SOLD OUT");
 		expect(out).not.toMatch(/฿|69/);
 	});
+	it("a dish held out by a shared item reads SOLD OUT too", () => {
+		expect(menuText([dish({ out_by: ["ကြက်ပေါင်"] })], "day")).toBe("မုန့်ဟင်းခါး | Mohinga | Noodles |  | SOLD OUT");
+	});
 	it("marks a night dish NOT NOW in the day", () => {
 		expect(menuText([dish({ tags: ["night"] })], "day")).toContain("NOT NOW (night menu)");
 	});

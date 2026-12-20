@@ -73,10 +73,11 @@ export type MenuDish = {
 	set?: string[]; // a set's dishes (combo steps)
 	extras?: string[]; // add-ons the dish can take
 	requires_addon?: boolean;
+	out_by?: string[]; // shared items that are out (dough stick, drumsticks)
 };
 
 function status(d: MenuDish, part: "day" | "night") {
-	if (!d.is_active) return "SOLD OUT";
+	if (!d.is_active || d.out_by?.length) return "SOLD OUT";
 	return availableNow(d.tags ?? null, part) ? "NOW" : `NOT NOW (${part === "day" ? "night" : "day"} menu)`;
 }
 
