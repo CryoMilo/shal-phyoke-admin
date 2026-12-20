@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, addonTarget, isHandsFree, parseFeedback, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, chatFor, buttonChat, summaryPlan, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -135,5 +135,20 @@ describe("feedback", () => {
 	it("parses feedback payloads", () => {
 		expect(parseFeedback("fb:abc:down")).toEqual({ draft: "abc", vote: "down" });
 		expect(parseFeedback("fb:abc:maybe")).toBeNull();
+	});
+});
+
+describe("add-on stays honest", () => {
+	const d = (o: Partial<Draft>): Draft => ({ id: "x", status: "collecting", items: [], fulfilment: "delivery", address: "Rye B", fee: 0, messenger_name: null, addon_to: "o1", ...o });
+	it("drops the add-on and the free fee when the place changes", () =>
+		expect(placePatch(d({}), { address: "Bang Na" })).toEqual({ address: "Bang Na", fee: null, addon_to: null }));
+	it("asks for a new fee on a normal order when the place changes", () =>
+		expect(placePatch(d({ addon_to: null, fee: 20 }), { address: "Bang Na" })).toEqual({ address: "Bang Na", fee: null }));
+	it("leaves the draft alone when the place stays", () => expect(placePatch(d({}), { items: [] })).toEqual({ items: [] }));
+	it("keeps an add-on only while the first order is still in the kitchen", () => {
+		expect(addonStillOpen({ pos_order_status: "ready", delivered_at: null, combined_into: null })).toBe(true);
+		expect(addonStillOpen({ pos_order_status: "out_for_delivery", delivered_at: null, combined_into: null })).toBe(false);
+		expect(addonStillOpen({ pos_order_status: "pending", delivered_at: null, combined_into: "o9" })).toBe(false);
+		expect(addonStillOpen(null)).toBe(false);
 	});
 });

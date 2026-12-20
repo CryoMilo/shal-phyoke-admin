@@ -219,3 +219,13 @@ export function parseFeedback(payload: string) {
 	const m = /^fb:([\w-]+):(up|down)$/.exec(payload);
 	return m ? { draft: m[1], vote: m[2] as "up" | "down" } : null;
 }
+
+// A new place needs a new fee; an add-on that moves somewhere else is no longer riding with the first order.
+export function placePatch(d: Draft, patch: Partial<Draft>): Partial<Draft> {
+	if (!("fulfilment" in patch) && !("address" in patch)) return patch;
+	return { ...patch, fee: null, ...(d.addon_to ? { addon_to: null } : {}) };
+}
+
+// Checked again just before the summary: the first order must still be in the kitchen and not combined.
+export const addonStillOpen = (o: { pos_order_status: string; delivered_at: string | null; combined_into: string | null } | null) =>
+	!!o && !o.delivered_at && !o.combined_into && ["pending", "preparing", "ready"].includes(o.pos_order_status);

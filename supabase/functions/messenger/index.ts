@@ -6,7 +6,7 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonTarget, isHandsFree, parseFeedback, buttonChat, chatFor, decide, summaryPlan, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, type Action, type Ctx, type Draft, type Item, type LastOrder } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -261,9 +261,8 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	}
 	if (reading.fulfilment !== "unknown" && reading.fulfilment !== d.fulfilment) patch.fulfilment = reading.fulfilment;
 	if (reading.address?.trim() && reading.address.trim() !== d.address) patch.address = reading.address.trim();
-	if ((patch.fulfilment || patch.address) && !d.addon_to) patch.fee = null; // a new place needs a new fee; add-ons stay free
 	if (["promptpay", "truemoney", "cod"].includes(reading.pay) && reading.pay !== d.pay) patch.pay = reading.pay;
-	if (Object.keys(patch).length) await save(db, d, patch);
+	if (Object.keys(patch).length) await save(db, d, placePatch(d, patch) as Partial<Row>);
 
 	if (found.notNow.length) return say(db, ev.psid, notNowText(d.lang, found.notNow[0], ctx.part === "day" ? "night" : "day"));
 	if (gone.length) return say(db, ev.psid, unavailableText(gone, d.items.length > 0));
@@ -272,6 +271,10 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 
 // ---- move the draft on as far as it can go without a person
 async function advance(db: Db, d: Row, reply?: string) {
+	if (d.addon_to) {
+		const { data: first } = await db.from("orders").select("pos_order_status, delivered_at, combined_into").eq("id", d.addon_to).maybeSingle();
+		if (!addonStillOpen(first)) await save(db, d, { addon_to: null, fee: d.fulfilment === "pickup" ? 0 : null }); // it left: a normal order with its own fee
+	}
 	const step = nextStep(d);
 	if (step.startsWith("need_")) return say(db, d.psid, reply || ASK(d, step));
 
