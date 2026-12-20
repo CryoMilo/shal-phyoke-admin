@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -301,4 +301,16 @@ describe("address changed? (Damian, 2026-12-21)", () => {
 
 describe("Wrong amount (Damian, 2026-12-21)", () => {
 	it("reads the Wrong amount tap", () => expect(parseCallback("w:abc")).toEqual({ kind: "wrong_amount", draft: "abc" }));
+});
+
+describe("final review fixes", () => {
+	const now = new Date("2026-12-21T12:00:00Z");
+	const ago = (min: number) => new Date(now.getTime() - min * 60_000).toISOString();
+	it("C2: the slip itself never expires a draft waiting to pay", () => expect(isStale({ status: "pay_wait" }, ago(65), now, ["image"])).toBe(false));
+	it("C2: nor a payment attachment", () => expect(isStale({ status: "pay_wait" }, ago(65), now, ["payment"])).toBe(false));
+	it("C2: a typed line after an hour still starts over", () => expect(isStale({ status: "pay_wait" }, ago(65), now, ["text"])).toBe(true));
+	it("C1: a paid draft counts only for 12 hours", () => expect(paidSince(now)).toBe(ago(12 * 60)));
+	const item = (id: string, quantity = 1) => ({ menu_item_id: id, name: id, quantity, price: 50, note: null, stock_check: false });
+	it("I2: one paid plus two listed leaves one new", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty", 1)])).toEqual([item("fatty", 1)]));
+	it("I2: the paid order restated leaves nothing", () => expect(newItemsOnly([item("fatty"), item("samosa")], [item("fatty"), item("samosa")])).toEqual([]));
 });

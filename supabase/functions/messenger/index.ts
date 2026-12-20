@@ -7,7 +7,7 @@ import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -181,15 +181,15 @@ async function onCustomer(ev: BotEvent) {
 		db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN.filter((s) => s !== "slip_wait")).maybeSingle(),
 		db.from("app_settings").select("key, value").in("key", ["pillow"]),
 		latestOrder(db, ev.psid),
-		db.from("bot_orders").select("status, orders(pos_order_status, delivered_at)").eq("psid", ev.psid).not("taken_by", "is", null).order("created_at", { ascending: false }).limit(5),
-		db.from("bot_orders").select("*").eq("psid", ev.psid).eq("status", "slip_wait").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+		db.from("bot_orders").select("status, orders(pos_order_status, delivered_at)").eq("psid", ev.psid).not("taken_by", "is", null).gte("updated_at", paidSince()).order("created_at", { ascending: false }).limit(5),
+		db.from("bot_orders").select("*").eq("psid", ev.psid).eq("status", "slip_wait").gte("updated_at", paidSince()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
 		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "customer").lt("id", stored[0].id).order("id", { ascending: false }).limit(1).maybeSingle(),
 	]);
 	const setting = (k: string) => (settings ?? []).find((r) => r.key === k)?.value ?? {};
 	const pillow = setting("pillow");
 	const now = new Date();
 	let d = open ? asDraft(open as Row) : null;
-	if (d && isStale(d, before?.created_at ?? null, now)) {
+	if (d && isStale(d, before?.created_at ?? null, now, ev.kinds ?? [])) {
 		await save(db, d as Row, { status: "expired" });
 		d = null;
 	}
@@ -333,7 +333,16 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	const lang = langOf(ev.text);
 	const found = matchItems(reading.items ?? [], ctx.menu, ctx.part);
 	const following = !d && ctx.paid?.number === null && ctx.paid.items ? ctx.paid : null;
-	if (following) found.items = newItemsOnly(found.items, following.items ?? []);
+	// A following draft never repeats what was paid, on every turn; if nothing new is left, a person looks.
+	let paidItems = following?.items ?? null;
+	if (d?.follows) {
+		const { data: first } = await db.from("bot_orders").select("items").eq("id", d.follows).maybeSingle();
+		paidItems = (first?.items as Item[] | undefined) ?? null;
+	}
+	if (paidItems && found.items.length) {
+		found.items = newItemsOnly(found.items, paidItems);
+		if (!found.items.length && !d?.items.length) return act(db, ev, ctx, handover(ctx, "paid_change"));
+	}
 	// Payment waiting: a slip moves it on. A change to the dishes goes back to a new summary; anything else gets an answer.
 	if (d?.status === "pay_wait") {
 		if (!found.items.length || sameItems(d.items, foldAddons(found.items))) return say(db, ev.psid, reading.reply || T(d).pay);
@@ -535,7 +544,9 @@ async function onTelegram(update: any) {
 		// Take over: Pillow goes quiet on this chat until the order is delivered; Paid stays for the admin.
 		// Wrong amount: Pillow says so (no amount), then goes quiet like Take over.
 		if ((p.kind === "take" || p.kind === "wrong_amount") && !(data as Row & { taken_by: string | null }).taken_by) {
-			await db.from("bot_orders").update({ taken_by: by, updated_at: new Date().toISOString() }).eq("id", d.id);
+			// Two quick taps: only the one that set taken_by goes on.
+			const { data: won } = await db.from("bot_orders").update({ taken_by: by, updated_at: new Date().toISOString() }).eq("id", d.id).is("taken_by", null).select("id");
+			if (!won?.length) return;
 			if (p.kind === "wrong_amount") await say(db, d.psid, T(d).wrongAmount);
 			const keep = d.status === "slip_wait" ? { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] } : { inline_keyboard: [] };
 			const note = p.kind === "wrong_amount" ? `❗ Wrong amount, taken over by ${by}` : `🙋 Taken over by ${by}`;
@@ -552,7 +563,8 @@ async function onTelegram(update: any) {
 			// A draft that followed a paid one becomes its add-on once that one is placed.
 			if (d.follows && !d.addon_to) {
 				const { data: first } = await db.from("bot_orders").select("order_id").eq("id", d.follows).maybeSingle();
-				if (first?.order_id) await save(db, d, { addon_to: first.order_id });
+				const { data: o } = first?.order_id ? await db.from("orders").select("pos_order_status, delivered_at, combined_into").eq("id", first.order_id).maybeSingle() : { data: null };
+				if (first?.order_id && addonStillOpen(o)) await save(db, d, { addon_to: first.order_id });
 			}
 			const { data: res, error } = await db.rpc("bot_place_order", { p_draft: d.id });
 			if (error) {
@@ -563,6 +575,10 @@ async function onTelegram(update: any) {
 			const { data: humans } = await db.from("bot_messages").select("created_at").eq("psid", d.psid).eq("role", "human").gte("created_at", (data as Row & { created_at: string }).created_at);
 			await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree((data as Row & { created_at: string }).created_at, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
 			if (res.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(res.addon_to_number) });
+			// Drafts that followed this one and were placed first (Paid tapped out of order): tell admins to combine.
+			const { data: early } = await db.from("bot_orders").select("order_id, orders(order_number)").eq("follows", d.id).eq("status", "placed");
+			// deno-lint-ignore no-explicit-any
+			for (const f of (early ?? []) as any[]) if (f.orders?.order_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: `${addonNote(res.order_number)} (order ${f.orders.order_number})` });
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`;
 			return say(db, d.psid, placed("my", link));
 		}

@@ -121,7 +121,7 @@ describe("more items while a paid order waits (Damian, 2026-12-21)", () => {
 	it("rides with the paid order: same place, no fee", () =>
 		expect(followPatch({ id: "p1", fulfilment: "delivery", address: "Rich Park" })).toEqual({ follows: "p1", fee: 0, fulfilment: "delivery", address: "Rich Park" }));
 	it("ignores items already in the paid order", () => expect(newItemsOnly([item("fatty"), item("samosa")], [item("fatty")])).toEqual([item("samosa")]));
-	it("keeps a different amount of a paid dish as new", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty")])).toEqual([item("fatty", 2)]));
+	it("subtracts what was paid from a bigger amount", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty")])).toEqual([item("fatty", 1)]));
 	it("takes more items as an order", () => expect(decide(ctx(waiting), reading({ intent: "order", items: [{ name: "x", quantity: 1 }] })).do).toBe("order"));
 	it("says 30 minutes while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "status" }))).toEqual({ do: "say", text: SAY.my.eta, proof: false }));
 	it("hands a cancel to a person while the slip waits", () => expect(decide(ctx(waiting), reading({ intent: "cancel" }))).toMatchObject({ do: "handover" }));
@@ -162,4 +162,12 @@ describe("replay of the 2026-12-20 evening", () => {
 		expect(decide(ctx(paid), reading({ intent: "order", items: [{ name: "ဖက်တီးကြက်", quantity: 2 }] })).do).toBe("order");
 		expect(followPatch(paid.paid)).toMatchObject({ follows: "p1", fee: 0, address: "Rich Park" });
 	});
+});
+
+describe("final review fixes: decide", () => {
+	it("I1: a cancel after paying is a refund even when Gemini says paid_change", () =>
+		expect(decide(ctx({ paid: { id: "p1", number: null } }), reading({ intent: "cancel", handover: "paid_change" }))).toMatchObject({ reason: "cancel_paid" }));
+	it("C2: a slip with no order anywhere goes to a person", () => expect(decide(ctx(), reading({ photo: "slip" }))).toMatchObject({ do: "handover", reason: "slip_no_order" }));
+	it("C2: a slip while building an order still goes the normal way", () =>
+		expect(decide(ctx({ draft: { id: "d", status: "collecting", items: [], fulfilment: null, address: null, fee: null } as never }), reading({ photo: "slip" })).do).not.toBe("handover"));
 });

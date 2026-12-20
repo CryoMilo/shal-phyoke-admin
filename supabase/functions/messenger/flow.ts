@@ -232,7 +232,7 @@ export const langOf = (_text: string): "my" => "my";
 export const waitOnce = (lastBotText: string | null, line: string): string | null => (lastBotText === line ? null : line);
 
 // The note names the order when there is one: the paid one, else the last placed one (a complaint after delivery).
-const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
+export const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
 	do: "handover",
 	reason,
 	say: SAY[langOf(ctx.text)].handover,
@@ -265,11 +265,21 @@ export const followPatch = (paid: { id: string; fulfilment?: string | null; addr
 });
 
 // Gemini may repeat the paid order as if it were new: only lines not already paid for are kept.
-const paidKey = (i: Item) => `${i.menu_item_id}|${i.quantity}|${i.note ?? ""}`;
+// Quantities are subtracted: 1 paid and 2 listed leaves 1 new.
+const paidKey = (i: Item) => `${i.menu_item_id}|${i.note ?? ""}`;
 export const newItemsOnly = (items: Item[], paid: Item[]) => {
-	const had = new Set(paid.map(paidKey));
-	return items.filter((i) => !had.has(paidKey(i)));
+	const left = new Map<string, number>();
+	for (const p of paid) left.set(paidKey(p), (left.get(paidKey(p)) ?? 0) + p.quantity);
+	return items.flatMap((i) => {
+		const had = left.get(paidKey(i)) ?? 0;
+		left.set(paidKey(i), Math.max(0, had - i.quantity));
+		return i.quantity > had ? [{ ...i, quantity: i.quantity - had }] : [];
+	});
 };
+
+// A draft waiting for Paid, or taken over, counts only this long: an admin who handled it in the POS
+// never taps Paid, and an old draft must not shape later orders (final review, 2026-12-21).
+export const paidSince = (now = new Date()) => new Date(now.getTime() - 12 * 60 * 60_000).toISOString();
 
 // A placed order still with the shop: being made, ready, or on its way.
 export const orderActive = (o: LastOrder | null) => !!o && ["pending", "preparing", "ready", "out_for_delivery"].includes(o.status);
@@ -283,11 +293,13 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 	const lang = langOf(ctx.text);
 	const L = SAY[lang];
 	if (hasAmount(reading.reply)) reading = { ...reading, reply: "" }; // Gemini never writes amounts; the code's own line is used
+	// A cancel after paying means a refund (Damian, 2026-12-21); checked before Gemini's own handover reason.
+	if (reading.intent === "cancel" && !ctx.draft && (ctx.paid || orderActive(ctx.lastOrder))) return handover(ctx, "cancel_paid");
+	// A slip with no order to pay for: money may be sent, so a person looks.
+	if (reading.photo === "slip" && !ctx.draft && !ctx.paid) return handover(ctx, "slip_no_order");
 	if (reading.handover !== "none") return handover(ctx, reading.handover, reading.handover === "exchange" ? exchangeNote(ctx.name) : undefined);
 	const place = reading.address?.trim() || ctx.draft?.address || null;
 	// While a slip waits for Paid, a cancel or anything unclear goes to a person (Damian, 2026-12-21).
-	// A cancel after paying means a refund (Damian, 2026-12-21).
-	if (reading.intent === "cancel" && !ctx.draft && (ctx.paid || orderActive(ctx.lastOrder))) return handover(ctx, "cancel_paid");
 	if (ctx.paid && ctx.paid.number === null && !ctx.draft && ["other", "pay_method"].includes(reading.intent)) return handover(ctx, "paid_change");
 
 	switch (reading.intent) {
@@ -395,8 +407,12 @@ export function deliveredPlan(o: { order_type: string; proof_path: string | null
 
 // A half order (still being built or waiting to pay) starts over after an hour of the customer's silence.
 // Drafts waiting on the shop (stock, fee, slip) never expire (Damian, 2026-12-21).
-export const isStale = (d: { status: string }, lastCustomerAt: string | null, now = new Date()) =>
-	["collecting", "pay_wait"].includes(d.status) && !!lastCustomerAt && now.getTime() - Date.parse(lastCustomerAt) > 60 * 60_000;
+// The slip itself (a photo or payment) never expires a draft waiting to pay: the money is sent.
+export const isStale = (d: { status: string }, lastCustomerAt: string | null, now = new Date(), kinds: string[] = []) =>
+	["collecting", "pay_wait"].includes(d.status) &&
+	!(d.status === "pay_wait" && (kinds.includes("image") || kinds.includes("payment"))) &&
+	!!lastCustomerAt &&
+	now.getTime() - Date.parse(lastCustomerAt) > 60 * 60_000;
 
 // Ask "has your address changed?" only for a Messenger-bound customer whose saved address is another place.
 export const needsAddressAsk = (c: { bound: boolean; saved: string | null; given: string | null }) =>
