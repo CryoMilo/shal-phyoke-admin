@@ -386,3 +386,8 @@ export function deliveredPlan(o: { order_type: string; proof_path: string | null
 	if (draft?.hands_free && !draft.feedback) steps.push("feedback");
 	return steps;
 }
+
+// A half order (still being built or waiting to pay) starts over after an hour of the customer's silence.
+// Drafts waiting on the shop (stock, fee, slip) never expire (Damian, 2026-12-21).
+export const isStale = (d: { status: string }, lastCustomerAt: string | null, now = new Date()) =>
+	["collecting", "pay_wait"].includes(d.status) && !!lastCustomerAt && now.getTime() - Date.parse(lastCustomerAt) > 60 * 60_000;

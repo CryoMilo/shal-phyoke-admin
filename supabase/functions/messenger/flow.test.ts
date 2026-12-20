@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -278,4 +278,16 @@ describe("Delivered for Messenger-bound deliveries (Damian, 2026-12-21)", () => 
 		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: "up" })).toEqual(["delivered", "thanks"]);
 		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: false, feedback: null })).toEqual(["delivered", "thanks"]);
 	});
+});
+
+describe("a half order expires after an hour (Damian, 2026-12-21)", () => {
+	const now = new Date("2026-12-21T12:00:00Z");
+	const ago = (min: number) => new Date(now.getTime() - min * 60_000).toISOString();
+	it("collecting, 61 minutes quiet: starts over", () => expect(isStale({ status: "collecting" }, ago(61), now)).toBe(true));
+	it("collecting, 59 minutes: carries on", () => expect(isStale({ status: "collecting" }, ago(59), now)).toBe(false));
+	it("waiting on the shop never expires", () => {
+		for (const status of ["slip_wait", "stock_wait", "fee_wait"]) expect(isStale({ status }, ago(300), now)).toBe(false);
+	});
+	it("waiting to pay, 2 hours: starts over", () => expect(isStale({ status: "pay_wait" }, ago(120), now)).toBe(true));
+	it("no earlier message: carries on", () => expect(isStale({ status: "collecting" }, null, now)).toBe(false));
 });

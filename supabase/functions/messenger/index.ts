@@ -7,7 +7,7 @@ import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -175,7 +175,7 @@ async function onCustomer(ev: BotEvent) {
 	if (e2) throw e2;
 	if (newer?.length) return;
 
-	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder, { data: taken }, { data: paidRow }] = await Promise.all([
+	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder, { data: taken }, { data: paidRow }, { data: before }] = await Promise.all([
 		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle(),
 		// The draft being built; a paid one waiting for Paid is loaded apart (a new draft can follow it).
 		db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN.filter((s) => s !== "slip_wait")).maybeSingle(),
@@ -183,11 +183,16 @@ async function onCustomer(ev: BotEvent) {
 		latestOrder(db, ev.psid),
 		db.from("bot_orders").select("status, orders(pos_order_status, delivered_at)").eq("psid", ev.psid).not("taken_by", "is", null).order("created_at", { ascending: false }).limit(5),
 		db.from("bot_orders").select("*").eq("psid", ev.psid).eq("status", "slip_wait").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "customer").lt("id", stored[0].id).order("id", { ascending: false }).limit(1).maybeSingle(),
 	]);
 	const setting = (k: string) => (settings ?? []).find((r) => r.key === k)?.value ?? {};
 	const pillow = setting("pillow");
 	const now = new Date();
-	const d = open ? asDraft(open as Row) : null;
+	let d = open ? asDraft(open as Row) : null;
+	if (d && isStale(d, before?.created_at ?? null, now)) {
+		await save(db, d as Row, { status: "expired" });
+		d = null;
+	}
 	const ctx: Ctx = {
 		enabled: pillow.enabled !== false,
 		humanHere: humanIsHere(lastHuman?.created_at ?? null),
