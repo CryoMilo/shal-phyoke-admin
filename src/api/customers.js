@@ -74,3 +74,9 @@ export const listCustomerOrders = (customerId) =>
 			.order("created_at", { ascending: false })
 			.limit(15)
 	);
+
+// Messenger chats Pillow has seen, newest first, with the customer each belongs to (admin and staff).
+export const listMessengerChats = async () => (await run(supabase.rpc("messenger_chats"))) ?? [];
+
+// Links a customer to a chat; a customer Pillow made for that chat is merged in. psid null unlinks.
+export const linkMessenger = (customerId, psid) => run(supabase.rpc("link_messenger", { p_customer: customerId, p_psid: psid }));

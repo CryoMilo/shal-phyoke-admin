@@ -19,13 +19,13 @@ select id, '5a000000-0000-0000-0000-000000000001' from public.menu_items where a
 
 set local role authenticated;
 select pg_temp.as_app('{"role": "staff"}');
-select is((select count(*)::int from public.menu_item_shared_items), 2, 'staff read the links');
+select is((select count(*)::int from public.menu_item_shared_items where shared_item_id = '5a000000-0000-0000-0000-000000000001'), 2, 'staff read the links');
 update public.shared_items set in_stock = false where id = '5a000000-0000-0000-0000-000000000001';
 select is((select in_stock from public.shared_items where id = '5a000000-0000-0000-0000-000000000001'), false, 'staff switch a shared item off');
 
 select pg_temp.as_app('{"role": "admin"}');
 delete from public.shared_items where id = '5a000000-0000-0000-0000-000000000001';
-select is((select count(*)::int from public.menu_item_shared_items), 0, 'deleting a shared item drops its links');
+select is((select count(*)::int from public.menu_item_shared_items where shared_item_id = '5a000000-0000-0000-0000-000000000001'), 0, 'deleting a shared item drops its links');
 select is((select count(*)::int from public.menu_items where archived_at is null) > 0, true, 'the dishes stay');
 
 reset role;

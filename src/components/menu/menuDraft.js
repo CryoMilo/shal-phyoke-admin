@@ -16,6 +16,7 @@ const EMPTY = {
 	is_vegan: false,
 	requires_addon: false,
 	is_combo: false,
+	suggest_id: null,
 };
 
 const copySteps = (steps = []) => steps.map((s) => ({ ...s, options: (s.options || []).map((o) => ({ ...o })) }));
@@ -46,6 +47,7 @@ export const toPayload = (values) => {
 	out.quick_note_ids = values.quick_note_ids ?? [];
 	out.is_regular = true;
 	out.is_combo = Boolean(values.is_combo);
+	out.suggest_id = values.suggest_id || null;
 	return out;
 };
 

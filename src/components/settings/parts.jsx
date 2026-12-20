@@ -61,8 +61,8 @@ export const IconTile = ({ icon }) => {
 };
 
 // A row: lead (icon or face), title and subtitle, and on the right either a control (end) or a chevron when it opens something.
-// The tappable part is its own button, so a switch at the end stays a separate control.
-export const Row = ({ lead, title, sub, end, onClick, muted = false }) => {
+// The tappable part is its own button, so a switch at the end stays a separate control. value: a short read-only figure on the right.
+export const Row = ({ lead, title, sub, value, end, onClick, muted = false }) => {
 	const body = (
 		<>
 			{lead}
@@ -70,6 +70,7 @@ export const Row = ({ lead, title, sub, end, onClick, muted = false }) => {
 				<span className={`block text-[15px] ${muted ? "text-muted" : ""}`}>{title}</span>
 				{sub && <span className="mt-px block truncate text-[13px] text-muted">{sub}</span>}
 			</span>
+			{value != null && <span className="shrink-0 text-sm tabular-nums text-muted">{value}</span>}
 		</>
 	);
 	return (

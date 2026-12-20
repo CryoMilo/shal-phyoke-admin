@@ -15,6 +15,7 @@ import { categoryLabel, tagLabel } from "./menuFilters";
 import MenuTrail from "./MenuTrail";
 import ExtrasSheet from "./ExtrasSheet";
 import DishUsesSheet from "./DishUsesSheet";
+import DishSuggestSheet from "./DishSuggestSheet";
 import { OutTag } from "./SharedItemsCard";
 import ItemActions from "./ItemActions";
 
@@ -42,14 +43,16 @@ const Label = ({ children }) => <div className="mb-1.5 text-[13px] font-medium">
 // The dish page: its fields, rows to its own pages, Archive and Delete. Save writes the shared draft.
 const DishPage = () => {
 	const { item, itemId, isNew, archived, title, save, saving } = useMenuItemEditor();
-	const { register, control, watch, formState } = useFormContext();
+	const { register, control, watch, setValue, formState } = useFormContext();
 	const errors = formState.errors;
 	const navigate = useNavigate();
 	const { data: extras } = useMenuExtras(isNew ? null : itemId);
 	const { notes } = useQuickNotes();
 	const [extrasOpen, setExtrasOpen] = useState(false);
 	const [usesOpen, setUsesOpen] = useState(false);
-	const { shared } = useMenuItems();
+	const [suggestOpen, setSuggestOpen] = useState(false);
+	const { items: menu, shared } = useMenuItems();
+	const suggest = menu?.find((i) => i.id === watch("suggest_id"));
 	const uses = shared.filter((s) => item?.shared_ids?.includes(s.id));
 	const outBy = item?.out_by ?? [];
 
@@ -152,6 +155,11 @@ const DishPage = () => {
 							}
 							onClick={isNew ? undefined : () => setUsesOpen(true)}
 						/>
+						<ListRow
+							title="If out, suggest"
+							subtitle={suggest ? [suggest.name_burmese, suggest.name_english].filter(Boolean).join(" · ") : "None"}
+							onClick={() => setSuggestOpen(true)}
+						/>
 						<ListRow title="More details" subtitle="Thai name, description, search words" onClick={() => open("details")} />
 					</div>
 				</div>
@@ -161,6 +169,17 @@ const DishPage = () => {
 			<ItemActions />
 
 			{!isNew && <ExtrasSheet open={extrasOpen} onOpenChange={setExtrasOpen} menuItemId={itemId} />}
+			{suggestOpen && (
+				<DishSuggestSheet
+					open
+					onOpenChange={setSuggestOpen}
+					dishId={itemId}
+					onPick={(id) => {
+						setValue("suggest_id", id, { shouldDirty: true });
+						setSuggestOpen(false);
+					}}
+				/>
+			)}
 			{usesOpen && <DishUsesSheet open onOpenChange={setUsesOpen} menuItemId={itemId} sharedIds={item?.shared_ids ?? []} />}
 
 			{saveButton && (

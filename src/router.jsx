@@ -26,6 +26,7 @@ import AlertsPage from "./pages/settings/AlertsPage";
 import ScheduledPage from "./pages/settings/ScheduledPage";
 import AccessPage from "./pages/settings/AccessPage";
 import DevicesPage from "./pages/settings/DevicesPage";
+import PillowPage from "./pages/settings/PillowPage";
 import Cash from "./pages/Cash";
 import CountCash from "./pages/CountCash";
 import Employees from "./pages/Employees";
@@ -187,6 +188,7 @@ const settingsAlertsRoute = adminPage("/settings/alerts", <AlertsPage />);
 const settingsScheduledRoute = adminPage("/settings/scheduled", <ScheduledPage />);
 const settingsAccessRoute = adminPage("/settings/access", <AccessPage />);
 const settingsDevicesRoute = adminPage("/settings/devices", <DevicesPage />);
+const settingsPillowRoute = adminPage("/settings/pillow", <PillowPage />);
 const cashRoute = adminPage("/cash", <Cash />);
 const oldEmployeesRoute = redirect("/employee-management", "/employees");
 const oldDeliveryTripsRoute = redirect("/delivery-trips", "/employees", { tab: "trips" });
@@ -236,6 +238,7 @@ const routeTree = rootRoute.addChildren([
 	settingsScheduledRoute,
 	settingsAccessRoute,
 	settingsDevicesRoute,
+	settingsPillowRoute,
 	cashRoute,
 	myProfileRoute,
 	payslipRoute,
