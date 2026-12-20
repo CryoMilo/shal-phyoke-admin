@@ -51,9 +51,16 @@ begin
   if d.order_id is null then
     select id into v_customer from public.customers where messenger_psid = d.psid;
     if v_customer is null then
-      insert into public.customers (name, delivery_address, messenger_psid, messenger_name)
-      values (coalesce(nullif(trim(d.messenger_name), ''), 'Messenger customer'), nullif(trim(d.address), ''), d.psid, d.messenger_name)
-      returning id into v_customer;
+      begin
+        insert into public.customers (name, delivery_address, messenger_psid, messenger_name)
+        values (coalesce(nullif(trim(d.messenger_name), ''), 'Messenger customer'), nullif(trim(d.address), ''), d.psid, d.messenger_name)
+        returning id into v_customer;
+      exception when unique_violation then
+        -- Someone else already has this name and address (two "Aye Aye"s picking up): tell them apart by the chat.
+        insert into public.customers (name, delivery_address, messenger_psid, messenger_name)
+        values (coalesce(nullif(trim(d.messenger_name), ''), 'Messenger customer') || ' ' || right(d.psid, 4), nullif(trim(d.address), ''), d.psid, d.messenger_name)
+        returning id into v_customer;
+      end;
     end if;
 
     insert into public.orders (order_number, client_request_id, order_type, payment_status, payment_method, created_by_name)

@@ -18,6 +18,10 @@ describe("preRead", () => {
 	it("stays silent and logs when Pillow is off", () => expect(preRead(ctx({ enabled: false }))).toEqual({ do: "silent", log: "off" }));
 	it("stays silent while a person is in the chat", () => expect(preRead(ctx({ humanHere: true }))).toEqual({ do: "silent", log: null }));
 	it("carries on the draft once switched back on", () => expect(preRead(ctx({ enabled: true, draft: draftAt("collecting") }))).toBeNull());
+	it("a sticker alone in the middle of an order is a nod, not a question", () =>
+		expect(preRead(ctx({ text: "[image]", kinds: ["sticker"], draft: draftAt("collecting") }))).toEqual({ do: "silent", log: null }));
+	it("a sticker alone with no order still goes to a person", () =>
+		expect(preRead(ctx({ text: "[image]", kinds: ["sticker"] }))).toMatchObject({ do: "handover", reason: "media" }));
 	it("hands Thai over before asking Gemini", () => expect(preRead(ctx({ text: "สวัสดีค่ะ" }))).toMatchObject({ do: "handover", reason: "thai" }));
 	it("answers a voice note as Pillow instead of handing over", () => expect(preRead(ctx({ kinds: ["audio"], text: "[audio]" }))).toEqual({ do: "say", text: SAY.my.voiceNote }));
 	it("hands a sticker-only message over", () => expect(preRead(ctx({ kinds: ["sticker"], text: "[image]" }))).toMatchObject({ do: "handover", reason: "media" }));

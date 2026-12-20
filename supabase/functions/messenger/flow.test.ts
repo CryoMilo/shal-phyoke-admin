@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -229,4 +229,35 @@ describe("pickWay", () => {
 		expect(pickWay(ways, "truemoney")).toBeNull();
 		expect(pickWay(ways, "promptpay", "phone")).toBeNull();
 	});
+});
+
+describe("sameItems", () => {
+	it("same dishes, amounts and notes in any order are the same order", () =>
+		expect(sameItems([item(), item({ menu_item_id: "b" })], [item({ menu_item_id: "b", stock_ok: true }), item()])).toBe(true));
+	it("one more of a dish, a new dish or a new note is a change", () => {
+		expect(sameItems([item()], [item({ quantity: 3 })])).toBe(false);
+		expect(sameItems([item()], [item(), item({ menu_item_id: "b" })])).toBe(false);
+		expect(sameItems([item()], [item({ note: "less spicy" })])).toBe(false);
+	});
+});
+
+describe("foldAddons", () => {
+	const fried = { id: "x", name: "ဝက်ကြော်", price: 59 };
+	const zalone = (o = {}) => item({ menu_item_id: "z", name: "ဇလုံ", price: 79, quantity: 1, addons: [fried], ...o });
+	const pork = (o = {}) => item({ menu_item_id: "x", name: "ဝက်ကြော်", price: 90, quantity: 1, ...o });
+
+	it("an add-on the customer named rides on its dish at the add-on price, like the POS", () => {
+		const out = foldAddons([zalone(), pork()]);
+		expect(out).toHaveLength(1);
+		expect(out[0].extras).toEqual([{ menu_item_id: "x", name: "ဝက်ကြော်", price: 59, quantity: 1 }]);
+		expect(total({ ...base, items: out, fee: 0 })).toBe(79 + 59);
+	});
+	it("two dishes, two add-ons: one each", () =>
+		expect(foldAddons([zalone({ quantity: 2 }), pork({ quantity: 2 })])[0].extras).toEqual([{ menu_item_id: "x", name: "ဝက်ကြော်", price: 59, quantity: 1 }]));
+	it("an amount that doesn't split evenly stays its own dish", () => expect(foldAddons([zalone({ quantity: 2 }), pork({ quantity: 3 })])).toHaveLength(2));
+	it("a dish on its own stays its own dish", () => expect(foldAddons([pork()])).toEqual([pork()]));
+	it("a dish with its add-on folded in needs no add-on question", () =>
+		expect(needsAddonQuestion({ ...base, items: foldAddons([zalone(), pork()]) }, foldAddons([zalone(), pork()])[0])).toBe(false));
+	it("the summary shows the add-on and its price on the dish line", () =>
+		expect(summaryText({ ...base, fulfilment: "pickup", fee: 0, items: foldAddons([zalone(), pork()]) })).toMatch(/➕ ဝက်ကြော်[\s\S]*1 x ฿138 = \*฿138\*/));
 });

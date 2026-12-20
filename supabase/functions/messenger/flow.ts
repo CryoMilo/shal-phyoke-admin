@@ -2,15 +2,18 @@
 // The code decides the steps; Gemini only reads the customer's words and phrases replies (design: 2026-12-21-messenger-flow-test-design.md).
 // The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
 import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
+import { lineTotal } from "../../../src/utils/orderMath.js";
 import { availableNow, feeFor, hasAmount, language } from "./shop.ts";
 import { SAY, exchangeNote, feeText, handoverNote, menuLinkText, notNowText, priceText, statusText, type Lang, type PayWay } from "./lines.ts";
 export type { PayWay } from "./lines.ts";
 import type { EventKind } from "./bot.ts";
 import type { Reading } from "./services.ts";
 
-export type Addon = { id: string; name: string; price: number }; // a dish's Extras / toppings, in stock, price from the menu
-// addons/addons_asked: the add-on question (Damian, 2026-12-20). Not "extras": write_order_lines reads that key.
-export type Item = { menu_item_id: string; name: string; english?: string | null; quantity: number; price: number; note: string | null; stock_check: boolean; stock_ok?: boolean; addons?: Addon[]; addons_asked?: boolean };
+export type Addon = { id: string; name: string; price: number }; // a dish's Extras / toppings, in stock, at the add-on price
+// addons/addons_asked: the add-on question (Damian, 2026-12-20). extras: add-ons folded onto the dish, the shape
+// write_order_lines reads (quantity per dish; it bills the add-on price, as the POS choice sheet does).
+export type Extra = { menu_item_id: string; name: string; price: number; quantity: number };
+export type Item = { menu_item_id: string; name: string; english?: string | null; quantity: number; price: number; note: string | null; stock_check: boolean; stock_ok?: boolean; addons?: Addon[]; addons_asked?: boolean; extras?: Extra[] };
 export type Draft = {
 	id: string;
 	status: string;
@@ -70,9 +73,29 @@ export function matchItems(read: Read[], dishes: Dish[], part?: "day" | "night")
 
 // Like the POS choice sheet: a dish with add-ons is asked about once, unless the order already has one of them.
 export const needsAddonQuestion = (d: Draft, i: Item) =>
-	!!i.addons?.length && !i.addons_asked && !d.items.some((o) => i.addons!.some((a) => a.id === o.menu_item_id));
+	!!i.addons?.length && !i.addons_asked && !i.extras?.length && !d.items.some((o) => i.addons!.some((a) => a.id === o.menu_item_id));
 
 // A new reading replaces the dishes; the ones already there keep their stock answer and add-on question.
+// Same dishes, amounts and notes, in any order: a change after the summary only when this is false.
+const lineKey = (i: Item) => `${i.menu_item_id}|${i.quantity}|${i.note ?? ""}|${(i.extras ?? []).map((e) => `${e.menu_item_id}x${e.quantity}`).join("+")}`;
+
+// An add-on the customer named ("မုန့်ဟင်းခါး ပဲကြော်") rides on its dish, as on the POS choice sheet, so it is billed
+// at the add-on price. One per dish when the amounts split evenly; otherwise it stays its own dish.
+export function foldAddons(items: Item[]): Item[] {
+	const out = items.map((i) => ({ ...i, extras: [] as Extra[] }));
+	const folded = new Set<number>();
+	out.forEach((x, xi) => {
+		if (x.addons?.length) return;
+		const pi = out.findIndex((p, n) => n !== xi && !folded.has(n) && p.addons?.some((a) => a.id === x.menu_item_id) && x.quantity % p.quantity === 0);
+		if (pi < 0) return;
+		const a = out[pi].addons!.find((a) => a.id === x.menu_item_id)!;
+		out[pi].extras.push({ menu_item_id: a.id, name: a.name, price: a.price, quantity: x.quantity / out[pi].quantity });
+		folded.add(xi);
+	});
+	return out.filter((_, n) => !folded.has(n)).map(({ extras, ...i }) => (extras.length ? { ...i, extras } : i));
+}
+export const sameItems = (a: Item[], b: Item[]) => a.map(lineKey).sort().join() === b.map(lineKey).sort().join();
+
 export const keepMarks = (old: Item[], fresh: Item[]) => {
 	const had = new Map(old.map((i) => [i.menu_item_id, i]));
 	return fresh.map((i) => {
@@ -91,13 +114,23 @@ export function nextStep(d: Draft) {
 	return "summary";
 }
 
-export const total = (d: Draft) => d.items.reduce((s, i) => s + i.price * i.quantity, 0) + Number(d.fee ?? 0);
+// The POS's own line maths, so the summary and the placed order agree.
+const cartLine = (i: Item) => ({
+	name_burmese: i.name,
+	name_english: i.english,
+	unit_price: i.price,
+	quantity: i.quantity,
+	note: i.note,
+	extras: (i.extras ?? []).map((e) => ({ name_burmese: e.name, unit_price: e.price, quantity: e.quantity })),
+});
+const subtotalOf = (d: Draft) => d.items.reduce((s, i) => s + lineTotal(cartLine(i)), 0);
+export const total = (d: Draft) => subtotalOf(d) + Number(d.fee ?? 0);
 
 export function summaryText(d: Draft) {
 	const delivery = d.fulfilment === "delivery";
-	const subtotal = d.items.reduce((s, i) => s + i.price * i.quantity, 0);
+	const subtotal = subtotalOf(d);
 	return generateOrderDetailsText({
-		cart: d.items.map((i) => ({ name_burmese: i.name, name_english: i.english, unit_price: i.price, quantity: i.quantity, note: i.note })),
+		cart: d.items.map(cartLine),
 		customerInfo: { name: d.messenger_name, address: delivery ? d.address : null },
 		orderType: delivery ? "delivery" : "takeaway",
 		subtotal,
@@ -194,7 +227,8 @@ export function preRead(ctx: Ctx): Action | null {
 	if (language(ctx.text) === "th") return handover(ctx, "thai");
 	if (ctx.kinds.includes("audio")) return { do: "say", text: L.voiceNote }; // Damian: say it's Pillow, can't hear voices
 	if (ctx.draft?.status === "pay_wait" && (ctx.kinds.includes("image") || ctx.kinds.includes("payment"))) return { do: "slip" };
-	if (ctx.kinds.length && ctx.kinds.every((k) => k === "sticker")) return handover(ctx, "media");
+	if (ctx.kinds.length && ctx.kinds.every((k) => k === "sticker")) return ctx.draft ? { do: "silent", log: null } : handover(ctx, "media"); // mid-order 👍 is a nod
+
 	if (ctx.state !== "open" && !ctx.draft) return { do: "say", text: ctx.state === "closed_day" ? L.closedDay : L.hours };
 	return null;
 }

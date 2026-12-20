@@ -178,15 +178,6 @@ async function bot(tokenKey: string, method: string, body: Record<string, unknow
 }
 export const tg = (method: string, body: Record<string, unknown>) => bot("PILLOW_TOKEN", method, body);
 export const adminChat = () => env("ADMIN_CHAT_ID");
-export const staffChat = () => env("STAFF_CHAT_ID") || env("ADMIN_CHAT_ID"); // no Staff group set yet: Admins
+// Pillow's own setting: STAFF_CHAT_ID is the shop's Staff group, which Pillow is not in yet. Unset: Admins.
+export const staffChat = () => env("PILLOW_STAFF_CHAT_ID") || env("ADMIN_CHAT_ID");
 
-// The QR placeholder for this test: Mint's Telegram profile photo.
-export async function qrImage() {
-	const me = await bot("MINT_TOKEN", "getMe", {});
-	const photos = await bot("MINT_TOKEN", "getUserProfilePhotos", { user_id: me?.id, limit: 1 });
-	const sizes = photos?.photos?.[0] ?? [];
-	const file = await bot("MINT_TOKEN", "getFile", { file_id: sizes[sizes.length - 1]?.file_id });
-	if (!file?.file_path) return null;
-	const res = await fetch(`https://api.telegram.org/file/bot${env("MINT_TOKEN")}/${file.file_path}`);
-	return res.ok ? await res.blob() : null;
-}

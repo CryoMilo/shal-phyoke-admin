@@ -6,9 +6,9 @@
 import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart, shopState } from "./shop.ts";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
-import { adminChat, staffChat, tg, profileName, qrImage, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
+import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -68,13 +68,13 @@ async function say(db: Db, psid: string, text: string) {
 }
 
 // The PromptPay / TrueMoney QR from the private "pillow" bucket, uploaded to Messenger once per server start.
-// Until the real files are there, Mint's photo stands in (local tests).
+// No picture (not set up, or the download failed): admins send a way to pay by hand. Never a stand-in picture.
 const qrIds: Record<string, string | null> = {};
 async function sendQr(db: Db, psid: string, path: string) {
 	if (qrIds[path]) return void (await sendImage(psid, qrIds[path]!));
 	const { data: file } = await db.storage.from("pillow").download(path);
-	const blob = file ?? (await qrImage());
-	if (blob) qrIds[path] = await sendImage(psid, blob);
+	if (file) return void (qrIds[path] = await sendImage(psid, file));
+	await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: `Pillow has no QR picture (${path}) to send. Please send this customer a way to pay by hand.\nChat: ${psid}` });
 }
 
 // Settings › Pillow › Payment methods. Read on each message, so an admin's change reaches the next one.
@@ -111,6 +111,21 @@ async function save(db: Db, d: Row, patch: Partial<Row>) {
 	if (error) throw error;
 	if (!data?.length) throw new Error(`draft ${d.id} moved on from ${d.status}; change dropped`);
 	Object.assign(d, patch);
+}
+
+// Like save(), but also only if nobody else wrote the draft since it was read. False: re-read and try again.
+async function saveIfUnchanged(db: Db, d: Row, patch: Partial<Row>) {
+	const { data, error } = await db
+		.from("bot_orders")
+		.update({ ...patch, updated_at: new Date().toISOString() })
+		.eq("id", d.id)
+		.eq("status", d.status)
+		.eq("updated_at", d.updated_at)
+		.select("updated_at");
+	if (error) throw error;
+	if (!data?.length) return false;
+	Object.assign(d, patch, { updated_at: data[0].updated_at });
+	return true;
 }
 
 // The menu with what Gemini needs to match it: tags (day/night), add-ons and set contents, as names.
@@ -155,7 +170,8 @@ async function onCustomer(ev: BotEvent) {
 	// Customers often send one order as several lines ("ဖက်တီး", then "ကြက် ၁ ဝက် ၁"). Wait a moment;
 	// if another line came in, its own run answers them all (Gemini reads the recent messages) (Damian, 2026-12-20).
 	await new Promise((r) => setTimeout(r, WAIT_MS));
-	const { data: newer, error: e2 } = await db.from("bot_messages").select("id").eq("psid", ev.psid).eq("role", "customer").gt("id", stored[0].id).limit(1);
+	// Only a newer typed line takes over: a sticker, voice note or photo ("[image]" etc.) can't carry the order on.
+	const { data: newer, error: e2 } = await db.from("bot_messages").select("id").eq("psid", ev.psid).eq("role", "customer").gt("id", stored[0].id).not("text", "like", "[%").limit(1);
 	if (e2) throw e2;
 	if (newer?.length) return;
 
@@ -282,9 +298,12 @@ function addon(ctx: Ctx) {
 async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extract<Action, { do: "order" }>["reading"]>) {
 	let d = ctx.draft as Row | null;
 	const lang = d?.lang ?? langOf(ev.text);
-	// Payment waiting: only a slip moves it on; anything else gets an answer, not a new order.
-	if (d?.status === "pay_wait") return say(db, ev.psid, reading.reply || T(d).pay);
 	const found = matchItems(reading.items ?? [], ctx.menu, ctx.part);
+	// Payment waiting: a slip moves it on. A change to the dishes goes back to a new summary; anything else gets an answer.
+	if (d?.status === "pay_wait") {
+		if (!found.items.length || sameItems(d.items, foldAddons(found.items))) return say(db, ev.psid, reading.reply || T(d).pay);
+		await save(db, d, { status: "collecting" });
+	}
 
 	if (!d) {
 		if (!found.items.length) {
@@ -302,7 +321,7 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 
 	const patch: Partial<Row> = {};
 	if (found.items.length) {
-		patch.items = keepMarks(d.items, found.items);
+		patch.items = foldAddons(keepMarks(d.items, found.items));
 	}
 	if (reading.fulfilment !== "unknown" && reading.fulfilment !== d.fulfilment) patch.fulfilment = reading.fulfilment;
 	if (reading.address?.trim() && reading.address.trim() !== d.address) patch.address = reading.address.trim();
@@ -420,14 +439,23 @@ async function onTelegram(update: any) {
 				: tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: { inline_keyboard: [] } });
 
 		if (p.kind === "stock" && d.status === "stock_wait" && d.items[p.index]) {
-			const item = d.items[p.index];
-			item.stock_ok = p.ok;
-			if (!p.ok) await db.from("menu_items").update({ is_active: false }).eq("id", item.menu_item_id);
+			if (!p.ok) await db.from("menu_items").update({ is_active: false }).eq("id", d.items[p.index].menu_item_id);
 			await done(p.ok ? `✅ In stock (${by})` : `❌ Sold out, dish switched off (${by})`);
-			if (d.items.some((i) => i.stock_check && i.stock_ok === undefined)) return save(db, d, { items: d.items });
-			const gone = d.items.filter((i) => i.stock_ok === false);
-			await save(db, d, { items: d.items.filter((i) => i.stock_ok !== false), status: "collecting" });
-			return gone.length ? say(db, d.psid, unavailableText(gone.map((i) => i.name), d.items.length > 0)) : advance(db, d);
+			// Two taps at once both read the same draft: each writes only if nobody wrote in between, else re-reads.
+			for (let cur = d, tries = 0; tries < 5; tries++) {
+				cur.items[p.index].stock_ok = p.ok;
+				const waiting = cur.items.some((i) => i.stock_check && i.stock_ok === undefined);
+				const gone = cur.items.filter((i) => i.stock_ok === false);
+				const patch = waiting ? { items: cur.items } : { items: cur.items.filter((i) => i.stock_ok !== false), status: "collecting" };
+				if (await saveIfUnchanged(db, cur, patch)) {
+					if (waiting) return;
+					return gone.length ? say(db, cur.psid, unavailableText(gone.map((i) => i.name), cur.items.length > 0)) : advance(db, cur);
+				}
+				const { data: again } = await db.from("bot_orders").select("*").eq("id", d.id).maybeSingle();
+				if (!again || again.status !== "stock_wait") return;
+				cur = asDraft(again as Row);
+			}
+			throw new Error(`stock answer for draft ${d.id} not saved after 5 tries`);
 		}
 		if (p.kind === "fee" && d.status === "fee_wait") {
 			await done(`Fee ฿${p.fee} (${by})`);
@@ -435,16 +463,16 @@ async function onTelegram(update: any) {
 			return advance(db, d);
 		}
 		if ((p.kind === "paid" && d.status === "slip_wait" && d.pay !== "cod") || (p.kind === "cod" && d.status === "slip_wait" && d.pay === "cod")) {
-			const { data: placed, error } = await db.rpc("bot_place_order", { p_draft: d.id });
+			const { data: res, error } = await db.rpc("bot_place_order", { p_draft: d.id });
 			if (error) {
 				console.error("messenger place", error.message);
 				return tg("sendMessage", { chat_id: adminChat(), text: `Could not create the order: ${error.message}` });
 			}
-			await done(`✅ ${p.kind === "cod" ? "Placed (COD)" : "Paid"}, order ${placed.order_number} (${by})`);
+			await done(`✅ ${p.kind === "cod" ? "Placed (COD)" : "Paid"}, order ${res.order_number} (${by})`);
 			const { data: humans } = await db.from("bot_messages").select("created_at").eq("psid", d.psid).eq("role", "human").gte("created_at", (data as Row & { created_at: string }).created_at);
 			await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree((data as Row & { created_at: string }).created_at, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
-			if (placed.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(placed.addon_to_number) });
-			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${placed.token}`;
+			if (res.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(res.addon_to_number) });
+			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`;
 			return say(db, d.psid, placed(d.lang, link));
 		}
 		return; // a tap on something already handled
