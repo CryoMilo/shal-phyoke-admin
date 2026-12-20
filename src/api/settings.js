@@ -34,8 +34,8 @@ export const upgradePermissions = (p) => ({
 
 const KEY = "sidebar_permissions";
 
-const getSetting = async (key) => (await run(supabase.from("app_settings").select("value").eq("key", key).maybeSingle()))?.value ?? {};
-const saveSetting = async (key, value) => {
+export const getSetting = async (key) => (await run(supabase.from("app_settings").select("value").eq("key", key).maybeSingle()))?.value ?? {};
+export const saveSetting = async (key, value) => {
 	await run(supabase.from("app_settings").upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" }));
 	return value;
 };

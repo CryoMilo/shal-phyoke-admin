@@ -2,9 +2,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { Bell, Clock, MessageSquare, ShieldCheck, Smartphone } from "lucide-react";
 import { useSaveStaffAccess, useScheduled, useStaffAccess, useTelegramSettings } from "../queries/settings";
 import { useAccounts } from "../queries/accounts";
+import { usePillow, useSavePillow } from "../queries/pillow";
 import { DEFAULT_OPENING_DAYS } from "../constants";
 import { TEMPLATES, isOn } from "../../supabase/functions/telegram/templates.ts";
-import { Group, IconTile, Row } from "../components/settings/parts";
+import { Group, IconTile, Row, Tag } from "../components/settings/parts";
+import pillowFace from "../assets/bots/pillow.png";
 import { splitScheduled, when } from "../utils/scheduled";
 
 // Monday first, as the shop's week reads; values are JS days (0 = Sunday).
@@ -27,6 +29,12 @@ const Settings = () => {
 	const { data: accounts = [] } = useAccounts();
 	const { data: telegram = {} } = useTelegramSettings();
 	const { data: scheduled = [] } = useScheduled();
+	const { data: pillow } = usePillow();
+	const markSeen = useSavePillow({ quiet: true });
+	const openPillow = () => {
+		if (pillow && !pillow.seen) markSeen.mutateAsync({ ...pillow, seen: true }).catch(() => {});
+		go({ to: "/settings/pillow" });
+	};
 
 	const days = access?.openingDays ?? DEFAULT_OPENING_DAYS;
 	const toggleDay = (d) =>
@@ -90,6 +98,20 @@ const Settings = () => {
 					title="Scheduled messages"
 					sub={waiting.length ? `${waiting.length} waiting · next ${when(waiting[0].send_at).replace(" · ", ", ")}` : "Nothing waiting"}
 					onClick={() => go({ to: "/settings/scheduled" })}
+				/>
+			</Group>
+			<Group title="Messenger">
+				<Row
+					lead={<img src={pillowFace} alt="" className="size-[30px] shrink-0 rounded-full object-cover" />}
+					title={
+						<>
+							{pillow && !pillow.seen && <Tag isNew>New</Tag>}
+							Pillow
+						</>
+					}
+					sub="Answers Messenger orders"
+					value={pillow ? (pillow.enabled ? "On" : "Off") : null}
+					onClick={openPillow}
 				/>
 			</Group>
 		</div>

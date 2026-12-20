@@ -426,3 +426,6 @@ verify_jwt = false
 
 [functions.telegram]
 verify_jwt = false
+
+[functions.messenger]
+verify_jwt = false

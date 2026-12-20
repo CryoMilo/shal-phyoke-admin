@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
+import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+
+const save = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const setKey = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const saveWay = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const toggleWay = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const day = vi.hoisted(() => ({ current: null }));
+const WAYS = vi.hoisted(() => [
+	{ id: "w1", method: "promptpay", kind: "qr", bank: null, name: null, number: null, image_path: "qr/p.jpg", is_default: true, enabled: true, updated_at: "2026-12-20T07:00:00Z" },
+	{ id: "w2", method: "promptpay", kind: "account", bank: "KBank", name: "Shal Phyoke", number: "123-4-56789-0", image_path: null, is_default: false, enabled: true, updated_at: "2026-12-20T07:00:00Z" },
+]);
+const mut = (fn) => ({ mutateAsync: fn, mutate: fn, isPending: false, reset: () => {} });
+vi.mock("../../../queries/pillow", () => ({
+	usePillow: () => ({ data: { enabled: true, menuLinks: { day: "https://canva.com/day", night: "" } }, isPending: false }),
+	useSavePillow: () => mut(save),
+	usePillowDay: () => ({ data: day.current }),
+	usePillowKey: () => ({ data: { last4: "a3F9", at: "2026-12-20T07:05:00Z", by: "Damian" } }),
+	useSetGeminiKey: () => mut(setKey),
+	useTestGeminiKey: () => mut(vi.fn()),
+	useWays: () => ({ data: WAYS }),
+	useSaveWay: () => mut(saveWay),
+	useToggleWay: () => mut(toggleWay),
+	useRemoveWay: () => mut(vi.fn()),
+	useQrUrl: () => ({ data: null }),
+}));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ user: { full_name: "Damian", email: "x@example.test" } }) }));
+vi.mock("../../../components/shell/useShellHeader", () => ({ useShellHeader: () => {} }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}</a> }));
+import PillowPage from "../PillowPage";
+
+const DAY = {
+	chats: 18,
+	replies: 61,
+	placed: 4,
+	hands_free: 3,
+	handovers: { unclear: 2, thai: 1 },
+	feedback_up: 4,
+	feedback_down: 1,
+	tokens_in: 48210,
+	tokens_out: 7940,
+};
+
+beforeAll(() => {
+	window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+});
+afterEach(() => {
+	cleanup();
+	for (const f of [save, setKey, saveWay, toggleWay]) f.mockClear();
+});
+
+const row = (name) => screen.getByText(name).closest("div.flex");
+
+describe("PillowPage", () => {
+	it("turning the switch off saves enabled false, keeping the menu links", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("switch", { name: "Pillow answers Messenger" }));
+		expect(save).toHaveBeenCalledWith({ enabled: false, menuLinks: { day: "https://canva.com/day", night: "" } });
+	});
+
+	it("shows the day's numbers, hands-free out of placed", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		expect(within(row("Chats answered")).getByText("18")).toBeTruthy();
+		expect(within(row("Hands-free")).getByText("3 of 4")).toBeTruthy();
+		expect(within(row("Handed to you")).getByText("3")).toBeTruthy();
+		expect(within(row("Tokens in")).getByText("48,210")).toBeTruthy();
+		expect(within(row("Cost")).getByText("≈ $0.13")).toBeTruthy();
+	});
+
+	it("lists only the handover reasons that happened, with their counts", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		expect(within(row("Not sure what they meant")).getByText("2")).toBeTruthy();
+		expect(within(row("Wrote in Thai")).getByText("1")).toBeTruthy();
+		expect(screen.queryByText("Wants to pay with KPay")).toBeNull();
+	});
+});
+
+describe("PillowPage setup", () => {
+	it("shows only the key's last 4 and saves a new key through the key call", async () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		expect(screen.getByText(/Ending …a3F9/)).toBeTruthy();
+		fireEvent.click(screen.getByText("Gemini key"));
+		fireEvent.change(screen.getByLabelText("New key"), { target: { value: "AIzaNewKey0000000000Qk7m" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save key" }));
+		expect(setKey).toHaveBeenCalledWith("AIzaNewKey0000000000Qk7m");
+		expect(save).not.toHaveBeenCalled();
+	});
+
+	it("saves the personality with who changed it", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		fireEvent.click(screen.getByText("Personality"));
+		fireEvent.change(screen.getByLabelText("How Pillow talks"), { target: { value: "Be cheerful." } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(save).toHaveBeenCalledWith(expect.objectContaining({ enabled: true, personality: "Be cheerful.", personalityBy: "Damian" }));
+	});
+
+	it("keeps Save off while the shop notes carry an amount", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		fireEvent.click(screen.getByText("Shop notes"));
+		fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "Blitz D delivery is ฿20." } });
+		expect(screen.getByText(/is an amount/)).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Save" }).disabled).toBe(true);
+	});
+});
+
+describe("PillowPage payment methods", () => {
+	it("switches a way off from the method sheet", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		fireEvent.click(screen.getByText("PromptPay"));
+		fireEvent.click(screen.getByRole("switch", { name: "Bank account on" }));
+		expect(toggleWay).toHaveBeenCalledWith(expect.objectContaining({ id: "w2", enabled: false }));
+	});
+
+	it("edits the bank account and shows exactly what the customer gets", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		fireEvent.click(screen.getByText("PromptPay"));
+		fireEvent.click(screen.getByText("Bank account"));
+		fireEvent.change(screen.getByLabelText("Account number"), { target: { value: "999-9-99999-9" } });
+		expect(screen.getByText("KBank 999-9-99999-9 (Shal Phyoke) ကို လွှဲပေးပါရှင့်")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(saveWay).toHaveBeenCalledWith(expect.objectContaining({ id: "w2", method: "promptpay", kind: "account", number: "999-9-99999-9" }));
+	});
+
+	it("offers to add a way that isn't set up", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		fireEvent.click(screen.getByText("PromptPay"));
+		expect(screen.getByRole("button", { name: /Add phone number/ })).toBeTruthy();
+	});
+});

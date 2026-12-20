@@ -1,0 +1,329 @@
+// The order flow's pure parts: matching what Gemini read to the menu, the next step, the summary, Telegram texts.
+// The code decides the steps; Gemini only reads the customer's words and phrases replies (design: 2026-12-21-messenger-flow-test-design.md).
+// The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
+import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
+import { lineTotal } from "../../../src/utils/orderMath.js";
+import { availableNow, feeFor, hasAmount, language } from "./shop.ts";
+import { SAY, exchangeNote, feeText, handoverNote, menuLinkText, notNowText, priceText, statusText, type Lang, type PayWay } from "./lines.ts";
+export type { PayWay } from "./lines.ts";
+import type { EventKind } from "./bot.ts";
+import type { Reading } from "./services.ts";
+
+export type Addon = { id: string; name: string; price: number }; // a dish's Extras / toppings, in stock, at the add-on price
+// addons/addons_asked: the add-on question (Damian, 2026-12-20). extras: add-ons folded onto the dish, the shape
+// write_order_lines reads (quantity per dish; it bills the add-on price, as the POS choice sheet does).
+export type Extra = { menu_item_id: string; name: string; price: number; quantity: number };
+export type Item = { menu_item_id: string; name: string; english?: string | null; quantity: number; price: number; note: string | null; stock_check: boolean; stock_ok?: boolean; addons?: Addon[]; addons_asked?: boolean; extras?: Extra[] };
+export type Draft = {
+	id: string;
+	status: string;
+	items: Item[];
+	fulfilment: "delivery" | "pickup" | null;
+	address: string | null;
+	fee: number | null;
+	messenger_name: string | null;
+	pay?: string; // promptpay | truemoney | kpay | cod
+	pay_way?: string | null; // qr | account | phone: the way the customer asked for
+	lang?: string;
+	addon_to?: string | null;
+};
+export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null; out_by?: string[]; suggest_id?: string | null; extras?: Addon[] };
+export type Read = { name: string; quantity?: number; note?: string | null };
+
+const norm = (s: unknown) => String(s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+// part given: a dish from the other part of the day is "notNow" (case book row 19).
+export function matchItems(read: Read[], dishes: Dish[], part?: "day" | "night") {
+	const items: Item[] = [];
+	const unknown: string[] = [];
+	const soldOut: string[] = [];
+	const notNow: string[] = [];
+	const held: Record<string, string[]> = {}; // shared item that is out → the dishes asked for that use it
+	const suggest: string[] = []; // "If out, suggest" dishes of the out dishes, when they can be ordered
+	const offer = (d: Dish) => {
+		const s = d.suggest_id ? dishes.find((x) => x.id === d.suggest_id) : null;
+		if (s && s.is_active && !s.out_by?.length && (!part || availableNow(s.tags ?? null, part)) && !suggest.includes(s.name_burmese.trim())) suggest.push(s.name_burmese.trim());
+	};
+	for (const r of read) {
+		const want = norm(r.name);
+		const d = dishes.find((x) => [x.name_burmese, x.name_english, ...(Array.isArray(x.aliases) ? x.aliases : [])].some((n) => n && norm(n) === want));
+		if (!d) unknown.push(r.name.trim());
+		else if (!d.is_active) {
+			soldOut.push(d.name_burmese.trim());
+			offer(d);
+		} else if (d.out_by?.length) {
+			(held[d.out_by[0]] ||= []).push(d.name_burmese.trim());
+			offer(d);
+		}
+		else if (part && !availableNow(d.tags ?? null, part)) notNow.push(d.name_burmese.trim());
+		else
+			items.push({
+				menu_item_id: d.id,
+				name: d.name_burmese.trim(),
+				english: d.name_english?.trim() || null,
+				quantity: Number.isInteger(r.quantity) && (r.quantity as number) > 0 ? (r.quantity as number) : 1,
+				price: Number(d.price),
+				note: r.note?.trim() || null,
+				stock_check: !!d.requires_stock_check,
+				...(d.extras?.length ? { addons: d.extras } : {}),
+			});
+	}
+	return { items, unknown, soldOut, notNow, held, suggest };
+}
+
+// Like the POS choice sheet: a dish with add-ons is asked about once, unless the order already has one of them.
+export const needsAddonQuestion = (d: Draft, i: Item) =>
+	!!i.addons?.length && !i.addons_asked && !i.extras?.length && !d.items.some((o) => i.addons!.some((a) => a.id === o.menu_item_id));
+
+// A new reading replaces the dishes; the ones already there keep their stock answer and add-on question.
+// Same dishes, amounts and notes, in any order: a change after the summary only when this is false.
+const lineKey = (i: Item) => `${i.menu_item_id}|${i.quantity}|${i.note ?? ""}|${(i.extras ?? []).map((e) => `${e.menu_item_id}x${e.quantity}`).join("+")}`;
+
+// An add-on the customer named ("မုန့်ဟင်းခါး ပဲကြော်") rides on its dish, as on the POS choice sheet, so it is billed
+// at the add-on price. Exactly one per dish (so the add-on price can't buy extra portions), and only once any stock
+// check on it said yes; otherwise it stays its own dish at its own price.
+export function foldAddons(items: Item[]): Item[] {
+	const out = items.map((i) => ({ ...i, extras: [] as Extra[] }));
+	const folded = new Set<number>();
+	out.forEach((x, xi) => {
+		if (x.addons?.length || (x.stock_check && x.stock_ok !== true)) return;
+		const pi = out.findIndex((p, n) => n !== xi && !folded.has(n) && !p.extras.length && p.addons?.some((a) => a.id === x.menu_item_id) && x.quantity === p.quantity);
+		if (pi < 0) return;
+		const a = out[pi].addons!.find((a) => a.id === x.menu_item_id)!;
+		out[pi].extras.push({ menu_item_id: a.id, name: a.name, price: a.price, quantity: 1 });
+		folded.add(xi);
+	});
+	return out.filter((_, n) => !folded.has(n)).map(({ extras, ...i }) => (extras.length ? { ...i, extras } : i));
+}
+export const sameItems = (a: Item[], b: Item[]) => a.map(lineKey).sort().join() === b.map(lineKey).sort().join();
+
+export const keepMarks = (old: Item[], fresh: Item[]) => {
+	const had = new Map(old.map((i) => [i.menu_item_id, i]));
+	return fresh.map((i) => {
+		const h = had.get(i.menu_item_id);
+		return { ...i, ...(h?.stock_ok ? { stock_ok: true } : {}), ...(h?.addons_asked ? { addons_asked: true } : {}) };
+	});
+};
+
+export function nextStep(d: Draft) {
+	if (!d.items.length) return "need_items";
+	if (d.items.some((i) => needsAddonQuestion(d, i))) return "need_addons";
+	if (!d.fulfilment) return "need_fulfilment";
+	if (d.fulfilment === "delivery" && !d.address?.trim()) return "need_address";
+	if (d.items.some((i) => i.stock_check && !i.stock_ok)) return "stock_check";
+	if (d.fee == null) return "fee";
+	return "summary";
+}
+
+// The POS's own line maths, so the summary and the placed order agree.
+const cartLine = (i: Item) => ({
+	name_burmese: i.name,
+	name_english: i.english,
+	unit_price: i.price,
+	quantity: i.quantity,
+	note: i.note,
+	extras: (i.extras ?? []).map((e) => ({ name_burmese: e.name, unit_price: e.price, quantity: e.quantity })),
+});
+const subtotalOf = (d: Draft) => d.items.reduce((s, i) => s + lineTotal(cartLine(i)), 0);
+export const total = (d: Draft) => subtotalOf(d) + Number(d.fee ?? 0);
+
+export function summaryText(d: Draft) {
+	const delivery = d.fulfilment === "delivery";
+	const subtotal = subtotalOf(d);
+	return generateOrderDetailsText({
+		cart: d.items.map(cartLine),
+		customerInfo: { name: d.messenger_name, address: delivery ? d.address : null },
+		orderType: delivery ? "delivery" : "takeaway",
+		subtotal,
+		discountAmount: 0,
+		deliveryFee: delivery ? Number(d.fee ?? 0) : 0,
+		totalAmount: total(d),
+	});
+}
+
+const who = (d: Pick<Draft, "messenger_name">) => d.messenger_name || "A Messenger customer";
+const dishList = (d: Draft) => d.items.map((i) => `${i.name} x${i.quantity}`).join(", ");
+
+export const stockQuestion = (dish: string, customer: string | null) =>
+	`Stock check\n${dish}\nFor ${customer || "a Messenger customer"}. Do we still have it?`;
+export const feeQuestion = (d: Draft) =>
+	`Delivery fee?\n${d.address}\n${who(d)}: ${dishList(d)}\nTap a fee, or reply to this message with the price.`;
+export const slipCaption = (d: Draft) => `Payment slip from ${who(d)}\n${summaryText(d)}\nTap Paid once the money is in.`;
+
+export function parseCallback(data: string) {
+	let m = /^s:([\w-]+):(\d+):([yn])$/.exec(data);
+	if (m) return { kind: "stock" as const, draft: m[1], index: Number(m[2]), ok: m[3] === "y" };
+	m = /^f:([\w-]+):(\d{1,4})$/.exec(data);
+	if (m) return { kind: "fee" as const, draft: m[1], fee: Number(m[2]) };
+	m = /^p:([\w-]+)$/.exec(data);
+	if (m) return { kind: "paid" as const, draft: m[1] };
+	m = /^c:([\w-]+)$/.exec(data);
+	if (m) return { kind: "cod" as const, draft: m[1] };
+	return null;
+}
+
+// A dish that is sold out, switched off by a stock check, or not on the menu at all.
+export const unavailableText = (names: string[], hasRest: boolean) =>
+	`${names.join("၊ ")}က မရတော့ပါဘူးရှင့် ` + (hasRest ? "တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်" : "ဘာသုံးဆောင်မလဲရှင့်");
+
+// Every dish asked for that can't be made: Damian's line for each shared item that ran out
+// ("{item}လေးမရတော့ပါဘူးရှင့်" / "{shared_item}လေးကုန်သွားလို့ပါ", 2026-12-20), then the usual line.
+export const goneText = (found: { soldOut: string[]; unknown: string[]; held: Record<string, string[]>; suggest?: string[] }, hasRest: boolean) => {
+	const lines = Object.entries(found.held).map(([shared, names]) => `${names.join("၊ ")}လေးမရတော့ပါဘူးရှင့်\n${shared}လေးကုန်သွားလို့ပါ`);
+	const gone = [...found.soldOut, ...found.unknown];
+	if (gone.length) lines.push(unavailableText(gone, hasRest));
+	else if (lines.length && hasRest) lines.push("တခြားတစ်ခု ပြောင်းယူမလား ကျန်တာပဲ ယူမလားရှင့်");
+	if (lines.length) for (const s of found.suggest ?? []) lines.push(`${s}လေး ယူမလားရှင့်`); // draft
+	return lines.join("\n");
+};
+
+// Which Telegram group the Pillow bot posts to: the kitchen answers stock checks, admins do the rest (Damian, 2026-12-21).
+export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback" | "kpay";
+export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) => (kind === "stock" ? ids.staff : ids.admins);
+// The only group a button tap is accepted from: a Staff member can't tap an admin's fee or Paid button.
+const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", fee: "fee", paid: "slip", cod: "cod" };
+export const buttonChat = (kind: string, ids: { admins: string; staff: string }) => chatFor(BUTTON_CHAT[kind] ?? "slip", ids);
+
+// ---- Pillow's decision: what to do with a customer message, before and after Gemini reads it.
+export type LastOrder = { id: string; number: string; status: string; ride: string | null; track: string; proof: string | null; fulfilment?: string | null; address?: string | null };
+export type Ctx = {
+	enabled: boolean;
+	humanHere: boolean;
+	text: string;
+	kinds: EventKind[];
+	state: "open" | "closed_day" | "before_open" | "after_close";
+	part: "day" | "night";
+	draft: (Draft & { lang?: string }) | null;
+	lastOrder: LastOrder | null;
+	menuLinks: { day: string; night: string };
+	menu: Dish[];
+	name: string | null;
+	ways: PayWay[];
+};
+export type Action =
+	| { do: "silent"; log: "off" | null }
+	| { do: "handover"; reason: string; say: string; note: string }
+	| { do: "say"; text: string; proof?: boolean }
+	| { do: "order"; reading: Reading }
+	| { do: "slip" }
+	| { do: "way"; method: PayWay["method"]; kind: PayWay["kind"] }
+	| { do: "cancel" };
+
+// English only when the customer writes only English; Thai is handed over before any reply.
+// "[audio]", "[image]" are attachment tags, not the customer's words.
+export const langOf = (text: string): Lang => (language(text.replace(/\[\w+\]/g, "")) === "en" ? "en" : "my");
+
+const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
+	do: "handover",
+	reason,
+	say: SAY[langOf(ctx.text)].handover,
+	note: note ?? handoverNote(reason, ctx.name, ctx.text),
+});
+
+// Decisions that need no Gemini call.
+export function preRead(ctx: Ctx): Action | null {
+	if (!ctx.enabled) return { do: "silent", log: "off" };
+	if (ctx.humanHere) return { do: "silent", log: null };
+	const L = SAY[langOf(ctx.text)];
+	if (language(ctx.text) === "th") return handover(ctx, "thai");
+	if (ctx.kinds.includes("audio")) return { do: "say", text: L.voiceNote }; // Damian: say it's Pillow, can't hear voices
+	if (ctx.draft?.status === "pay_wait" && (ctx.kinds.includes("image") || ctx.kinds.includes("payment"))) return { do: "slip" };
+	if (ctx.kinds.length && ctx.kinds.every((k) => k === "sticker")) return ctx.draft ? { do: "silent", log: null } : handover(ctx, "media"); // mid-order 👍 is a nod
+
+	if (ctx.state !== "open" && !ctx.draft) return { do: "say", text: ctx.state === "closed_day" ? L.closedDay : L.hours };
+	return null;
+}
+
+export function decide(ctx: Ctx, reading: Reading | null): Action {
+	if (!reading) return handover(ctx, "unclear");
+	const lang = langOf(ctx.text);
+	const L = SAY[lang];
+	if (hasAmount(reading.reply)) reading = { ...reading, reply: "" }; // Gemini never writes amounts; the code's own line is used
+	if (reading.handover !== "none") return handover(ctx, reading.handover, reading.handover === "exchange" ? exchangeNote(ctx.name) : undefined);
+	const place = reading.address?.trim() || ctx.draft?.address || null;
+
+	switch (reading.intent) {
+		case "price": {
+			const found = matchItems(reading.asked.map((name) => ({ name })), ctx.menu);
+			if (found.items.length) return { do: "say", text: priceText(lang, found.items.map((i) => ({ name: i.name, english: i.english, price: i.price }))) };
+			const text = goneText(found, false);
+			return text ? { do: "say", text } : handover(ctx, "unclear");
+		}
+		case "fee": {
+			const f = feeFor(place);
+			if (f) return { do: "say", text: feeText(lang, f.place, f.fee) };
+			if (!ctx.draft) return handover(ctx, "fee_question");
+			break; // an open order: its own fee step asks an admin
+		}
+		case "hours":
+			return { do: "say", text: L.hours };
+		case "menu": {
+			const link = ctx.menuLinks[ctx.part]?.trim();
+			return link ? { do: "say", text: menuLinkText(lang, ctx.part, link) } : handover(ctx, "unclear");
+		}
+		case "status": {
+			const o = ctx.lastOrder;
+			if (!o) return ctx.draft ? { do: "say", text: L.waiting } : handover(ctx, "status");
+			return { do: "say", text: statusText(lang, o.status, o.track, o.ride), proof: o.status === "completed" && !!o.proof };
+		}
+		case "who_are_you":
+			return { do: "say", text: L.whoAmI };
+		case "cancel":
+			if (ctx.draft) return { do: "cancel" };
+			break;
+	}
+	if (reading.pay === "cod" && place && !feeFor(place)) return { do: "say", text: L.codNo };
+	// A way to pay asked for by name (TrueMoney, KPay, bank account, phone): only one that is set up and on.
+	const method = (["truemoney", "kpay", "promptpay"].includes(reading.pay) ? reading.pay : ctx.draft?.pay === "cod" ? "promptpay" : ctx.draft?.pay ?? "promptpay") as PayWay["method"];
+	const kind = reading.pay_way !== "none" ? (reading.pay_way as PayWay["kind"]) : undefined;
+	if (kind || reading.pay === "truemoney" || reading.pay === "kpay") {
+		const w = pickWay(ctx.ways, method, kind);
+		if (!w) return handover(ctx, "pay_way_off");
+		if (ctx.draft?.status === "pay_wait") return { do: "way", method, kind: w.kind };
+	}
+	return { do: "order", reading };
+}
+
+// What the summary step sends. COD (nearby list only; pickup pays at the shop) skips the slip: an admin places it.
+// COD to anywhere else goes back to the QR with the "no COD" line (Damian, 2026-12-21).
+// Everyone gets the PromptPay QR; another way only when the customer asked for it (Damian, 2026-12-20).
+// "way:<method>:<kind>": an empty kind means that method's default.
+export function summaryPlan(d: Draft): string[] {
+	if (d.pay === "cod") {
+		if (d.fulfilment === "pickup" || feeFor(d.address)) return ["receipt", "cod_note", "admin_place"];
+		return ["receipt", "cod_no", "way:promptpay:qr", "pay_line"];
+	}
+	const method = d.pay === "truemoney" || d.pay === "kpay" ? d.pay : "promptpay";
+	const kind = d.pay_way ?? (method === "promptpay" ? "qr" : "");
+	return ["receipt", `way:${method}:${kind}`, ...(method === "kpay" ? ["kpay_admin"] : []), "pay_line"];
+}
+
+// The way to send: the one asked for if it is on, else the method's default, else its only way that is on.
+export function pickWay(ways: PayWay[], method: string, kind?: string): PayWay | null {
+	const on = ways.filter((w) => w.method === method && w.enabled);
+	if (kind) return on.find((w) => w.kind === kind) ?? null;
+	return on.find((w) => w.is_default) ?? on[0] ?? null;
+}
+
+// Ordering again while the last order is still in the kitchen: an add-on, no second fee (Damian, 2026-12-21).
+export const addonTarget = (last: LastOrder | null) => (last && ["pending", "preparing", "ready"].includes(last.status) ? last.id : null);
+
+// Hands-free: no person typed in the chat between the draft starting and the order being placed.
+export const isHandsFree = (draftCreatedAt: string, placedAt: string, humanTimes: string[]) =>
+	!humanTimes.some((t) => t >= draftCreatedAt && t <= placedAt);
+
+// The feedback buttons' payload: fb:<draft>:up | fb:<draft>:down
+export function parseFeedback(payload: string) {
+	const m = /^fb:([\w-]+):(up|down)$/.exec(payload);
+	return m ? { draft: m[1], vote: m[2] as "up" | "down" } : null;
+}
+
+// A new place needs a new fee; an add-on that moves somewhere else is no longer riding with the first order.
+export function placePatch(d: Draft, patch: Partial<Draft>): Partial<Draft> {
+	if (!("fulfilment" in patch) && !("address" in patch)) return patch;
+	return { ...patch, fee: null, ...(d.addon_to ? { addon_to: null } : {}) };
+}
+
+// Checked again just before the summary: the first order must still be in the kitchen and not combined.
+export const addonStillOpen = (o: { pos_order_status: string; delivered_at: string | null; combined_into: string | null } | null) =>
+	!!o && !o.delivered_at && !o.combined_into && ["pending", "preparing", "ready"].includes(o.pos_order_status);

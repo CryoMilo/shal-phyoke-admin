@@ -2,7 +2,7 @@
  * Generates formatted plain text for order details to be copied to clipboard.
  * Extras are listed by name and included in the unit price.
  */
-import { lineTotal } from "./orderMath";
+import { lineTotal } from "./orderMath.js";
 
 export const generateOrderDetailsText = ({
 	cart,

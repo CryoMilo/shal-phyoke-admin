@@ -1,11 +1,11 @@
 # Project context (read this, not the logs)
 
-Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at the start. `CONVERSATION.md` and `LOG.md` are write-only logs: append after every run, never read them unless Damian asks. Update this file after every run too: change the facts that changed, keep it short. Last updated 2026-12-19.
+Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at the start. `CONVERSATION.md` and `LOG.md` are write-only logs: append after every run, never read them unless Damian asks. Update this file after every run too: change the facts that changed, keep it short. Last updated 2026-12-21. **The overhaul is finished (Damian, 2026-12-19); everything is on production.**
 
 ## Product
 - Shal Phyoke: a Burmese restaurant in a Bangkok market. A production POS plus admin app, built by Damian (owner, admin). Staff use their own Android phones; admins use iPhones. No dedicated till device. Shared tablets get device accounts.
 - Frontend: React 19, Vite 7, TanStack Router + TanStack Query, Zustand (cart only), Tailwind 4 + daisyUI 5 (`shal` theme, bumblebee colours), vaul sheets, Vitest. Netlify (`main` deploys production).
-- Backend: Supabase Pro, ref `wazdjgkqktpujssfnsht`, Postgres 17, ap-southeast-1. Edge functions: staff-login, staff-accounts, purge-proofs, telegram.
+- Backend: Supabase Pro, ref `wazdjgkqktpujssfnsht`, Postgres 17, ap-southeast-1. Edge functions: staff-login, staff-accounts, purge-proofs, telegram, messenger (local only so far).
 - print-bridge (`/Users/damianaung/Code/print-bridge`): Node + pm2 on the shop's Windows laptop. Prints `print_jobs` (kitchen tickets), `cash_slips` and `cancel_tickets` over USB. Live branch: feat/cash-slips. Its tracked `.env` (service key) is still to fix.
 - Customer status page `/track/<token>` (separate Vite input, `src/track/`, my/en/th).
 - PRODUCT.md holds product truth for Impeccable.
@@ -13,7 +13,7 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 ## Standing rules (Damian)
 - Production changes (migrations, Auth, function deploys, DB-dependent Netlify deploys): only after 22:00 Mon–Sat or any time Sunday (Bangkok), and only with his explicit go. No production DB change without his OK.
 - No paid Supabase branches. Test on the local stack (`supabase start`, `supabase db reset`). Rehearse risky pushes on a read-only production dump restored locally.
-- PRs go into `develop` only. develop → main only when he says so (the exception was hotfixes he asked for).
+- PRs go into `develop`; develop → main (Netlify production) only with his go, after any migrations are on production.
 - Roles come from JWT `app_metadata` (`jwt_role()`, `is_admin()`), never `user_metadata`.
 - Anything touching `print_jobs` columns or `src/services/printerService.js`: check the bridge first.
 - Every page redesign: its own brainstorm → Impeccable mockup (editable, phone + desktop) → his approval → build exactly the mockup. Propose changes, never slip them in.
@@ -43,19 +43,36 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - `dashboard_day(p_day, p_now)`: admin-only JSON read for the Dashboard.
 
 ## Production state
-- Live: everything through PR #44 (released 14–16 Dec) plus `20261217100000_telegram_scheduled`. Telegram alerts live.
-- Merged into develop, NOT on production yet:
-  - Settings/Telegram batch (PR #47): migration `20261219100000_settings_telegram`, redeploy the telegram function, then the app.
-  - Dashboard (PR #48): migration `20261220100000_dashboard`, then the app.
-  - Both need develop → main plus migrations first, in the window, with his go.
+- Everything is live: develop merged into main (PR #50, 816ae0b) on 2026-12-19 23:40 Bangkok, after migrations `20261219100000_settings_telegram` and `20261220100000_dashboard` and the redeployed telegram function. Backup taken before: `exports/2026-12-19-release/`.
+- To check: realtime.messages has "anyone can receive/send" policies (not from our migrations, probably the dashboard's public-channels switch for the status page).
 - Known: the 44 menu photos are broken in production (files gone); they need re-uploading.
 
 ## Page status
-- Done in develop: app shell, login (card), POS New Order, Active orders, History, Quick notes, Menu (dishes + combos), Customers, Daily expenses, Employees, Cash + Count cash, Overheads, Settings, Dashboard.
-- Not yet redesigned: anything still in `legacy-ui.md` that isn't listed above. Deferred print items: logo on tickets, Thai/Myanmar/English on tickets.
+- Every page is redesigned and live.
 
-## Deferred / backlog
-- Dashboard minors: "rough" can show on day 8; hour chart has no empty state; 0% shows as up; late rows open the Orders list; sales before 9:00 hide "No sales yet"; Coming up keys can repeat; no index on `orders.closed_at`; "usual" counts closed days as ฿0. Past-day spend still counts payslips paid later (no paid date).
-- Telegram later: ride-cost-over-fee warning (Wobble), Mint expense bot via webhook, `/today` and `/cash`, out-of-stock alerts.
-- Messenger later: Delivered message with photo; a Gemini order chatbot with Cocoa as order manager.
-- Other: staff language switch (English/Burmese), receipt photos for drawer expenses, print-bridge `.env` untracking.
+## Dropped (Damian, 2026-12-19)
+- Ticket logo and three-language tickets, the old table-bill and payment pop-ups, the Dashboard minors, print-bridge `.env` untracking, and all parked ideas (more Telegram, staff language switch, receipt photos). Bring back only if he asks.
+
+## Messenger bot (new project, started 2026-12-21)
+- Goal: a Gemini bot on the Shal Phyoke Page takes delivery/pickup orders into the POS. Flow and cost on the whiteboard https://claude.ai/artifact/K23yFJ3f4fq6ZsAJrH2e29 (the brainstorm before 21 Dec was deliberately not logged).
+- Agreed flow: bot reads order vs menu + aliases → sold-out swap → "check stock first" dishes: Cocoa asks the Staff group Yes/No (+ print-bridge speaker, repeat at 3 min) → pickup / nearby regular (confirm address, usual fee or Bolt-day fee from Settings) / new or far (Admins group gives the Bolt/Grab price) → summary + QR → slip → admin taps Paid → order created via the POS path (prints) + status link → bot silent until Delivered (+ photo). Always hand over to Admins when unsure, for changes after paying, discounts. Quiet when a person types. Learning loop: suggest aliases, admins approve in Settings. Messenger ID + name on the customer.
+- Cost (557 delivery orders/30 days): mix Flash reads / Flash-Lite chats / Pro learns ≈ $12.40/month; Google AI Pro gives $10/month API credit (not subscribed yet). Testing on a free-tier key: only Damian's own messages; real customer chats need a paid key.
+- Meta app "ShalPhyoke Reply Buddy" (id 1913077090077677), unpublished, Messenger use case set; missing icon, privacy URL, category, data-deletion URL; 4 permissions need a test call; whether going live needs App Review / Tech Provider is unchecked. Old prototype `CryoMilo/shalphyoke-ai-bot` (localhost, ditched): only its tone rules kept.
+- Built (branch `feat/messenger-bot`, stacked on PR #51, local only): `messenger` function + flow test (design/plan `docs/overhaul/2026-12-21-messenger-flow-test-*.md`). Code drives the steps (`flow.ts`), Gemini reads JSON (`services.ts`); drafts in `bot_orders`, chat in `bot_messages`, `bot_place_order` (service role) creates the POS order on Paid, `orders_messenger_delivered` trigger calls `/messenger/event`. Cocoa posts `[TEST]` to the Admins group (stock ✅/❌, fee ฿20/฿29 or reply, slip + Paid); Cocoa's webhook points at the ngrok tunnel only during tests (deleted after each session; none now). QR placeholder = Mint's profile photo.
+- Secrets in `supabase/functions/.env`: META_VERIFY_TOKEN, META_APP_SECRET, META_PAGE_TOKEN (must be the Page token), GEMINI_API_KEY, GEMINI_MODEL (`gemini-3.5-flash`), GEMINI_THINKING (`minimal`; default thinking took 30 s+), TELEGRAM_WEBHOOK_SECRET.
+- Flow test passed end to end (Damian, 2026-12-21): 2 Gemini calls per order, ~5.1k tokens in / 350 out ≈ $0.01 per order at paid Flash prices (≈ $6/month at 557 orders). Free key hits its gemini-3.5-flash quota quickly (429).
+- Decided: a dish not on the menu → "not available" + offer a swap or the rest (no handover); handover only for genuinely unclear messages. Quiet-when-a-person-types parked (echoes never arrived).
+- Real chats: `node scripts/messenger-export.mjs [days]` (read-only, Page token) saves to gitignored `exports/`. 2026-12-21 pull: 21 days, 331 chats, 10,782 messages (full history, no 20-message cap). Real chats go to Gemini only on a paid key; prompt examples get names/phones/addresses replaced.
+- Test set: `scripts/messenger-pick-orders.py` splits chats into orders (each closes with the shop's "📦 ORDER DETAILS" receipt = the right answer) and picks 100 varied ones (one per customer, a basket at most twice, ≤15 at ฿20) → `exports/messenger-100-orders.json`; all 100 receipts add up (items + fee − discount).
+- Search words: only 40% of ordered dishes typed the menu way; 71/72 dishes have no aliases. Proposal (needs Damian's OK) in `docs/overhaul/2026-12-21-messenger-search-words.md`, with open points: bare ဖက်တီးထမင်း, photo pointing (13/100), mohinga add-ons, menu typos. Split: 13 examples (`exports/messenger-examples.json`) / 87 hold-out (`exports/messenger-test-set.json`).
+- Bot wording = the admins' style (2026-12-21 study of 3,543 replies): one short line, ဟုတ် / ဟုတ်ကဲ့ ရပါတယ်ရှင့်, ending ရှင့်, လေး, no ။, never အမ/ညီမ (Damian: the bot can't know who the customer is). Fixed lines in `SAY` (index.ts) reuse the admins' exact payment / order-placed / thanks texts; Gemini's TONE rules in bot.ts. The order summary is the POS's own Copy-order text (`generateOrderDetailsText` from `src/utils/orderUtils.js`, imported by `flow.ts`), not AI-written (Damian). Check on first deploy that the bundle includes that file.
+- Going Live: PROVEN 2026-12-21: with the app Live (no icon, no App Review, Standard Access, app and Page in the same portfolio) a person with no role on the app messaged the Page and the bot replied. No business documents needed for this single-shop setup. Turn off Meta's own AI agent on the Page. While Live, every real customer reaches the bot: switch the app off (or stop the bot) when not testing. Privacy page live at https://shal-phyoke-admin.netlify.app/privacy (deletion: `/privacy#delete`), shipped 2026-12-21 via PR #52 + release PR #53.
+- Rule (Damian): the AI never works with amounts. Gemini gets no prices; the code computes and writes every price, fee and total.
+- Next: real-chat accuracy test (paid key), ask which variant for dishes like ဖက်တီး, tokens stored per message, Staff group, Meta publishing checklist.
+
+- Pillow build (2026-12-22, Native, branch `feat/messenger-bot`, local only): Tasks 0–9 and 12 done; Gemini gets no prices and returns intent only, `decide()` (flow.ts) routes every case-book row, code writes every amount; events in `bot_events`; off switch in `app_settings.pillow`; PromptPay/TrueMoney QR from storage bucket `pillow`; COD Place button; add-ons fee 0 + "[add-on] combine"; feedback 👍/👎 after hands-free deliveries. Admin page Settings › Pillow (`/settings/pillow`: switch, menu links, day numbers from `pillow_day()`). Setup built (2026-12-20): Gemini key in Vault, editable personality + shop notes (no amounts), payment_ways (PromptPay QR to everyone, other ways on request; KPay sends the account, admin sends the kyat amount). 767 vitest pass; new migration 20261222100200_pillow_payments (local only). Ledger + rulings: `.superpowers/sdd/2026-12-21-messenger-pillow-plan/progress.md`.
+- Pillow open (2026-12-22): Task 11 eval (`node --env-file=supabase/functions/.env --experimental-strip-types scripts/pillow-eval.mjs`, 99 synthetic cases) blocked: the .env Gemini key is free tier, 20 requests/day. Task 10 waits for the search-word list approval. Damian to provide: PILLOW_TOKEN, Canva menu links, QR images, line approvals. Final review after his OK. Local Supabase still running.
+- Shared items (2026-12-20): merged to develop (PR #54). Before develop → main: apply migration `20261222100300_shared_items.sql` to production first (closed hours, Damian's go), or the menu won't load. Pillow's line is on `feat/messenger-bot`; Pillow needs these tables live.
+- Pillow additions (2026-12-20, feat/messenger-bot): 4-second wait for more lines, If out, suggest (migration `20261222100400_menu_suggest.sql`), code-written add-on question. Draft lines to approve: suggestion and add-on question.
+- Customers ↔ Messenger (2026-12-20, feat/messenger-bot): customer sheet links a regular to their chat, merging any customer Pillow made (migration `20261222100500_link_messenger.sql`).
+- Meta App Review: not needed (confirmed 2026-12-20 with an account that has no role on the app).
