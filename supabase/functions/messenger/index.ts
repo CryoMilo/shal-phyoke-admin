@@ -166,11 +166,6 @@ async function onCustomer(ev: BotEvent) {
 	if (!stored?.length || ev.kind === "human") return;
 	const vote = parseFeedback(ev.payload ?? "");
 	if (vote) return onFeedback(db, ev.psid, vote); // works even when Pillow is switched off
-	const moved = parseAddressAnswer(ev.payload ?? "");
-	if (moved) {
-		const { data: row } = await db.from("bot_orders").select("*").eq("id", moved.draft).eq("psid", ev.psid).maybeSingle();
-		if (row?.address_check === "asked") return addressAnswer(db, asDraft(row as Row), moved.answer);
-	}
 
 	// Customers often send one order as several lines ("ဖက်တီး", then "ကြက် ၁ ဝက် ၁"). Wait a moment;
 	// if another line came in, its own run answers them all (Gemini reads the recent messages) (Damian, 2026-12-20).
@@ -222,6 +217,9 @@ async function onCustomer(ev: BotEvent) {
 
 	const pre = preRead(ctx);
 	if (pre) return act(db, ev, ctx, pre);
+	// An address chip counts only for the draft being built now, after the same checks as any message.
+	const moved = parseAddressAnswer(ev.payload ?? "");
+	if (moved && d && d.id === moved.draft && d.address_check === "asked") return addressAnswer(db, d as Row, moved.answer);
 	if (d && d.status !== "collecting" && d.status !== "pay_wait") {
 		const { data: lastBot } = await db.from("bot_messages").select("text").eq("psid", ev.psid).eq("role", "bot").order("created_at", { ascending: false }).limit(1).maybeSingle();
 		const line = waitOnce(lastBot?.text ?? null, T(d).waiting);
