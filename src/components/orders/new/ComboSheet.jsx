@@ -6,7 +6,7 @@ import { Sheet } from "../../ui/Sheet";
 import { Button } from "../../ui/Button";
 import { ChoiceTile } from "../../ui/ChoiceTile";
 
-const sellable = (i) => Boolean(i?.is_active && !i.archived_at);
+const sellable = (i) => Boolean(i?.is_active && !i.archived_at && !i.out_by?.length);
 const nameOf = (i, o) => i?.name_burmese || o?.name_burmese || i?.name_english || "Dish";
 const qtyBtn = "press flex size-12 items-center justify-center rounded-field bg-primary/20 text-xl";
 

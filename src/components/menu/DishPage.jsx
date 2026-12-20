@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ALL_CATEGORIES, MENU_TAGS } from "../../constants";
-import { useMenuExtras } from "../../queries/menu";
+import { useMenuExtras, useMenuItems } from "../../queries/menu";
 import { useQuickNotes, notesByIds } from "../../queries/quickNotes";
 import { Field, MoneyInput } from "../ui/Field";
 import { ChoiceTile } from "../ui/ChoiceTile";
@@ -14,6 +14,8 @@ import { useMenuItemEditor } from "./useMenuItemEditor";
 import { categoryLabel, tagLabel } from "./menuFilters";
 import MenuTrail from "./MenuTrail";
 import ExtrasSheet from "./ExtrasSheet";
+import DishUsesSheet from "./DishUsesSheet";
+import { OutTag } from "./SharedItemsCard";
 import ItemActions from "./ItemActions";
 
 const card = "rounded-box bg-base-100 p-4 shadow-card";
@@ -46,6 +48,10 @@ const DishPage = () => {
 	const { data: extras } = useMenuExtras(isNew ? null : itemId);
 	const { notes } = useQuickNotes();
 	const [extrasOpen, setExtrasOpen] = useState(false);
+	const [usesOpen, setUsesOpen] = useState(false);
+	const { shared } = useMenuItems();
+	const uses = shared.filter((s) => item?.shared_ids?.includes(s.id));
+	const outBy = item?.out_by ?? [];
 
 	useShellHeader({ backTo: "/regular-menu", backLabel: "Menu", title });
 
@@ -80,7 +86,15 @@ const DishPage = () => {
 					<label className={`${card} flex cursor-pointer items-center gap-3`}>
 						<span className="flex-1">
 							<span className="block font-semibold">Available</span>
-							<span className="block text-sm text-muted">Off marks it sold out in POS</span>
+							<span className="block text-sm text-muted">
+								{outBy.length && watch("is_active") ? (
+									<>
+										On, but out while <b className="font-semibold text-error">{outBy.join(", ")}</b> is out
+									</>
+								) : (
+									"Off marks it sold out in POS"
+								)}
+							</span>
 						</span>
 						<input type="checkbox" role="switch" className="toggle toggle-primary" {...register("is_active")} />
 					</label>
@@ -122,6 +136,22 @@ const DishPage = () => {
 						) : (
 							<ListRow title="Extras / toppings" value={extras?.length ?? 0} onClick={() => setExtrasOpen(true)} />
 						)}
+						<ListRow
+							title="Uses"
+							subtitle={
+								isNew ? (
+									"Save the dish first"
+								) : uses.length ? (
+									<>
+										{uses.some((s) => !s.in_stock) && <OutTag />}
+										{uses.map((s) => [s.name_burmese, s.name_english].filter(Boolean).join(" · ")).join(", ")}
+									</>
+								) : (
+									"None"
+								)
+							}
+							onClick={isNew ? undefined : () => setUsesOpen(true)}
+						/>
 						<ListRow title="More details" subtitle="Thai name, description, search words" onClick={() => open("details")} />
 					</div>
 				</div>
@@ -131,6 +161,7 @@ const DishPage = () => {
 			<ItemActions />
 
 			{!isNew && <ExtrasSheet open={extrasOpen} onOpenChange={setExtrasOpen} menuItemId={itemId} />}
+			{usesOpen && <DishUsesSheet open onOpenChange={setUsesOpen} menuItemId={itemId} sharedIds={item?.shared_ids ?? []} />}
 
 			{saveButton && (
 				<div className="fixed inset-x-0 bottom-0 z-20 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:hidden">

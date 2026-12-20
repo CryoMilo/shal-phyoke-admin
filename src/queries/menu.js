@@ -1,18 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../api/menu";
+import * as sharedApi from "../api/sharedItems";
 import { showToast } from "../utils/toastUtils";
 
 export const menuKeys = { all: ["menu"], extras: (id) => ["menu", "extras", id] };
 
-const EMPTY = { active: [], archived: [] };
+const EMPTY = { active: [], archived: [], shared: [] };
 
-// { active, archived }; kept fresh by the shop:menu broadcast and persisted for instant start-up.
+// { active, archived, shared }; kept fresh by the shop:menu broadcast and persisted for instant start-up.
 export const useMenu = () => useQuery({ queryKey: menuKeys.all, queryFn: api.listMenuItems });
 
 // Convenience for screens that only sell or edit live items.
 export const useMenuItems = () => {
 	const q = useMenu();
-	return { ...q, items: (q.data ?? EMPTY).active, archived: (q.data ?? EMPTY).archived };
+	const m = q.data ?? EMPTY;
+	return { ...q, items: m.active, archived: m.archived, shared: m.shared ?? [] };
 };
 
 const useMenuWrite = (mutationFn, { success, ...options } = {}) => {
@@ -58,3 +60,20 @@ export const useMenuExtras = (menuItemId) =>
 export const useAddExtra = () => useMenuWrite((data) => api.addExtra(data), { success: "Extra added successfully" });
 export const useUpdateExtra = () => useMenuWrite(({ id, updates }) => api.updateExtra(id, updates));
 export const useRemoveExtra = () => useMenuWrite((id) => api.removeExtra(id));
+
+// Shared items. The switch flips in the cache at once; the refetch then marks the dishes that use it.
+export const useToggleShared = () => {
+	const client = useQueryClient();
+	const flip = (id, inStock) =>
+		client.setQueryData(menuKeys.all, (m) => m && { ...m, shared: (m.shared ?? []).map((s) => (s.id === id ? { ...s, in_stock: inStock } : s)) });
+	return useMutation({
+		mutationFn: ({ id, inStock }) => sharedApi.setSharedInStock(id, inStock),
+		onMutate: ({ id, inStock }) => flip(id, inStock),
+		onError: (_e, { id, inStock }) => flip(id, !inStock),
+		onSettled: () => client.invalidateQueries({ queryKey: menuKeys.all }),
+	});
+};
+export const useSaveShared = () => useMenuWrite((data) => sharedApi.saveSharedItem(data), { success: "Shared item saved" });
+export const useDeleteShared = () => useMenuWrite((id) => sharedApi.deleteSharedItem(id), { success: "Shared item deleted" });
+export const useSetDishShared = () =>
+	useMenuWrite(({ menuItemId, sharedIds }) => sharedApi.setDishShared(menuItemId, sharedIds), { success: "Saved" });

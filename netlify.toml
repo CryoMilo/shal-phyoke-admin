@@ -3,6 +3,11 @@
   publish = "dist"  # or "build" depending on your setup
 
 [[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
+
+[[redirects]]
   from = "/track/*"
   to = "/track.html"
   status = 200

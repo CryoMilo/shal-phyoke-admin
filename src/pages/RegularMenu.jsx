@@ -7,6 +7,7 @@ import { FilterGroups } from "../components/ui/FilterGroups";
 import { SkeletonRows } from "../components/ui/Skeleton";
 import { ErrorState } from "../components/ui/ErrorState";
 import { Button } from "../components/ui/Button";
+import SharedItemsCard from "../components/menu/SharedItemsCard";
 import NightMenuSwitch from "../components/menu/NightMenuSwitch";
 import MenuRow from "../components/menu/MenuRow";
 import NewItemSheet from "../components/menu/NewItemSheet";
@@ -59,6 +60,7 @@ const RegularMenu = () => {
 
 			<div className="mt-4">
 				<NightMenuSwitch />
+				<SharedItemsCard />
 			</div>
 
 			{isError ? (

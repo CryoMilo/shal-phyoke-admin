@@ -1,0 +1,156 @@
+import { useMemo, useState } from "react";
+import { Link2, Plus, Search, Trash2, X } from "lucide-react";
+import { useDeleteShared, useMenuItems, useSaveShared } from "../../queries/menu";
+import { Sheet } from "../ui/Sheet";
+import { Button } from "../ui/Button";
+import { Field } from "../ui/Field";
+import { Switch } from "../settings/parts";
+
+const searchBox =
+	"h-11 w-full rounded-field border border-base-300 bg-base-100 pl-10 pr-3 text-[15px] outline-none focus:border-primary focus:ring-3 focus:ring-primary/25";
+const dishName = (d) => [d.name_burmese, d.name_english].filter(Boolean).join(" · ");
+
+// One shared item: its names, the In stock switch, and the dishes that use it. item null: a new one.
+const SharedItemSheet = ({ item, onClose }) => {
+	const { items } = useMenuItems();
+	const save = useSaveShared();
+	const remove = useDeleteShared();
+	const [burmese, setBurmese] = useState(item?.name_burmese ?? "");
+	const [english, setEnglish] = useState(item?.name_english ?? "");
+	const [inStock, setInStock] = useState(item?.in_stock ?? true);
+	const [dishIds, setDishIds] = useState(item?.dish_ids ?? []);
+	const [adding, setAdding] = useState(false);
+	const [search, setSearch] = useState("");
+	const [confirmDelete, setConfirmDelete] = useState(false);
+
+	const byId = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items]);
+	const choices = useMemo(() => {
+		const q = search.trim().toLowerCase();
+		return items.filter(
+			(i) => !i.is_combo && !dishIds.includes(i.id) && (!q || [i.name_burmese, i.name_english].some((n) => n?.toLowerCase().includes(q)))
+		);
+	}, [items, dishIds, search]);
+
+	const run = async (write) => {
+		try {
+			await write();
+		} catch {
+			return; // the shared handler has shown the error; keep the sheet open
+		}
+		onClose();
+	};
+	const onSave = () =>
+		run(() => save.mutateAsync({ id: item?.id, name_burmese: burmese, name_english: english, in_stock: inStock, dish_ids: dishIds }));
+	const pick = (id) => {
+		setDishIds((ids) => [...ids, id]);
+		setAdding(false);
+		setSearch("");
+	};
+
+	const footer = confirmDelete ? (
+		<div className="flex w-full items-center gap-2">
+			<span className="flex-1 text-sm text-muted">Delete it? Its dishes keep their own switch.</span>
+			<Button variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
+				Keep
+			</Button>
+			<Button variant="danger" size="sm" onClick={() => run(() => remove.mutateAsync(item.id))} loading={remove.isPending}>
+				Confirm delete
+			</Button>
+		</div>
+	) : (
+		<div className="flex w-full items-center gap-3">
+			{item && (
+				<button type="button" onClick={() => setConfirmDelete(true)} className="press flex items-center gap-1.5 px-1 text-[15px] font-semibold text-error">
+					<Trash2 className="size-4" aria-hidden />
+					Delete
+				</button>
+			)}
+			<Button className="flex-1" onClick={onSave} disabled={!burmese.trim()} loading={save.isPending}>
+				Save
+			</Button>
+		</div>
+	);
+
+	return (
+		<Sheet
+			open
+			onOpenChange={(o) => !o && onClose()}
+			title={
+				<span className="flex items-center gap-2">
+					<Link2 className="size-5 text-muted" aria-hidden />
+					{item?.name_burmese || "New shared item"}
+				</span>
+			}
+			description={item ? `Shared item${item.in_stock ? "" : " · out"}` : "Something several dishes use"}
+			footer={footer}>
+			<Field label="Burmese name" value={burmese} onChange={(e) => setBurmese(e.target.value)} />
+			<Field label="English name" value={english} onChange={(e) => setEnglish(e.target.value)} />
+
+			<div className="flex min-h-11 items-center gap-3">
+				<span className="flex-1">
+					<span className="block text-[15px]">In stock</span>
+					<span className="block text-[13px] text-muted">
+						{inStock ? "Off takes the dishes below out" : `Off: the ${dishIds.length} ${dishIds.length === 1 ? "dish" : "dishes"} below are out`}
+					</span>
+				</span>
+				<Switch on={inStock} label="In stock" onChange={setInStock} />
+			</div>
+
+			<div className="mt-4 mb-1.5 flex justify-between text-[13px]">
+				<span className="font-medium">Used by</span>
+				<span className="text-muted">
+					{dishIds.length} {dishIds.length === 1 ? "dish" : "dishes"}
+				</span>
+			</div>
+			{dishIds.length > 0 && (
+				<ul className="rounded-xl bg-base-200/60 px-3">
+					{dishIds.map((id) => {
+						const d = byId[id];
+						const name = d?.name_burmese ?? "Removed dish";
+						return (
+							<li key={id} className="flex min-h-11 items-center gap-2 border-t border-base-300/70 first:border-0">
+								<span className="min-w-0 flex-1 truncate text-[14.5px]">{d ? dishName(d) : name}</span>
+								<button
+									type="button"
+									aria-label={`Remove ${name}`}
+									onClick={() => setDishIds((ids) => ids.filter((x) => x !== id))}
+									className="press grid size-9 place-items-center text-muted">
+									<X className="size-4" aria-hidden />
+								</button>
+							</li>
+						);
+					})}
+				</ul>
+			)}
+
+			{adding ? (
+				<div className="mt-2">
+					<div className="relative">
+						<Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+						<input autoFocus className={searchBox} placeholder="Search dishes" value={search} onChange={(e) => setSearch(e.target.value)} />
+					</div>
+					<ul className="mt-1 max-h-64 overflow-y-auto">
+						{choices.map((d) => (
+							<li key={d.id}>
+								<button type="button" onClick={() => pick(d.id)} className="press flex min-h-11 w-full items-center text-left text-[14.5px]">
+									{dishName(d)}
+								</button>
+							</li>
+						))}
+						{choices.length === 0 && <li className="py-3 text-sm text-muted">No dishes match</li>}
+					</ul>
+				</div>
+			) : (
+				<button
+					type="button"
+					onClick={() => setAdding(true)}
+					className="press mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-base-300 text-[14.5px] text-muted">
+					<Plus className="size-4" aria-hidden />
+					Add a dish
+				</button>
+			)}
+		</Sheet>
+	);
+};
+
+export default SharedItemSheet;

@@ -59,8 +59,8 @@ const matches = (item, q) => {
 
 const STATUS = {
 	active: () => true,
-	available: (i) => i.is_active,
-	sold_out: (i) => !i.is_active,
+	available: (i) => i.is_active && !i.out_by?.length,
+	sold_out: (i) => !i.is_active || i.out_by?.length > 0,
 	archived: () => true,
 };
 

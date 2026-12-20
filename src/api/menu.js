@@ -12,8 +12,10 @@ const withoutUiFields = (menuData) => {
 
 // The whole menu with structured extras and combo steps. Archived items are kept apart: every
 // screen that sells or edits the menu uses `active`; RegularMenu's Archived filter uses `archived`.
+// Shared items: each item gets `shared_ids` and `out_by` (Burmese names of its shared items that are
+// out); `shared` lists the shared items with the dishes that use them.
 export const listMenuItems = async () => {
-	const [items, links, steps] = await Promise.all([
+	const [items, links, steps, sharedRows, uses] = await Promise.all([
 		run(
 			supabase
 				.from("menu_items")
@@ -35,13 +37,24 @@ export const listMenuItems = async () => {
 				.select("id, combo_id, label, min_pick, max_pick, position, combo_step_options(menu_item_id, extra_price, quantity, is_default, position)")
 				.order("position")
 		),
+		run(supabase.from("shared_items").select("*").order("name_burmese")),
+		run(supabase.from("menu_item_shared_items").select("menu_item_id, shared_item_id")),
 	]);
+
+	const sharedById = Object.fromEntries((sharedRows || []).map((s) => [s.id, s]));
+	const sharedOf = {};
+	const dishesOf = {};
+	for (const u of uses || []) {
+		(sharedOf[u.menu_item_id] ||= []).push(u.shared_item_id);
+		(dishesOf[u.shared_item_id] ||= []).push(u.menu_item_id);
+	}
+	const outBy = (id) => (sharedOf[id] || []).filter((s) => sharedById[s] && !sharedById[s].in_stock).map((s) => sharedById[s].name_burmese);
 
 	const byId = Object.fromEntries((items || []).map((i) => [i.id, i]));
 	const extrasOf = {};
 	for (const l of links || []) {
 		const x = l.extra_item;
-		if (!x || !x.is_active || x.archived_at) continue;
+		if (!x || !x.is_active || x.archived_at || outBy(x.id).length) continue;
 		(extrasOf[l.menu_item_id] ||= []).push({
 			id: x.id,
 			name_burmese: x.name_burmese,
@@ -75,8 +88,11 @@ export const listMenuItems = async () => {
 		...item,
 		extras: extrasOf[item.id] || [],
 		combo_steps: stepsOf[item.id] || [],
+		shared_ids: sharedOf[item.id] || [],
+		out_by: outBy(item.id),
 	}));
-	return { active: all.filter((i) => !i.archived_at), archived: all.filter((i) => i.archived_at) };
+	const shared = (sharedRows || []).map((s) => ({ ...s, dish_ids: dishesOf[s.id] || [] }));
+	return { active: all.filter((i) => !i.archived_at), archived: all.filter((i) => i.archived_at), shared };
 };
 
 export const createMenuItem = (menuData) =>

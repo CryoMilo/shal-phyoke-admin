@@ -957,3 +957,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-20: Damian checked shared items by hand: working. Rebased on develop (log conflicts with #51 kept both sides), PR #54 into develop, CI passed, merged (938c79d). Production migration 20261222100300_shared_items.sql not applied yet.
 - 2026-12-20: Damian added three Pillow cases (giant chicken out → offer the 2-drumstick Phat Tee; bare ဇလုံထမင်း → ask which paste; add-on-required dish → code lists add-ons with prices, in stock only) and asked how Pillow reads a two-line order. Recorded in the case book; not built.
 - 2026-12-20: Damian corrected case 3: the add-on question is for any dish with Extras / toppings assigned (like the POS choice sheet, with a no-add-on choice), not the requires-add-on flag; no question when the customer already named add-ons.
+- 2026-12-20: Damian: remove the New tag from the dish page's Uses row. Done on feat/shared-items.

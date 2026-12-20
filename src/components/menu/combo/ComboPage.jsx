@@ -18,7 +18,7 @@ import StepEditor from "./StepEditor";
 
 const card = "rounded-box bg-base-100 p-4 shadow-card";
 const nameOf = (i) => i?.name_burmese || i?.name_english || "Dish";
-const sellable = (i) => Boolean(i?.is_active && !i.archived_at);
+const sellable = (i) => Boolean(i?.is_active && !i.archived_at && !i.out_by?.length);
 
 const Wire = () => <div className="mx-auto h-4 w-0.5 bg-base-300" aria-hidden />;
 const AddHere = ({ onClick, label }) => (
