@@ -74,7 +74,7 @@ describe("DishPage", () => {
 
 	it("a new dish saves first before it can use shared items", () => {
 		render(<Harness item={null} />);
-		expect(screen.getByText("Uses").closest("div").parentElement.textContent).toMatch("Save the dish first");
+		expect(screen.getByText("Uses").parentElement.textContent).toMatch("Save the dish first");
 	});
 
 	it("shows the item's own category beside the six, selected", () => {

@@ -16,7 +16,6 @@ import MenuTrail from "./MenuTrail";
 import ExtrasSheet from "./ExtrasSheet";
 import DishUsesSheet from "./DishUsesSheet";
 import { OutTag } from "./SharedItemsCard";
-import { Tag } from "../settings/parts";
 import ItemActions from "./ItemActions";
 
 const card = "rounded-box bg-base-100 p-4 shadow-card";
@@ -138,12 +137,7 @@ const DishPage = () => {
 							<ListRow title="Extras / toppings" value={extras?.length ?? 0} onClick={() => setExtrasOpen(true)} />
 						)}
 						<ListRow
-							title={
-								<>
-									<Tag isNew>New</Tag>
-									<span>Uses</span>
-								</>
-							}
+							title="Uses"
 							subtitle={
 								isNew ? (
 									"Save the dish first"
