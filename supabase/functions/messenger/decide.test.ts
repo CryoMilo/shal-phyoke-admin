@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decide, preRead, matchItems, type Ctx, type Draft, type PayWay } from "./flow.ts";
+import { decide, preRead, matchItems, langOf, waitOnce, type Ctx, type Draft, type PayWay } from "./flow.ts";
 import { SAY } from "./lines.ts";
 import type { Reading } from "./services.ts";
 
@@ -79,4 +79,14 @@ describe("decide: ways to pay on request", () => {
 		expect(decide(ctx({ ways: WAYS }), reading({ intent: "order", pay: "truemoney", pay_way: "phone" }))).toMatchObject({ do: "handover", reason: "pay_way_off" }));
 	it("drops a Gemini reply that writes an amount", () =>
 		expect(decide(ctx(), reading({ intent: "smalltalk", reply: "Total is 120 baht ရှင့်" }))).toMatchObject({ do: "order", reading: { reply: "" } }));
+});
+
+describe("Burmese only (Damian, 2026-12-21)", () => {
+	it("answers a greeting in Burmese", () => expect(langOf("Hello")).toBe("my"));
+	it("hands over in Burmese even to English", () => expect(decide(ctx({ text: "hello?" }), null)).toMatchObject({ do: "handover", say: SAY.my.handover }));
+	it("says wait once", () => {
+		expect(waitOnce(null, SAY.my.waiting)).toBe(SAY.my.waiting);
+		expect(waitOnce("ဟုတ်ကဲ့ပါရှင့်", SAY.my.waiting)).toBe(SAY.my.waiting);
+		expect(waitOnce(SAY.my.waiting, SAY.my.waiting)).toBeNull();
+	});
 });

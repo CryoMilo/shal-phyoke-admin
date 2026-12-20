@@ -209,9 +209,11 @@ export type Action =
 	| { do: "way"; method: PayWay["method"]; kind: PayWay["kind"] }
 	| { do: "cancel" };
 
-// English only when the customer writes only English; Thai is handed over before any reply.
-// "[audio]", "[image]" are attachment tags, not the customer's words.
-export const langOf = (text: string): Lang => (language(text.replace(/\[\w+\]/g, "")) === "en" ? "en" : "my");
+// Burmese only, greetings in English included (Damian, 2026-12-21); Thai is handed over before any reply.
+export const langOf = (_text: string): "my" => "my";
+
+// "One moment" is said once per wait: silent when it was already the last thing Pillow said.
+export const waitOnce = (lastBotText: string | null, line: string): string | null => (lastBotText === line ? null : line);
 
 const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
 	do: "handover",

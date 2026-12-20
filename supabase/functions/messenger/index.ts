@@ -7,7 +7,7 @@ import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -18,7 +18,7 @@ type Db = ReturnType<typeof serviceClient>;
 type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null; lang: Lang; pay: string; pay_way: string | null; addon_to: string | null };
 
 // Every customer line lives in lines.ts, in the language the draft was started in.
-const T = (d: { lang?: string | null }) => SAY[d.lang === "en" ? "en" : "my"];
+const T = (_d?: unknown) => SAY.my; // Burmese only (Damian, 2026-12-21)
 const ASK = (d: Row, step: string) => ({ need_items: T(d).needItems, need_fulfilment: T(d).needFulfilment, need_address: T(d).needAddress })[step] ?? T(d).waiting;
 
 // One row per thing Pillow does, for the admin page's numbers.
@@ -94,7 +94,7 @@ async function sendWay(db: Db, d: Row, method: string, kind: string, ways?: PayW
 	const w = pickWay(list, method, kind || undefined) ?? pickWay(list, "promptpay", "qr");
 	if (!w) return sendQr(db, d.psid, `${method === "truemoney" ? "truemoney" : "promptpay"}.jpg`);
 	if (w.kind === "qr" && w.image_path) return sendQr(db, d.psid, w.image_path);
-	return say(db, d.psid, wayText(d.lang, w));
+	return say(db, d.psid, wayText("my", w));
 }
 
 const asDraft = (r: Row): Row => ({ ...r, fee: r.fee == null ? null : Number(r.fee), items: (r.items ?? []) as Item[] });
@@ -202,7 +202,11 @@ async function onCustomer(ev: BotEvent) {
 
 	const pre = preRead(ctx);
 	if (pre) return act(db, ev, ctx, pre);
-	if (d && d.status !== "collecting" && d.status !== "pay_wait") return act(db, ev, ctx, { do: "say", text: T(d).waiting });
+	if (d && d.status !== "collecting" && d.status !== "pay_wait") {
+		const { data: lastBot } = await db.from("bot_messages").select("text").eq("psid", ev.psid).eq("role", "bot").order("created_at", { ascending: false }).limit(1).maybeSingle();
+		const line = waitOnce(lastBot?.text ?? null, T(d).waiting);
+		return line ? act(db, ev, ctx, { do: "say", text: line }) : undefined;
+	}
 
 	const [{ data: history }, menu, { data: customer }, ways, key] = await Promise.all([
 		db.from("bot_messages").select("role, text").eq("psid", ev.psid).order("created_at", { ascending: false }).limit(20),
@@ -297,7 +301,7 @@ function addon(ctx: Ctx) {
 // The order path: match the dishes, update the draft, then move it on.
 async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extract<Action, { do: "order" }>["reading"]>) {
 	let d = ctx.draft as Row | null;
-	const lang = d?.lang ?? langOf(ev.text);
+	const lang = langOf(ev.text);
 	const found = matchItems(reading.items ?? [], ctx.menu, ctx.part);
 	// Payment waiting: a slip moves it on. A change to the dishes goes back to a new summary; anything else gets an answer.
 	if (d?.status === "pay_wait") {
@@ -333,7 +337,7 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	if (reading.pay_way !== "none" && reading.pay_way !== d.pay_way) patch.pay_way = reading.pay_way;
 	if (Object.keys(patch).length) await save(db, d, placePatch(d, patch) as Partial<Row>);
 
-	if (found.notNow.length) return say(db, ev.psid, notNowText(d.lang, found.notNow[0], ctx.part === "day" ? "night" : "day"));
+	if (found.notNow.length) return say(db, ev.psid, notNowText("my", found.notNow[0], ctx.part === "day" ? "night" : "day"));
 	const gone = goneText(found, d.items.length > 0);
 	if (gone) return say(db, ev.psid, gone);
 	return advance(db, d, reading.reply);
@@ -350,7 +354,7 @@ async function advance(db: Db, d: Row, reply?: string) {
 		// The code asks, with prices; Gemini's reply is not used here. Asked once per dish.
 		const i = d.items.findIndex((x) => needsAddonQuestion(d, x));
 		await save(db, d, { items: d.items.map((x, n) => (n === i ? { ...x, addons_asked: true } : x)) });
-		return say(db, d.psid, addonText(d.lang === "en" ? "en" : "my", d.items[i]));
+		return say(db, d.psid, addonText("my", d.items[i]));
 	}
 	if (step.startsWith("need_")) return say(db, d.psid, reply || ASK(d, step));
 
@@ -483,7 +487,7 @@ async function onTelegram(update: any) {
 			await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree((data as Row & { created_at: string }).created_at, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
 			if (res.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(res.addon_to_number) });
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`;
-			return say(db, d.psid, placed(d.lang, link));
+			return say(db, d.psid, placed("my", link));
 		}
 		return; // a tap on something already handled
 	}
