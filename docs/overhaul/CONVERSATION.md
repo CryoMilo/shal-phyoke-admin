@@ -979,3 +979,6 @@ Damian said build all three. Pillow now waits 4 seconds after a message; if anot
 
 ## 2026-12-20: Customers linked to Messenger
 Damian asked to fix both gaps. The address one turned out not to be a gap: I had missed that the totals function copies the latest order's address onto the customer, so Pillow's orders already keep it current; I only added tests. For regulars, the customer sheet now has a Messenger row: staff pick the chat from a list of chats Pillow has seen. If Pillow had already made a customer for that chat, they confirm a merge and the orders move over. Unlink is there too.
+
+## 2026-12-20: Wrap-up
+Damian wrapped up the session. Shared items are in develop; Pillow, its additions and the Messenger link sit on feat/messenger-bot on his laptop, waiting for his copy approvals, a paid Gemini key, the Telegram details and his go for production.
