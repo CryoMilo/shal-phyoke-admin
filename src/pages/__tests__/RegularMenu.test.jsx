@@ -12,6 +12,7 @@ vi.mock("../../queries/menu", () => ({
 	useToggleMenuActive: () => ({ mutate: toggle }),
 }));
 vi.mock("../../components/menu/NightMenuSwitch", () => ({ default: () => <div>night switch</div> }));
+vi.mock("../../components/menu/SharedItemsCard", () => ({ default: () => <div>shared items</div> }));
 
 // Matches a line whose text is split across spans.
 const line = (text) => (_, el) => el?.tagName === "SPAN" && el.textContent === text;
@@ -45,6 +46,17 @@ describe("Menu list", () => {
 		expect(screen.getByRole("heading", { name: /Combos/ })).toBeTruthy();
 		expect(screen.getByText("Fried rice")).toBeTruthy();
 		expect(screen.getByText(line("Sold out · Pork rice"))).toBeTruthy();
+	});
+
+	it("a dish held off by a shared item reads Out with its name; its own switch stays on", () => {
+		render(<MenuRow item={item({ id: "p", name_burmese: "ဖက်တီး", name_english: "Phat Tee", price: 99, out_by: ["ကြက်ပေါင်"] })} onOpen={() => {}} onToggle={() => {}} />);
+		expect(screen.getByText(line("Out: ကြက်ပေါင် · Phat Tee"))).toBeTruthy();
+		expect(screen.getByRole("switch", { name: "Available: ဖက်တီး" }).checked).toBe(true);
+	});
+
+	it("the Shared items card sits on the Menu page", () => {
+		render(<RegularMenu />);
+		expect(screen.getByText("shared items")).toBeTruthy();
 	});
 
 	it("the switch marks an item sold out without opening it", () => {

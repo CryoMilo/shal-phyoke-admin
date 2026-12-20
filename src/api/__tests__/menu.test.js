@@ -22,10 +22,24 @@ describe("api/menu listMenuItems", () => {
 				{ id: "c", name_burmese: "C-mm", category: "Rice", is_active: true, archived_at: null, is_combo: true },
 				{ id: "e", name_burmese: "E-mm", name_english: "E", category: "Extra", is_active: true, archived_at: null },
 				{ id: "x", name_burmese: "Old-mm", category: "Rice", is_active: false, archived_at: "2026-12-06T00:00:00Z" },
+				{ id: "d", name_burmese: "D-mm", category: "Rice", is_active: true, archived_at: null },
+				{ id: "t", name_burmese: "T-mm", category: "Extra", is_active: true, archived_at: null },
+			],
+			shared_items: [
+				{ id: "s-drum", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false },
+				{ id: "s-dough", name_burmese: "အီကြာ", name_english: "Dough stick", in_stock: true },
+			],
+			menu_item_shared_items: [
+				{ menu_item_id: "d", shared_item_id: "s-drum" },
+				{ menu_item_id: "d", shared_item_id: "s-dough" },
+				{ menu_item_id: "a", shared_item_id: "s-dough" },
+				{ menu_item_id: "t", shared_item_id: "s-drum" },
 			],
 			menu_item_extras: [
 				{ id: "link1", menu_item_id: "b", extra_item_id: "e", additional_price: 10, max_quantity: 2, is_active: true,
 				  extra_item: { id: "e", name_burmese: "E-mm", name_english: "E", is_active: true } },
+				{ id: "link2", menu_item_id: "b", extra_item_id: "t", additional_price: 10, max_quantity: 1, is_active: true,
+				  extra_item: { id: "t", name_burmese: "T-mm", name_english: "T", is_active: true } },
 			],
 			combo_steps: [
 				{ id: "s1", combo_id: "c", label: "Main", min_pick: 1, max_pick: 1, position: 1,
@@ -60,6 +74,22 @@ describe("api/menu listMenuItems", () => {
 		expect(isBaseItemAvailable({ is_active: true, requires_addon: true, extras: [] })).toBe(false);
 		expect(isBaseItemAvailable({ is_active: true, requires_addon: true, extras: [{ id: "e", is_active: true }] })).toBe(true);
 		expect(isBaseItemAvailable({ is_active: true, requires_addon: false, extras: [] })).toBe(true);
+	});
+
+	it("a dish is held off by each shared item that is out", async () => {
+		const { active, shared } = await listMenuItems();
+		const d = active.find((i) => i.id === "d");
+		expect(d.out_by).toEqual(["ကြက်ပေါင်"]);
+		expect(d.shared_ids).toEqual(["s-drum", "s-dough"]);
+		expect(active.find((i) => i.id === "a").out_by).toEqual([]);
+		expect(isBaseItemAvailable(d)).toBe(false);
+		expect(isBaseItemAvailable(active.find((i) => i.id === "a"))).toBe(true);
+		expect(shared.find((s) => s.id === "s-drum").dish_ids).toEqual(["d", "t"]);
+	});
+
+	it("a topping held off by a shared item leaves the topping choices", async () => {
+		const b = (await listMenuItems()).active.find((i) => i.id === "b");
+		expect(b.extras.map((x) => x.id)).toEqual(["e"]);
 	});
 
 	it("deleting an item with sales history says to archive it", async () => {

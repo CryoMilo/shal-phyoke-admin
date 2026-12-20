@@ -121,6 +121,7 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 							qty={qty[item.id] ?? 0}
 							available={isBaseItemAvailable(full) && (combo?.available ?? true)}
 							reason={combo?.reason}
+							outBy={full.out_by}
 							onClick={() => onItem({ ...full, isCombo: item.isCombo })}
 						/>
 					);

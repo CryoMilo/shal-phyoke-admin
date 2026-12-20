@@ -54,6 +54,13 @@ describe("menuGroups", () => {
 		expect(by("archived")).toEqual(["old"]);
 	});
 
+	test("a dish held off by a shared item counts as sold out", () => {
+		const items = [dish({ id: "on" }), dish({ id: "held", out_by: ["ကြက်ပေါင်"] })];
+		const by = (status) => ids(menuGroups(items, [], "", { ...defaultMenuFilters(), status }));
+		expect(by("sold_out")).toEqual(["held"]);
+		expect(by("available")).toEqual(["on"]);
+	});
+
 	test("type filter and category filter", () => {
 		const items = [dish({ id: "r" }), dish({ id: "c", is_combo: true, category: "Combo" })];
 		expect(menuGroups(items, [], "", { ...defaultMenuFilters(), type: "combos" }).map((g) => g.key)).toEqual(["combos"]);
