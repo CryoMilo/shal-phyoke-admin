@@ -10,6 +10,9 @@ const my = {
 	pay: "ဟုတ်ကဲ့ Order လေးစစ်ကြည့်ပြီးမှန်ရင်လွှဲလို့ရပါပြီ\n\nလွှဲပြီးရင် slip လေးပို့ပေးပါရှင့်🙏🏼\nPayment Slip လေး confirm ဖြစ်မှ order တင်ပေးတာမို့လို့ပါရှင့်🙏🏼", // real
 	slip: "Slip လေး ရပါပြီရှင့် ခဏလေး စစ်ပေးပါမယ်", // real
 	waiting: "ခဏလေးနော်ရှင့်", // real
+	addressChanged: "လိပ်စာပြောင်းထားတာလားရှင့်", // a bound customer gave another place (Damian, 2026-12-21)
+	addressKeep: "ဟုတ်ကဲ့ ပြောင်းပြီ",
+	addressOnce: "ဒီတစ်ခါပဲ",
 	eta: "မိနစ် 30 လောက်ကြာပါမယ်ရှင့်", // "how long?" is always this (Damian, 2026-12-21)
 	handover: "ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့်", // real
 	cancelled: "ဟုတ်ကဲ့ order လေး ဖျက်လိုက်ပါပြီရှင့်",
@@ -39,6 +42,9 @@ const en: typeof my = {
 	slip: "Got your slip, one moment while we check it",
 	waiting: "One moment please",
 	eta: "မိနစ် 30 လောက်ကြာပါမယ်ရှင့်",
+	addressChanged: "လိပ်စာပြောင်းထားတာလားရှင့်",
+	addressKeep: "ဟုတ်ကဲ့ ပြောင်းပြီ",
+	addressOnce: "ဒီတစ်ခါပဲ",
 	handover: "One moment, we'll get back to you",
 	cancelled: "Okay, your order is cancelled",
 	delivered: "Your order has been delivered",

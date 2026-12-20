@@ -7,7 +7,7 @@ import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -166,6 +166,11 @@ async function onCustomer(ev: BotEvent) {
 	if (!stored?.length || ev.kind === "human") return;
 	const vote = parseFeedback(ev.payload ?? "");
 	if (vote) return onFeedback(db, ev.psid, vote); // works even when Pillow is switched off
+	const moved = parseAddressAnswer(ev.payload ?? "");
+	if (moved) {
+		const { data: row } = await db.from("bot_orders").select("*").eq("id", moved.draft).eq("psid", ev.psid).maybeSingle();
+		if (row?.address_check === "asked") return addressAnswer(db, asDraft(row as Row), moved.answer);
+	}
 
 	// Customers often send one order as several lines ("ဖက်တီး", then "ကြက် ၁ ဝက် ၁"). Wait a moment;
 	// if another line came in, its own run answers them all (Gemini reads the recent messages) (Damian, 2026-12-20).
@@ -360,6 +365,9 @@ async function order(db: Db, ev: BotEvent, ctx: Ctx, reading: NonNullable<Extrac
 	if (reading.pay_way !== "none" && reading.pay_way !== d.pay_way) patch.pay_way = reading.pay_way;
 	if (Object.keys(patch).length) await save(db, d, placePatch(d, patch) as Partial<Row>);
 
+	// A typed answer to "has your address changed?"
+	if (d.address_check === "asked" && !patch.address && (reading.address_changed === "yes" || reading.address_changed === "no"))
+		return addressAnswer(db, d, reading.address_changed === "yes" ? "keep" : "once");
 	if (found.notNow.length) return say(db, ev.psid, notNowText("my", found.notNow[0], ctx.part === "day" ? "night" : "day"));
 	const gone = goneText(found, d.items.length > 0);
 	if (gone) return say(db, ev.psid, gone);
@@ -380,6 +388,18 @@ async function advance(db: Db, d: Row, reply?: string) {
 		return say(db, d.psid, addonText("my", d.items[i]));
 	}
 	if (step.startsWith("need_")) return say(db, d.psid, reply || ASK(d, step));
+
+	// A bound customer giving another place: ask once whether they moved, before going on (Damian, 2026-12-21).
+	if (d.fulfilment === "delivery" && d.address_check !== "keep" && d.address_check !== "once") {
+		const { data: c } = await db.from("customers").select("delivery_address").eq("messenger_psid", d.psid).maybeSingle();
+		if (needsAddressAsk({ bound: !!c, saved: c?.delivery_address ?? null, given: d.address })) {
+			if (d.address_check !== "asked") await save(db, d, { address_check: "asked" });
+			const L = T(d);
+			const mid = await sendQuickReplies(d.psid, L.addressChanged, [{ title: L.addressKeep, payload: `ad:${d.id}:keep` }, { title: L.addressOnce, payload: `ad:${d.id}:once` }]);
+			if (mid) await db.from("bot_messages").insert({ psid: d.psid, role: "bot", mid, text: L.addressChanged });
+			return;
+		}
+	}
 
 	if (step === "stock_check") {
 		for (const [i, item] of d.items.entries()) {
@@ -456,6 +476,13 @@ async function slip(db: Db, d: Row, image: string | null) {
 	const sent = image ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: image, caption: slipCaption(d), reply_markup: markup }) : null;
 	if (!sent) await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `${slipCaption(d)}${image ? `\nSlip: ${image}` : "\n(Paid through Messenger: check the chat)"}`, reply_markup: markup });
 	return say(db, d.psid, T(d).slip);
+}
+
+// "Has your address changed?" answered: keep saves it on the customer; either way this order uses it.
+async function addressAnswer(db: Db, d: Row, answer: "keep" | "once") {
+	if (answer === "keep" && d.address) await db.from("customers").update({ delivery_address: d.address }).eq("messenger_psid", d.psid);
+	await save(db, d, { address_check: answer });
+	return advance(db, d);
 }
 
 // ---- an admin answered in Telegram

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -290,4 +290,11 @@ describe("a half order expires after an hour (Damian, 2026-12-21)", () => {
 	});
 	it("waiting to pay, 2 hours: starts over", () => expect(isStale({ status: "pay_wait" }, ago(120), now)).toBe(true));
 	it("no earlier message: carries on", () => expect(isStale({ status: "collecting" }, null, now)).toBe(false));
+});
+
+describe("address changed? (Damian, 2026-12-21)", () => {
+	it("a bound customer giving another place is asked", () => expect(needsAddressAsk({ bound: true, saved: "Rich Park", given: "Lumpini A" })).toBe(true));
+	it("the same place is not asked", () => expect(needsAddressAsk({ bound: true, saved: "Rich Park", given: "rich park condo" })).toBe(false));
+	it("a customer not bound is not asked", () => expect(needsAddressAsk({ bound: false, saved: "Rich Park", given: "Lumpini A" })).toBe(false));
+	it("no saved address, nothing to ask", () => expect(needsAddressAsk({ bound: true, saved: null, given: "Lumpini A" })).toBe(false));
 });

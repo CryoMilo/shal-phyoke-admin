@@ -3,7 +3,7 @@
 // The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
 import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
 import { lineTotal } from "../../../src/utils/orderMath.js";
-import { availableNow, feeFor, hasAmount, language } from "./shop.ts";
+import { availableNow, feeFor, hasAmount, language, samePlace } from "./shop.ts";
 import { SAY, exchangeNote, feeText, handoverNote, menuLinkText, notNowText, priceText, statusText, type Lang, type PayWay } from "./lines.ts";
 export type { PayWay } from "./lines.ts";
 import type { EventKind } from "./bot.ts";
@@ -27,6 +27,7 @@ export type Draft = {
 	lang?: string;
 	addon_to?: string | null;
 	follows?: string | null;
+	address_check?: "asked" | "keep" | "once" | null;
 };
 export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null; out_by?: string[]; suggest_id?: string | null; extras?: Addon[] };
 export type Read = { name: string; quantity?: number; note?: string | null };
@@ -369,7 +370,7 @@ export function parseFeedback(payload: string) {
 // A new place needs a new fee; an add-on that moves somewhere else is no longer riding with the first order.
 export function placePatch(d: Draft, patch: Partial<Draft>): Partial<Draft> {
 	if (!("fulfilment" in patch) && !("address" in patch)) return patch;
-	return { ...patch, fee: null, ...(d.addon_to ? { addon_to: null } : {}), ...(d.follows ? { follows: null } : {}) };
+	return { ...patch, fee: null, ...(d.addon_to ? { addon_to: null } : {}), ...(d.follows ? { follows: null } : {}), ...(d.address_check ? { address_check: null } : {}) };
 }
 
 // Checked again just before the summary: the first order must still be in the kitchen and not combined.
@@ -391,3 +392,13 @@ export function deliveredPlan(o: { order_type: string; proof_path: string | null
 // Drafts waiting on the shop (stock, fee, slip) never expire (Damian, 2026-12-21).
 export const isStale = (d: { status: string }, lastCustomerAt: string | null, now = new Date()) =>
 	["collecting", "pay_wait"].includes(d.status) && !!lastCustomerAt && now.getTime() - Date.parse(lastCustomerAt) > 60 * 60_000;
+
+// Ask "has your address changed?" only for a Messenger-bound customer whose saved address is another place.
+export const needsAddressAsk = (c: { bound: boolean; saved: string | null; given: string | null }) =>
+	c.bound && !!c.saved?.trim() && !!c.given?.trim() && !samePlace(c.saved, c.given);
+
+// The answer chips' payload: ad:<draft>:keep (moved, save it) | ad:<draft>:once (this order only)
+export function parseAddressAnswer(payload: string) {
+	const m = /^ad:([\w-]+):(keep|once)$/.exec(payload);
+	return m ? { draft: m[1], answer: m[2] as "keep" | "once" } : null;
+}

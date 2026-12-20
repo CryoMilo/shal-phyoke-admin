@@ -18,6 +18,7 @@ export type Reading = {
 	handover: (typeof HANDOVERS)[number];
 	photo: "none" | "menu" | "dish" | "map" | "slip" | "other";
 	reply: string; // one line, admins' style; never an amount
+	address_changed?: "yes" | "no" | "none"; // the answer to "has your address changed?"
 };
 
 const str = { type: "STRING" };
@@ -31,6 +32,7 @@ const SCHEMA = {
 		address: str,
 		pay: { type: "STRING", enum: ["promptpay", "truemoney", "cod", "kpay", "none"] },
 		pay_way: { type: "STRING", enum: ["qr", "account", "phone", "none"] },
+		address_changed: { type: "STRING", enum: ["yes", "no", "none"] },
 		handover: { type: "STRING", enum: [...HANDOVERS] },
 		photo: { type: "STRING", enum: ["none", "menu", "dish", "map", "slip", "other"] },
 		reply: str,
@@ -48,6 +50,7 @@ Read the whole conversation (and any photo) and return JSON:
 - asked: for a price question, the dishes asked about, menu names; else [].
 - fulfilment: "delivery", "pickup" or "unknown". address: the delivery place if given (a Maps link counts), else "".
 - pay: as in PAYING, else "none". pay_way: as in PAYING, else "none". handover: as in HANDING OVER, else "none". photo: what the latest photo shows, else "none".
+- address_changed: when the shop just asked whether their address changed: "yes" (they moved), "no" (only this time), else "none".
 - reply: one short line to the customer in the admins' style from TONE. If something is missing, ask only for that: which dish, pickup or delivery, the address. Never an amount, and never say the order is confirmed.
 Current draft order (from the system): ${draft ? JSON.stringify({ items: draft.items.map((i) => `${i.name} x${i.quantity}`), fulfilment: draft.fulfilment, address: draft.address }) : "none"}
 Last delivery address this customer used: ${facts.lastAddress || "none"}

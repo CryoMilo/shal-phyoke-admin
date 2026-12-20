@@ -4,7 +4,9 @@
 -- 'expired': a half order the customer left for over an hour; the next message starts afresh.
 alter table public.bot_orders
   add column taken_by text,
-  add column follows uuid references public.bot_orders (id) on delete set null;
+  add column follows uuid references public.bot_orders (id) on delete set null,
+  -- "Has your address changed?" for a Messenger-bound customer: asked, then keep (saved on the customer) or once.
+  add column address_check text check (address_check in ('asked', 'keep', 'once'));
 create index bot_orders_follows_idx on public.bot_orders (follows);
 
 alter table public.bot_orders drop constraint bot_orders_status_check;
