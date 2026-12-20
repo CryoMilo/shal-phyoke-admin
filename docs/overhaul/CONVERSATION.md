@@ -999,3 +999,6 @@ Damian confirmed last orders are 9:30 PM, so the hours line now says so (Burmese
 
 ## 2026-12-20: Cleanups done; Pillow schedule asked for
 Damian said yes to deleting the four old September slips, to resetting shared items each morning, and to keeping Pillow's chat log for two months; he will re-upload the menu photos himself. Both cleanup jobs are live, and the unused payment-slips and user_profiles buckets are deleted. He then asked for Pillow to have its own opening days, dates and hours instead of reading the shop's; I sent a proposal and one question before building.
+
+## 2026-12-20: Pillow hours mockup
+Damian settled it: weekly hours only, a row per day with on/off and from–to times, starting as the shop's (Mon–Sat 9:30–21:30, Sunday off). Outside them Pillow stays silent; for holidays he will just switch Pillow off. I mocked up an Hours card under the main switch, with the status line saying when Pillow is answering until or back. One call of mine is in it for him to confirm: an order already started gets finished after closing time.
