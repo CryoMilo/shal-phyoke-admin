@@ -12,9 +12,9 @@ const localNoon = (key) => {
 const dateText = (key) => format(localNoon(key), "EEE d MMM yyyy");
 
 // Label, a field-looking button, and the hint or error under it.
-const Shell = ({ label, text, placeholder, icon, error, hint, disabled, onOpen, anchor, className, size = "md" }) => (
-	<div className={`${size === "sm" ? "mb-2" : "mb-3"} ${className}`}>
-		{label && <div className="mb-1.5 block text-[13px] font-medium">{label}</div>}
+const Shell = ({ label, text, placeholder, icon, error, hint, disabled, onOpen, anchor, className, size = "md", bare = false }) => (
+	<div className={`${bare ? "" : size === "sm" ? "mb-2" : "mb-3"} ${className}`}>
+		{label && !bare && <div className="mb-1.5 block text-[13px] font-medium">{label}</div>}
 		<button
 			ref={anchor}
 			type="button"
@@ -24,7 +24,7 @@ const Shell = ({ label, text, placeholder, icon, error, hint, disabled, onOpen, 
 			onClick={onOpen}
 			className={`${fieldBox(error, size)} justify-between text-left press disabled:opacity-50`}>
 			<span className={`tabular-nums ${text ? "" : "text-muted"}`}>{text ?? placeholder}</span>
-			{icon}
+			{!bare && icon}
 		</button>
 		{(error || hint) && <p className={`mt-1 text-xs ${error ? "font-medium text-secondary" : "text-muted"}`}>{error || hint}</p>}
 	</div>
@@ -66,8 +66,9 @@ const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: h, label: pad(h) })
 /**
  * A time field that opens hour and minute wheels. value/onChange: "HH:MM" ("" when empty).
  * step: minutes between choices (an odd saved minute is still shown). optional: offers Clear.
+ * bare: just the time box, no label above or clock icon (the label still names it and titles the sheet).
  */
-export const TimeField = ({ label, value, onChange, step = 5, optional = false, placeholder = "Set time", initial = "09:00", disabled, error, hint, size, className = "" }) => {
+export const TimeField = ({ label, value, onChange, step = 5, optional = false, placeholder = "Set time", initial = "09:00", disabled, error, hint, size, className = "", bare = false }) => {
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState({ h: 9, m: 0 });
 	const anchor = useRef(null);
@@ -81,7 +82,7 @@ export const TimeField = ({ label, value, onChange, step = 5, optional = false, 
 	const close = () => setOpen(false);
 	return (
 		<>
-			<Shell {...{ label, text, placeholder, error, hint, disabled, anchor, className, size }} icon={<Clock size={18} className="text-muted" aria-hidden />} onOpen={openSheet} />
+			<Shell {...{ label, text, placeholder, error, hint, disabled, anchor, className, size, bare }} icon={<Clock size={18} className="text-muted" aria-hidden />} onOpen={openSheet} />
 			<PickerSheet
 				open={open}
 				onClose={close}

@@ -17,8 +17,7 @@ const my = {
 	needItems: "ဟုတ်ကဲ့ပါရှင့်၊ ဘာသုံးဆောင်မလဲရှင့်", // real
 	needFulfilment: "ပို့ပေးရမလား ဆိုင်မှာ လာယူမလားရှင့်",
 	needAddress: "ဘယ်ကိုပို့ပေးရမလဲရှင့်", // real
-	closedDay: "တနင်္ဂနွေနေ့တိုင်း ဆိုင်ပိတ်ပါတယ်ရှင့်", // real
-	hours: "ဆိုင်ဖွင့်ချိန် မနက် 9:30AM မှ ည 10:00PM အထိပါရှင့်\nSunday တိုင်း ဆိုင်ပိတ်ပါတယ်", // real, shortened
+	hours: "ဆိုင်ဖွင့်ချိန် မနက် 9:30AM မှ ည 10:00PM အထိပါရှင့်\nအော်ဒါကို ည 9:30PM အထိ လက်ခံပါတယ်ရှင့်\nSunday တိုင်း ဆိုင်ပိတ်ပါတယ်", // real, shortened; last-orders line: draft (Damian, 2026-12-20)
 	codNo: "Deli ကို bolt နဲ့ ပို့ပေးပါတယ်ရှင့် COD မရသေးပါဘူးရှင့်", // real
 	codNote: "ဟုတ်ကဲ့ COD နဲ့ တင်ပေးပါမယ်ရှင့်", // draft
 	voiceNote: "မင်္ဂလာပါရှင့် ကျွန်မက Shal Phyoke မှာ order လက်ခံပေးနေတဲ့ AI Pillow ပါ အသံကို လူတွေလို နားမထောင်နိုင်လို့ တောင်းပန်ပါတယ်ရှင့် စာလေးနဲ့ ရိုက်ပေးပါနော်", // draft (Damian's content)
@@ -42,8 +41,7 @@ const en: typeof my = {
 	needItems: "Sure, what would you like to order?",
 	needFulfilment: "Shall we deliver it, or will you pick it up at the shop?",
 	needAddress: "Where should we deliver it?",
-	closedDay: "Sorry, we're closed on Sundays",
-	hours: "We're open 9:30 AM to 10:00 PM\nClosed every Sunday",
+	hours: "We're open 9:30 AM to 10:00 PM, last orders 9:30 PM\nClosed every Sunday",
 	codNo: "We deliver with Bolt, so cash on delivery isn't available yet",
 	codNote: "Okay, we'll place it as cash on delivery",
 	voiceNote: "Hello! I'm Pillow, Shal Phyoke's AI assistant taking orders. Sorry, I can't listen to voice messages like a person can. Could you type it for me?",

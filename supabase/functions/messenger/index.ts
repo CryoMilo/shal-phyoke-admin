@@ -4,7 +4,8 @@
 //   /messenger/event     From the database (pg_net): an order was delivered (x-telegram-secret).
 // The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
 import { json, serviceClient } from "../_shared/pin.ts";
-import { feeFor, menuPart, shopState } from "./shop.ts";
+import { feeFor, menuPart } from "./shop.ts";
+import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
 import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
@@ -19,7 +20,6 @@ type Row = Draft & { psid: string; fee_message_id: number | null; order_id: stri
 // Every customer line lives in lines.ts, in the language the draft was started in.
 const T = (d: { lang?: string | null }) => SAY[d.lang === "en" ? "en" : "my"];
 const ASK = (d: Row, step: string) => ({ need_items: T(d).needItems, need_fulfilment: T(d).needFulfilment, need_address: T(d).needAddress })[step] ?? T(d).waiting;
-const DEFAULT_DAYS = [1, 2, 3, 4, 5, 6];
 
 // One row per thing Pillow does, for the admin page's numbers.
 const logEvent = (db: Db, psid: string, kind: string, extra: Record<string, unknown> = {}) =>
@@ -178,7 +178,7 @@ async function onCustomer(ev: BotEvent) {
 	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder] = await Promise.all([
 		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle(),
 		db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN).maybeSingle(),
-		db.from("app_settings").select("key, value").in("key", ["pillow", "sidebar_permissions"]),
+		db.from("app_settings").select("key, value").in("key", ["pillow"]),
 		latestOrder(db, ev.psid),
 	]);
 	const setting = (k: string) => (settings ?? []).find((r) => r.key === k)?.value ?? {};
@@ -190,7 +190,7 @@ async function onCustomer(ev: BotEvent) {
 		humanHere: humanIsHere(lastHuman?.created_at ?? null),
 		text: ev.text,
 		kinds: ev.kinds ?? ["text"],
-		state: shopState(now, setting("sidebar_permissions").openingDays ?? DEFAULT_DAYS),
+		state: isAnswering(now, hoursOf(pillow)) ? "open" : "closed",
 		part: menuPart(now),
 		draft: d,
 		lastOrder,
