@@ -7,7 +7,7 @@ import { json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
 
@@ -542,22 +542,28 @@ async function onEvent(ev: { kind: string; order_id: string }) {
 	if (ev.kind !== "delivered") return;
 	const db = serviceClient();
 	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
-	const { data: o } = await db.from("orders").select("order_number, proof_path").eq("id", ev.order_id).maybeSingle();
-	if (!d || !o) return;
-	await say(db, d.psid, T(d).delivered);
-	if (o.proof_path) {
-		const { data: photo } = await db.storage.from("order-proofs").download(o.proof_path);
-		if (photo) await sendImage(d.psid, photo);
-	}
-	await say(db, d.psid, T(d).thanks);
+	const { data: o } = await db.from("orders").select("order_number, proof_path, order_type, customers(messenger_psid)").eq("id", ev.order_id).maybeSingle();
+	if (!o) return;
+	// deno-lint-ignore no-explicit-any
+	const psid: string | null = d?.psid ?? (o as any).customers?.messenger_psid ?? null;
+	if (!psid) return;
 	// Only after an order Pillow handled with no person: here it says it's an AI (Damian, 2026-12-21).
-	const { data: placedEv } = await db.from("bot_events").select("hands_free").eq("draft_id", d.id).eq("kind", "placed").limit(1).maybeSingle();
-	if (placedEv?.hands_free && !d.feedback) {
-		const L = T(d);
-		const mid = await sendQuickReplies(d.psid, L.feedbackAsk, [{ title: L.feedbackUp, payload: `fb:${d.id}:up` }, { title: L.feedbackDown, payload: `fb:${d.id}:down` }]);
-		if (mid) await db.from("bot_messages").insert({ psid: d.psid, role: "bot", mid, text: L.feedbackAsk });
+	const { data: placedEv } = d ? await db.from("bot_events").select("hands_free").eq("draft_id", d.id).eq("kind", "placed").limit(1).maybeSingle() : { data: null };
+	const L = SAY.my;
+	// Sent even when Pillow is switched off; Meta refuses outside 24 h of the customer's last message, and that is only logged.
+	for (const step of deliveredPlan(o, d ? { hands_free: !!placedEv?.hands_free, feedback: d.feedback ?? null } : null)) {
+		if (step === "delivered") await say(db, psid, L.delivered);
+		if (step === "thanks") await say(db, psid, L.thanks);
+		if (step === "photo") {
+			const { data: photo } = await db.storage.from("order-proofs").download(o.proof_path!);
+			if (photo) await sendImage(psid, photo);
+		}
+		if (step === "feedback") {
+			const mid = await sendQuickReplies(psid, L.feedbackAsk, [{ title: L.feedbackUp, payload: `fb:${d.id}:up` }, { title: L.feedbackDown, payload: `fb:${d.id}:down` }]);
+			if (mid) await db.from("bot_messages").insert({ psid, role: "bot", mid, text: L.feedbackAsk });
+		}
 	}
-	await db.from("bot_orders").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", d.id);
+	if (d) await db.from("bot_orders").update({ status: "delivered", updated_at: new Date().toISOString() }).eq("id", d.id);
 }
 
 // ---- a feedback button was tapped

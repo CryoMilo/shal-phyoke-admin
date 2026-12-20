@@ -373,3 +373,14 @@ export function placePatch(d: Draft, patch: Partial<Draft>): Partial<Draft> {
 // Checked again just before the summary: the first order must still be in the kitchen and not combined.
 export const addonStillOpen = (o: { pos_order_status: string; delivered_at: string | null; combined_into: string | null } | null) =>
 	!!o && !o.delivered_at && !o.combined_into && ["pending", "preparing", "ready"].includes(o.pos_order_status);
+
+// What Pillow sends when an order is marked Delivered. Pillow's own orders as before; any other delivery order
+// of a Messenger-bound customer gets the same lines, without the feedback question (Damian, 2026-12-21).
+export function deliveredPlan(o: { order_type: string; proof_path: string | null }, draft: { hands_free: boolean; feedback: string | null } | null) {
+	if (!draft && o.order_type !== "delivery") return [];
+	const steps: ("delivered" | "photo" | "thanks" | "feedback")[] = ["delivered"];
+	if (o.proof_path) steps.push("photo");
+	steps.push("thanks");
+	if (draft?.hands_free && !draft.feedback) steps.push("feedback");
+	return steps;
+}

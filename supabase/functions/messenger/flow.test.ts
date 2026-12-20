@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, type Draft } from "./flow";
+import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -265,4 +265,17 @@ describe("foldAddons", () => {
 		expect(needsAddonQuestion({ ...base, items: foldAddons([zalone(), pork()]) }, foldAddons([zalone(), pork()])[0])).toBe(false));
 	it("the summary shows the add-on and its price on the dish line", () =>
 		expect(summaryText({ ...base, fulfilment: "pickup", fee: 0, items: foldAddons([zalone(), pork()]) })).toMatch(/➕ ဝက်ကြော်[\s\S]*1 x ฿138 = \*฿138\*/));
+});
+
+describe("Delivered for Messenger-bound deliveries (Damian, 2026-12-21)", () => {
+	it("a delivery Pillow didn't take: delivered, photo, thanks", () =>
+		expect(deliveredPlan({ order_type: "delivery", proof_path: "p.jpg" }, null)).toEqual(["delivered", "photo", "thanks"]));
+	it("no photo, no photo step", () => expect(deliveredPlan({ order_type: "delivery", proof_path: null }, null)).toEqual(["delivered", "thanks"]));
+	it("nothing for a takeaway Pillow didn't take", () => expect(deliveredPlan({ order_type: "takeaway", proof_path: null }, null)).toEqual([]));
+	it("Pillow's hands-free order still asks for feedback", () =>
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: null })).toEqual(["delivered", "thanks", "feedback"]));
+	it("no feedback twice, or after a person stepped in", () => {
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: "up" })).toEqual(["delivered", "thanks"]);
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: false, feedback: null })).toEqual(["delivered", "thanks"]);
+	});
 });
