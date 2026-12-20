@@ -438,7 +438,7 @@ async function onTelegram(update: any) {
 			const { data: placed, error } = await db.rpc("bot_place_order", { p_draft: d.id });
 			if (error) {
 				console.error("messenger place", error.message);
-				return tg("sendMessage", { chat_id: adminChat(), text: `[TEST] Could not create the order: ${error.message}` });
+				return tg("sendMessage", { chat_id: adminChat(), text: `Could not create the order: ${error.message}` });
 			}
 			await done(`✅ ${p.kind === "cod" ? "Placed (COD)" : "Paid"}, order ${placed.order_number} (${by})`);
 			const { data: humans } = await db.from("bot_messages").select("created_at").eq("psid", d.psid).eq("role", "human").gte("created_at", (data as Row & { created_at: string }).created_at);

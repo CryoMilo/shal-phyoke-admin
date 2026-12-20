@@ -91,7 +91,7 @@ export function statusText(lang: Lang, status: string, trackLink: string, rideLi
 // Telegram notes (Admins / Staff).
 const who = (name: string | null) => name || "A Messenger customer";
 export const exchangeNote = (name: string | null) => `${who(name)} ဘတ်လာလဲနေပါတယ်`; // Damian
-export const handoverNote = (reason: string, name: string | null, text: string) => `[TEST] Needs a person (${reason})\n${who(name)} wrote: ${text}`;
+export const handoverNote = (reason: string, name: string | null, text: string) => `Needs a person (${reason})\n${who(name)} wrote: ${text}`;
 export const addonNote = (orderNumber: string) => `[add-on] combine into #${orderNumber}`; // Damian
 export const feedbackDownNote = (name: string | null, orderNumber: string) => `👎 ${who(name)} order #${orderNumber} အဆင်မပြေဘူးလို့ ပြောပါတယ်`;
 

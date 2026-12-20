@@ -140,10 +140,10 @@ describe("goneText", () => {
 });
 
 describe("Telegram", () => {
-	it("every message is tagged [TEST]", () => {
-		expect(stockQuestion("နန်းကြီးသုပ်", "Ko Test").startsWith("[TEST]")).toBe(true);
-		expect(feeQuestion({ ...base, address: "The Rich", items: [item()] }).startsWith("[TEST]")).toBe(true);
-		expect(slipCaption({ ...base, items: [item()], fulfilment: "pickup", fee: 0 }).startsWith("[TEST]")).toBe(true);
+	it("live messages carry no [TEST] tag", () => {
+		expect(stockQuestion("နန်းကြီးသုပ်", "Ko Test").includes("[TEST]")).toBe(false);
+		expect(feeQuestion({ ...base, address: "The Rich", items: [item()] }).includes("[TEST]")).toBe(false);
+		expect(slipCaption({ ...base, items: [item()], fulfilment: "pickup", fee: 0 }).includes("[TEST]")).toBe(false);
 	});
 	it("reads button data: stock yes/no by dish position, fee, paid; rejects anything else", () => {
 		expect(parseCallback("s:d1:0:y")).toEqual({ kind: "stock", draft: "d1", index: 0, ok: true });

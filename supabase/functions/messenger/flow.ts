@@ -111,10 +111,10 @@ const who = (d: Pick<Draft, "messenger_name">) => d.messenger_name || "A Messeng
 const dishList = (d: Draft) => d.items.map((i) => `${i.name} x${i.quantity}`).join(", ");
 
 export const stockQuestion = (dish: string, customer: string | null) =>
-	`[TEST] Stock check\n${dish}\nFor ${customer || "a Messenger customer"}. Do we still have it?`;
+	`Stock check\n${dish}\nFor ${customer || "a Messenger customer"}. Do we still have it?`;
 export const feeQuestion = (d: Draft) =>
-	`[TEST] Delivery fee?\n${d.address}\n${who(d)}: ${dishList(d)}\nTap a fee, or reply to this message with the price.`;
-export const slipCaption = (d: Draft) => `[TEST] Payment slip from ${who(d)}\n${summaryText(d)}\nTap Paid once the money is in.`;
+	`Delivery fee?\n${d.address}\n${who(d)}: ${dishList(d)}\nTap a fee, or reply to this message with the price.`;
+export const slipCaption = (d: Draft) => `Payment slip from ${who(d)}\n${summaryText(d)}\nTap Paid once the money is in.`;
 
 export function parseCallback(data: string) {
 	let m = /^s:([\w-]+):(\d+):([yn])$/.exec(data);
