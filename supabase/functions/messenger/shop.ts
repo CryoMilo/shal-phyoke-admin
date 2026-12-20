@@ -60,7 +60,7 @@ export function feeFor(address: string | null) {
 
 // Thai → hand over; only Latin letters → English; anything else (Burmese, mixed, emoji) → Burmese.
 export function language(text: string): "my" | "en" | "th" {
-	if (/[\u0E00-\u0E7F]/.test(text)) return "th";
+	if (/[\u0E00-\u0E3E\u0E40-\u0E7F]/.test(text)) return "th"; // Thai letters, but not the baht sign ฿ (U+0E3F)
 	if (/[\u1000-\u109F]/.test(text)) return "my";
 	return /[A-Za-z]/.test(text) ? "en" : "my";
 }

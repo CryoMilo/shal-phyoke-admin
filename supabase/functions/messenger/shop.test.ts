@@ -50,5 +50,7 @@ describe("language", () => {
 		expect(language("Set A 2 ခု")).toBe("my");
 		expect(language("สวัสดีค่ะ")).toBe("th");
 		expect(language("👍")).toBe("my"); // nothing to go on: the shop's default
+		expect(language("Ko Ko sent a ฿128.00 payment.")).toBe("en"); // ฿ sits in the Thai block but is not Thai
+		expect(language("฿79 ရလား")).toBe("my");
 	});
 });
