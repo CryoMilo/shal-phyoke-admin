@@ -3,7 +3,7 @@
 // The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
 import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
 import { lineTotal } from "../../../src/utils/orderMath.js";
-import { availableNow, feeFor, hasAmount, language } from "./shop.ts";
+import { availableNow, feeFor, hasAmount, language, samePlace } from "./shop.ts";
 import { SAY, exchangeNote, feeText, handoverNote, menuLinkText, notNowText, priceText, statusText, type Lang, type PayWay } from "./lines.ts";
 export type { PayWay } from "./lines.ts";
 import type { EventKind } from "./bot.ts";
@@ -26,6 +26,8 @@ export type Draft = {
 	pay_way?: string | null; // qr | account | phone: the way the customer asked for
 	lang?: string;
 	addon_to?: string | null;
+	follows?: string | null;
+	address_check?: "asked" | "keep" | "once" | null;
 };
 export type Dish = { id: string; name_burmese: string; name_english: string | null; price: number | string; aliases: unknown; is_active: boolean; requires_stock_check: boolean | null; tags?: string[] | null; out_by?: string[]; suggest_id?: string | null; extras?: Addon[] };
 export type Read = { name: string; quantity?: number; note?: string | null };
@@ -159,6 +161,10 @@ export function parseCallback(data: string) {
 	if (m) return { kind: "paid" as const, draft: m[1] };
 	m = /^c:([\w-]+)$/.exec(data);
 	if (m) return { kind: "cod" as const, draft: m[1] };
+	m = /^t:([\w-]+)$/.exec(data);
+	if (m) return { kind: "take" as const, draft: m[1] };
+	m = /^w:([\w-]+)$/.exec(data);
+	if (m) return { kind: "wrong_amount" as const, draft: m[1] };
 	return null;
 }
 
@@ -184,17 +190,25 @@ export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) 
 const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", fee: "fee", paid: "slip", cod: "cod" };
 export const buttonChat = (kind: string, ids: { admins: string; staff: string }) => chatFor(BUTTON_CHAT[kind] ?? "slip", ids);
 
+// Take over holds while a taken draft is still open, or its order is still with the shop (Damian, 2026-12-21).
+const OPEN_STEPS = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+export const quietFor = (taken: { status: string; order_status: string | null; delivered_at: string | null }[]) =>
+	taken.some((t) => OPEN_STEPS.includes(t.status) || (t.status === "placed" && !t.delivered_at && !["completed", "cancelled"].includes(t.order_status ?? "")));
+
 // ---- Pillow's decision: what to do with a customer message, before and after Gemini reads it.
 export type LastOrder = { id: string; number: string; status: string; ride: string | null; track: string; proof: string | null; fulfilment?: string | null; address?: string | null };
 export type Ctx = {
 	enabled: boolean;
 	humanHere: boolean;
+	takenOver?: boolean; // an admin tapped Take over: quiet until that order is delivered
 	text: string;
 	kinds: EventKind[];
 	state: "open" | "closed"; // Pillow's own hours (Settings › Pillow), not the shop's opening days
 	part: "day" | "night";
 	draft: (Draft & { lang?: string }) | null;
 	lastOrder: LastOrder | null;
+	// A draft whose slip waits for Paid (number null), or the placed order not yet delivered.
+	paid?: { id: string; number: string | null; items?: Item[]; fulfilment?: string | null; address?: string | null } | null;
 	menuLinks: { day: string; night: string };
 	menu: Dish[];
 	name: string | null;
@@ -206,41 +220,87 @@ export type Action =
 	| { do: "say"; text: string; proof?: boolean }
 	| { do: "order"; reading: Reading }
 	| { do: "slip" }
+	| { do: "slip_again" }
 	| { do: "way"; method: PayWay["method"]; kind: PayWay["kind"] }
-	| { do: "cancel" };
+	| { do: "cancel" }
+	| { do: "note" };
 
-// English only when the customer writes only English; Thai is handed over before any reply.
-// "[audio]", "[image]" are attachment tags, not the customer's words.
-export const langOf = (text: string): Lang => (language(text.replace(/\[\w+\]/g, "")) === "en" ? "en" : "my");
+// Burmese only, greetings in English included (Damian, 2026-12-21); Thai is handed over before any reply.
+export const langOf = (_text: string): "my" => "my";
 
-const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
+// "One moment" is said once per wait: silent when it was already the last thing Pillow said.
+export const waitOnce = (lastBotText: string | null, line: string): string | null => (lastBotText === line ? null : line);
+
+// The note names the order when there is one: the paid one, else the last placed one (a complaint after delivery).
+export const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
 	do: "handover",
 	reason,
 	say: SAY[langOf(ctx.text)].handover,
-	note: note ?? handoverNote(reason, ctx.name, ctx.text),
+	note: note ?? handoverNote(reason, ctx.name, ctx.text, ctx.paid?.number ?? ctx.lastOrder?.number ?? null),
 });
 
 // Decisions that need no Gemini call.
 export function preRead(ctx: Ctx): Action | null {
 	if (!ctx.enabled) return { do: "silent", log: "off" };
 	if (ctx.humanHere) return { do: "silent", log: null };
+	if (ctx.takenOver) return { do: "silent", log: null };
 	if (ctx.state !== "open" && !ctx.draft) return { do: "silent", log: null }; // outside Pillow's hours; an order already started is finished
 	const L = SAY[langOf(ctx.text)];
 	if (language(ctx.text) === "th") return handover(ctx, "thai");
 	if (ctx.kinds.includes("audio")) return { do: "say", text: L.voiceNote }; // Damian: say it's Pillow, can't hear voices
 	if (ctx.draft?.status === "pay_wait" && (ctx.kinds.includes("image") || ctx.kinds.includes("payment"))) return { do: "slip" };
+	// Two slips for one order are fine: the second goes to admins too (Damian, 2026-12-21).
+	if (!ctx.draft && ctx.paid && ctx.paid.number === null && ctx.kinds.includes("image")) return { do: "slip_again" };
 	if (ctx.kinds.length && ctx.kinds.every((k) => k === "sticker")) return ctx.draft ? { do: "silent", log: null } : handover(ctx, "media"); // mid-order 👍 is a nod
 
 	return null;
 }
+
+// A draft started while another's slip waits for Paid rides with it: same place, no second fee.
+export const followPatch = (paid: { id: string; fulfilment?: string | null; address?: string | null }) => ({
+	follows: paid.id,
+	fee: 0,
+	fulfilment: paid.fulfilment ?? null,
+	address: paid.address ?? null,
+});
+
+// Gemini may repeat the paid order as if it were new: only lines not already paid for are kept.
+// Quantities are subtracted: 1 paid and 2 listed leaves 1 new.
+const paidKey = (i: Item) => `${i.menu_item_id}|${i.note ?? ""}`;
+export const newItemsOnly = (items: Item[], paid: Item[]) => {
+	const left = new Map<string, number>();
+	for (const p of paid) left.set(paidKey(p), (left.get(paidKey(p)) ?? 0) + p.quantity);
+	return items.flatMap((i) => {
+		const had = left.get(paidKey(i)) ?? 0;
+		left.set(paidKey(i), Math.max(0, had - i.quantity));
+		return i.quantity > had ? [{ ...i, quantity: i.quantity - had }] : [];
+	});
+};
+
+// A draft waiting for Paid, or taken over, counts only this long: an admin who handled it in the POS
+// never taps Paid, and an old draft must not shape later orders (final review, 2026-12-21).
+export const paidSince = (now = new Date()) => new Date(now.getTime() - 12 * 60 * 60_000).toISOString();
+
+// A placed order still with the shop: being made, ready, or on its way.
+export const orderActive = (o: LastOrder | null) => !!o && ["pending", "preparing", "ready", "out_for_delivery"].includes(o.status);
+
+// What admins get for a note after paying: who, which order, and the customer's own words.
+export const adminNote = (name: string | null, number: string | null, text: string) =>
+	`📝 ${name || "A Messenger customer"} · ${number ? `order ${number}` : "waiting for Paid"}\n${text}`;
 
 export function decide(ctx: Ctx, reading: Reading | null): Action {
 	if (!reading) return handover(ctx, "unclear");
 	const lang = langOf(ctx.text);
 	const L = SAY[lang];
 	if (hasAmount(reading.reply)) reading = { ...reading, reply: "" }; // Gemini never writes amounts; the code's own line is used
+	// A cancel after paying means a refund (Damian, 2026-12-21); checked before Gemini's own handover reason.
+	if (reading.intent === "cancel" && !ctx.draft && (ctx.paid || orderActive(ctx.lastOrder))) return handover(ctx, "cancel_paid");
+	// A slip with no order to pay for: money may be sent, so a person looks.
+	if (reading.photo === "slip" && !ctx.draft && !ctx.paid) return handover(ctx, "slip_no_order");
 	if (reading.handover !== "none") return handover(ctx, reading.handover, reading.handover === "exchange" ? exchangeNote(ctx.name) : undefined);
 	const place = reading.address?.trim() || ctx.draft?.address || null;
+	// While a slip waits for Paid, a cancel or anything unclear goes to a person (Damian, 2026-12-21).
+	if (ctx.paid && ctx.paid.number === null && !ctx.draft && ["other", "pay_method"].includes(reading.intent)) return handover(ctx, "paid_change");
 
 	switch (reading.intent) {
 		case "price": {
@@ -262,12 +322,18 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 			return link ? { do: "say", text: menuLinkText(lang, ctx.part, link) } : handover(ctx, "unclear");
 		}
 		case "status": {
+			// "How long?" is always 30 minutes; once placed, the tracking link goes with it (Damian, 2026-12-21).
 			const o = ctx.lastOrder;
-			if (!o) return ctx.draft ? { do: "say", text: L.waiting } : handover(ctx, "status");
-			return { do: "say", text: statusText(lang, o.status, o.track, o.ride), proof: o.status === "completed" && !!o.proof };
+			if (o && o.status === "completed") return { do: "say", text: statusText(lang, o.status, o.track, o.ride), proof: !!o.proof };
+			if (o && o.status === "out_for_delivery") return { do: "say", text: statusText(lang, o.status, o.track, o.ride), proof: false };
+			return { do: "say", text: orderActive(o) ? `${L.eta}\n${o!.track}` : L.eta, proof: false };
 		}
 		case "who_are_you":
 			return { do: "say", text: L.whoAmI };
+		case "note":
+			// After paying, a food note or delivery instruction goes to admins as it is (Damian, 2026-12-21).
+			if (ctx.paid || orderActive(ctx.lastOrder)) return { do: "note" };
+			break; // nothing paid: the note rides on the order being built
 		case "cancel":
 			if (ctx.draft) return { do: "cancel" };
 			break;
@@ -290,12 +356,12 @@ export function decide(ctx: Ctx, reading: Reading | null): Action {
 // "way:<method>:<kind>": an empty kind means that method's default.
 export function summaryPlan(d: Draft): string[] {
 	if (d.pay === "cod") {
-		if (d.fulfilment === "pickup" || feeFor(d.address)) return ["receipt", "cod_note", "admin_place"];
-		return ["receipt", "cod_no", "way:promptpay:qr", "pay_line"];
+		if (d.fulfilment === "pickup" || feeFor(d.address)) return ["receipt", "ai_line", "cod_note", "admin_place"];
+		return ["receipt", "ai_line", "cod_no", "way:promptpay:qr", "pay_line"];
 	}
 	const method = d.pay === "truemoney" || d.pay === "kpay" ? d.pay : "promptpay";
 	const kind = d.pay_way ?? (method === "promptpay" ? "qr" : "");
-	return ["receipt", `way:${method}:${kind}`, ...(method === "kpay" ? ["kpay_admin"] : []), "pay_line"];
+	return ["receipt", "ai_line", `way:${method}:${kind}`, ...(method === "kpay" ? ["kpay_admin"] : []), "pay_line"];
 }
 
 // The way to send: the one asked for if it is on, else the method's default, else its only way that is on.
@@ -321,9 +387,39 @@ export function parseFeedback(payload: string) {
 // A new place needs a new fee; an add-on that moves somewhere else is no longer riding with the first order.
 export function placePatch(d: Draft, patch: Partial<Draft>): Partial<Draft> {
 	if (!("fulfilment" in patch) && !("address" in patch)) return patch;
-	return { ...patch, fee: null, ...(d.addon_to ? { addon_to: null } : {}) };
+	return { ...patch, fee: null, ...(d.addon_to ? { addon_to: null } : {}), ...(d.follows ? { follows: null } : {}), ...(d.address_check ? { address_check: null } : {}) };
 }
 
 // Checked again just before the summary: the first order must still be in the kitchen and not combined.
 export const addonStillOpen = (o: { pos_order_status: string; delivered_at: string | null; combined_into: string | null } | null) =>
 	!!o && !o.delivered_at && !o.combined_into && ["pending", "preparing", "ready"].includes(o.pos_order_status);
+
+// What Pillow sends when an order is marked Delivered. Pillow's own orders as before; any other delivery order
+// of a Messenger-bound customer gets the same lines, without the feedback question (Damian, 2026-12-21).
+export function deliveredPlan(o: { order_type: string; proof_path: string | null }, draft: { hands_free: boolean; feedback: string | null } | null) {
+	if (!draft && o.order_type !== "delivery") return [];
+	const steps: ("delivered" | "photo" | "thanks" | "feedback")[] = ["delivered"];
+	if (o.proof_path) steps.push("photo");
+	steps.push("thanks");
+	if (draft?.hands_free && !draft.feedback) steps.push("feedback");
+	return steps;
+}
+
+// A half order (still being built or waiting to pay) starts over after an hour of the customer's silence.
+// Drafts waiting on the shop (stock, fee, slip) never expire (Damian, 2026-12-21).
+// The slip itself (a photo or payment) never expires a draft waiting to pay: the money is sent.
+export const isStale = (d: { status: string }, lastCustomerAt: string | null, now = new Date(), kinds: string[] = []) =>
+	["collecting", "pay_wait"].includes(d.status) &&
+	!(d.status === "pay_wait" && (kinds.includes("image") || kinds.includes("payment"))) &&
+	!!lastCustomerAt &&
+	now.getTime() - Date.parse(lastCustomerAt) > 60 * 60_000;
+
+// Ask "has your address changed?" only for a Messenger-bound customer whose saved address is another place.
+export const needsAddressAsk = (c: { bound: boolean; saved: string | null; given: string | null }) =>
+	c.bound && !!c.saved?.trim() && !!c.given?.trim() && !samePlace(c.saved, c.given);
+
+// The answer chips' payload: ad:<draft>:keep (moved, save it) | ad:<draft>:once (this order only)
+export function parseAddressAnswer(payload: string) {
+	const m = /^ad:([\w-]+):(keep|once)$/.exec(payload);
+	return m ? { draft: m[1], answer: m[2] as "keep" | "once" } : null;
+}
