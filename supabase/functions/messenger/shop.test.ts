@@ -1,21 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { availableNow, feeFor, hasAmount, language, menuPart, shopState } from "./shop.ts";
+import { availableNow, feeFor, hasAmount, language, menuPart } from "./shop.ts";
 
 const bkk = (iso: string) => new Date(`${iso}+07:00`);
 const DAYS = [1, 2, 3, 4, 5, 6];
-
-describe("shopState", () => {
-	it("is open 09:30 to 21:30 on an opening day", () => {
-		expect(shopState(bkk("2026-12-21T09:29"), DAYS)).toBe("before_open");
-		expect(shopState(bkk("2026-12-21T09:30"), DAYS)).toBe("open");
-		expect(shopState(bkk("2026-12-21T21:29"), DAYS)).toBe("open");
-		expect(shopState(bkk("2026-12-21T21:30"), DAYS)).toBe("after_close");
-	});
-	it("uses Bangkok's day, not UTC's", () => {
-		// 2026-12-19T17:30Z is Saturday in UTC, Sunday 00:30 in Bangkok
-		expect(shopState(new Date("2026-12-19T17:30:00Z"), DAYS)).toBe("closed_day");
-	});
-});
 
 describe("day and night menu", () => {
 	it("switches at 18:00", () => {

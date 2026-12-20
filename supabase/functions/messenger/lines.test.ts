@@ -48,4 +48,9 @@ describe("addonText", () => {
 		expect(addonText("my", it2)).toBe("မုန့်ဟင်းခါးမှာ ဘာထည့်ဦးမလဲရှင့်\nပဲကြော် +10\nအိုးဘဲဥ +15\nဘာမှမထည့်ပါဘူး");
 		expect(addonText("en", it2)).toBe("Anything to add to your Mohinga?\nပဲကြော် +฿10\nအိုးဘဲဥ +฿15\nNo add-ons");
 	});
+
+	it("the hours line says last orders are at 9:30 PM", () => {
+		expect(SAY.my.hours).toContain("9:30PM");
+		expect(SAY.en.hours).toContain("last orders 9:30 PM");
+	});
 });

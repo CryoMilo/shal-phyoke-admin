@@ -191,7 +191,7 @@ export type Ctx = {
 	humanHere: boolean;
 	text: string;
 	kinds: EventKind[];
-	state: "open" | "closed_day" | "before_open" | "after_close";
+	state: "open" | "closed"; // Pillow's own hours (Settings › Pillow), not the shop's opening days
 	part: "day" | "night";
 	draft: (Draft & { lang?: string }) | null;
 	lastOrder: LastOrder | null;
@@ -224,13 +224,13 @@ const handover = (ctx: Ctx, reason: string, note?: string): Action => ({
 export function preRead(ctx: Ctx): Action | null {
 	if (!ctx.enabled) return { do: "silent", log: "off" };
 	if (ctx.humanHere) return { do: "silent", log: null };
+	if (ctx.state !== "open" && !ctx.draft) return { do: "silent", log: null }; // outside Pillow's hours; an order already started is finished
 	const L = SAY[langOf(ctx.text)];
 	if (language(ctx.text) === "th") return handover(ctx, "thai");
 	if (ctx.kinds.includes("audio")) return { do: "say", text: L.voiceNote }; // Damian: say it's Pillow, can't hear voices
 	if (ctx.draft?.status === "pay_wait" && (ctx.kinds.includes("image") || ctx.kinds.includes("payment"))) return { do: "slip" };
 	if (ctx.kinds.length && ctx.kinds.every((k) => k === "sticker")) return ctx.draft ? { do: "silent", log: null } : handover(ctx, "media"); // mid-order 👍 is a nod
 
-	if (ctx.state !== "open" && !ctx.draft) return { do: "say", text: ctx.state === "closed_day" ? L.closedDay : L.hours };
 	return null;
 }
 
