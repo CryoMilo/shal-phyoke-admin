@@ -943,3 +943,8 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - Case book approved by Damian. Pillow build plan written: docs/overhaul/2026-12-21-messenger-pillow-plan.md (12 tasks: shop facts, lines, DB, reading v2, decide(), events, payments/COD, add-on, feedback, search words, synthetic case checks, admin page with mockup gate). Draft wordings and the search-word list await his review.
 - Damian: a Telegram bot named Pillow (in Admins + Staff) replaces Cocoa for the Messenger bot (plan Task 0; my call: stock checks to Staff, rest to Admins). Voice messages: instant reply revealing Pillow is an AI that can't hear voices, asks to type, no handover.
 - Damian confirmed the Telegram split: stock checks to Staff, everything else to Admins.
+- Drew a Telegram profile picture for the Pillow bot (Damian's Samoyed): exports/pillow-telegram-1024.png (+ .svg), yellow background, smiling white Samoyed face.
+- Redrew Pillow's Telegram picture from Damian's photo of her: small rounded wide-set ears, round fluffy head, open dark eyes, big black nose, cream muzzle, calm closed mouth (exports/pillow-telegram-1024.png).
+- 2026-12-22: Pillow Tasks 4–9 built and committed (reading v2 no prices, event kinds, decide()/events/off switch, QR+COD, add-ons, feedback); security fix: add-on loses free fee when place changes or first order left.
+- 2026-12-22: Task 11 eval + 99 synthetic cases + menu fixture; found and fixed ฿ (U+0E3F) counted as Thai. Gemini run blocked by free-tier quota (20/day).
+- 2026-12-22: Task 12 mockup docs/overhaul/mockups/2026-12-22-pillow.html made; stopped for Damian's approval.
