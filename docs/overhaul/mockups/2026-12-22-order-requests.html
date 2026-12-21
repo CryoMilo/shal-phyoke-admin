@@ -30,7 +30,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 .row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
 .step{width:390px}
 .step h3{font-size:15px;margin-bottom:4px}
-.step p.c{font-size:13px;color:#555;line-height:1.45;margin-bottom:12px;min-height:58px}
+.step p.c{font-size:13px;color:#555;line-height:1.45;margin-bottom:12px;min-height:78px}
 .phone{width:390px;height:800px;background:var(--b200);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #1c1c1c,0 20px 40px rgba(0,0,0,.22)}
 .sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font-weight:600;font-size:15px;background:var(--b100)}
 .top{height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--b100);border-bottom:1px solid var(--b300)}
@@ -112,7 +112,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 .btn{flex:1;height:50px;border-radius:var(--field);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15.5px;background:var(--b200);color:var(--text)}
 .btn.p{background:var(--primary);color:var(--primary-c);flex:1.6}
 .btn.p[disabled]{background:var(--b300);color:#8a8a8a}
-.btn.x{color:var(--error-c)}
+.btn.x{background:color-mix(in oklch,var(--error) 16%,white);color:var(--error-c)}
 .btn.xs{background:color-mix(in oklch,var(--error) 18%,white);color:var(--error-c);flex:1.6}
 .why{font-size:12px;color:var(--muted);text-align:right;margin-top:6px}
 .slip{display:flex;gap:12px;align-items:flex-start;margin-top:6px}
@@ -190,14 +190,18 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 .tick{width:26px;height:26px;border-radius:8px;background:#dff1e2;color:#1f5f2c;display:grid;place-items:center;flex:none}
 .cghost{margin-top:14px;min-height:50px;padding:0 20px;border-radius:15px;background:#fffaf0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
 .cgrp{display:flex;gap:10px;margin-top:16px;width:100%}
+.cno{background:#fbe3dc;color:#9a3412}
 .cgrp .cghost{margin-top:0;flex:1;justify-content:center}
 .ccta{min-height:52px;border-radius:15px;background:#1c1a17;color:#ffc21a;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;flex:1}
 .cask{position:absolute;left:0;right:0;bottom:0;background:#fffaf0;border-radius:24px 24px 0 0;padding:10px 20px 34px;box-shadow:0 -10px 30px rgba(40,25,0,.18)}
 .cask .grab{background:#e3d8c4}
 .cask p{font-size:13.5px;color:#4a4237;font-weight:600;line-height:1.55;margin-top:6px}
 .cscrim{position:absolute;inset:0;background:rgba(28,26,23,.35)}
-.timer{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 12px;border-radius:12px;background:#fff2c8;font-size:13px;font-weight:700}
+.timer{display:inline-flex;align-items:center;gap:6px;margin-top:10px;position:relative;padding:7px 12px;border-radius:12px;background:#fff2c8;font-size:13px;font-weight:700}
 .cpay{padding:18px 16px}
+.cmeth{display:flex;background:#e3d8c4;border-radius:13px;padding:4px;margin:14px 0 0}
+.cmeth span{flex:1;padding:9px 0;border-radius:10px;font-weight:700;font-size:14px;color:#4a4237}
+.cmeth .on{background:#fffaf0;color:#1c1a17;box-shadow:0 2px 6px rgba(60,40,10,.10)}
 .qr{width:180px;height:180px;margin:12px auto 0;border-radius:16px;background:#fff;box-shadow:0 6px 14px rgba(60,40,10,.10);display:grid;place-items:center}
 .qr div{width:150px;height:150px;background:repeating-conic-gradient(#1c1a17 0 25%,#fff 0 50%) 0 0/18px 18px;border-radius:4px;opacity:.85}
 .cghost,.ccta{position:relative;white-space:nowrap}
@@ -259,7 +263,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
           </div>
           <div class="tile wait"><span class="age">3m</span>
             <div class="av">KK</div><div class="nm">Ko Ko Aung</div><div class="ad">Rich Park</div>
-            <div class="tags"><span class="bd wait"><svg class="i"><use href="#clock"/></svg>Paying · 7m left</span></div>
+            <div class="tags"><span class="bd wait"><svg class="i"><use href="#clock"/></svg>Paying · 27m left</span></div>
           </div>
           <div class="tile done"><span class="age">1m</span>
             <div class="av p">SN</div><div class="nm">Su Nandar</div><div class="ad">Pickup</div>
@@ -331,7 +335,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 
   <div class="step">
     <h3>A4 · Ready to approve</h3>
-    <p class="c">Both checks are done and the total is final. Approve sends the customer to payment; they have 10 minutes to pay.</p>
+    <p class="c">Both checks are done and the total is final. Approve sends the customer to payment; they have 30 minutes to pay.</p>
     <div class="phone">
       <div class="sb"><span>14:14</span><span>●●● ▮</span></div>
       <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
@@ -360,7 +364,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 <div class="row" style="margin-top:28px">
   <div class="step">
     <h3>A5 · Waiting for payment</h3>
-    <p class="c">Blue: it's the customer's move. Nothing to tap except Cancel. If no slip comes in 10 minutes, it expires by itself.</p>
+    <p class="c">Blue: it's the customer's move. Nothing to tap except Cancel. They have 30 minutes to pay; with no slip by then, it expires by itself.</p>
     <div class="phone">
       <div class="sb"><span>14:17</span><span>●●● ▮</span></div>
       <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
@@ -369,7 +373,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
         <div class="grab"></div>
         <div class="sh"><div class="t"><b>Ko Ko Aung</b><div class="sub">Delivery · Rich Park</div></div><span class="bd wait">Waiting for payment</span></div>
         <div class="body">
-          <div class="chk" style="background:color-mix(in oklch,var(--info) 12%,white)"><span class="ic" style="background:color-mix(in oklch,var(--info) 25%,white);color:var(--info-c)"><svg class="i"><use href="#hour"/></svg></span><span class="tx">Approved by Damian at 14:14<small>Expires at 14:24 if no slip arrives</small></span><span class="r">7:00</span></div>
+          <div class="chk" style="background:color-mix(in oklch,var(--info) 12%,white)"><span class="ic" style="background:color-mix(in oklch,var(--info) 25%,white);color:var(--info-c)"><svg class="i"><use href="#hour"/></svg></span><span class="tx">Approved by Damian at 14:14<small>Expires at 14:44 if no slip arrives</small></span><span class="r">27:00</span></div>
           <div class="lines" style="margin-top:12px">
             <div class="li"><span class="q">1</span><span class="n">Set D</span><span class="p">฿99</span></div>
             <div class="li sm"><span class="q"></span><span class="n">Delivery</span><span class="p">฿20</span></div>
@@ -383,7 +387,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 
   <div class="step">
     <h3>A6 · Slip to check</h3>
-    <p class="c">Check the slip against the total, then tap Paid, which makes the order as Telegram's Paid does today. For cash on pickup the button says <b>Place (COD)</b> and there's no slip.</p>
+    <p class="c">Check the slip against the total, then tap Paid: only then does it become a real order and print. You have 10 minutes; reminders come every 2, and at 10 the customer is asked whether to keep waiting.</p>
     <div class="phone">
       <div class="sb"><span>14:12</span><span>●●● ▮</span></div>
       <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
@@ -504,7 +508,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 
 <!-- ============ CUSTOMER ============ -->
 <h2 class="part">3 · Customers: the order page</h2>
-<p class="partsub">Place now ends with <b>Request order</b>. There is one wait instead of separate stock and fee waits. Once approved, payment is locked: pay, or cancel. Burmese first, as on the page; the English line is the page's English version.</p>
+<p class="partsub">Place now ends with <b>Request order</b>. There is one wait instead of separate stock and fee waits. Once approved, payment is locked: pay (PromptPay or TrueMoney QR) within 30 minutes, or cancel. Burmese first, as on the page; the English line is the page's English version.</p>
 <div class="row">
   <div class="step">
     <h3>C1 · Waiting for approval</h3>
@@ -540,40 +544,41 @@ h1.page{font-size:24px;letter-spacing:-.01em}
         <div class="grab"></div>
         <div class="ch" style="font-size:19px">စောင့်ရတာ ကြာနေလို့ တောင်းပန်ပါတယ်ရှင့်<span class="draft">draft</span></div>
         <div class="cen">Sorry, this is taking a while</div>
-        <p>Order ဖျက်မလား၊ ၅ မိနစ် ထပ်စောင့်မလား ရွေးပေးပါရှင့်<span class="draft">draft</span></p>
-        <div class="cgrp"><span class="cghost" style="background:#ece4d6">Order ဖျက်မယ်<span class="draft">draft</span></span><span class="ccta">၅ မိနစ် ထပ်စောင့်မယ်<span class="draft">draft</span></span></div>
+        <p>Cancel လုပ်မလား၊ ၅ မိနစ် ထပ်စောင့်မလား ရွေးပေးပါရှင့်<span class="draft">draft</span></p>
+        <div class="cgrp"><span class="cghost cno">Cancel</span><span class="ccta">၅ မိနစ် ထပ်စောင့်မယ်<span class="draft">draft</span></span></div>
       </div>
     </div>
   </div>
 
   <div class="step">
     <h3>C3 · Approved: pay, locked</h3>
-    <p class="c">Today's pay screen without the way back to the cart. It shows the time left, and <b>Cancel order</b> is the only other way out.</p>
+    <p class="c">Today's pay screen without the way back to the cart: PromptPay QR or TrueMoney QR, then the slip. They have 30 minutes, shown calmly. <b>Cancel</b> is the only other way out. No COD from the app.</p>
     <div class="phone cust">
       <div class="sb"><span>14:15</span><span>●●● ▮</span></div>
       <div class="cnav"><i></i>Shal Phyoke</div>
       <div class="cpay" style="text-align:center">
         <div class="ch">ငွေလွှဲပေးပါရှင့်</div>
         <div class="cen">Order approved · please pay</div>
-        <div class="timer"><svg class="i"><use href="#clock"/></svg>၉ မိနစ် ကျန်ပါတယ်<span class="draft">draft</span></div>
+        <div class="cmeth"><span class="on">PromptPay</span><span>TrueMoney</span></div>
         <div class="qr"><div></div></div>
-        <div style="font-weight:900;font-size:26px;margin-top:12px">฿199</div>
-        <div class="cgrp" style="margin-top:18px"><span class="ccta">Slip ပို့မယ်</span></div>
-        <div class="cgrp" style="margin-top:10px"><span class="cghost" style="flex:1;justify-content:center">Order ဖျက်မယ်<span class="draft">draft</span></span></div>
+        <div style="font-weight:900;font-size:26px;margin-top:10px">฿199</div>
+        <div class="timer"><svg class="i"><use href="#clock"/></svg>၂၉ မိနစ် အတွင်း ငွေလွှဲပေးပါရှင့်<span class="draft">draft</span></div>
+        <div class="cgrp" style="margin-top:14px"><span class="ccta">Slip ပို့မယ်</span></div>
+        <div class="cgrp" style="margin-top:10px"><span class="cghost cno" style="flex:1;justify-content:center">Cancel</span></div>
       </div>
     </div>
   </div>
 
   <div class="step">
     <h3>C4 · Expired</h3>
-    <p class="c">No slip in 10 minutes: the order lapses, held stock goes back, and Pillow says the same in Messenger. They can start again from the menu.</p>
+    <p class="c">No slip in 30 minutes: the order lapses, held stock goes back, and Pillow says the same in Messenger. They can start again from the menu.</p>
     <div class="phone cust">
       <div class="sb"><span>14:25</span><span>●●● ▮</span></div>
       <div class="cnav"><i></i>Shal Phyoke</div>
       <div class="cwait">
         <div class="rip"><div class="core" style="background:#e3d8c4;color:#1c1a17"><svg class="i"><use href="#hour"/></svg></div></div>
-        <div class="ch">၁၀ မိနစ်အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီရှင့်<span class="draft">draft</span></div>
-        <div class="cen">This order expired: no payment in 10 minutes</div>
+        <div class="ch">မိနစ် ၃၀ အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီရှင့်<span class="draft">draft</span></div>
+        <div class="cen">This order expired: no payment in 30 minutes</div>
         <div class="cgrp" style="justify-content:center"><span class="ccta" style="flex:none;padding:0 28px">Menu ကို ပြန်သွားမယ်<span class="draft">draft</span></span></div>
       </div>
     </div>
@@ -594,6 +599,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
   <ul>
     <li>Cart, menu and place screens, apart from the button text "Request order".</li>
     <li>KPay is still a hand-over to a person. Telegram notices are text only, with no buttons.</li>
+    <li>No COD from app orders: a customer who wants it orders in the Messenger chat.</li>
   </ul>
 </div>
 </body>

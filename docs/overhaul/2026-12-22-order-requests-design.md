@@ -13,7 +13,7 @@ Goal: the customer sends **one request** and waits once; the shop decides everyt
 - Customer flow: menu → cart → pickup or delivery place → **Request order** → one wait for approval → payment (slip, KPay or cash on delivery) → placed.
 - Admins: an **Order requests** screen in the POS, live, one tile per request; tapping a tile opens that request's actions.
 - Staff: a **Stock Check Request** section at the top of their Active orders, showing only dishes to count.
-- Admin taps per order: **Approve**, then **Paid** (or **Place (COD)**). Cancel with a reason at any stage.
+- Admin taps per order: **Approve**, then **Paid**. Cancel with a reason at any stage.
 - Telegram: notices only, no buttons, no typed replies.
 
 ## Non-goals
@@ -34,8 +34,8 @@ Goal: the customer sends **one request** and waits once; the shop decides everyt
 2. One waiting screen: "Waiting for the shop to approve". It can still be minimised to browse the menu (and fill a second cart, see the cap).
    - **Change order** withdraws the request: held stock is released, the tile disappears from the POS, the customer is back in their cart. Sending again is a new request.
 3. Approved: the page tells them and opens **payment** with the final total (food, coupon, delivery fee). From here the order is locked: pay, or **Cancel order**.
-4. Payment choices stay exactly as today: upload a slip ("Checking your payment", with the remind button); **KPay** hands the customer to a person in Messenger as today (`handover`, holds released, no POS slip stage); **cash on delivery** is for pickup only as today (`pageCod` refuses delivery).
-5. Paid / Place (COD): placed screen, tracking link, as today.
+4. Payment: the customer picks **PromptPay QR** or **TrueMoney QR** and uploads a slip ("Checking your payment", with the remind button); **KPay** hands the customer to a person in Messenger as today (`handover`, holds released, no POS slip stage). **No cash on delivery from the app** (Damian, 2026-12-22): a customer who wants COD orders in the Messenger chat; the page's COD option and `pageCod` go. The customer has **30 minutes** after approval to send the slip; nothing pushes them before that (Damian, 2026-12-22).
+5. Paid: placed screen, tracking link, as today.
 6. Cancelled by the shop at any stage: the Cancelled screen with the admin's reason, or "Sorry we are unable to accept this order at the moment" when there's none. Auto-cancelled (no count in 10 minutes): reason "Sorry we are not able to serve now". Expired (approved but no payment in 10 minutes): an expired message and back to the menu.
 
 Copy for new lines is Burmese draft, marked `// draft`, ending in ရှင့်, never addressing the customer.
@@ -47,8 +47,8 @@ One request is a page draft in `bot_orders` (approach A). Customer-visible stage
 | Stage | Meaning | Clock |
 |---|---|---|
 | **To approve** | sent, admin hasn't approved | the shop clock (below) |
-| **Waiting for payment** | approved, no slip/COD yet | 10 min, then expired |
-| **Slip to check** | slip uploaded, or COD chosen (pickup) | the shop clock (below) |
+| **Waiting for payment** | approved, no slip yet | 30 min, then expired |
+| **Slip to check** | slip uploaded | the shop clock (below): the 10 minutes are the shop's time to check the slip |
 | placed / cancelled / expired | done | |
 
 ### The shop clock (Damian, 2026-12-22)
@@ -74,9 +74,9 @@ For both stages where the shop must act, **To approve** and **Slip to check**:
     - **Delivery fee** (only for an address that isn't a listed place): the typed address, quick buttons with the fees from Settings › order page places, and a number box.
     - **Approve**, enabled once the needed checks are done. **Cancel…** opens the reason box.
   - **Waiting for payment:** total, minutes left before it expires, **Cancel…**.
-  - **Slip to check:** slip photo large beside the amount due (or "Cash on delivery" for a pickup), **Paid** or **Place (COD)**, **Cancel…**.
+  - **Slip to check:** slip photo large beside the amount due **Paid**, **Cancel…**.
 - **Cancel…** at any stage: a reason box; send with a reason, or **No reason**. Releases held stock. The customer gets the reason (or the no-reason line).
-- After Paid / Place (COD) the tile leaves; the order appears in Active orders as a normal delivery or pickup order (unchanged path).
+- After Paid the tile leaves; the order appears in Active orders as a normal delivery or pickup order (unchanged path).
 - If an over-count shows up (a count lower than what's ordered), approval shows it the way the customer page's over-stock line does today; the admin cancels or the customer is told (keep today's over-stock behaviour; builder to wire it to the new stage).
 
 ## Staff: Stock Check Request
@@ -99,8 +99,8 @@ For both stages where the shop must act, **To approve** and **Slip to check**:
 
 ## Held stock
 
-- A count holds the request's dishes for this customer from the count until **Paid / Place (COD)**.
-- Released on cancel (any kind), on Change order, and when an approved request gets no slip/COD within **10 minutes** of approval (the request then expires).
+- A count holds the request's dishes for this customer from the count until **Paid**.
+- Released on cancel (any kind), on Change order, and when an approved request gets no slip within **30 minutes** of approval (the request then expires).
 - Today's hold is 5 minutes; this replaces that timing for page requests.
 - Stock already counted earlier (no new check needed) is also held from **approval**, so two approved requests can't share the last portions (builder's call).
 
@@ -120,7 +120,7 @@ All to Admins for now (`PILLOW_STAFF_CHAT_ID` unset); stock-check notices go to 
 | Stock check created | Stock check: dishes to count |
 | No count at 2 min (hand-over on) | Stock check passed to admins |
 | Customer taps remind | Customer is waiting · stage |
-| Slip uploaded / COD / KPay | Slip to check / Cash on delivery / KPay: customer handed to you in Messenger · total |
+| Slip uploaded / KPay | Slip to check / KPay: customer handed to you in Messenger · total |
 | Every 2 min in To approve / Slip to check | Order request waiting to approve / Payment waiting to check · minutes |
 | Customer asked to cancel at 10 min, and their answer | one line |
 | Paid / Cancelled / Expired / Timed out | one line, with who or why |
@@ -151,6 +151,13 @@ Old Telegram callbacks (p:, x:, xr:, c:, stock and fee buttons) keep working for
 
 - How the POS reads drafts (RPC plus realtime channel) and calls actions (edge function routes or RPCs), within the security rules above.
 - Where the "Order requests" entry sits in the POS menu, tile colours from the existing theme, sheet layout (through the impeccable skill, as every POS screen change).
-- How the clocks run (a scheduled job, or checks on read plus a job): the 2-min hand-over, speaker announcements, 2-min reminders, the 10-min prompt and the 15-min cancel, the 10-min payment expiry.
+- How the clocks run (a scheduled job, or checks on read plus a job): the 2-min hand-over, speaker announcements, 2-min reminders, the 10-min prompt and the 15-min cancel, the 30-min payment expiry.
 - Data changes for the merged approval stage, the hand-over setting, the "who has the count" state, the remind mark.
 - Removing the Telegram buttons from new messages while old callbacks keep working.
+
+## Changes after the mockups (Damian, 2026-12-22)
+
+- The customer has 30 minutes to pay after approval; the 10-minute clock is the shop's time to check a slip (already the shop clock).
+- No COD from app orders; COD is ordered in the Messenger chat.
+- Pay screen: PromptPay QR or TrueMoney QR.
+- Customer cancel buttons say "Cancel" (English), in soft red; every cancel button is soft red.

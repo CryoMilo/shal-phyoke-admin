@@ -20,8 +20,8 @@
 - No change to `print_jobs`, `printerService.js`, or how `bot_place_order` makes the order.
 - The chat path (`source = 'chat'`) keeps its behaviour and Telegram buttons. Old Telegram callbacks keep working; new page messages carry no buttons and no `force_reply`.
 - New Burmese customer lines are marked `// draft`, end with ရှင့်, never use ။, never address the customer (အမ/ညီမ/အကို/ကို or name).
-- Clocks (spec values): stock hand-over at 2 min (setting `stock_handover`, default on); speaker at 0, 1, 2 min while with staff (every minute when hand-over is off); admin Telegram reminder every 2 min in `approval_wait` and `slip_wait`; customer asked to cancel at 10 min; automatic cancel at 15 min from entering the stage, reason "Sorry we are not able to serve now"; `pay_wait` expires 10 min after approval.
-- Held stock: from the count (and from approval for stock already counted) until Paid/Place (COD); released on every cancel, withdraw, timeout and expiry.
+- Clocks (spec values): stock hand-over at 2 min (setting `stock_handover`, default on); speaker at 0, 1, 2 min while with staff (every minute when hand-over is off); admin Telegram reminder every 2 min in `approval_wait` and `slip_wait`; customer asked to cancel at 10 min; automatic cancel at 15 min from entering the stage, reason "Sorry we are not able to serve now"; `pay_wait` expires 30 min after approval (the 10-min clock is the shop's slip check). No COD from app orders; PromptPay QR or TrueMoney QR (Damian, 2026-12-22).
+- Held stock: from the count (and from approval for stock already counted) until Paid; released on every cancel, withdraw, timeout and expiry.
 - POS screens follow the approved mockups exactly (Task 1). Every POS screen goes through the impeccable skill.
 - Do not run prettier. `grep -E` for alternation. Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -59,7 +59,7 @@ Each line has a test in the task named after it.
   - `public.draft_quote(p_draft uuid) returns jsonb`: the quote `order_page_state` builds today (lines minus sold_out, fee, coupon), service role only.
   - `public.order_requests() returns jsonb` (security definer; raises `42501` unless `jwt_role() = 'admin'`): array, newest first, of page drafts in `approval_wait`, `pay_wait`, `slip_wait`, plus `cancelled`/`expired` updated in the last 2 minutes. Each: `id, status, messenger_name, items, sold_out, fulfilment, address, phone, fee, fee_done, fee_needed (fulfilment = 'delivery' and fee_done is not true), asks, count_with, count_at, stage_at, reminded_at, ask_cancel, extended, pay, slip_url, cancel_reason, quote (draft_quote), updated_at`.
   - `public.stock_checks() returns jsonb` (raises `42501` unless `jwt_role() = 'staff'`): array of `{ id, count_at, asks: [{ index, kind, source_id, name, need, answered, dishes: [{ name, uses }] }] }` for `approval_wait` page drafts with `count_with = 'staff'` and an unanswered ask. `dishes` lists this draft's dishes drawing on a shared source with their `menu_item_shared_items.uses` (empty for a dish source). No other fields.
-  - `public.keep_holds(p_draft uuid, p_needs jsonb) returns void` (service role): for each `{kind, source_id, qty}` whose source has a count (`stock_count is not null`), upsert one hold for the draft with `until = now() + interval '20 minutes'`.
+  - `public.keep_holds(p_draft uuid, p_needs jsonb, p_minutes int) returns void` (service role): for each `{kind, source_id, qty}` whose source has a count (`stock_count is not null`), upsert one hold for the draft with `until = now() + make_interval(mins => p_minutes)`. Callers: count 20, approve 35 (30 to pay + slack), slip 20.
   - `public.shop_sound(p_sound text, p_title text) returns void` (service role): `realtime.send(jsonb_build_object('sound', p_sound, 'title', p_title), 'play_sound', 'shop-sound-alerts', false)`.
   - Trigger on `bot_orders` (insert/update, `source = 'page'`): `realtime.send(jsonb_build_object('id', new.id, 'status', new.status, 'op', tg_op), tg_op, 'shop:requests', true)`; policy `"shop requests: pos receive"` on `realtime.messages` for `realtime.topic() = 'shop:requests' and (select public.can_use('pos'))`.
   - `order_page_timeouts()` rewritten: when any page draft is in `approval_wait`, `pay_wait` or `slip_wait`, one `net.http_post` to `/functions/v1/messenger/event` with body `{"kind":"request_clock"}`; `order_page_late()` dropped.
@@ -72,7 +72,7 @@ Each line has a test in the task named after it.
   - as staff, `stock_checks()` returns the draft with one ask and its text contains neither the seeded customer name nor the address (Review Focus 5);
   - a shared source used by two dishes in the draft returns both in `dishes` with their `uses` (Review Focus 4);
   - as admin, `stock_checks()` throws `42501`;
-  - `keep_holds` with one counted and one uncounted source creates exactly one hold, `until` between 19 and 21 minutes ahead;
+  - `keep_holds(…, 20)` with one counted and one uncounted source creates exactly one hold, `until` between 19 and 21 minutes ahead;
   - a `request` event can be logged.
 - [ ] **Step 2:** `supabase db reset` (wait for it), sleep 8, `supabase test db`. Expected: `order_requests.test.sql` fails (status check / missing functions).
 - [ ] **Step 3:** Write the migration per Interfaces. Grants: `order_requests()` and `stock_checks()` to `authenticated` only; the rest to `service_role` only; revoke from `public, anon`.
@@ -101,7 +101,7 @@ Each line has a test in the task named after it.
   - hand-over off: at 4:05, `sounded 4` → `["sound"]`, never `handover`.
   - `approval_wait`, `stage_at` t0: at 2:00 with `nudged_at` null → includes `nudge`; at 3:00 with `nudged_at` 2:00 → no `nudge`; at 4:00 → `nudge`; at 10:00 with `ask_cancel false` → includes `ask_cancel`; at 15:00 → `["timeout"]` only.
   - `slip_wait` behaves the same for nudge/ask_cancel/timeout and never `sound`/`handover`.
-  - `pay_wait`: at 9:59 → `[]`; at 10:00 → `["expire"]`.
+  - `pay_wait`: at 29:59 → `[]`; at 30:00 → `["expire"]`; never `nudge` or `ask_cancel`.
   - `approvable`: pickup with all asks answered → true; delivery with `fee_done null` → false; an ask with `answer null` → false; `stock_done false` → false; no asks, nearby place (`fee_done true`) → true (Review Focus 2).
   - `cartBlock([{status:"approval_wait",…}])` → `first_waiting`; `editingOrder({source:"page",status:"approval_wait"})` → false; `editingOrder({source:"page",status:"collecting"})` → true.
   - `sourceNeeds`: two lines (qty 2 and 1) on one shared source with uses 2 and 1 → `[{kind:"shared", source_id, qty:5}]`.
@@ -126,7 +126,7 @@ Each line has a test in the task named after it.
   - `extend` (Wait 5 more minutes): from `approval_wait`/`slip_wait` with `ask_cancel`; sets `extended true`; notice "Customer chose to wait 5 more minutes".
   - `remind`: allowed in `approval_wait` and `slip_wait` when `remindDue(stage_at, reminded_at)`; notice "Customer is waiting · <stage>", no buttons.
   - `slip`: from `pay_wait`; status `slip_wait`, `stage_at now`, `nudged_at null`, `ask_cancel false`, `keep_holds`; notice photo "Slip to check · ฿total" with **no** buttons.
-  - `cod`: pickup only as today; status `slip_wait`, `stage_at now`; notice "Cash on delivery · ฿total", no buttons.
+  - `cod`: removed; `pageCod` and the page's COD option go (no COD from app orders).
   - `kpay`: unchanged (handover).
   - `coupon`, `notes`: allowed statuses become `collecting` (coupon) and unchanged for notes.
 - Produces (POS routes, `messenger/pos/<route>`, body JSON with `draft`; header `Authorization: Bearer <user JWT>`):
@@ -134,7 +134,7 @@ Each line has a test in the task named after it.
   - `count {draft, index, n: number | "yes"}`: staff only while `count_with = 'staff'`, admin only while `count_with = 'admin'`, else 409 `{code:"not_yours"}`; calls `countAnswer`; then `keep_holds(sourceNeeds(...))`. Stock short → status back to `collecting` with `sold_out`, as `countAnswer` does today, and the customer page shows the gone lines.
   - `fee {draft, fee}` (admin): `approval_wait` only; `fee 0–999`; sets `fee`, `fee_done true`.
   - `approve {draft}` (admin): `approval_wait` and `approvable` else 409 `{code:"not_ready"}` / `{code:"no_longer"}`; status `pay_wait`, `stage_at now`, `approved_by`, `keep_holds`; `say(SAY.my.approved)`; notice; logs `approved`.
-  - `paid {draft}` / `cod {draft}` (admin): the existing Paid/COD branch of `onTelegram` moved into `placeDraft(db, d, by, kind)` and called from both; 409 unless `slip_wait` with the matching `pay`.
+  - `paid {draft}` (admin): the existing Paid branch of `onTelegram` moved into `placeDraft(db, d, by)` and called from both; 409 unless `slip_wait`. The Telegram `cod` branch stays only for page drafts already waiting at release.
   - `cancel {draft, reason?}` (admin): any of `approval_wait`, `pay_wait`, `slip_wait`; same effect as today's confirmed cancel (`cancelled`, reason or null, `release_holds`, `say` reason or `cancelNoReason`), via a shared `cancelDraft(db, d, by, reason)` that the Telegram `xr:` branch also calls; it sends the notice "Cancelled (by): reason".
   - Every state change uses `saveIfUnchanged` (or `save`'s status guard) so the loser of a race gets 409 `{code:"no_longer"}` and sends nothing (Review Focus 1, 3).
 - Produces (clock): `onEvent` kind `request_clock` → `requestClock(db)`: reads page drafts in `approval_wait`, `pay_wait`, `slip_wait` and `app_settings.pillow.stock_handover` (default true); per draft runs `clockActions` and applies, each write guarded by `saveIfUnchanged`:
@@ -143,9 +143,9 @@ Each line has a test in the task named after it.
   - `nudge`: notice "Order request waiting to approve · N min" / "Payment waiting to check · N min", `nudged_at now`;
   - `ask_cancel`: `ask_cancel true`, notice;
   - `timeout`: `cancelDraft(..., by "Pillow", reason SAY.my.notServing)`, logs `timed_out`;
-  - `expire`: status `expired`, `release_holds`, `say(SAY.my.payExpired)`, notice "Expired: no payment in 10 minutes", logs `expired`.
+  - `expire`: status `expired`, `release_holds`, `say(SAY.my.payExpired)`, notice "Expired: no payment in 30 minutes", logs `expired`.
   - `keep_holds` at **approve** covers stock counted earlier (no new check), per the spec's "held from approval".
-- New lines in `lines.ts` (my `// draft`, en): `approved` ("Your order is approved, please pay on the page"), `notServing` (en exactly "Sorry we are not able to serve now"), `payExpired` ("The order expired because payment didn't arrive in 10 minutes"). Notice texts in English.
+- New lines in `lines.ts` (my `// draft`, en): `approved` ("Your order is approved, please pay on the page"), `notServing` (en exactly "Sorry we are not able to serve now"), `payExpired` ("The order expired because payment didn't arrive in 30 minutes"). Notice texts in English.
 - Removed for page drafts: `sendAsks`' Telegram buttons and the fee question (`pagePlace`), `pageTimeout` and its handover. Old callbacks remain for messages already sent.
 
 - [ ] **Step 1: Write failing tests** in `lines.test.ts`: `SAY.en.notServing === "Sorry we are not able to serve now"`; every new `SAY.my` line ends with `ရှင့်` and contains no `။`.
@@ -159,7 +159,7 @@ Each line has a test in the task named after it.
   - `withdraw` racing `approve` (two curls in parallel) → exactly one succeeds (Review Focus 3);
   - slip → `slip_wait`; `paid` and admin `cancel` in parallel → one wins; if `paid` won, an order exists and the draft is `placed` (Review Focus 1);
   - `stage_at` set to −15:00 in `approval_wait` then the clock → `cancelled` with reason `notServing`;
-  - `pay_wait` with `stage_at` −10:00 → `expired`, holds 0;
+  - `pay_wait` with `stage_at` −30:00 → `expired`, holds 0;
   - a staff JWT on `approve` → 401/403.
   Expected: every line prints `ok`.
 - [ ] **Step 5:** Commit `feat(pillow): order requests: one approval, POS routes, notices only, request clock`.
@@ -176,7 +176,7 @@ Each line has a test in the task named after it.
 
 - [ ] **Step 1: Write failing tests:** `screenFor` with `approval_wait` → `waiting`; with `approval_wait` and `local.browse` on `cart` → `cart`; `pay_wait` with `local.edit` on `cart` → `pay`; the visit's own `expired` draft → `lapsed`; `watches("pay", {draft:{status:"pay_wait"}})` → true.
 - [ ] **Step 2:** `npx vitest run src/order`. Expected: FAIL.
-- [ ] **Step 3:** Implement: Place screen's button says **Request order**; `Waiting` shows "Waiting for the shop to approve", **Change order** (→ `withdraw`, back to cart) and, when `draft.ask_cancel && !draft.extended`, the prompt **Cancel order** / **Wait 5 more minutes**; `Pay` shows **Cancel order** and minutes left (`stage_at` + 10); `Confirming` shows the same prompt when `ask_cancel`; new `Lapsed` screen; remove the stock/fee wait copy. New i18n keys marked `// draft`: `wait_approve`, `change_order`, `cancel_order`, `ask_cancel`, `wait_more`, `lapsed`, `pay_left`. Exact layout from the approved mockup.
+- [ ] **Step 3:** Implement: Place screen's button says **Request order**; `Waiting` shows "Waiting for the shop to approve", **Change order** (→ `withdraw`, back to cart) and, when `draft.ask_cancel && !draft.extended`, the prompt **Cancel** / **Wait 5 more minutes**; `Pay` offers PromptPay QR or TrueMoney QR (from `state.ways`), shows minutes left (`stage_at` + 30) and **Cancel**, no COD button; `Confirming` shows the same prompt when `ask_cancel`; new `Lapsed` screen; remove the stock/fee wait copy. Every cancel button is soft red; the customer's says "Cancel" in both languages (Damian, 2026-12-22). New i18n keys marked `// draft`: `wait_approve`, `change_order`, `cancel_order`, `ask_cancel`, `wait_more`, `lapsed`, `pay_left`. Exact layout from the approved mockup.
 - [ ] **Step 4:** Same command PASS; `npm run build` succeeds.
 - [ ] **Step 5:** Commit `feat(order-page): one request, one wait, change or cancel`.
 
@@ -212,7 +212,7 @@ Each line has a test in the task named after it.
 
 - [ ] **Step 1: Failing tests** for `tileOf` (each status, minutes, reminded) and `needsAdmin`.
 - [ ] **Step 2:** `npx vitest run src/components/requests`. Expected: FAIL.
-- [ ] **Step 3:** Implement the page per the mockup: grid of `RequestTile`, live via `subscribeRequests` (refetch on any message and on `RESYNC`), a 30-s tick for minutes; `RequestSheet` per stage: To approve (Stock: "Waiting for staff to count · m:ss" until `count_with = 'admin'`, then `CountBar`; Fee: quick buttons from `app_settings.order_page.places` fees, distinct, plus a number box, shown only when `fee_needed`; **Approve** disabled until `approvable`), Waiting for payment, Slip to check (slip image, total, **Paid** or **Place (COD)**); **Cancel…** with a reason box and **No reason**; a 409 shows "Already handled" and closes. Nav item "Order requests" under Orders with the `needsAdmin` badge.
+- [ ] **Step 3:** Implement the page per the mockup: grid of `RequestTile`, live via `subscribeRequests` (refetch on any message and on `RESYNC`), a 30-s tick for minutes; `RequestSheet` per stage: To approve (Stock: "Waiting for staff to count · m:ss" until `count_with = 'admin'`, then `CountBar`; Fee: quick buttons from `app_settings.order_page.places` fees, distinct, plus a number box, shown only when `fee_needed`; **Approve** disabled until `approvable`), Waiting for payment, Slip to check (slip image, total, **Paid**); **Cancel…** with a reason box and **No reason**; a 409 shows "Already handled" and closes. Nav item "Order requests" under Orders with the `needsAdmin` badge.
 - [ ] **Step 4:** Tests PASS, `npm run lint`, `npm run build`.
 - [ ] **Step 5:** Commit `feat(pos): Order requests page`.
 
