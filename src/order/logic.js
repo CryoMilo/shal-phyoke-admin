@@ -27,6 +27,9 @@ export function screenFor(state, menu, local, now = new Date()) {
 }
 
 // Read the state again every few seconds: while the shop is answering, or while the cart waits on the 2-order cap.
+// A remove or quantity change clears a line's mark to undefined; only a real count locks the cart.
+export const overStock = (over) => Object.values(over ?? {}).some((v) => v != null);
+
 export const watches = (screen, state) => ["waiting", "confirming", "place"].includes(screen) || state?.draft?.status === "slip_wait" || !!state?.block;
 
 export const isOpen = (menu, now = new Date()) => menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));

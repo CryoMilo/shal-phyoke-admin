@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
-import { dishName, holdLine, newStamps } from "../logic";
+import { dishName, overStock, holdLine, newStamps } from "../logic";
 
 const Progress = ({ at }) => (
 	<div className="progress" aria-hidden="true">
@@ -22,7 +22,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
 	const off = coupon ? Math.min(Number(stamps?.value ?? 69), food) : 0;
 	const goneNames = cart.filter((l) => gone.includes(l.key)).map((l) => dishName(byId[l.menu_item_id] ?? { name_burmese: "?" }, lang));
-	const blocked = goneNames.length > 0 || Object.keys(over).length > 0 || !live.length;
+	const blocked = goneNames.length > 0 || overStock(over) || !live.length;
 	return (
 		<main className="page">
 			<Progress at={1} />

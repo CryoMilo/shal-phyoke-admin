@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -184,5 +184,13 @@ describe("watches", () => {
 		expect(watches("cart", { block: null, draft: null })).toBe(false);
 		expect(watches("confirming", { block: null, draft: null })).toBe(true);
 		expect(watches("home", { block: null, draft: { status: "slip_wait" } })).toBe(true);
+	});
+});
+
+describe("overStock", () => {
+	it("only a real over-stock count locks the cart, not one cleared by a remove or a quantity change", () => {
+		expect(overStock({})).toBe(false);
+		expect(overStock({ a: undefined })).toBe(false);
+		expect(overStock({ a: undefined, b: 2 })).toBe(true);
 	});
 });
