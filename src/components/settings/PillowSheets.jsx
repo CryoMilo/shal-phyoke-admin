@@ -7,7 +7,7 @@ import { Field } from "../ui/Field";
 import { fieldBox } from "../ui/fieldStyles";
 import { IconTile, Label, Row, Switch, Tag } from "./parts";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePillowKey, useQrUrl, useRemoveWay, useSaveWay, useSetGeminiKey, useTestGeminiKey, useToggleWay, useWays } from "../../queries/pillow";
+import { useOrderPage, usePillowKey, useQrUrl, useSaveOrderPage, useRemoveWay, useSaveWay, useSetGeminiKey, useTestGeminiKey, useToggleWay, useWays } from "../../queries/pillow";
 import { uploadQr, removeQr } from "../../api/pillow";
 import { METHODS, wayLabel, waySub } from "./payWays";
 import { DEFAULT_PERSONALITY } from "../../../supabase/functions/messenger/bot.ts";
@@ -376,6 +376,75 @@ const WaySheet = ({ open, onClose, onBack, method, kind, way, hasDefault }) => {
 					</div>
 				</>
 			)}
+		</Sheet>
+	);
+};
+
+// ---- Delivery places: the order page's presets. Picking one needs no phone number and has a set fee.
+// Pillow's typed orders still use their own fee list (FEES in shop.ts).
+export const PlacesSheet = ({ open, onClose }) => {
+	const { data: page = {} } = useOrderPage();
+	const save = useSaveOrderPage();
+	const [rows, setRows] = useState([]);
+	useEffect(() => {
+		if (open) setRows((page.places ?? []).map((p) => ({ place: p.place, fee: String(p.fee) })));
+	}, [open, page.places]);
+	const set = (i, patch) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+	const clean = rows.filter((r) => r.place.trim());
+	const ok = clean.every((r) => /^\d{1,4}$/.test(r.fee));
+	const onSave = () =>
+		save
+			.mutateAsync({ ...page, places: clean.map((r) => ({ place: r.place.trim(), fee: Number(r.fee) })) })
+			.then(onClose, () => {});
+	return (
+		<Sheet
+			open={open}
+			onOpenChange={(o) => !o && onClose()}
+			title="Delivery places"
+			description="Buildings nearby with a set fee. On the order page, picking one needs no phone number."
+			footer={
+				<Button className="w-full" onClick={onSave} disabled={!ok} loading={save.isPending}>
+					Save places
+				</Button>
+			}>
+			<ul className="flex flex-col gap-2">
+				{rows.map((r, i) => {
+					const name = r.place.trim() || `Place ${i + 1}`;
+					return (
+						<li key={i} className="flex items-center gap-2">
+							<input
+								aria-label={`Place ${i + 1}`}
+								className={`${fieldBox(false)} min-w-0 flex-1`}
+								value={r.place}
+								placeholder="Building name"
+								onChange={(e) => set(i, { place: e.target.value })}
+							/>
+							<input
+								aria-label={`Fee: ${name}`}
+								className={`${fieldBox(false)} w-20 text-right tabular-nums`}
+								inputMode="numeric"
+								value={r.fee}
+								placeholder="฿"
+								onChange={(e) => set(i, { fee: e.target.value.replace(/\D/g, "").slice(0, 4) })}
+							/>
+							<button
+								type="button"
+								aria-label={`Remove ${name}`}
+								onClick={() => setRows((x) => x.filter((_, j) => j !== i))}
+								className="press grid size-11 place-items-center text-muted">
+								<Trash2 className="size-4" aria-hidden />
+							</button>
+						</li>
+					);
+				})}
+			</ul>
+			<button
+				type="button"
+				onClick={() => setRows((r) => [...r, { place: "", fee: "" }])}
+				className="press mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-base-300 text-[14.5px] text-muted">
+				<Plus className="size-4" aria-hidden />
+				Add a place
+			</button>
 		</Sheet>
 	);
 };

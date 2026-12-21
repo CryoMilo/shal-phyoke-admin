@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { orderTypesFor, menuCategories, itemsInCategory, searchMenu, cartCount, qtyByMenuItem, changeDue } from "../newOrderLogic";
+import { orderTypesFor, menuCategories, itemsInCategory, searchMenu, cartCount, qtyByMenuItem, changeDue, canAdd } from "../newOrderLogic";
 
 const items = [
 	{ id: "a", category: "Rice", is_regular: true, is_combo: false, tags: ["day"] },
@@ -69,4 +69,13 @@ describe("searchMenu", () => {
 		expect(searchMenu(all, "  ", false)).toEqual([]);
 		expect(searchMenu(all, "a", true).map((i) => i.id)).toEqual(["2"]);
 	});
+});
+
+describe("canAdd", () => {
+	it("stops at the count left", () => {
+		expect(canAdd({ left: 3 }, 2)).toBe(true);
+		expect(canAdd({ left: 3 }, 3)).toBe(false);
+	});
+	it("a dish on hold for an order page customer can't be added", () => expect(canAdd({ left: 2, held: true }, 0)).toBe(false));
+	it("an uncounted dish always can", () => expect(canAdd({ left: null }, 40)).toBe(true));
 });

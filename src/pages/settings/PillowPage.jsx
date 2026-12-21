@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight, KeyRound, Landmark, Moon, NotebookText, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Wallet } from "lucide-react";
-import { usePillow, usePillowDay, usePillowKey, useSavePillow, useWays } from "../../queries/pillow";
+import { Building2, ChevronLeft, ChevronRight, KeyRound, Landmark, Moon, NotebookText, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Wallet } from "lucide-react";
+import { useOrderPage, usePillow, usePillowDay, usePillowKey, useSavePillow, useWays } from "../../queries/pillow";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { hoursOf, statusLine, validRange } from "../../utils/pillowHours";
 import { showToast } from "../../utils/toastUtils";
 import { TimeField } from "../../components/ui/PickerFields";
 import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/settings/parts";
 import { Segmented } from "../../components/ui/Segmented";
-import { KeySheet, MethodSheet, TextSettingSheet } from "../../components/settings/PillowSheets";
+import { KeySheet, MethodSheet, PlacesSheet, TextSettingSheet } from "../../components/settings/PillowSheets";
 import { METHODS, wayLabel } from "../../components/settings/payWays";
 import pillowFace from "../../assets/bots/pillow.png";
 
@@ -93,6 +93,7 @@ const PillowPage = () => {
 	const [day, setDay] = useState(today);
 	const { data: n } = usePillowDay(day);
 	const { data: key = {} } = usePillowKey();
+	const { data: orderPage } = useOrderPage();
 	const { data: ways = [] } = useWays();
 	const [sheet, setSheet] = useState(null); // "key" | "personality" | "shopNotes" | a method
 
@@ -197,6 +198,12 @@ const PillowPage = () => {
 						}
 						onClick={() => setSheet("shopNotes")}
 					/>
+					<Row
+						lead={<IconTile icon={Building2} />}
+						title="Delivery places"
+						sub={orderPage?.places?.length ? `${orderPage.places.length} places · order page` : "None yet"}
+						onClick={() => setSheet("places")}
+					/>
 				</Group>
 
 				<Group title="Payment methods" help="Pillow always sends the PromptPay QR first. The other ways go out only when a customer asks for them, if they are on.">
@@ -262,6 +269,7 @@ const PillowPage = () => {
 					<Row title="Cost" value={n ? `≈ $${cost.toFixed(2)}` : "–"} />
 				</Group>
 			</div>
+			<PlacesSheet open={sheet === "places"} onClose={() => setSheet(null)} />
 			<KeySheet open={sheet === "key"} onClose={() => setSheet(null)} />
 			{["personality", "shopNotes"].map((field) => (
 				<TextSettingSheet key={field} open={sheet === field} onClose={() => setSheet(null)} field={field} settings={settings} saving={save.isPending} onSave={(patch) => save.mutateAsync({ ...settings, ...patch })} />

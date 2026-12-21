@@ -19,6 +19,9 @@ const SharedItemSheet = ({ item, onClose }) => {
 	const [english, setEnglish] = useState(item?.name_english ?? "");
 	const [inStock, setInStock] = useState(item?.in_stock ?? true);
 	const [dishIds, setDishIds] = useState(item?.dish_ids ?? []);
+	const [uses, setUses] = useState(item?.uses ?? {});
+	const startLeft = item?.left == null ? "" : String(item.left);
+	const [left, setLeft] = useState(startLeft);
 	const [adding, setAdding] = useState(false);
 	const [search, setSearch] = useState("");
 	const [confirmDelete, setConfirmDelete] = useState(false);
@@ -40,7 +43,17 @@ const SharedItemSheet = ({ item, onClose }) => {
 		onClose();
 	};
 	const onSave = () =>
-		run(() => save.mutateAsync({ id: item?.id, name_burmese: burmese, name_english: english, in_stock: inStock, dish_ids: dishIds }));
+		run(() =>
+			save.mutateAsync({
+				id: item?.id,
+				name_burmese: burmese,
+				name_english: english,
+				in_stock: inStock,
+				dish_ids: dishIds,
+				uses: Object.fromEntries(dishIds.map((d) => [d, uses[d] ?? 1])),
+				...(left !== startLeft && { stock_count: left === "" ? null : Number(left) }),
+			})
+		);
 	const pick = (id) => {
 		setDishIds((ids) => [...ids, id]);
 		setAdding(false);
@@ -95,6 +108,14 @@ const SharedItemSheet = ({ item, onClose }) => {
 				</span>
 				<Switch on={inStock} label="In stock" onChange={setInStock} />
 			</div>
+			<Field
+				label="Left today"
+				inputMode="numeric"
+				placeholder="Not counted"
+				value={left}
+				onChange={(e) => setLeft(e.target.value.replace(/\D/g, "").slice(0, 4))}
+				hint="Each sale takes it down, POS and order page alike. Blank: not counted. Clears at 7:00."
+			/>
 
 			<div className="mt-4 mb-1.5 flex justify-between text-[13px]">
 				<span className="font-medium">Used by</span>
@@ -110,6 +131,18 @@ const SharedItemSheet = ({ item, onClose }) => {
 						return (
 							<li key={id} className="flex min-h-11 items-center gap-2 border-t border-base-300/70 first:border-0">
 								<span className="min-w-0 flex-1 truncate text-[14.5px]">{d ? dishName(d) : name}</span>
+								<label className="flex items-center gap-1.5 text-[13px] text-muted">
+									Uses
+									<select
+										aria-label={`Uses: ${name}`}
+										value={uses[id] ?? 1}
+										onChange={(e) => setUses((u) => ({ ...u, [id]: Number(e.target.value) }))}
+										className="h-9 rounded-field border border-base-300 bg-base-100 px-2 text-[14.5px] text-base-content">
+										{[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+											<option key={n}>{n}</option>
+										))}
+									</select>
+								</label>
 								<button
 									type="button"
 									aria-label={`Remove ${name}`}

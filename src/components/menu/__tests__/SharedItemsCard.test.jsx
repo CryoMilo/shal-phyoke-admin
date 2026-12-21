@@ -18,7 +18,7 @@ const ITEMS = [
 ];
 const SHARED = [
 	{ id: "s1", name_burmese: "အီကြာကွေး", name_english: "Dough stick", in_stock: true, dish_ids: ["k1"] },
-	{ id: "s2", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, dish_ids: ["d1", "d2", "d3"] },
+	{ id: "s2", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, dish_ids: ["d1", "d2", "d3"], uses: { d3: 2 }, left: null },
 ];
 
 vi.mock("../../../queries/menu", () => ({
@@ -63,7 +63,7 @@ describe("Shared items card", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Remove ဖက်တီး (ကြက်ပေါင် 2တုံး)" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() =>
-			expect(save).toHaveBeenCalledWith({ id: "s2", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, dish_ids: ["d1", "d2"] })
+			expect(save).toHaveBeenCalledWith({ id: "s2", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, dish_ids: ["d1", "d2"], uses: { d1: 1, d2: 1 } })
 		);
 	});
 
@@ -78,7 +78,7 @@ describe("Shared items card", () => {
 		fireEvent.click(screen.getByRole("button", { name: /Phat Tee/ }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() =>
-			expect(save).toHaveBeenCalledWith({ id: undefined, name_burmese: "ကြက်ကြော်ကြီး", name_english: "", in_stock: true, dish_ids: ["d3"] })
+			expect(save).toHaveBeenCalledWith({ id: undefined, name_burmese: "ကြက်ကြော်ကြီး", name_english: "", in_stock: true, dish_ids: ["d3"], uses: { d3: 1 } })
 		);
 	});
 
@@ -89,5 +89,16 @@ describe("Shared items card", () => {
 		expect(remove).not.toHaveBeenCalled();
 		fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }));
 		await waitFor(() => expect(remove).toHaveBeenCalledWith("s1"));
+	});
+	it("each dish says how many it uses, and Left today saves a count (blank = not counted)", async () => {
+		render(<SharedItemsCard />);
+		fireEvent.click(screen.getByRole("button", { name: /Drumsticks/ }));
+		expect(screen.getByLabelText("Uses: ဖက်တီး (ကြက်ပေါင် 2တုံး)").value).toBe("2");
+		fireEvent.change(screen.getByLabelText("Uses: ကြက်ပေါင်ကြော်"), { target: { value: "3" } });
+		fireEvent.change(screen.getByLabelText("Left today"), { target: { value: "12" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() =>
+			expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: "s2", uses: { d1: 3, d2: 1, d3: 2 }, stock_count: 12 }))
+		);
 	});
 });
