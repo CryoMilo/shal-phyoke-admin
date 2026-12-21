@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
-import { dishName, holdLine, newStamps } from "../logic";
+import { addCap, dishName, overStock, holdLine, newStamps } from "../logic";
 
 const Progress = ({ at }) => (
 	<div className="progress" aria-hidden="true">
@@ -22,7 +22,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
 	const off = coupon ? Math.min(Number(stamps?.value ?? 69), food) : 0;
 	const goneNames = cart.filter((l) => gone.includes(l.key)).map((l) => dishName(byId[l.menu_item_id] ?? { name_burmese: "?" }, lang));
-	const blocked = goneNames.length > 0 || Object.keys(over).length > 0 || !live.length;
+	const blocked = goneNames.length > 0 || overStock(over) || !live.length;
 	return (
 		<main className="page">
 			<Progress at={1} />
@@ -44,7 +44,6 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 						const max = over[l.key];
 						return (
 							<div key={l.key} className={`line${gone.includes(l.key) ? " gone" : ""}`}>
-								<span className="q num">{l.quantity}</span>
 								<div>
 									<div className="mmn">{dishName(item, lang)}</div>
 									{(lineSub(l, byId, lang) || l.note) && (
@@ -57,6 +56,18 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 											)}
 										</div>
 									)}
+									{/* − and + on each line (Damian, 2026-12-22); the X removes it. */}
+									<div className="qs">
+										<button onClick={() => onSetQty(l.key, l.quantity - 1)} disabled={l.quantity <= 1} aria-label="−">
+											<Icon name="minus" />
+										</button>
+										<b className="num" aria-live="polite">
+											{l.quantity}
+										</b>
+										<button onClick={() => onSetQty(l.key, l.quantity + 1)} disabled={addCap(item, cart) < 1} aria-label="+">
+											<Icon name="plus" />
+										</button>
+									</div>
 									{max != null && (
 										<>
 											<div className="sub mm" style={{ color: "#8a3d0c", fontWeight: 700 }}>
