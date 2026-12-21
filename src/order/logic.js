@@ -10,8 +10,8 @@ export function screenFor(state, menu, local, now = new Date()) {
 	if (local.error === "in_chat") return "in_chat";
 	const d = state?.draft?.source === "page" ? state.draft : null;
 	if (d && OPEN_STEPS.includes(d.status)) {
-		// After the request the customer may step out to the menu (look only) while the shop checks the slip.
-		if (d.status === "slip_wait") return !local.requestSent ? "request" : local.browse && ["home", "category", "coupons"].includes(local.screen) ? local.screen : "confirming";
+		// After the request the customer may step out to the menu and fill a second cart while the shop checks the slip.
+		if (d.status === "slip_wait") return !local.requestSent ? "request" : local.browse && ["home", "category", "coupons", "cart"].includes(local.screen) ? local.screen : "confirming";
 		// Back from Pay (local.edit): the cart (with the menu) and the place can still change until the slip is in.
 		if (d.status === "pay_wait") return local.edit && ["home", "category", "cart", "place"].includes(local.screen) ? local.screen : "pay";
 		if ((d.status === "stock_wait" || d.status === "fee_wait") && d.fulfilment) return "waiting";
@@ -20,6 +20,7 @@ export function screenFor(state, menu, local, now = new Date()) {
 	if (d && d.id === local.draftId) {
 		if (d.status === "placed" || d.status === "delivered") return local.requestSent ? "placed" : "request";
 		if (d.status === "handover") return "in_chat";
+		if (d.status === "cancelled") return "cancelled";
 	}
 	if (!isOpen(menu, now) && !local.browse) return "closed";
 	return local.screen;

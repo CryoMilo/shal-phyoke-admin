@@ -252,6 +252,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .notice .moon{width:96px;height:96px;border-radius:50%;background:#1c1a17;color:#ffc21a;display:grid;place-items:center;margin-bottom:18px}
 .notice .moon svg{width:44px;height:44px}
 .notice p{margin:6px 0 0;font-size:13.5px;color:#4a4237;font-weight:600;line-height:1.5}
+.waitline{margin:0 0 10px;font-size:13px;line-height:1.6;text-align:center;color:#7a6a55}
 .ghost{margin-top:18px;min-height:50px;padding:0 20px;border-radius:15px;background:#fffaf0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
 .loading{min-height:100dvh;display:grid;place-items:center}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:50;background:#1c1a17;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 10px 24px rgba(0,0,0,.28);animation:fade .2s ease-out}

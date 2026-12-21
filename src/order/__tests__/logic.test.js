@@ -163,3 +163,17 @@ describe("screenFor on Pay", () => {
 		expect(screenFor(state, menu, { screen: "coupons", edit: true })).toBe("pay");
 	});
 });
+
+describe("screenFor: a second order and a cancel", () => {
+	const menu = { items: [], pillow_on: true };
+	const noon = new Date("2026-12-21T12:00:00+07:00");
+	it("while the first waits for approval, the visit may open its cart to fill a second order", () => {
+		const state = { draft: { id: "d1", source: "page", status: "slip_wait" } };
+		expect(screenFor(state, menu, { screen: "cart", browse: true, requestSent: true, draftId: "d1" }, noon)).toBe("cart");
+		expect(screenFor(state, menu, { screen: "cart", browse: false, requestSent: true, draftId: "d1" }, noon)).toBe("confirming");
+	});
+	it("the visit's own order cancelled by the shop shows the Cancelled screen", () => {
+		const state = { draft: { id: "d1", source: "page", status: "cancelled", cancelled: true, cancel_reason: "Out of noodles" } };
+		expect(screenFor(state, menu, { screen: "confirming", draftId: "d1", requestSent: true }, noon)).toBe("cancelled");
+	});
+});

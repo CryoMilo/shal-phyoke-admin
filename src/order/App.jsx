@@ -5,11 +5,11 @@ import { bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, 
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
-import { Cart, Confirming, Coupons, Notice, Pay, Place, Placed, Request, Waiting } from "./screens/Flow";
+import { Cart, Confirming, Coupons, Notice, Pay, Place, Placed, Request, Waiting, Cancelled } from "./screens/Flow";
 
 const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
-const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, edit: false, coupon: false, gone: [], over: {} };
+const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, edit: false, coupon: false, gone: [], over: {} };
 
 // What this visit knows, kept for a reload of the Messenger window (sessionStorage, per link).
 function useLocal(token) {
@@ -116,9 +116,15 @@ export default function App({ token }) {
 	const cats = useMemo(() => categories(items), [items]);
 	const popular = useMemo(() => (menu?.popular ?? []).map((id) => items.find((i) => i.id === id)).filter(Boolean), [menu, items]);
 	const open = menu ? isOpen(menu, now) : false;
-	const canOrder = open && !local.browse;
+	// Browsing while the payment is checked fills a second cart (Damian, 2026-12-21); browsing when closed is look only.
+	const canOrder = open && (!local.browse || checking);
 	const food = local.cart.filter((l) => !local.gone.includes(l.key)).reduce((s, l) => s + l.unit * l.quantity, 0);
 
+	// After Placed or Cancelled: back to the menu with the cart to keep (a second order, or the cancelled one to retry).
+	const nextOrder = (cart) => {
+		patch({ ...FRESH, cart, screen: cart.length ? "cart" : "home" });
+		window.scrollTo(0, 0);
+	};
 	const go = (screenName, extra = {}) => {
 		patch({ screen: screenName, ...extra });
 		window.scrollTo(0, 0);
@@ -173,6 +179,8 @@ export default function App({ token }) {
 					return;
 				}
 				if (e?.body?.code === "no_coupon") return patch({ coupon: false });
+				// The 2-order cap: read the state again so the cart shows why it waits.
+				if (e?.body?.code === "first_waiting" || e?.body?.code === "two_open") return setState(await readState(token));
 				if (e?.body?.code === "bad_line") readMenu(token).then((m) => m && setMenu(m));
 				throw e;
 			}
@@ -221,6 +229,7 @@ export default function App({ token }) {
 				onCoupon={(on) => patch({ coupon: on })}
 				onRemove={(k) => patch((cur) => ({ cart: cur.cart.filter((l) => l.key !== k), gone: cur.gone.filter((g) => g !== k), over: { ...cur.over, [k]: undefined } }))}
 				onSetQty={(k, n) => patch((cur) => ({ cart: cur.cart.map((l) => (l.key === k ? { ...l, quantity: n } : l)), over: { ...cur.over, [k]: undefined } }))}
+				block={state?.block ?? null}
 				onContinue={continueCart}
 			/>
 		);
@@ -232,7 +241,7 @@ export default function App({ token }) {
 				t={t}
 				busy={busy}
 				canRemind={remindIn(state.draft, now) === 0}
-				onBrowse={() => go("home", { browse: true })}
+				onBrowse={() => go("home", { browse: true, second: true, cart: [], coupon: false, gone: [], over: {} })}
 				onRemind={() =>
 					run(async () => {
 						setState(await act("remind", token));
@@ -281,7 +290,8 @@ export default function App({ token }) {
 				}
 			/>
 		);
-	else if (screen === "placed") body = <Placed t={t} state={state} trackUrl={TRACK_URL} />;
+	else if (screen === "placed") body = <Placed t={t} state={state} trackUrl={TRACK_URL} onMenu={() => nextOrder(local.second ? local.cart : [])} />;
+	else if (screen === "cancelled") body = <Cancelled t={t} reason={state?.draft?.cancel_reason ?? null} onMenu={() => nextOrder(local.cart)} />;
 	else body = <Notice t={t} kind="error" onRetry={load} />;
 
 	const menuScreen = screen === "home" || screen === "category";

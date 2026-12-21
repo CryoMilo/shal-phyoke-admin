@@ -17,7 +17,7 @@ const lineSub = (l, byId, lang) =>
 		.map((x) => dishName(x, lang))
 		.join(" · ");
 
-export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, onCoupon, onRemove, onSetQty, onContinue }) {
+export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, block, onCoupon, onRemove, onSetQty, onContinue }) {
 	const live = cart.filter((l) => !gone.includes(l.key));
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
 	const off = coupon ? Math.min(Number(stamps?.value ?? 69), food) : 0;
@@ -107,9 +107,10 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, on
 				</div>
 			</div>
 			<div className="btmcta">
-				<button className={`cta${busy ? " busy" : ""}`} disabled={blocked || busy} onClick={onContinue}>
+				{block && <p className="waitline mm">{t(block)}</p>}
+				<button className={`cta${busy ? " busy" : ""}`} disabled={blocked || busy || !!block} onClick={onContinue}>
 					<span className="mm">{t("continue")}</span>
-					{!blocked && <Icon name="right" />}
+					{!blocked && !block && <Icon name="right" />}
 				</button>
 			</div>
 		</main>
@@ -448,7 +449,7 @@ export function Request({ t, lang, state, busy, onSend }) {
 	);
 }
 
-export function Placed({ t, state, trackUrl }) {
+export function Placed({ t, state, trackUrl, onMenu }) {
 	const d = state.draft;
 	const q = state.quote ?? {};
 	return (
@@ -474,6 +475,9 @@ export function Placed({ t, state, trackUrl }) {
 					<span className="mm">{t("track")}</span>
 				</a>
 			)}
+			<button className="ghost mm" onClick={onMenu}>
+				{t("back_menu")} <Icon name="right" />
+			</button>
 		</main>
 	);
 }
@@ -506,6 +510,22 @@ export function Coupons({ t, stamps }) {
 					{t("coupons_used", { n: stamps.used })}
 				</p>
 			)}
+		</main>
+	);
+}
+
+// The shop cancelled this order (Damian, 2026-12-21): its reason, or the no-reason line, then back to the menu.
+export function Cancelled({ t, reason, onMenu }) {
+	return (
+		<main className="notice" aria-live="polite">
+			<div className="moon">
+				<Icon name="alert" />
+			</div>
+			<h1 className="h">{t("cancelled")}</h1>
+			<p className="mm">{reason || t("cancel_none")}</p>
+			<button className="ghost mm" onClick={onMenu}>
+				{t("back_menu")} <Icon name="right" />
+			</button>
 		</main>
 	);
 }
