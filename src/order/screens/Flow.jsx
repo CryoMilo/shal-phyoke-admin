@@ -56,18 +56,6 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 											)}
 										</div>
 									)}
-									{/* − and + on each line (Damian, 2026-12-22); the X removes it. */}
-									<div className="qs">
-										<button onClick={() => onSetQty(l.key, l.quantity - 1)} disabled={l.quantity <= 1} aria-label="−">
-											<Icon name="minus" />
-										</button>
-										<b className="num" aria-live="polite">
-											{l.quantity}
-										</b>
-										<button onClick={() => onSetQty(l.key, l.quantity + 1)} disabled={addCap(item, cart) < 1} aria-label="+">
-											<Icon name="plus" />
-										</button>
-									</div>
 									{max != null && (
 										<>
 											<div className="sub mm" style={{ color: "#8a3d0c", fontWeight: 700 }}>
@@ -85,6 +73,18 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 								<button className="rm" onClick={() => onRemove(l.key)} aria-label={t("remove")}>
 									<Icon name="x" />
 								</button>
+								{/* − and + on each line (Damian, 2026-12-22); the X removes it. */}
+								<div className="qs">
+									<button onClick={() => onSetQty(l.key, l.quantity - 1)} disabled={l.quantity <= 1} aria-label="−">
+										<Icon name="minus" />
+									</button>
+									<b className="num" aria-live="polite">
+										{l.quantity}
+									</b>
+									<button onClick={() => onSetQty(l.key, l.quantity + 1)} disabled={addCap(item, cart) < 1} aria-label="+">
+										<Icon name="plus" />
+									</button>
+								</div>
 							</div>
 						);
 					})}

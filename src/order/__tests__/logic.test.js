@@ -201,6 +201,8 @@ describe("combos", () => {
 		expect(catOf({ category: "Noodles", is_combo: false })).toBe("Noodles");
 		expect(categories([{ category: "Rice" }, { category: "Noodles", is_combo: true }, { category: "Noodles" }])).toEqual(["Combos", "Rice", "Noodles"]);
 		expect(catTitle("Combos", "en")).toBe("Combos");
+		expect(catTitle("Combos", "my")).toBe("Set Menu များ");
+		expect(catTitle("Combos", "my", true)).toBe("Set Menu များ");
 	});
 	it("start with their fixed dishes and defaults picked, so nothing has to be stepped through", () => {
 		const item = {

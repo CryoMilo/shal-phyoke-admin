@@ -47,7 +47,7 @@ export const visibleItems = (menu, part) => {
 // Category names are English in the POS; the page says them in the customer's language (Damian, 2026-12-21).
 // "Comfort" is Rice: Damian's "ထမင်း Menu များ".
 const CATS = {
-	Combos: { my: "Set Menu", en: "Combos" }, // draft
+	Combos: { my: "Set Menu များ", en: "Combos", whole: true }, // Damian, 2026-12-22
 	Rice: { my: "ထမင်း", en: "Rice" },
 	Noodles: { my: "ခေါက်ဆွဲ", en: "Noodles" },
 	Salad: { my: "အသုပ်", en: "Salads" },
@@ -60,7 +60,7 @@ const ORDER = Object.keys(CATS);
 export const catTitle = (key, lang, home = false) => {
 	const c = CATS[ALIAS[key] ?? key];
 	if (!c) return key;
-	return lang === "my" ? `${c.my}${home ? " Menu များ" : ""}` : c.en;
+	return lang === "my" ? `${c.my}${home && !c.whole ? " Menu များ" : ""}` : c.en;
 };
 // Combos have their own category, first, like the POS (Damian, 2026-12-22), whatever category they are filed under.
 export const catOf = (i) => (i.is_combo ? "Combos" : i.category);

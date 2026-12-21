@@ -1078,3 +1078,7 @@ I wrote a short design and plan and built it in four steps. The local rehearsal 
 ## 2026-12-22 (1 am): first live test
 
 Damian got the order page from Pillow and built a cart, but Continue stayed grey. Cause: removing a dish or changing a quantity left an empty over-stock mark, which the cart counted. He then asked for − and + on cart lines, a Combos category (Set A and D were sitting in Noodles), combos taken the POS way rather than stepped, and the page to behave like the admin app (no zoom into fields, no text selection). All went into PR #70 and to main together, on his say-so.
+
+## 2026-12-22: order page polish
+
+Damian asked for "Set Menu များ" as the combos name, the admin app's fonts in Burmese and English, no item count under the cart bar's total (the big number already says it), and the cart lines aligned. The admin app uses the phone's own fonts, so the order page dropped its web fonts; only the stamp card's decorative serif stays. Damian is merging this one into develop himself.
