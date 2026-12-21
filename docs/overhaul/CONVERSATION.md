@@ -1048,3 +1048,7 @@ Damian asked for the whole build without questions, so I carried on through the 
 On the shop side the POS menu cards now say "2 left" or "On hold" and stop at the count, the shared item editor has a Uses number per dish and a Left today field, a stock-check dish without a shared item has its own Left today, and Settings › Pillow has a Delivery places editor. Menu photos now upload small (600 px WebP) so the page loads fast.
 
 I rehearsed the whole thing on the local stack with curl: an order on an uncounted item asked the staff, a "3" held two for the customer, the Rich Park preset added ฿20 with no phone, the slip went through, the cutlery tick and "less spicy" joined the order notes, and Paid made order 001 with one left. Nothing touched production. The calls I made on his behalf are listed for him in the report, and the release steps are in the runbook for a night he says go.
+
+## 2026-12-21 (evening, later)
+
+Damian cleared the old reminders: he took "reply in English" out of Personality himself, asked me to delete the test draft stuck on its slip (done: only that one row, his handed-over draft stays), and kept the Wrong amount wording. I made him a local test link plus a small helper that plays the staff taps in Telegram, and explained how the page would be hosted and how customers are recognised without a login.

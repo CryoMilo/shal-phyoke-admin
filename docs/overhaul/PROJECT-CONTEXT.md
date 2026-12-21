@@ -85,4 +85,4 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Stamps 1 per ฿100 food on page orders, 10 = ฿69 coupon (settings in `app_settings.order_page`), computed from orders. Delivery places (presets, no phone needed) in Settings › Pillow › Delivery places; Pillow's typed mode keeps `FEES`.
 - Menu photos now upload as 600 px WebP with a year's cache.
 - Next: Damian checks it by hand, then the final whole-branch review, then PR into develop; production per `release-runbook.md` › Order page, after 22:00 with his go. All page copy is draft Burmese.
-- Remind Damian: delete "reply in English" from Personality; test order …1977 still in slip_wait; Wrong amount copy is a draft; check the `menu_items` bucket accepts image/webp; upload `popular.webp` / `cat-<category>.webp` to the `order-page` bucket.
+- Remind Damian: check the `menu_items` bucket accepts image/webp; upload `popular.webp` / `cat-<category>.webp` to the `order-page` bucket.

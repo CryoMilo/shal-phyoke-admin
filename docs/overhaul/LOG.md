@@ -986,3 +986,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-21: POS stock counts on menu cards (N left / On hold), Uses + Left today in shared item and dish editors, Delivery places editor in Settings › Pillow, commit 1984a5c.
 - 2026-12-21: Menu photos upload as 600 px WebP with a year's cache, commit 70ffcdd.
 - 2026-12-21: Local rehearsal: db reset, 674 DB tests pass, 952 vitest pass, build has dist/order.html; curl flow cart → stock_wait → count 3 → hold 2 → place Rich Park → pay_wait 138 → slip → slip_wait → notes → Paid → ORD-20261221-001 with notes, left 1, holds cleared. Release steps in release-runbook.md › Order page.
+- 2026-12-21: Damian removed "reply in English" from Personality. Deleted production test draft 30b77df4 (psid …371977, slip_wait, no order) on his word; his other draft (handover) kept. Wrong amount copy accepted as is. Local test link + staff.sh helper made for his hand check.
