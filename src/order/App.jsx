@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
+import { watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -71,7 +71,7 @@ export default function App({ token }) {
 
 	// While the shop is answering, read again every 3 s, and when the customer comes back to the window.
 	const checking = state?.draft?.source === "page" && state.draft.status === "slip_wait" && local.requestSent;
-	const watching = ["waiting", "confirming", "place"].includes(screen) || state?.draft?.status === "slip_wait";
+	const watching = watches(screen, state);
 	useEffect(() => {
 		if (!watching) return;
 		const tick = async () => {

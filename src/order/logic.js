@@ -26,6 +26,9 @@ export function screenFor(state, menu, local, now = new Date()) {
 	return local.screen;
 }
 
+// Read the state again every few seconds: while the shop is answering, or while the cart waits on the 2-order cap.
+export const watches = (screen, state) => ["waiting", "confirming", "place"].includes(screen) || state?.draft?.status === "slip_wait" || !!state?.block;
+
 export const isOpen = (menu, now = new Date()) => menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
 
 // Bangkok is UTC+7 all year.

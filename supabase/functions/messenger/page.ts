@@ -121,6 +121,8 @@ export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown }, now
 
 // The 2-order cap (Damian, 2026-12-21), over this customer's page drafts: a new order waits while one is being
 // approved, and never makes a third unfinished one. The cart being built (collecting) never counts.
+// Changing an order already being checked or paid is not a new order: the cap only meets new ones.
+export const editingOrder = (d: { source?: string | null; status: string } | null) => d?.source === "page" && d.status !== "slip_wait";
 type CapRow = { status: string; order_status: string | null; delivered_at: string | null };
 const unfinished = (r: CapRow) =>
 	["stock_wait", "fee_wait", "pay_wait", "slip_wait"].includes(r.status) || (r.status === "placed" && !r.delivered_at && !["completed", "cancelled"].includes(r.order_status ?? ""));

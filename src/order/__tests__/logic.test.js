@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -175,5 +175,14 @@ describe("screenFor: a second order and a cancel", () => {
 	it("the visit's own order cancelled by the shop shows the Cancelled screen", () => {
 		const state = { draft: { id: "d1", source: "page", status: "cancelled", cancelled: true, cancel_reason: "Out of noodles" } };
 		expect(screenFor(state, menu, { screen: "confirming", draftId: "d1", requestSent: true }, noon)).toBe("cancelled");
+	});
+});
+
+describe("watches", () => {
+	it("keeps reading while the cart waits on the 2-order cap, so it unlocks by itself", () => {
+		expect(watches("cart", { block: "two_open", draft: null })).toBe(true);
+		expect(watches("cart", { block: null, draft: null })).toBe(false);
+		expect(watches("confirming", { block: null, draft: null })).toBe(true);
+		expect(watches("home", { block: null, draft: { status: "slip_wait" } })).toBe(true);
 	});
 });

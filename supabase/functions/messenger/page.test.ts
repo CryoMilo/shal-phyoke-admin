@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartBlock, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { cartBlock, editingOrder, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -164,5 +164,17 @@ describe("cartBlock", () => {
 		expect(cartBlock([r("placed", "pending", "2026-12-21T10:00:00Z"), r("placed", "completed"), r("placed", "cancelled"), r("placed", "pending")])).toBe(null);
 		expect(cartBlock([r("collecting"), r("placed", "pending")])).toBe(null);
 		expect(cartBlock([r("cancelled"), r("delivered"), r("expired")])).toBe(null);
+	});
+});
+
+describe("editingOrder", () => {
+	it("a page order still being checked or paid is edited, so the cap does not apply to it", () => {
+		expect(editingOrder({ source: "page", status: "pay_wait" })).toBe(true);
+		expect(editingOrder({ source: "page", status: "collecting" })).toBe(true);
+	});
+	it("a new order meets the cap: none open, one waiting for Paid, or a chat draft", () => {
+		expect(editingOrder(null)).toBe(false);
+		expect(editingOrder({ source: "page", status: "slip_wait" })).toBe(false);
+		expect(editingOrder({ source: "chat", status: "collecting" })).toBe(false);
 	});
 });

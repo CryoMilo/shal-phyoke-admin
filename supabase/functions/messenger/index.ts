@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { asks, buttonPlan, cartBlock, mergeAsks, remindDue, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { asks, buttonPlan, cartBlock, editingOrder, mergeAsks, remindDue, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -799,7 +799,7 @@ async function pageState(db: Db, token: string) {
 			})),
 	);
 	const psid = await rpc<string | null>(db, "order_page_psid", { p_token: token });
-	const block = psid ? await pageBlock(db, psid) : null;
+	const block = psid && !editingOrder(await openDraft(db, psid)) ? await pageBlock(db, psid) : null;
 	const draft = state?.draft as { id: string; status: string } | null;
 	if (draft?.status === "cancelled") {
 		const { data: c } = await db.from("bot_orders").select("cancel_reason").eq("id", draft.id).maybeSingle();
@@ -842,7 +842,7 @@ async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) 
 	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: "closed" });
 	if (d && d.source !== "page" && d.status !== "collecting") throw new Http(409, { code: "in_chat" });
 	// A new page order (not a change to one being checked) meets the 2-order cap.
-	if (!(d?.source === "page" && d.status !== "slip_wait")) {
+	if (!editingOrder(d)) {
 		const block = await pageBlock(db, psid);
 		if (block) throw new Http(409, { code: block });
 	}
