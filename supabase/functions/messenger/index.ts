@@ -3,13 +3,14 @@
 //   /messenger/telegram  The Pillow Telegram bot's webhook: button taps and replies in the Admins group (Telegram secret-token header).
 //   /messenger/event     From the database (pg_net): an order was delivered (x-telegram-secret).
 // The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
-import { json, serviceClient } from "../_shared/pin.ts";
+import { cors, json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
-import { adminChat, staffChat, tg, profileName, readMessage, sendImage, sendQuickReplies, sendText } from "./services.ts";
+import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
+import { asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -35,6 +36,12 @@ Deno.serve(async (req) => {
 		if (!sameSecret(req.headers.get("x-telegram-bot-api-secret-token"), env("TELEGRAM_WEBHOOK_SECRET"))) return json({ error: "Not allowed" }, 401);
 		run(onTelegram(await req.json()));
 		return json({ ok: true });
+	}
+	const page = /\/page\/([a-z]+)$/.exec(url.pathname)?.[1];
+	if (page && PAGE_ROUTES.includes(page)) {
+		if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+		if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+		return onPage(req, page);
 	}
 	if (url.pathname.endsWith("/event")) {
 		if (!sameSecret(req.headers.get("x-telegram-secret"), env("TELEGRAM_SECRET"))) return json({ error: "Not allowed" }, 401);
@@ -220,6 +227,11 @@ async function onCustomer(ev: BotEvent) {
 	// An address chip counts only for the draft being built now, after the same checks as any message.
 	const moved = parseAddressAnswer(ev.payload ?? "");
 	if (moved && d && d.id === moved.draft && d.address_check === "asked") return addressAnswer(db, d as Row, moved.answer);
+	// Order page mode: no Gemini, the page does the ordering (a paid chat order keeps today's after-slip flow).
+	if (pillow.mode === "page" && !ctx.paid) {
+		if ((d as PageRow | null)?.source === "page" && d!.status !== "collecting") return; // the page is mid-order: stay quiet
+		return pageMode(db, ev, ctx);
+	}
 	if (d && d.status !== "collecting" && d.status !== "pay_wait") {
 		const { data: lastBot } = await db.from("bot_messages").select("text").eq("psid", ev.psid).eq("role", "bot").order("created_at", { ascending: false }).limit(1).maybeSingle();
 		const line = waitOnce(lastBot?.text ?? null, T(d).waiting);
@@ -489,12 +501,12 @@ async function slip(db: Db, d: Row, image: string | null) {
 }
 
 // The slip goes to Admins with Paid, Take over and Wrong amount (a second slip gets the same message).
-async function postSlip(d: Row, image: string | null) {
+async function postSlip(d: Row, image: string | null, extra = "") {
 	const markup = {
 		inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }, { text: "🙋 Take over", callback_data: `t:${d.id}` }, { text: "❗ Wrong amount", callback_data: `w:${d.id}` }]],
 	};
-	const sent = image ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: image, caption: slipCaption(d), reply_markup: markup }) : null;
-	if (!sent) await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `${slipCaption(d)}${image ? `\nSlip: ${image}` : "\n(Paid through Messenger: check the chat)"}`, reply_markup: markup });
+	const sent = image ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: image, caption: `${slipCaption(d)}${extra}`.slice(0, 1024), reply_markup: markup }) : null;
+	if (!sent) await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `${slipCaption(d)}${extra}${image ? `\nSlip: ${image}` : "\n(Paid through Messenger: check the chat)"}`, reply_markup: markup });
 }
 
 // "Has your address changed?" answered: keep saves it on the customer; either way this order uses it.
@@ -512,7 +524,18 @@ async function onTelegram(update: any) {
 	if (cq) {
 		await tg("answerCallbackQuery", { callback_query_id: cq.id });
 		const p = parseCallback(cq.data ?? "");
-		if (!p || String(cq.message?.chat?.id) !== buttonChat(p.kind, groups())) return;
+		const chatId = String(cq.message?.chat?.id);
+		if (p?.kind === "stock_pick" && [adminChat(), staffChat()].includes(chatId)) {
+			const { data: src } = await db.from(p.sourceKind === "shared" ? "shared_items" : "menu_items").select("name_burmese").eq("id", p.source).maybeSingle();
+			if (!src) return;
+			return tg("sendMessage", { chat_id: chatId, text: `How many ${src.name_burmese} left? (0 = sold out, - = not counted)\n#${p.sourceKind === "shared" ? "s" : "d"}:${p.source}`, reply_markup: { force_reply: true } });
+		}
+		if (!p || chatId !== buttonChat(p.kind, groups())) return;
+		if (p.kind === "count") {
+			const note = await countAnswer(db, p.draft, p.ask, p.n, cq.from?.first_name ?? "admin");
+			if (note) await tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: { inline_keyboard: [] } });
+			return;
+		}
 		const { data } = await db.from("bot_orders").select("*").eq("id", p.draft).maybeSingle();
 		if (!data) return;
 		const d = asDraft(data as Row);
@@ -554,6 +577,11 @@ async function onTelegram(update: any) {
 				? tg("editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption}\n\n${note}`, reply_markup: keep })
 				: tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: keep });
 		}
+		if (p.kind === "fee" && (data as PageRow).source === "page") {
+			if (!countApplies(d as PageRow)) return done("No longer waiting");
+			await done(`Fee ฿${p.fee} (${by})`);
+			return save(db, d, { fee: p.fee, fee_done: true, status: statusOf({ ...(d as PageRow), fee_done: true }) } as Partial<Row>);
+		}
 		if (p.kind === "fee" && d.status === "fee_wait") {
 			await done(`Fee ฿${p.fee} (${by})`);
 			await save(db, d, { fee: p.fee, status: "collecting" });
@@ -585,20 +613,44 @@ async function onTelegram(update: any) {
 		return; // a tap on something already handled
 	}
 
-	// A typed price, as a reply to the fee question.
 	const m = update.message;
 	const reply = m?.reply_to_message?.message_id;
+	const chat = String(m?.chat?.id ?? "");
+	const inGroup = chat === adminChat() || chat === staffChat();
+	if (inGroup && /^\/stock(@\w+)?$/.test((m?.text ?? "").trim())) return stockList(db, chat);
+	// A number as a reply to a /stock prompt or to a stock question.
+	const tag = /#([ds]):([\w-]+)$/.exec(m?.reply_to_message?.text ?? "");
+	if (inGroup && tag) {
+		const n = parseCount(m.text);
+		if (n === undefined) return;
+		await rpc(db, "set_stock", { p_kind: tag[1] === "s" ? "shared" : "dish", p_id: tag[2], p_count: n });
+		return tg("sendMessage", { chat_id: chat, reply_to_message_id: m.message_id, text: n === null ? "Not counted now" : `Set: ${n} left` });
+	}
+	if (inGroup && reply) {
+		const { data: asked } = await db.from("bot_orders").select("id, asks").contains("asks", [{ message_id: reply }]).maybeSingle();
+		if (asked) {
+			const n = parseCount(m.text);
+			if (typeof n !== "number") return;
+			const note = await countAnswer(db, asked.id, (asked.asks as StoredAsk[]).findIndex((a) => a.message_id === reply), n, m.from?.first_name ?? "admin");
+			if (note) await tg("sendMessage", { chat_id: chat, reply_to_message_id: m.message_id, text: note });
+			return;
+		}
+	}
+	// A typed price, as a reply to the fee question.
 	const fee = Number(/\d{1,4}/.exec(m?.text ?? "")?.[0]);
 	if (!reply || String(m.chat?.id) !== adminChat() || !Number.isFinite(fee)) return;
-	const { data } = await db.from("bot_orders").select("*").eq("fee_message_id", reply).eq("status", "fee_wait").maybeSingle();
+	const { data } = await db.from("bot_orders").select("*").eq("fee_message_id", reply).in("status", ["fee_wait", "stock_wait"]).maybeSingle();
 	if (!data) return;
 	const d = asDraft(data as Row);
+	if ((data as PageRow).source === "page") return save(db, d, { fee, fee_done: true, status: statusOf({ ...(d as PageRow), fee_done: true }) } as Partial<Row>);
+	if (d.status !== "fee_wait") return;
 	await save(db, d, { fee, status: "collecting" });
 	return advance(db, d);
 }
 
 // ---- the database says an order was delivered
-async function onEvent(ev: { kind: string; order_id: string }) {
+async function onEvent(ev: { kind: string; order_id: string; draft_id?: string }) {
+	if (ev.kind === "page_timeout" && ev.draft_id) return pageTimeout(serviceClient(), ev.draft_id);
 	if (ev.kind !== "delivered") return;
 	const db = serviceClient();
 	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
@@ -637,4 +689,324 @@ async function onFeedback(db: Db, psid: string, vote: { draft: string; vote: "up
 	const { data: o } = await db.from("orders").select("order_number").eq("id", d.order_id ?? "").maybeSingle();
 	await tg("sendMessage", { chat_id: chatFor("feedback", groups()), text: feedbackDownNote(d.messenger_name, o?.order_number ?? "?") });
 	return say(db, psid, T(d).handover);
+}
+
+// ---- the order page (docs/overhaul/2026-12-21-order-page-design.md)
+// The page reads and acts through /messenger/page/<route> with its link token. Every route answers with the fresh state.
+type StoredAsk = Ask & { message_id: number | null; answer: null | "yes" | number };
+type PageRow = Row & {
+	source: string;
+	stock_done: boolean | null;
+	fee_done: boolean | null;
+	wait_started_at: string | null;
+	notes: string | null;
+	sold_out: number[];
+	phone: string | null;
+	coupon: boolean;
+	asks: StoredAsk[];
+	updated_at: string;
+};
+class Http extends Error {
+	constructor(public status: number, public body: Record<string, unknown>) {
+		super(String(body.code));
+	}
+}
+const PAGE_ROUTES = ["state", "cart", "place", "coupon", "slip", "notes", "cod", "kpay"];
+const rpc = async <T,>(db: Db, fn: string, args: Record<string, unknown>) => {
+	const { data, error } = await db.rpc(fn, args);
+	if (error) throw error;
+	return data as T;
+};
+const lineIds = (items: PageItem[]) => [...new Set(items.flatMap((i) => [i.menu_item_id, ...(i.extras ?? []).map((e) => e.menu_item_id), ...(i.choices ?? []).map((c) => c.menu_item_id)]))];
+// Before the customer picked pickup or delivery there is nothing to wait for but stock.
+const statusOf = (d: Pick<PageRow, "fulfilment" | "stock_done" | "fee_done">) =>
+	d.stock_done !== true ? "stock_wait" : d.fulfilment ? pageStatus(d) : "collecting";
+
+async function onPage(req: Request, route: string) {
+	const db = serviceClient();
+	let body: Record<string, unknown> = {};
+	let file: File | null = null;
+	if (route === "slip") {
+		const form = await req.formData().catch(() => null);
+		body = { token: form?.get("token"), pay: form?.get("pay") };
+		const f = form?.get("file");
+		file = f instanceof File ? f : null;
+	} else body = await req.json().catch(() => ({}));
+	const token = typeof body.token === "string" ? body.token : "";
+	const psid = token ? await rpc<string | null>(db, "order_page_psid", { p_token: token }) : null;
+	if (!psid) return json({ code: "link" }, 401);
+	try {
+		if (route === "cart") await pageCart(db, token, psid, body.lines as PageLine[]);
+		if (route === "place") await pagePlace(db, psid, body);
+		if (route === "coupon") await pageCoupon(db, psid, body.on === true);
+		if (route === "slip") await pageSlip(db, token, psid, file, String(body.pay ?? ""));
+		if (route === "notes") await pageNotes(db, psid, body);
+		if (route === "cod") await pageCod(db, psid);
+		if (route === "kpay") await pageKpay(db, psid);
+		return json(await pageState(db, token));
+	} catch (e) {
+		if (e instanceof Http) return json(e.body, e.status);
+		if (e instanceof PageError) return json({ code: e.code, index: e.index }, 422);
+		console.error("messenger page", route, String((e as Error)?.message ?? e));
+		return json({ code: "server" }, 500);
+	}
+}
+
+// The state, plus the ways to pay with short-lived links to the private QR pictures.
+async function pageState(db: Db, token: string) {
+	const state = await rpc<Record<string, unknown>>(db, "order_page_state", { p_token: token });
+	const ways = await Promise.all(
+		(await payWays(db))
+			.filter((w) => (w as PayWay & { enabled?: boolean }).enabled !== false)
+			.map(async ({ image_path, ...w }: PayWay & { image_path?: string | null }) => ({
+				...w,
+				qr_url: image_path ? ((await db.storage.from("pillow").createSignedUrl(image_path, 3600)).data?.signedUrl ?? null) : null,
+			})),
+	);
+	return { ...state, ways };
+}
+
+async function openDraft(db: Db, psid: string) {
+	const { data } = await db.from("bot_orders").select("*").eq("psid", psid).in("status", OPEN).order("created_at", { ascending: false }).limit(1).maybeSingle();
+	return data ? (asDraft(data as Row) as PageRow) : null;
+}
+async function pageDraft(db: Db, psid: string, steps: string[]) {
+	const d = await openDraft(db, psid);
+	if (!d || d.source !== "page") throw new Http(409, { code: "no_draft" });
+	if (!steps.includes(d.status)) throw new Http(409, { code: "step", status: d.status });
+	return d;
+}
+
+// Continue on the cart: save the lines, cap them to what is left, and ask the kitchen about counts nobody knows.
+async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) {
+	const menu = await rpc<{ items: (MenuItem & { requires_stock_check: boolean })[] }>(db, "order_page_menu", { p_token: token });
+	const items = toItems(lines, menu.items);
+	const d = await openDraft(db, psid);
+	if (d && d.source !== "page" && d.status !== "collecting") throw new Http(409, { code: "in_chat" });
+	if (d && d.status === "slip_wait") throw new Http(409, { code: "paid" });
+	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(items) });
+	const left = await rpc<StockRow[]>(db, "stock_left", { p_draft: d?.id ?? null });
+	const over = overCount(items, sources, left);
+	if (over.length) throw new Http(422, { code: "over", over });
+	// Only dishes marked for a stock check make the kitchen answer; every link still caps by a known count.
+	const checked = new Set(menu.items.filter((m) => m.requires_stock_check).map((m) => m.id));
+	const askSources = Object.fromEntries(Object.entries(sources).filter(([id]) => checked.has(id)));
+	const prev = d?.source === "page" ? (d.asks ?? []) : [];
+	const fine = new Set(prev.filter((a) => a.answer === "yes").map((a) => `${a.kind}:${a.source_id}`));
+	const all = asks(items, askSources, left, fine);
+	const pending = prev.filter((a) => a.answer === null && all.some((x) => x.kind === a.kind && x.source_id === a.source_id));
+	const fresh = newAsks(pending, all).map((a) => ({ ...a, message_id: null, answer: null }) as StoredAsk);
+	const stock_done = pending.length + fresh.length ? null : true;
+	const patch = { source: "page", items, sold_out: [], stock_done, asks: [...prev.filter((a) => a.answer !== null), ...pending, ...fresh], wait_started_at: null };
+	let draft: PageRow;
+	if (d) {
+		await save(db, d, { ...patch, status: statusOf({ ...d, stock_done }) } as Partial<Row>);
+		draft = d;
+	} else {
+		const { data: known } = await db.from("customers").select("messenger_name, name").eq("messenger_psid", psid).maybeSingle();
+		const name = known?.messenger_name ?? (await profileName(psid));
+		const { data, error } = await db.from("bot_orders").insert({ psid, messenger_name: name, ...patch, status: stock_done ? "collecting" : "stock_wait" }).select("*").single();
+		if (error) throw error;
+		draft = asDraft(data as Row) as PageRow;
+	}
+	await sendAsks(db, draft, fresh);
+}
+
+// One question per stock source: ✅ Yes, ❌ No, or how many are left (1–6, or reply with any number).
+async function sendAsks(db: Db, d: PageRow, fresh: StoredAsk[]) {
+	if (!fresh.length) return;
+	const ids: Record<string, number> = {};
+	for (const a of fresh) {
+		const i = d.asks.findIndex((x) => x.kind === a.kind && x.source_id === a.source_id && x.answer === null);
+		const msg = await tg("sendMessage", {
+			chat_id: chatFor("stock", groups()),
+			text: countQuestion(a, d.messenger_name),
+			reply_markup: {
+				inline_keyboard: [
+					[{ text: "✅ Yes", callback_data: `q:${d.id}:${i}:y` }, { text: "❌ No", callback_data: `q:${d.id}:${i}:0` }],
+					a.numbers.map((n) => ({ text: String(n), callback_data: `q:${d.id}:${i}:${n}` })),
+				].filter((row) => row.length),
+			},
+		});
+		if (msg?.message_id) ids[i] = msg.message_id;
+	}
+	// Only the message ids change here, read fresh so a quick answer is not overwritten.
+	const { data } = await db.from("bot_orders").select("asks").eq("id", d.id).single();
+	const merged = ((data?.asks ?? []) as StoredAsk[]).map((a, i) => (ids[i] ? { ...a, message_id: ids[i] } : a));
+	await db.from("bot_orders").update({ asks: merged }).eq("id", d.id);
+}
+
+// A kitchen answer to one stock question. Returns the note for the Telegram message.
+async function countAnswer(db: Db, draftId: string, index: number, n: "yes" | number, by: string): Promise<string | null> {
+	for (let tries = 0; tries < 5; tries++) {
+		const { data } = await db.from("bot_orders").select("*").eq("id", draftId).maybeSingle();
+		if (!data) return null;
+		const d = asDraft(data as Row) as PageRow;
+		if (!countApplies(d)) return "No longer waiting";
+		const a = d.asks?.[index];
+		if (!a || a.answer !== null) return null;
+		if (n !== "yes") await rpc(db, "set_stock", { p_kind: a.kind, p_id: a.source_id, p_count: n, p_draft: n > 0 ? d.id : null, p_need: n > 0 ? a.need : null });
+		const list = d.asks.map((x, i) => (i === index ? { ...x, answer: n } : x));
+		let patch: Partial<PageRow> = { asks: list };
+		if (!list.some((x) => x.answer === null)) {
+			const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(d.items as PageItem[]) });
+			const over = overCount(d.items as PageItem[], sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id }));
+			const stock_done = over.length === 0;
+			// Short on stock: back to the cart, where the page shows what is gone and the most each line can have.
+			patch = { ...patch, stock_done, sold_out: over.filter((o) => o.max === 0).map((o) => o.index), status: stock_done ? statusOf({ ...d, stock_done }) : "collecting" };
+		}
+		if (await saveIfUnchanged(db, d, patch as Partial<Row>)) {
+			return n === "yes" ? `✅ Enough (${by})` : n === 0 ? `❌ None left, set to 0 (${by})` : `${n} left, held for this customer 5 min (${by})`;
+		}
+	}
+	throw new Error(`count answer for draft ${draftId} not saved after 5 tries`);
+}
+
+// Pickup or delivery. A nearby place has its fee; anywhere else asks Admins, as in chat.
+async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
+	const d = await pageDraft(db, psid, ["collecting", "stock_wait", "fee_wait", "pay_wait"]);
+	if (d.stock_done === false) throw new Http(409, { code: "stock" });
+	const fulfilment = body.fulfilment === "pickup" ? "pickup" : body.fulfilment === "delivery" ? "delivery" : null;
+	if (!fulfilment) throw new Http(422, { code: "fulfilment" });
+	const phone = String(body.phone ?? "").trim().slice(0, 20) || null;
+	const { data: s } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
+	const places = ((s?.value?.places ?? []) as { place: string; fee: number }[]);
+	const near = fulfilment === "delivery" ? places.find((p) => p.place === body.nearby) : undefined;
+	const room = String(body.room ?? "").trim().slice(0, 60);
+	const address = fulfilment === "pickup" ? null : near ? [near.place, room].filter(Boolean).join(", ") : String(body.address ?? "").trim().slice(0, 300);
+	if (fulfilment === "delivery" && !address) throw new Http(422, { code: "address" });
+	// Phone is needed for anywhere but our own nearby places (Damian, 2026-12-21).
+	if (fulfilment === "delivery" && !near && !(phone && /^[+\d][\d\s-]{7,18}$/.test(phone))) throw new Http(422, { code: "phone" });
+	const sameAsk = d.fee_message_id && d.address === address && d.fee_done !== true;
+	const fee = fulfilment === "pickup" ? 0 : near ? Number(near.fee) : sameAsk ? d.fee : null;
+	const fee_done = fulfilment === "pickup" || !!near ? true : sameAsk ? d.fee_done : null;
+	const next = { ...d, fulfilment, address, phone, fee, fee_done } as PageRow;
+	const status = statusOf(next);
+	await save(db, d, { fulfilment, address, phone, fee, fee_done, status, wait_started_at: status === "pay_wait" ? null : (d.wait_started_at ?? new Date().toISOString()) } as Partial<Row>);
+	if (fee_done === null && !sameAsk) {
+		const msg = await tg("sendMessage", {
+			chat_id: chatFor("fee", groups()),
+			text: feeQuestion(next),
+			reply_markup: { inline_keyboard: [[{ text: "฿20", callback_data: `f:${d.id}:20` }, { text: "฿29", callback_data: `f:${d.id}:29` }]] },
+		});
+		await db.from("bot_orders").update({ fee_message_id: msg?.message_id ?? null }).eq("id", d.id);
+	}
+}
+
+// One coupon, only while the chat has one (bot_place_order checks again when placing).
+async function pageCoupon(db: Db, psid: string, on: boolean) {
+	const d = await pageDraft(db, psid, ["collecting", "stock_wait", "fee_wait", "pay_wait"]);
+	if (on && (((await rpc<{ coupons: number }>(db, "stamp_status", { p_psid: psid })).coupons ?? 0) < 1)) throw new Http(422, { code: "no_coupon" });
+	await db.from("bot_orders").update({ coupon: on, updated_at: new Date().toISOString() }).eq("id", d.id);
+}
+
+// The slip, uploaded in the page: stored privately, then posted to Admins with Paid, as a chat slip is.
+async function pageSlip(db: Db, token: string, psid: string, file: File | null, pay: string) {
+	const d = await pageDraft(db, psid, ["pay_wait", "slip_wait"]);
+	if (!file || !file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) throw new Http(422, { code: "file" });
+	const ext = (file.type.split("/")[1] ?? "jpg").replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+	const path = `${d.id}/${Date.now()}.${ext}`;
+	const { error } = await db.storage.from("order-slips").upload(path, file, { contentType: file.type });
+	if (error) throw error;
+	const url = (await db.storage.from("order-slips").createSignedUrl(path, 24 * 3600)).data?.signedUrl ?? null;
+	const method = pay === "truemoney" ? "truemoney" : "promptpay";
+	if (d.status === "pay_wait") await save(db, d, { status: "slip_wait", slip_url: url, pay: method } as Partial<Row>);
+	const state = await rpc<{ quote: { total: number; discount: number } | null }>(db, "order_page_state", { p_token: token });
+	const live = d.items.filter((_, i) => !(d.sold_out ?? []).includes(i)) as PageItem[];
+	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(live) });
+	const short = overCount(live, sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id })).map((o) => live[o.index].name);
+	const q = state.quote;
+	const extra = `${q ? `\nTo check: ฿${q.total}${Number(q.discount) > 0 ? ` (stamp coupon −฿${q.discount})` : ""}` : ""}${overStockLine(short)}\n(Order page)`;
+	await postSlip({ ...d, items: live } as Row, url, extra);
+}
+
+// The special request. After Paid it goes to Admins as a note on the order instead.
+async function pageNotes(db: Db, psid: string, body: Record<string, unknown>) {
+	const { data: s } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
+	const ticks = ((s?.value?.ticks ?? []) as { key: string; my: string }[]).filter((t) => (body.ticks as string[] | undefined)?.includes(t.key)).map((t) => t.my);
+	const usual = ((body.usual as string[] | undefined) ?? []).filter((u) => typeof u === "string").map((u) => u.slice(0, 80)).slice(0, 6);
+	const notes = notesText(ticks, usual, String(body.text ?? ""));
+	const { data } = await db.from("bot_orders").select("*").eq("psid", psid).eq("source", "page").order("created_at", { ascending: false }).limit(1).maybeSingle();
+	if (!data) throw new Http(409, { code: "no_draft" });
+	const d = data as PageRow;
+	const toAdmins = async () => {
+		const { data: o } = await db.from("orders").select("order_number").eq("id", d.order_id ?? "").maybeSingle();
+		if (notes) await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: adminNote(d.messenger_name, o?.order_number ?? null, notes) });
+	};
+	if (d.status === "placed" || d.status === "delivered") return toAdmins();
+	await db.from("bot_orders").update({ notes: notes || null }).eq("id", d.id);
+	// Paid tapped at the same moment: the order was written without the notes, so Admins get them.
+	const { data: after } = await db.from("bot_orders").select("status, order_id").eq("id", d.id).single();
+	if (after?.status === "placed") return toAdmins();
+}
+
+// Pickup can be paid at the shop: Admins get today's Place (COD) button.
+async function pageCod(db: Db, psid: string) {
+	const d = await pageDraft(db, psid, ["pay_wait"]);
+	if (d.fulfilment !== "pickup") throw new Http(422, { code: "cod" });
+	await save(db, d, { pay: "cod", status: "slip_wait" } as Partial<Row>);
+	await tg("sendMessage", {
+		chat_id: chatFor("cod", groups()),
+		text: `[COD] ${d.messenger_name || "A Messenger customer"} (Order page)\n${summaryText(d)}\nTap Place to put it on the POS.`,
+		reply_markup: { inline_keyboard: [[{ text: "✅ Place (COD)", callback_data: `c:${d.id}` }]] },
+	});
+}
+
+// KPay needs a person: hand over with the order, and say so in the chat.
+async function pageKpay(db: Db, psid: string) {
+	const d = await pageDraft(db, psid, ["pay_wait"]);
+	await save(db, d, { status: "handover", pay: "kpay" } as Partial<Row>);
+	await rpc(db, "release_holds", { p_draft: d.id });
+	await tg("sendMessage", { chat_id: chatFor("kpay", groups()), text: `${kpayNote(d.messenger_name)} (Order page)\n${summaryText(d)}` });
+	await say(db, psid, SAY.my.kpayPage);
+	await logEvent(db, psid, "handover", { draft_id: d.id, reason: "kpay" });
+}
+
+// No answer to a check in 2 minutes (the order-page-timeouts job): a person takes over.
+async function pageTimeout(db: Db, draftId: string) {
+	const { data } = await db.from("bot_orders").select("*").eq("id", draftId).maybeSingle();
+	if (!data) return;
+	const d = asDraft(data as Row) as PageRow;
+	if (!countApplies(d)) return;
+	try {
+		await save(db, d, { status: "handover" });
+	} catch {
+		return; // answered at the same moment
+	}
+	await rpc(db, "release_holds", { p_draft: d.id });
+	const waiting = [d.stock_done !== true ? "stock" : null, d.fulfilment === "delivery" && d.fee_done !== true ? "delivery fee" : null].filter(Boolean).join(" and ");
+	await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: `Needs a person (Order page: no answer on ${waiting} in 2 minutes)\n${d.messenger_name || "A Messenger customer"}: ${summaryText(d)}${d.address ? `\n${d.address}` : ""}` });
+	await say(db, d.psid, SAY.my.pageTimeout);
+	await logEvent(db, d.psid, "handover", { draft_id: d.id, reason: "page_timeout" });
+}
+
+// /stock: every counted thing as a button; a tap asks how many are left.
+async function stockList(db: Db, chat: string) {
+	const [{ data: shared }, { data: dishes }, left] = await Promise.all([
+		db.from("shared_items").select("id, name_burmese").order("name_burmese"),
+		db.from("menu_items").select("id, name_burmese, menu_item_shared_items(shared_item_id)").eq("requires_stock_check", true).is("archived_at", null).order("name_burmese"),
+		rpc<StockRow[]>(db, "stock_left", { p_draft: null }),
+	]);
+	const count = (kind: string, id: string) => left.find((r) => r.kind === kind && r.source_id === id)?.left ?? "?";
+	const buttons = [
+		...(shared ?? []).map((s) => ({ text: `${s.name_burmese} · ${count("shared", s.id)}`, callback_data: `k:s:${s.id}` })),
+		// deno-lint-ignore no-explicit-any
+		...((dishes ?? []) as any[]).filter((m) => !m.menu_item_shared_items?.length).map((m) => ({ text: `${m.name_burmese} · ${count("dish", m.id)}`, callback_data: `k:d:${m.id}` })),
+	];
+	const rows = buttons.reduce<(typeof buttons)[]>((r, b, i) => (i % 2 ? r[r.length - 1].push(b) : r.push([b]), r), []);
+	return tg("sendMessage", { chat_id: chat, text: buttons.length ? "Stock counts (? = not counted). Tap one to set it." : "Nothing is set up for stock checks.", reply_markup: { inline_keyboard: rows } });
+}
+
+// Page mode: no Gemini. The button on the first message, once more, then a person.
+async function pageMode(db: Db, ev: BotEvent, ctx: Ctx) {
+	const { data: sent } = await db.from("bot_events").select("created_at").eq("psid", ev.psid).eq("kind", "page_button").gte("created_at", new Date(Date.now() - 12 * 3600_000).toISOString());
+	const plan = buttonPlan((sent ?? []).map((s) => ({ at: s.created_at })), new Date());
+	if (plan === "quiet") return act(db, ev, ctx, handover(ctx, "typed instead of using the order page"));
+	const token = newToken();
+	const { error } = await db.from("order_page_links").insert({ token, psid: ev.psid, expires_at: new Date(Date.now() + 12 * 3600_000).toISOString() });
+	if (error) throw error;
+	const text = plan === "first" ? SAY.my.pageFirst : SAY.my.pageSecond;
+	const mid = await sendButton(ev.psid, text, SAY.my.pageButton, `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/o/${token}`);
+	if (mid) await db.from("bot_messages").insert({ psid: ev.psid, role: "bot", mid, text });
+	return logEvent(db, ev.psid, "page_button");
 }

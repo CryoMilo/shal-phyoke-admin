@@ -35,6 +35,12 @@ const my = {
 	noted: "ဟုတ်ကဲ့ရှင့်", // a note after paying, passed to admins (Damian, 2026-12-21)
 	// Right after the summary, before any way to pay (Damian's words, 2026-12-21).
 	aiNote: "အခု order လက်ခံပေးနေတဲ့ တာက Shal Phyoke ရဲ့ AI assistant, Pillow ဖြစ်ပါတယ်ရှင့်\n\nPillow က AI ဖြစ်လို့ မှားနိုင်ပါတယ်ရှင့်\nငွေမလွှဲခင် order လေးပြန်စစ်ပေးပါရှင်",
+	// The order page (all draft, 2026-12-21 plan).
+	pageFirst: "မင်္ဂလာပါရှင့် ဒီမှာ မီနူးကြည့်ပြီး မှာလို့ရပါတယ်ရှင့်", // draft
+	pageSecond: "မီနူးကနေ မှာရင် ပိုမြန်ပါတယ်ရှင့် နှိပ်ပြီး မှာပေးပါရှင့်", // draft
+	pageButton: "မီနူးကြည့်ပြီး မှာမယ်", // draft, Messenger cuts button titles at 20
+	kpayPage: "KPay နဲ့ ဆက်လုပ်ပေးပါမယ်ရှင့် admin က ဒီမှာ ပြန်ဖြေပေးပါမယ်ရှင့်", // draft
+	pageTimeout: "ခဏစောင့်ပေးပါရှင့် admin က ဒီမှာ ဆက်ကူညီပေးပါမယ်ရှင့်", // draft
 };
 
 const en: typeof my = {
@@ -66,6 +72,11 @@ const en: typeof my = {
 	feedbackThanks: "Thank you! 🙏🏼",
 	aiNote: "အခု order လက်ခံပေးနေတဲ့ တာက Shal Phyoke ရဲ့ AI assistant, Pillow ဖြစ်ပါတယ်ရှင့်\n\nPillow က AI ဖြစ်လို့ မှားနိုင်ပါတယ်ရှင့်\nငွေမလွှဲခင် order လေးပြန်စစ်ပေးပါရှင်",
 	noted: "ဟုတ်ကဲ့ရှင့်",
+	pageFirst: "Hello! You can see the menu and order here",
+	pageSecond: "Ordering from the menu is faster, tap to order",
+	pageButton: "See the menu",
+	kpayPage: "We'll go on with KPay, an admin will reply here",
+	pageTimeout: "Please wait a moment, an admin will help you here",
 };
 
 export const SAY = { my, en };

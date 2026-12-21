@@ -20,7 +20,8 @@ alter table public.bot_orders
   add column notes text check (length(notes) <= 600),
   add column sold_out jsonb not null default '[]',
   add column phone text,
-  add column coupon boolean not null default false;
+  add column coupon boolean not null default false,
+  add column asks jsonb not null default '[]'; -- the stock questions sent for this page draft, buttons point at their index
 
 -- Shop settings for the page: in-house delivery places (seeded from Pillow's list), the special-request ticks,
 -- 1 stamp per ฿100 of food, 10 stamps = a ฿69 coupon (Damian's paper card).
@@ -30,6 +31,11 @@ insert into public.app_settings (key, value) values ('order_page', jsonb_build_o
   'stamp_per', 100, 'coupon_stamps', 10, 'coupon_value', 69))
 on conflict (key) do nothing;
 update public.app_settings set value = value || '{"mode":"gemini"}'::jsonb where key = 'pillow' and not value ? 'mode';
+
+-- Page mode logs each button it sends; buttonPlan reads them.
+alter table public.bot_events drop constraint bot_events_kind_check;
+alter table public.bot_events add constraint bot_events_kind_check
+  check (kind in ('reply', 'handover', 'placed', 'feedback', 'gemini', 'off', 'error', 'page_button'));
 
 insert into storage.buckets (id, name, public) values ('order-slips', 'order-slips', false) on conflict (id) do nothing;
 
@@ -105,7 +111,9 @@ begin
     return null;
   end if;
   return (
-    with st as (select * from public.stock_left(null)),
+    -- The customer's own hold counts as theirs, not as gone.
+    with st as (select * from public.stock_left((select d.id from public.bot_orders d where d.psid = v_psid
+                  and d.status in ('collecting', 'stock_wait', 'fee_wait', 'pay_wait', 'slip_wait') order by d.created_at desc limit 1))),
     item_left as (
       select m.id,
              min(floor(st."left"::numeric / ss.uses))::int as "left",
@@ -131,6 +139,7 @@ begin
           'id', m.id, 'category', m.category, 'name_burmese', m.name_burmese, 'name_english', m.name_english,
           'price', m.price, 'tags', coalesce(to_jsonb(m.tags), '[]'), 'is_active', coalesce(m.is_active, false),
           'is_combo', coalesce(m.is_combo, false), 'requires_addon', m.requires_addon,
+          'requires_stock_check', coalesce(m.requires_stock_check, false),
           'left', il."left", 'held', coalesce(il.held, false),
           'extras', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name_burmese', x.name_burmese, 'name_english', x.name_english,
                                  'price', e.additional_price) order by e.sort_order)
@@ -152,7 +161,7 @@ $$;
 
 -- The customer's newest page draft, its quote and hold, their saved place, notes from their past orders, and stamps.
 create function public.order_page_state(p_token text) returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 declare
   v_psid text := public.order_page_psid(p_token);
   d public.bot_orders;
@@ -214,6 +223,19 @@ begin
     'ticks', coalesce((select value -> 'ticks' from public.app_settings where key = 'order_page'), '[]'),
     'stamps', public.stamp_status(v_psid));
 end;
+$$;
+
+-- What each menu item counts against (shared items, else the dish itself), for Pillow's stock questions.
+create function public.order_page_sources(p_ids uuid[]) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(id, srcs), '{}') from (
+    select m.id, coalesce((
+      select jsonb_agg(jsonb_build_object('kind', ss.kind, 'source_id', ss.source_id, 'uses', ss.uses,
+               'name', coalesce(si.name_burmese, sm.name_burmese)))
+      from public.stock_sources(m.id) ss
+      left join public.shared_items si on ss.kind = 'shared' and si.id = ss.source_id
+      left join public.menu_items sm on ss.kind = 'dish' and sm.id = ss.source_id), '[]') as srcs
+    from public.menu_items m where m.id = any(p_ids)) x;
 $$;
 
 -- Page drafts still waiting on a check 2 minutes after the waiting screen showed.
@@ -344,6 +366,6 @@ revoke execute on function public.bot_place_order(uuid) from public, anon, authe
 grant execute on function public.bot_place_order(uuid) to service_role;
 
 revoke execute on function public.quote_lines(jsonb), public.stamp_status(text), public.order_page_psid(text),
-  public.order_page_menu(text), public.order_page_state(text), public.order_page_late(), public.order_page_timeouts() from public, anon, authenticated;
+  public.order_page_menu(text), public.order_page_state(text), public.order_page_late(), public.order_page_timeouts(), public.order_page_sources(uuid[]) from public, anon, authenticated;
 grant execute on function public.order_page_menu(text), public.order_page_state(text) to anon, authenticated, service_role;
-grant execute on function public.quote_lines(jsonb), public.stamp_status(text), public.order_page_psid(text), public.order_page_late() to service_role;
+grant execute on function public.quote_lines(jsonb), public.stamp_status(text), public.order_page_psid(text), public.order_page_late(), public.order_page_sources(uuid[]) to service_role;

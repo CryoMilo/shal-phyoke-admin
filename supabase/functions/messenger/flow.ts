@@ -165,8 +165,25 @@ export function parseCallback(data: string) {
 	if (m) return { kind: "take" as const, draft: m[1] };
 	m = /^w:([\w-]+)$/.exec(data);
 	if (m) return { kind: "wrong_amount" as const, draft: m[1] };
+	// Order page stock counts: the draft's ask number, then y (enough), 0 (none left) or how many are left.
+	m = /^q:([\w-]+):(\d{1,2}):(y|\d)$/.exec(data);
+	if (m) return { kind: "count" as const, draft: m[1], ask: Number(m[2]), n: m[3] === "y" ? ("yes" as const) : Number(m[3]) };
+	m = /^k:([ds]):([\w-]+)$/.exec(data);
+	if (m) return { kind: "stock_pick" as const, draft: "", sourceKind: m[1] === "s" ? ("shared" as const) : ("dish" as const), source: m[2] };
 	return null;
 }
+
+// A stock count question for the order page (one per shared item or dish whose count is unknown).
+export const countQuestion = (a: { name: string; need: number; parts: string }, customer: string | null) =>
+	`Stock check (order page)\n${a.name}: ${a.need} needed (${a.parts})\nFor ${customer || "a Messenger customer"}. Enough, none, or how many are left?`;
+// A count answer only moves a page draft that is still waiting on its checks.
+export const countApplies = (d: { status: string; source?: string | null }) => d.source === "page" && ["stock_wait", "fee_wait"].includes(d.status);
+// How many is a typed answer to "how many are left": a whole number, or "-" for unknown again.
+export const parseCount = (text: string): number | null | undefined => {
+	const t = (text ?? "").trim();
+	if (t === "-") return null;
+	return /^\d{1,3}$/.test(t) ? Number(t) : undefined;
+};
 
 // A dish that is sold out, switched off by a stock check, or not on the menu at all.
 export const unavailableText = (names: string[], hasRest: boolean) =>
@@ -187,7 +204,7 @@ export const goneText = (found: { soldOut: string[]; unknown: string[]; held: Re
 export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback" | "kpay";
 export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) => (kind === "stock" ? ids.staff : ids.admins);
 // The only group a button tap is accepted from: a Staff member can't tap an admin's fee or Paid button.
-const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", fee: "fee", paid: "slip", cod: "cod" };
+const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", count: "stock", fee: "fee", paid: "slip", cod: "cod" };
 export const buttonChat = (kind: string, ids: { admins: string; staff: string }) => chatFor(BUTTON_CHAT[kind] ?? "slip", ids);
 
 // Take over holds while a taken draft is still open, or its order is still with the shop (Damian, 2026-12-21).

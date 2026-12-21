@@ -2,7 +2,7 @@
 -- stamps from page orders, and the 2-minute timeout job.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(26);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category, requires_stock_check, tags) values
   ('fa000000-0000-0000-0000-000000000001', 'ရှမ်းခေါက်ဆွဲ', 'Shan noodles', 59, 'Noodles', false, '{day}'),
@@ -45,6 +45,9 @@ reset role;
 select public.set_stock('dish', 'fa000000-0000-0000-0000-000000000003', 4);
 select is((select (i ->> 'left')::int from jsonb_array_elements(public.order_page_menu('tok00000000000000000000000000001') -> 'items') i
            where i ->> 'id' = 'fa000000-0000-0000-0000-000000000003'), 4, 'menu shows what is left');
+
+select is(public.order_page_sources(array['fa000000-0000-0000-0000-000000000003'::uuid]) -> 'fa000000-0000-0000-0000-000000000003' -> 0 ->> 'kind', 'dish',
+  'a counted dish with no shared item counts against itself');
 
 -- State: the newest page draft of the link's chat.
 insert into public.bot_orders (id, psid, source, status, created_at) values

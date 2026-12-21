@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
+import { countQuestion, countApplies, parseCount, matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -313,4 +313,33 @@ describe("final review fixes", () => {
 	const item = (id: string, quantity = 1) => ({ menu_item_id: id, name: id, quantity, price: 50, note: null, stock_check: false });
 	it("I2: one paid plus two listed leaves one new", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty", 1)])).toEqual([item("fatty", 1)]));
 	it("I2: the paid order restated leaves nothing", () => expect(newItemsOnly([item("fatty"), item("samosa")], [item("fatty"), item("samosa")])).toEqual([]));
+});
+
+describe("order page stock counts", () => {
+	it("parses count buttons", () => {
+		expect(parseCallback("q:d1:0:3")).toEqual({ kind: "count", draft: "d1", ask: 0, n: 3 });
+		expect(parseCallback("q:d1:2:y")).toEqual({ kind: "count", draft: "d1", ask: 2, n: "yes" });
+		expect(parseCallback("q:d1:0:0")).toEqual({ kind: "count", draft: "d1", ask: 0, n: 0 });
+		expect(parseCallback("k:s:5b000000-0000-0000-0000-000000000001")).toEqual({ kind: "stock_pick", draft: "", sourceKind: "shared", source: "5b000000-0000-0000-0000-000000000001" });
+		expect(parseCallback("s:d1:1:y")).toEqual({ kind: "stock", draft: "d1", index: 1, ok: true });
+	});
+	it("keeps button data under Telegram's 64 bytes", () => {
+		expect(`q:${"5b000000-0000-0000-0000-000000000001"}:12:6`.length).toBeLessThanOrEqual(64);
+	});
+	it("asks the kitchen with the total needed", () => {
+		expect(countQuestion({ name: "Ei Kyar Kway", need: 6, parts: "2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +" }, "Ma Ma")).toBe(
+			"Stock check (order page)\nEi Kyar Kway: 6 needed (2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +)\nFor Ma Ma. Enough, none, or how many are left?",
+		);
+		expect(buttonChat("count", { admins: "A", staff: "S" })).toBe("S");
+	});
+	it("ignores an answer after the customer left", () => {
+		expect(countApplies({ status: "stock_wait", source: "page" })).toBe(true);
+		for (const status of ["handover", "placed", "pay_wait", "collecting"]) expect(countApplies({ status, source: "page" })).toBe(false);
+		expect(countApplies({ status: "stock_wait", source: "chat" })).toBe(false);
+	});
+	it("reads a typed count", () => {
+		expect(parseCount(" 3 ")).toBe(3);
+		expect(parseCount("-")).toBe(null);
+		expect(parseCount("three")).toBe(undefined);
+	});
 });

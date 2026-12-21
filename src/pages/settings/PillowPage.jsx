@@ -7,6 +7,7 @@ import { hoursOf, statusLine, validRange } from "../../utils/pillowHours";
 import { showToast } from "../../utils/toastUtils";
 import { TimeField } from "../../components/ui/PickerFields";
 import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/settings/parts";
+import { Segmented } from "../../components/ui/Segmented";
 import { KeySheet, MethodSheet, TextSettingSheet } from "../../components/settings/PillowSheets";
 import { METHODS, wayLabel } from "../../components/settings/payWays";
 import pillowFace from "../../assets/bots/pillow.png";
@@ -152,6 +153,25 @@ const PillowPage = () => {
 							}
 						/>
 					))}
+				</Group>
+
+				<Group
+					title="Orders by"
+					help={
+						(settings?.mode ?? "gemini") === "page"
+							? "Pillow sends a button that opens the order page. Customers order, pay and send the slip there; you still tap Paid here in Telegram."
+							: "Pillow reads typed orders with Gemini, as today."
+					}>
+					<div className="px-3 py-2.5">
+						<Segmented
+							options={[
+								{ value: "gemini", label: "Gemini reads orders" },
+								{ value: "page", label: "Order page button" },
+							]}
+							value={settings?.mode ?? "gemini"}
+							onChange={(mode) => put({ mode })}
+						/>
+					</div>
 				</Group>
 
 				<Group title="Setup" help="Changes reach Pillow with the next message she answers.">

@@ -82,6 +82,13 @@ describe("PillowPage", () => {
 		expect(save).toHaveBeenCalledWith({ enabled: false, menuLinks: { day: "https://canva.com/day", night: "" } });
 	});
 
+	it("switching orders to the page saves mode page, keeping the rest", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("radio", { name: "Order page button" }));
+		expect(save).toHaveBeenCalledWith({ enabled: true, menuLinks: { day: "https://canva.com/day", night: "" }, mode: "page" });
+	});
+
 	it("shows the day's numbers, hands-free out of placed", () => {
 		day.current = DAY;
 		render(<PillowPage />);
