@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+
+const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
+const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
+const MON_NOON = new Date("2026-12-21T05:00:00Z"); // 12:00 Bangkok, Monday
+const SUN_NOON = new Date("2026-12-20T05:00:00Z");
+
+describe("screenFor", () => {
+	const local = { screen: "home", draftId: "d1", requestSent: false, browse: false };
+	it("an expired link reads nothing", () => expect(screenFor(null, null, local, MON_NOON)).toBe("expired"));
+	it("closed outside hours, unless browsing", () => {
+		expect(screenFor({}, menu(), local, SUN_NOON)).toBe("closed");
+		expect(screenFor({}, menu(), { ...local, browse: true, screen: "category" }, SUN_NOON)).toBe("category");
+	});
+	it("an order in progress carries on even after hours", () => expect(screenFor(page("pay_wait"), menu(), local, SUN_NOON)).toBe("pay"));
+	it("in chat after a 409", () => expect(screenFor({}, menu(), { ...local, error: "in_chat" }, MON_NOON)).toBe("in_chat"));
+	it("follows the draft's step", () => {
+		expect(screenFor(page("stock_wait", { fulfilment: "pickup" }), menu(), local, MON_NOON)).toBe("waiting");
+		expect(screenFor(page("stock_wait"), menu(), { ...local, screen: "place" }, MON_NOON)).toBe("place");
+		expect(screenFor(page("fee_wait", { fulfilment: "delivery" }), menu(), local, MON_NOON)).toBe("waiting");
+		expect(screenFor(page("pay_wait"), menu(), local, MON_NOON)).toBe("pay");
+		expect(screenFor(page("slip_wait"), menu(), local, MON_NOON)).toBe("request");
+		expect(screenFor(page("slip_wait"), menu(), { ...local, requestSent: true }, MON_NOON)).toBe("confirming");
+		expect(screenFor(page("collecting"), menu(), { ...local, screen: "cart" }, MON_NOON)).toBe("cart");
+	});
+	it("placed and handover only for this visit's order", () => {
+		expect(screenFor(page("placed"), menu(), { ...local, requestSent: true }, MON_NOON)).toBe("placed");
+		expect(screenFor(page("placed"), menu(), local, MON_NOON)).toBe("request");
+		expect(screenFor(page("handover"), menu(), local, MON_NOON)).toBe("in_chat");
+		expect(screenFor(page("placed"), menu(), { ...local, draftId: null }, MON_NOON)).toBe("home");
+	});
+	it("a chat draft is not the page's", () => expect(screenFor({ draft: { id: "c", source: "chat", status: "fee_wait" } }, menu(), local, MON_NOON)).toBe("home"));
+});
+
+describe("day and night", () => {
+	it("night from 18:00", () => {
+		expect(partOf("17:59")).toBe("day");
+		expect(partOf("18:00")).toBe("night");
+	});
+	it("hides a dish tagged only for the other part", () => {
+		const items = [{ id: "a", tags: ["night"] }, { id: "b", tags: [] }, { id: "c", tags: ["day", "night"] }];
+		expect(visibleItems({ items }, "day").map((i) => i.id)).toEqual(["b", "c"]);
+	});
+	it("opens by Pillow's hours", () => {
+		expect(isOpen(menu(), MON_NOON)).toBe(true);
+		expect(isOpen(menu(), SUN_NOON)).toBe(false);
+		expect(isOpen(menu({ pillow_on: false }), MON_NOON)).toBe(false);
+	});
+});
+
+describe("categories", () => {
+	it("translates the English names; home adds Menu များ", () => {
+		expect(catTitle("Rice", "my", true)).toBe("ထမင်း Menu များ");
+		expect(catTitle("Rice", "my", false)).toBe("ထမင်း");
+		expect(catTitle("Noodles", "en", true)).toBe("Noodles");
+		expect(catTitle("Comfort", "my", false)).toBe("ထမင်း");
+		expect(catTitle("Dessert", "my", false)).toBe("Dessert");
+	});
+	it("orders them and colours them in turn", () => {
+		expect(categories([{ category: "Drink" }, { category: "Rice" }, { category: "Salad" }, { category: "Rice" }])).toEqual(["Rice", "Salad", "Drink"]);
+		expect([0, 1, 2, 3, 4].map(categoryColour)).toEqual(["#ffc21a", "#f39c12", "#9cc46b", "#e8a77a", "#ffc21a"]);
+	});
+	it("English dish names fall back to Burmese", () => {
+		expect(dishName({ name_burmese: "မုန့်", name_english: null }, "en")).toBe("မုန့်");
+		expect(dishName({ name_burmese: "မုန့်", name_english: "Mohinga" }, "en")).toBe("Mohinga");
+		expect(dishName({ name_burmese: "မုန့်", name_english: "Mohinga" }, "my")).toBe("မုန့်");
+	});
+});
+
+describe("dish sheet", () => {
+	const plate = {
+		id: "plate", price: 99, extras: [{ id: "egg", price: 10 }],
+		steps: [
+			{ id: "s1", label: "Choose your curry", min: 1, max: 1, options: [{ id: "chicken", price: 0 }, { id: "pork", price: 0 }] },
+			{ id: "s2", label: "4 sides", min: 0, max: 4, options: [{ id: "a", price: 0, default: true }] },
+		],
+	};
+	it("names the step still missing", () => expect(sheetState(plate, { steps: {}, extras: [], qty: 1 }).missing).toBe("s1"));
+	it("prices extras and quantity", () => expect(sheetState(plate, { steps: { s1: ["chicken"] }, extras: ["egg"], qty: 2 })).toEqual({ missing: null, price: 218 }));
+	it("caps by what is left", () => {
+		const cart = [{ menu_item_id: "x", quantity: 1 }];
+		expect(addCap({ id: "x", left: 3 }, cart)).toBe(2);
+		expect(addCap({ id: "x", left: null }, cart)).toBe(Infinity);
+		expect(addCap({ id: "x", left: 3, held: true }, cart)).toBe(0);
+		expect(addCap({ id: "x", left: null, is_active: false }, [])).toBe(0);
+	});
+	it("turns picks into a POS line", () => {
+		expect(cartLine(plate, { steps: { s1: ["chicken"], s2: ["a"] }, extras: ["egg"], qty: 2, note: " less spicy " })).toMatchObject({
+			menu_item_id: "plate", quantity: 2, note: "less spicy", unit: 109,
+			extras: [{ menu_item_id: "egg", quantity: 1 }],
+			choices: [{ step_id: "s1", menu_item_id: "chicken" }, { step_id: "s2", menu_item_id: "a" }],
+		});
+	});
+});
+
+describe("ticket", () => {
+	const quote = { subtotal: 238, discount: 0, delivery_fee: 20, total: 258, lines: [
+		{ quantity: 1, name_burmese: "ဖက်တီးထမင်း", line_total: 109, note: "အစပ်လျှော့ပေးပါ", extras: [{ name_burmese: "ကြက်ပေါင်လုံးကြော်" }, { name_burmese: "ကြက်ဥကြော်" }] },
+		{ quantity: 1, name_burmese: "Shal Phyoke မုန့်ဟင်းခါး", line_total: 129, note: null, extras: [{ name_burmese: "ပဲကြော်" }] },
+	] };
+	it("draws the delivery ticket like print-bridge", () => {
+		const t = ticketRows({ quote, draft: { fulfilment: "delivery", phone: "081-xxx-4421", address: "Lumpini Place A, Room 1204", pay: "promptpay" } });
+		expect(t.head).toEqual([["Order No:", "after payment"], ["Table:", "Delivery"], ["Phone:", "081-xxx-4421"]]);
+		expect(t.address).toBe("Address: Lumpini Place A, Room 1204");
+		expect(t.items[0]).toEqual({ qty: 1, name: "ဖက်တီးထမင်း", total: "109", extras: "+ ကြက်ပေါင်လုံးကြော်, ကြက်ဥကြော်", note: "> အစပ်လျှော့ပေးပါ" });
+		expect(t.totals).toEqual([["Subtotal", "238"], ["Delivery fee", "+20"], ["TOTAL", "258"], ["Payment", "PromptPay"]]);
+		expect(t.footer).toBe("Delivery");
+	});
+	it("pickup at the shop has no fee and a coupon is a discount", () => {
+		const t = ticketRows({ quote: { ...quote, delivery_fee: 0, discount: 69, total: 169 }, draft: { fulfilment: "pickup", pay: "cod" } });
+		expect(t.totals).toEqual([["Subtotal", "238"], ["Discount", "-69"], ["TOTAL", "169"], ["Payment", "At the shop"]]);
+		expect(t.footer).toBe("Takeaway");
+		expect(t.head[1]).toEqual(["Table:", "Takeaway"]);
+	});
+});
+
+describe("hold line", () => {
+	it("says until when, in Bangkok time", () => {
+		const s = { draft: { held: [{ name: "ဖက်တီးထမင်း", qty: 3, until: "2026-12-21T07:35:00Z" }] } };
+		expect(holdLine(s, new Date("2026-12-21T07:31:00Z"), "my")).toBe("ဖက်တီးထမင်း ၃ ပွဲကို 14:35 အထိ ချန်ထားပေးပါတယ်");
+		expect(holdLine(s, new Date("2026-12-21T07:31:00Z"), "en")).toBe("We're keeping 3 ဖက်တီးထမင်း for you until 14:35");
+		expect(holdLine(s, new Date("2026-12-21T07:36:00Z"), "my")).toBe(null);
+		expect(holdLine({ draft: { held: [] } }, new Date(), "my")).toBe(null);
+	});
+});
+
+describe("stamps", () => {
+	it("the stamps this order pressed in, on the card as it is now", () => {
+		expect(newStamps({ card: 5 }, 258 - 20)).toBe(2);
+		expect(newStamps({ card: 1 }, 380)).toBe(1); // the card filled and started over
+		expect(newStamps({ card: 4 }, 90)).toBe(0);
+	});
+});

@@ -1,0 +1,136 @@
+// The order page's rules, kept out of the screens so they can be tested.
+// Prices here are for showing only: the database quote (quote_lines) is what the customer pays.
+import { hoursOf, isAnswering } from "../utils/pillowHours.js";
+
+const OPEN_STEPS = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+
+// Which screen to show. `local` is what this visit knows: its screen, the draft it made, browse mode, a 409.
+export function screenFor(state, menu, local, now = new Date()) {
+	if (!menu) return "expired";
+	if (local.error === "in_chat") return "in_chat";
+	const d = state?.draft?.source === "page" ? state.draft : null;
+	if (d && OPEN_STEPS.includes(d.status)) {
+		if (d.status === "slip_wait") return local.requestSent ? "confirming" : "request";
+		if (d.status === "pay_wait") return "pay";
+		if ((d.status === "stock_wait" || d.status === "fee_wait") && d.fulfilment) return "waiting";
+		return local.screen;
+	}
+	if (d && d.id === local.draftId) {
+		if (d.status === "placed" || d.status === "delivered") return local.requestSent ? "placed" : "request";
+		if (d.status === "handover") return "in_chat";
+	}
+	if (!isOpen(menu, now) && !local.browse) return "closed";
+	return local.screen;
+}
+
+export const isOpen = (menu, now = new Date()) => menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
+
+// Bangkok is UTC+7 all year.
+export const bkkTime = (d) => new Date(new Date(d).getTime() + 7 * 3600_000).toISOString().slice(11, 16);
+export const partOf = (hhmm) => (hhmm >= "18:00" ? "night" : "day");
+
+// Same rule as Pillow (shop.ts): a dish tagged only for the other part of the day is hidden.
+export const visibleItems = (menu, part) => {
+	const other = part === "day" ? "night" : "day";
+	return menu.items.filter((i) => !((i.tags ?? []).includes(other) && !(i.tags ?? []).includes(part)));
+};
+
+// Category names are English in the POS; the page says them in the customer's language (Damian, 2026-12-21).
+// "Comfort" is Rice: Damian's "ထမင်း Menu များ".
+const CATS = {
+	Rice: { my: "ထမင်း", en: "Rice" },
+	Noodles: { my: "ခေါက်ဆွဲ", en: "Noodles" },
+	Salad: { my: "အသုပ်", en: "Salads" },
+	Snack: { my: "အဆာပြေ", en: "Snacks" },
+	Extra: { my: "အပိုဟင်းလျာ", en: "Extras" },
+	Drink: { my: "အချိုရည်", en: "Drinks" },
+};
+const ALIAS = { Comfort: "Rice" };
+const ORDER = Object.keys(CATS);
+export const catTitle = (key, lang, home = false) => {
+	const c = CATS[ALIAS[key] ?? key];
+	if (!c) return key;
+	return lang === "my" ? `${c.my}${home ? " Menu များ" : ""}` : c.en;
+};
+export const categories = (items) =>
+	[...new Set(items.map((i) => i.category))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+const COLOURS = ["#ffc21a", "#f39c12", "#9cc46b", "#e8a77a"];
+export const categoryColour = (i) => COLOURS[i % COLOURS.length];
+
+export const dishName = (item, lang) => (lang === "en" && item.name_english ? item.name_english : item.name_burmese);
+
+// The pop-up: the first required step not yet chosen, and the price shown on the button.
+export function sheetState(item, picks) {
+	const missing = (item.steps ?? []).find((s) => (picks.steps?.[s.id]?.length ?? 0) < s.min)?.id ?? null;
+	const extras = (picks.extras ?? []).reduce((sum, id) => sum + Number(item.extras.find((x) => x.id === id)?.price ?? 0), 0);
+	const options = (item.steps ?? []).reduce(
+		(sum, s) => sum + (picks.steps?.[s.id] ?? []).reduce((t, id) => t + Number(s.options.find((o) => o.id === id)?.price ?? 0), 0),
+		0,
+	);
+	return { missing, price: (Number(item.price) + extras + options) * (picks.qty ?? 1) };
+}
+
+// How many more of a dish fit: none when it's off or held for someone, else what is left minus the cart.
+export function addCap(item, cart) {
+	if (item.held || item.is_active === false) return 0;
+	if (item.left == null) return Infinity;
+	const inCart = cart.filter((l) => l.menu_item_id === item.id).reduce((s, l) => s + l.quantity, 0);
+	return Math.max(0, item.left - inCart);
+}
+
+// A cart line in the POS shape (write_order_lines), plus what the page shows.
+export function cartLine(item, picks) {
+	const choices = (item.steps ?? []).flatMap((s) => (picks.steps?.[s.id] ?? []).map((id) => ({ step_id: s.id, menu_item_id: id })));
+	return {
+		key: `${item.id}:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`,
+		menu_item_id: item.id,
+		quantity: picks.qty ?? 1,
+		note: (picks.note ?? "").trim() || null,
+		extras: (picks.extras ?? []).map((id) => ({ menu_item_id: id, quantity: 1 })),
+		choices,
+		unit: sheetState(item, { ...picks, qty: 1 }).price,
+	};
+}
+export const toPageLines = (cart) => cart.map(({ menu_item_id, quantity, note, extras, choices }) => ({ menu_item_id, quantity, note, extras, choices }));
+
+// The order details on the pay screen, line for line as print-bridge prints the kitchen ticket.
+const PAY = { promptpay: "PromptPay", truemoney: "TrueMoney", cod: "At the shop", kpay: "KPay" };
+const n = (v) => Number(v).toLocaleString("en-US");
+export function ticketRows({ quote, draft }) {
+	const table = draft.fulfilment === "delivery" ? "Delivery" : "Takeaway";
+	return {
+		head: [["Order No:", "after payment"], ["Table:", table], ...(draft.phone ? [["Phone:", draft.phone]] : [])],
+		address: draft.fulfilment === "delivery" && draft.address ? `Address: ${draft.address}` : null,
+		items: quote.lines.map((l) => ({
+			qty: l.quantity,
+			name: l.name_burmese,
+			total: n(l.line_total),
+			extras: l.extras?.length ? `+ ${l.extras.map((x) => x.name_burmese).join(", ")}` : null,
+			note: l.note ? `> ${l.note}` : null,
+		})),
+		totals: [
+			["Subtotal", n(quote.subtotal)],
+			...(Number(quote.discount) > 0 ? [["Discount", `-${n(quote.discount)}`]] : []),
+			...(Number(quote.delivery_fee) > 0 ? [["Delivery fee", `+${n(quote.delivery_fee)}`]] : []),
+			["TOTAL", n(quote.total)],
+			["Payment", PAY[draft.pay] ?? "PromptPay"],
+		],
+		footer: table,
+	};
+}
+
+// "Kept for you until 14:35": a clock time, never a countdown (Damian, 2026-12-21).
+const MY_DIGITS = "၀၁၂၃၄၅၆၇၈၉";
+export const myDigits = (v) => String(v).replace(/\d/g, (d) => MY_DIGITS[d]);
+export function holdLine(state, now, lang) {
+	const live = (state?.draft?.held ?? []).filter((h) => new Date(h.until) > now);
+	if (!live.length) return null;
+	return live
+		.map((h) =>
+			lang === "my" ? `${h.name} ${myDigits(h.qty)} ပွဲကို ${bkkTime(h.until)} အထိ ချန်ထားပေးပါတယ်` : `We're keeping ${h.qty} ${h.name} for you until ${bkkTime(h.until)}`,
+		)
+		.join("\n");
+}
+
+// The stamps this order pressed onto the card as it is now (1 per ฿100 of food).
+export const newStamps = (stamps, food, per = 100) => Math.min(Math.floor(Number(food) / per), stamps.card);

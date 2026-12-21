@@ -41,6 +41,11 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('order-slips', 'order-slips', false, 8388608, array['image/jpeg', 'image/png', 'image/webp', 'image/heic'])
 on conflict (id) do nothing;
 
+-- Damian's pictures for the page's home cards (popular.webp, cat-<category>.webp). Public: they are the menu.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('order-page', 'order-page', true, 2097152, array['image/webp', 'image/jpeg', 'image/png'])
+on conflict (id) do nothing;
+
 -- Prices exactly as the POS: write the lines on a scratch order, read the numbers, roll it back.
 create function public.quote_lines(p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
