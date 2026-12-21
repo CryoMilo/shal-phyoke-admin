@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -192,5 +192,24 @@ describe("overStock", () => {
 		expect(overStock({})).toBe(false);
 		expect(overStock({ a: undefined })).toBe(false);
 		expect(overStock({ a: undefined, b: 2 })).toBe(true);
+	});
+});
+
+describe("combos", () => {
+	it("have their own category, first, like the POS, whatever category they are filed under", () => {
+		expect(catOf({ category: "Noodles", is_combo: true })).toBe("Combos");
+		expect(catOf({ category: "Noodles", is_combo: false })).toBe("Noodles");
+		expect(categories([{ category: "Rice" }, { category: "Noodles", is_combo: true }, { category: "Noodles" }])).toEqual(["Combos", "Rice", "Noodles"]);
+		expect(catTitle("Combos", "en")).toBe("Combos");
+	});
+	it("start with their fixed dishes and defaults picked, so nothing has to be stepped through", () => {
+		const item = {
+			steps: [
+				{ id: "s1", max: 1, options: [{ id: "noodle", default: false }] },
+				{ id: "s2", max: 1, options: [{ id: "a", default: false }, { id: "b", default: true }] },
+				{ id: "s3", max: 2, options: [{ id: "c", default: true, available: false }, { id: "d" }] },
+			],
+		};
+		expect(startPicks(item)).toEqual({ s1: ["noodle"], s2: ["b"], s3: [] });
 	});
 });

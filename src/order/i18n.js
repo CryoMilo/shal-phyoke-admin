@@ -17,7 +17,7 @@ const my = {
 	items: "{n} ခု",
 	continue: "ဆက်သွားမယ်", // Damian
 	add: "ထည့်မယ်",
-	step: "အဆင့် {n}",
+	includes: "Set ထဲမှာ ပါတာ", // draft
 	add_ons_title: "ထပ်ထည့်စရာ",
 	note_title: "မှတ်ချက်",
 	pick_one: "တစ်မျိုး ရွေးပေးပါ",
@@ -132,7 +132,7 @@ const en = {
 	items: "{n} items",
 	continue: "Continue",
 	add: "Add",
-	step: "Step {n}",
+	includes: "Comes with",
 	add_ons_title: "Add-ons",
 	note_title: "Note",
 	pick_one: "Choose one",

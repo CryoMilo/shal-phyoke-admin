@@ -47,6 +47,7 @@ export const visibleItems = (menu, part) => {
 // Category names are English in the POS; the page says them in the customer's language (Damian, 2026-12-21).
 // "Comfort" is Rice: Damian's "ထမင်း Menu များ".
 const CATS = {
+	Combos: { my: "Set Menu", en: "Combos" }, // draft
 	Rice: { my: "ထမင်း", en: "Rice" },
 	Noodles: { my: "ခေါက်ဆွဲ", en: "Noodles" },
 	Salad: { my: "အသုပ်", en: "Salads" },
@@ -61,12 +62,23 @@ export const catTitle = (key, lang, home = false) => {
 	if (!c) return key;
 	return lang === "my" ? `${c.my}${home ? " Menu များ" : ""}` : c.en;
 };
+// Combos have their own category, first, like the POS (Damian, 2026-12-22), whatever category they are filed under.
+export const catOf = (i) => (i.is_combo ? "Combos" : i.category);
 export const categories = (items) =>
-	[...new Set(items.map((i) => i.category))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+	[...new Set(items.map(catOf))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
 const COLOURS = ["#ffc21a", "#f39c12", "#9cc46b", "#e8a77a"];
 export const categoryColour = (i) => COLOURS[i % COLOURS.length];
 
 export const dishName = (item, lang) => (lang === "en" && item.name_english ? item.name_english : item.name_burmese);
+
+// The pop-up opens with every fixed dish and default already picked, like the POS combo sheet: nothing to step through.
+export const startPicks = (item) =>
+	Object.fromEntries(
+		(item.steps ?? []).map((s) => [
+			s.id,
+			s.options.length === 1 ? s.options.filter((o) => o.available !== false).map((o) => o.id) : s.options.filter((o) => o.default && o.available !== false).slice(0, s.max).map((o) => o.id),
+		]),
+	);
 
 // The pop-up: the first required step not yet chosen, and the price shown on the button.
 export function sheetState(item, picks) {

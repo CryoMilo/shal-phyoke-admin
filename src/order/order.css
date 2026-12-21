@@ -1,7 +1,10 @@
 /* The order page, opened from Pillow's button inside Messenger. Built from the approved mockup
    docs/overhaul/mockups/2026-12-21-order-page.html, with Damian's changes of 2026-12-21. */
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0;touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+/* An app, not a web page, like the admin app (Damian, 2026-12-22): no zoom, no text selection, no long-press pop-ups. */
+*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 body{background:#ece4d6;color:#1c1a17;font-family:"Montserrat","Noto Sans Myanmar",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 ::selection{background:#ffc21a;color:#1c1a17}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -98,6 +101,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .gh em.need{background:#fde7d6;color:#8a3d0c}
 .ch{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:1px dotted #d9ccb3;width:100%;text-align:left}
 .ch:last-child{border-bottom:0}
+.ch.fixed{min-height:44px}
+.ch.off .mmn{opacity:.45;text-decoration:line-through}
 .ch .mmn{font-family:"Noto Sans Myanmar","Montserrat";font-weight:700;font-size:15px;line-height:1.5}
 .ch .r{margin-left:auto;font-weight:700;font-size:13px;color:#4a4237;white-space:nowrap}
 .ch[aria-checked="true"] .r{color:#1c1a17;font-weight:800}
@@ -134,6 +139,11 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .line .mmn{font-family:"Noto Sans Myanmar","Montserrat";font-weight:700;font-size:14.5px;line-height:1.5}
 .line .sub{font-size:12px;color:#6d6252;line-height:1.45;margin-top:1px}
 .line .p{margin-left:auto;font-weight:800;font-size:14px;white-space:nowrap}
+.line .qs{display:inline-flex;align-items:center;gap:2px;margin-top:6px;background:#f4ecdc;border-radius:10px;padding:2px}
+.line .qs button{width:34px;height:34px;display:grid;place-items:center;border-radius:8px}
+.line .qs button:disabled{opacity:.3}
+.line .qs svg{width:16px;height:16px}
+.line .qs b{min-width:22px;text-align:center;font-weight:800;font-size:13px}
 .line .rm{width:32px;height:32px;border-radius:10px;background:#f4ecdc;display:grid;place-items:center;flex:none;margin-left:4px}
 .line .rm svg{width:16px;height:16px}
 .line.gone .mmn,.line.gone .p,.line.gone .sub{opacity:.45;text-decoration:line-through}
