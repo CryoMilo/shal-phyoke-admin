@@ -166,3 +166,8 @@ export function slipType(b: Uint8Array): "image/jpeg" | "image/png" | "image/web
 	if (at(4, 0x66, 0x74, 0x79, 0x70) && ["heic", "heix", "mif1", "msf1"].includes(String.fromCharCode(...b.slice(8, 12)))) return "image/heic";
 	return null;
 }
+
+// The customer may ask the shop to check the payment 3 minutes after the slip, then once every 3 minutes.
+export const REMIND_MS = 3 * 60_000;
+export const remindDue = (slipAt: string | null, remindedAt: string | null, now = new Date()) =>
+	!!slipAt && now.getTime() - Date.parse(slipAt) >= REMIND_MS && (!remindedAt || now.getTime() - Date.parse(remindedAt) >= REMIND_MS);

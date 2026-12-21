@@ -10,7 +10,8 @@ export function screenFor(state, menu, local, now = new Date()) {
 	if (local.error === "in_chat") return "in_chat";
 	const d = state?.draft?.source === "page" ? state.draft : null;
 	if (d && OPEN_STEPS.includes(d.status)) {
-		if (d.status === "slip_wait") return local.requestSent ? "confirming" : "request";
+		// After the request the customer may step out to the menu (look only) while the shop checks the slip.
+		if (d.status === "slip_wait") return !local.requestSent ? "request" : local.browse && ["home", "category", "coupons"].includes(local.screen) ? local.screen : "confirming";
 		if (d.status === "pay_wait") return "pay";
 		if ((d.status === "stock_wait" || d.status === "fee_wait") && d.fulfilment) return "waiting";
 		return local.screen;
@@ -134,3 +135,10 @@ export function holdLine(state, now, lang) {
 
 // The stamps this order pressed onto the card as it is now (1 per ฿100 of food).
 export const newStamps = (stamps, food, per = 100) => Math.min(Math.floor(Number(food) / per), stamps.card);
+
+// Seconds until the customer may ask the shop to check the payment (same rule as Pillow's remindDue): 0 = now.
+export const remindIn = (draft, now = new Date()) => {
+	if (!draft?.slip_at) return null;
+	const from = Math.max(Date.parse(draft.slip_at), draft.reminded_at ? Date.parse(draft.reminded_at) : 0);
+	return Math.max(0, Math.ceil((from + 180_000 - now.getTime()) / 1000));
+};

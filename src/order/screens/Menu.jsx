@@ -71,7 +71,6 @@ export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, o
 					const inCart = cart.filter((l) => l.menu_item_id === item.id).reduce((s, l) => s + l.quantity, 0);
 					const out = item.is_active === false || item.left === 0;
 					const cap = addCap(item, cart);
-					const options = item.extras.length > 0 || item.steps.length > 0 || item.requires_addon;
 					return (
 						<button
 							key={item.id}
@@ -87,9 +86,7 @@ export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, o
 									<div className="why">{t("sold_out")}</div>
 								) : item.held ? (
 									<div className="why">{t("on_hold")}</div>
-								) : (
-									options && <div className="opts">{t("add_ons")}</div>
-								)}
+								) : null}
 							</div>
 							<span className="p num">฿{Number(item.price)}</span>
 							<span className="pl" aria-hidden="true">

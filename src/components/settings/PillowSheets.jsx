@@ -412,21 +412,26 @@ export const PlacesSheet = ({ open, onClose }) => {
 					const name = r.place.trim() || `Place ${i + 1}`;
 					return (
 						<li key={i} className="flex items-center gap-2">
-							<input
-								aria-label={`Place ${i + 1}`}
-								className={`${fieldBox(false)} min-w-0 flex-1`}
-								value={r.place}
-								placeholder="Building name"
-								onChange={(e) => set(i, { place: e.target.value })}
-							/>
-							<input
-								aria-label={`Fee: ${name}`}
-								className={`${fieldBox(false)} w-20 text-right tabular-nums`}
-								inputMode="numeric"
-								value={r.fee}
-								placeholder="฿"
-								onChange={(e) => set(i, { fee: e.target.value.replace(/\D/g, "").slice(0, 4) })}
-							/>
+							{/* fieldBox is w-full, so each box gets its width from a wrapper */}
+							<div className="min-w-0 flex-1">
+								<input
+									aria-label={`Place ${i + 1}`}
+									className={fieldBox(false)}
+									value={r.place}
+									placeholder="Building name"
+									onChange={(e) => set(i, { place: e.target.value })}
+								/>
+							</div>
+							<div className="w-24 flex-none">
+								<input
+									aria-label={`Fee: ${name}`}
+									className={`${fieldBox(false)} text-right tabular-nums`}
+									inputMode="numeric"
+									value={r.fee}
+									placeholder="฿"
+									onChange={(e) => set(i, { fee: e.target.value.replace(/\D/g, "").slice(0, 4) })}
+								/>
+							</div>
 							<button
 								type="button"
 								aria-label={`Remove ${name}`}

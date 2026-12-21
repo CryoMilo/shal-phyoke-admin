@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { bkkTime, categories, isOpen, partOf, screenFor, toPageLines, visibleItems } from "./logic";
+import { bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -70,7 +70,8 @@ export default function App({ token }) {
 	const screen = menu === undefined ? "loading" : screenFor(state, menu, local, now);
 
 	// While the shop is answering, read again every 3 s, and when the customer comes back to the window.
-	const watching = ["waiting", "confirming", "place"].includes(screen) || (screen === "request" && state?.draft?.status === "slip_wait");
+	const checking = state?.draft?.source === "page" && state.draft.status === "slip_wait" && local.requestSent;
+	const watching = ["waiting", "confirming", "place"].includes(screen) || state?.draft?.status === "slip_wait";
 	useEffect(() => {
 		if (!watching) return;
 		const tick = async () => {
@@ -213,7 +214,21 @@ export default function App({ token }) {
 		);
 	else if (screen === "place") body = <Place t={t} state={state} menu={menu} food={food} busy={busy} onPlace={place} />;
 	else if (screen === "waiting") body = <Waiting t={t} lang={lang} state={state} now={now} />;
-	else if (screen === "confirming") body = <Confirming t={t} />;
+	else if (screen === "confirming")
+		body = (
+			<Confirming
+				t={t}
+				busy={busy}
+				canRemind={remindIn(state.draft, now) === 0}
+				onBrowse={() => go("home", { browse: true })}
+				onRemind={() =>
+					run(async () => {
+						setState(await act("remind", token));
+						setToast(t("reminded"));
+					})
+				}
+			/>
+		);
 	else if (screen === "pay")
 		body = (
 			<Pay
@@ -261,6 +276,12 @@ export default function App({ token }) {
 	return (
 		<div className="app">
 			{screen !== "placed" && <Nav {...navProps} />}
+			{checking && screen !== "confirming" && (
+				<button className="checking mm" onClick={() => patch({ browse: false })}>
+					<span className="spin" />
+					{t("checking_bar")}
+				</button>
+			)}
 			{body}
 			{menuScreen && canOrder && <CartBar t={t} cart={local.cart} onOpen={() => go("cart")} />}
 			{sheet && <DishSheet item={sheet} cart={local.cart} notes={state?.dish_notes?.[sheet.id] ?? []} lang={lang} t={t} onAdd={addLine} onClose={() => setSheet(null)} />}

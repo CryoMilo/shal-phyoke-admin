@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -130,5 +130,22 @@ describe("stamps", () => {
 		expect(newStamps({ card: 5 }, 258 - 20)).toBe(2);
 		expect(newStamps({ card: 1 }, 380)).toBe(1); // the card filled and started over
 		expect(newStamps({ card: 4 }, 90)).toBe(0);
+	});
+});
+
+describe("remindIn", () => {
+	const now = new Date("2026-12-21T10:10:00Z");
+	it("counts down from 3 minutes after the slip", () => expect(remindIn({ slip_at: "2026-12-21T10:08:30Z" }, now)).toBe(90));
+	it("0 once due, also 3 minutes after the last reminder", () => {
+		expect(remindIn({ slip_at: "2026-12-21T10:00:00Z" }, now)).toBe(0);
+		expect(remindIn({ slip_at: "2026-12-21T10:00:00Z", reminded_at: "2026-12-21T10:09:00Z" }, now)).toBe(120);
+	});
+});
+describe("screenFor while the payment is checked", () => {
+	const state = { draft: { id: "d", source: "page", status: "slip_wait" } };
+	const menu = { items: [], pillow_on: true };
+	it("the customer can step out to the menu and back", () => {
+		expect(screenFor(state, menu, { requestSent: true, screen: "home" })).toBe("confirming");
+		expect(screenFor(state, menu, { requestSent: true, screen: "home", browse: true })).toBe("home");
 	});
 });

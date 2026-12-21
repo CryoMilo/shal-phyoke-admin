@@ -17,6 +17,8 @@ alter table public.bot_orders
   add column stock_done boolean,
   add column fee_done boolean,
   add column wait_started_at timestamptz,
+  add column slip_at timestamptz,      -- slip uploaded on the page
+  add column reminded_at timestamptz,  -- the customer last asked the shop to check the payment
   add column notes text check (length(notes) <= 600),
   add column sold_out jsonb not null default '[]',
   add column phone text,
@@ -201,7 +203,7 @@ begin
     'draft', case when d.id is null then null else jsonb_build_object(
       'id', d.id, 'status', d.status, 'source', d.source, 'items', d.items, 'sold_out', d.sold_out,
       'fulfilment', d.fulfilment, 'address', d.address, 'phone', d.phone, 'fee', d.fee, 'pay', d.pay, 'coupon', d.coupon,
-      'stock_done', d.stock_done, 'fee_done', d.fee_done, 'wait_started_at', d.wait_started_at, 'notes', d.notes,
+      'stock_done', d.stock_done, 'fee_done', d.fee_done, 'wait_started_at', d.wait_started_at, 'slip_at', d.slip_at, 'reminded_at', d.reminded_at, 'notes', d.notes,
       'slip', d.slip_url is not null, 'created_at', d.created_at,
       'hold_until', (select max(h.until) from public.stock_holds h where h.draft_id = d.id and h.until > now()),
       'held', (select coalesce(jsonb_agg(jsonb_build_object('name', coalesce(s.name_burmese, m.name_burmese), 'qty', h.qty, 'until', h.until)), '[]')

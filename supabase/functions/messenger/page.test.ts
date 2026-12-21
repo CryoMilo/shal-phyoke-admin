@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -101,4 +101,16 @@ describe("slip files", () => {
 		expect(slipType(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>'))).toBe(null);
 		expect(slipType(new Uint8Array([]))).toBe(null);
 	});
+});
+
+describe("remindDue", () => {
+	const at = (min: number) => new Date(Date.UTC(2026, 11, 21, 10, min)).toISOString();
+	const now = new Date(Date.UTC(2026, 11, 21, 10, 10));
+	it("not before 3 minutes after the slip", () => expect(remindDue(at(8), null, now)).toBe(false));
+	it("from 3 minutes after the slip", () => expect(remindDue(at(7), null, now)).toBe(true));
+	it("once every 3 minutes", () => {
+		expect(remindDue(at(0), at(8), now)).toBe(false);
+		expect(remindDue(at(0), at(7), now)).toBe(true);
+	});
+	it("no slip, no reminder", () => expect(remindDue(null, null, now)).toBe(false));
 });

@@ -287,7 +287,7 @@ export function Waiting({ t, lang, state, now }) {
 	);
 }
 
-export function Confirming({ t }) {
+export function Confirming({ t, canRemind, busy, onBrowse, onRemind }) {
 	return (
 		<main className="wait" aria-live="polite">
 			<Ripple icon="clock" />
@@ -297,6 +297,16 @@ export function Confirming({ t }) {
 			<p className="mm" style={{ margin: "4px 0 0", fontSize: 13.5, fontWeight: 600, color: "#4a4237" }}>
 				{t("confirm_sub")}
 			</p>
+			{/* After 3 minutes the customer can nudge the shop; Pillow re-sends the slip check to Telegram. */}
+			{canRemind && (
+				<button className="remind mm" disabled={busy} onClick={onRemind}>
+					<Icon name="alert" />
+					{t("remind")}
+				</button>
+			)}
+			<button className="ghost mm" onClick={onBrowse}>
+				{t("browse_while")} <Icon name="right" />
+			</button>
 		</main>
 	);
 }

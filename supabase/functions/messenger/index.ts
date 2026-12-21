@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { asks, buttonPlan, slipType, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { asks, buttonPlan, remindDue, slipType, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -501,10 +501,11 @@ async function slip(db: Db, d: Row, image: string | null) {
 }
 
 // The slip goes to Admins with Paid, Take over and Wrong amount (a second slip gets the same message).
+const slipButtons = (d: Row) => ({
+	inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }, { text: "🙋 Take over", callback_data: `t:${d.id}` }, { text: "❗ Wrong amount", callback_data: `w:${d.id}` }]],
+});
 async function postSlip(d: Row, image: string | null, extra = "") {
-	const markup = {
-		inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }, { text: "🙋 Take over", callback_data: `t:${d.id}` }, { text: "❗ Wrong amount", callback_data: `w:${d.id}` }]],
-	};
+	const markup = slipButtons(d);
 	const sent = image ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: image, caption: `${slipCaption(d)}${extra}`.slice(0, 1024), reply_markup: markup }) : null;
 	if (!sent) await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `${slipCaption(d)}${extra}${image ? `\nSlip: ${image}` : "\n(Paid through Messenger: check the chat)"}`, reply_markup: markup });
 }
@@ -711,7 +712,7 @@ class Http extends Error {
 		super(String(body.code));
 	}
 }
-const PAGE_ROUTES = ["state", "cart", "place", "coupon", "slip", "notes", "cod", "kpay"];
+const PAGE_ROUTES = ["state", "cart", "place", "coupon", "slip", "notes", "cod", "kpay", "remind"];
 const rpc = async <T,>(db: Db, fn: string, args: Record<string, unknown>) => {
 	const { data, error } = await db.rpc(fn, args);
 	if (error) throw error;
@@ -743,6 +744,7 @@ async function onPage(req: Request, route: string) {
 		if (route === "notes") await pageNotes(db, psid, body);
 		if (route === "cod") await pageCod(db, psid);
 		if (route === "kpay") await pageKpay(db, psid);
+		if (route === "remind") await pageRemind(db, psid);
 		return json(await pageState(db, token));
 	} catch (e) {
 		if (e instanceof Http) return json(e.body, e.status);
@@ -912,7 +914,7 @@ async function pageSlip(db: Db, token: string, psid: string, file: File | null, 
 	if (error) throw error;
 	const url = (await db.storage.from("order-slips").createSignedUrl(path, 24 * 3600)).data?.signedUrl ?? null;
 	const method = pay === "truemoney" ? "truemoney" : "promptpay";
-	if (d.status === "pay_wait") await save(db, d, { status: "slip_wait", slip_url: url, pay: method } as Partial<Row>);
+	if (d.status === "pay_wait") await save(db, d, { status: "slip_wait", slip_url: url, pay: method, slip_at: new Date().toISOString() } as Partial<Row>);
 	const state = await rpc<{ quote: { total: number; discount: number } | null }>(db, "order_page_state", { p_token: token });
 	const live = d.items.filter((_, i) => !(d.sold_out ?? []).includes(i)) as PageItem[];
 	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(live) });
@@ -962,6 +964,14 @@ async function pageKpay(db: Db, psid: string) {
 	await tg("sendMessage", { chat_id: chatFor("kpay", groups()), text: `${kpayNote(d.messenger_name)} (Order page)\n${summaryText(d)}` });
 	await say(db, psid, SAY.my.kpayPage);
 	await logEvent(db, psid, "handover", { draft_id: d.id, reason: "kpay" });
+}
+
+// The customer has waited 3 minutes on the payment check: send the slip's buttons again, once every 3 minutes.
+async function pageRemind(db: Db, psid: string) {
+	const d = (await pageDraft(db, psid, ["slip_wait"])) as Row & { slip_at?: string | null; reminded_at?: string | null };
+	if (!remindDue(d.slip_at ?? null, d.reminded_at ?? null)) throw new Http(409, { code: "early" });
+	await save(db, d, { reminded_at: new Date().toISOString() } as Partial<Row>);
+	await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `⏰ The customer is still waiting: please check the payment\n${slipCaption(d)}`, reply_markup: slipButtons(d) });
 }
 
 // No answer to a check in 2 minutes (the order-page-timeouts job): a person takes over.
