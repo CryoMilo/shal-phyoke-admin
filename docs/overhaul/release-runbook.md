@@ -78,3 +78,4 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
 5. Damian uploads `popular.webp` and `cat-<category>.webp` (rice, noodles, salad, snack, extra, drink) to the public `order-page` bucket; until then the cards show a warm placeholder.
 6. Pillow's mode stays `gemini` until Damian flips Settings › Pillow › Orders by to "Order page button".
 7. Rollback: flip the mode back to `gemini`; the page and its tables can stay.
+8. Tell the admins: two customers can both pay for the last of a counted item (only unknown counts get a hold). The second slip in Telegram then carries an "Over stock" line: read it before tapping Paid.

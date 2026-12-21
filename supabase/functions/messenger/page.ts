@@ -105,6 +105,15 @@ export function asks(items: PageItem[], sources: Record<string, Source[]>, left:
 // Only the asks not already sent for this draft (a second Continue asks nothing twice).
 export const newAsks = (prev: { kind: string; source_id: string }[], next: Ask[]) => next.filter((a) => !prev.some((p) => key(p) === key(a)));
 
+// The cart changed: Telegram buttons carry each question's position, so the list only grows. A question the
+// cart no longer needs is marked "dropped" (its button then does nothing); new questions go at the end.
+export type StoredAsk = Ask & { message_id: number | null; answer: null | "yes" | number | "dropped" };
+export function mergeAsks(prev: StoredAsk[], all: Ask[]) {
+	const kept = prev.map((a) => (a.answer === null && !all.some((x) => key(x) === key(a)) ? { ...a, answer: "dropped" as const } : a));
+	const fresh: StoredAsk[] = newAsks(kept.filter((a) => a.answer === null), all).map((a) => ({ ...a, message_id: null, answer: null }));
+	return { list: [...kept, ...fresh], fresh };
+}
+
 // Lines that want more than is left, in cart order, with the most each can still have.
 export function overCount(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[]): { index: number; max: number }[] {
 	const remaining = new Map(left.map((r) => [key(r), r.left]));

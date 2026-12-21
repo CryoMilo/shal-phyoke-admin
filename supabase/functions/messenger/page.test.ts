@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { mergeAsks, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -113,4 +113,22 @@ describe("remindDue", () => {
 		expect(remindDue(at(0), at(7), now)).toBe(true);
 	});
 	it("no slip, no reminder", () => expect(remindDue(null, null, now)).toBe(false));
+});
+
+describe("mergeAsks", () => {
+	const ask = (id: string, answer: null | "yes" | number | "dropped" = null) => ({ kind: "shared", source_id: id, name: id, need: 1, parts: id, numbers: [1], message_id: 1, answer });
+	it("keeps every question where it was, so old buttons still point at the right one", () => {
+		const { list, fresh } = mergeAsks([ask("A"), ask("B")], [ask("B")]);
+		expect(list.map((a) => [a.source_id, a.answer])).toEqual([["A", "dropped"], ["B", null]]);
+		expect(fresh).toEqual([]);
+	});
+	it("answered questions stay answered and in place; new ones go at the end", () => {
+		const { list, fresh } = mergeAsks([ask("A"), ask("B", 3)], [ask("A"), ask("C")]);
+		expect(list.map((a) => [a.source_id, a.answer])).toEqual([["A", null], ["B", 3], ["C", null]]);
+		expect(fresh.map((a) => a.source_id)).toEqual(["C"]);
+	});
+	it("a dropped question that comes back is asked again as a new one", () => {
+		const { list } = mergeAsks([ask("A", "dropped")], [ask("A")]);
+		expect(list.map((a) => [a.source_id, a.answer])).toEqual([["A", "dropped"], ["A", null]]);
+	});
 });

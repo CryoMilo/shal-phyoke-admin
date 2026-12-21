@@ -5,6 +5,19 @@
   command = "npm run build"
   publish = "dist"
 
+# dist also holds the admin app's index.html: the order domain's root must not open the admin login.
+[[redirects]]
+  from = "/"
+  to = "/order.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/index.html"
+  to = "/order.html"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/o/*"
   to = "/order.html"

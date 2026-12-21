@@ -149,3 +149,17 @@ describe("screenFor while the payment is checked", () => {
 		expect(screenFor(state, menu, { requestSent: true, screen: "home", browse: true })).toBe("home");
 	});
 });
+
+describe("screenFor on Pay", () => {
+	const state = { draft: { id: "d", source: "page", status: "pay_wait" } };
+	const menu = { items: [], pillow_on: true };
+	it("Back from Pay opens the cart, the menu or the place to change them", () => {
+		expect(screenFor(state, menu, { screen: "cart", edit: true })).toBe("cart");
+		expect(screenFor(state, menu, { screen: "category", edit: true })).toBe("category");
+		expect(screenFor(state, menu, { screen: "place", edit: true })).toBe("place");
+	});
+	it("otherwise a waiting payment always shows Pay", () => {
+		expect(screenFor(state, menu, { screen: "place" })).toBe("pay");
+		expect(screenFor(state, menu, { screen: "coupons", edit: true })).toBe("pay");
+	});
+});

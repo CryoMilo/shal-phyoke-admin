@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { asks, buttonPlan, remindDue, slipType, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { asks, buttonPlan, mergeAsks, remindDue, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -694,7 +694,6 @@ async function onFeedback(db: Db, psid: string, vote: { draft: string; vote: "up
 
 // ---- the order page (docs/overhaul/2026-12-21-order-page-design.md)
 // The page reads and acts through /messenger/page/<route> with its link token. Every route answers with the fresh state.
-type StoredAsk = Ask & { message_id: number | null; answer: null | "yes" | number };
 type PageRow = Row & {
 	source: string;
 	stock_done: boolean | null;
@@ -796,10 +795,10 @@ async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) 
 	const prev = d?.source === "page" ? (d.asks ?? []) : [];
 	const fine = new Set(prev.filter((a) => a.answer === "yes").map((a) => `${a.kind}:${a.source_id}`));
 	const all = asks(items, askSources, left, fine);
-	const pending = prev.filter((a) => a.answer === null && all.some((x) => x.kind === a.kind && x.source_id === a.source_id));
-	const fresh = newAsks(pending, all).map((a) => ({ ...a, message_id: null, answer: null }) as StoredAsk);
-	const stock_done = pending.length + fresh.length ? null : true;
-	const patch = { source: "page", items, sold_out: [], stock_done, asks: [...prev.filter((a) => a.answer !== null), ...pending, ...fresh], wait_started_at: null };
+	const { list: asksNow, fresh } = mergeAsks(prev, all);
+	const stock_done = asksNow.some((a) => a.answer === null) ? null : true;
+	// A place already chosen keeps its 2-minute clock running; only a draft still on the cart has none yet.
+	const patch = { source: "page", items, sold_out: [], stock_done, asks: asksNow, wait_started_at: d?.fulfilment ? (d.wait_started_at ?? new Date().toISOString()) : null };
 	let draft: PageRow;
 	if (d) {
 		await save(db, d, { ...patch, status: statusOf({ ...d, stock_done }) } as Partial<Row>);

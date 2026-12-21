@@ -9,7 +9,7 @@ import { Cart, Confirming, Coupons, Notice, Pay, Place, Placed, Request, Waiting
 
 const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
-const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, coupon: false, gone: [], over: {} };
+const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, edit: false, coupon: false, gone: [], over: {} };
 
 // What this visit knows, kept for a reload of the Messenger window (sessionStorage, per link).
 function useLocal(token) {
@@ -176,6 +176,7 @@ export default function App({ token }) {
 		run(async () => {
 			try {
 				setState(await act("place", token, body));
+				patch({ edit: false });
 			} catch (e) {
 				if (e?.body?.code === "stock") return setState(await readState(token));
 				throw e;
@@ -183,7 +184,13 @@ export default function App({ token }) {
 		});
 
 	if (screen === "loading") return failed ? <Notice t={t} kind="error" onRetry={load} /> : <div className="loading" aria-busy="true" />;
-	const back = { category: () => go("home"), cart: () => go(local.cat ? "category" : "home"), place: () => go("cart"), coupons: () => go("home") }[screen];
+	const back = {
+		category: () => go("home"),
+		cart: () => go(local.cat ? "category" : "home"),
+		place: () => go("cart"),
+		coupons: () => go("home"),
+		pay: () => go("cart", { edit: true }),
+	}[screen];
 	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: state?.stamps?.coupons ?? 0 };
 
 	let body;

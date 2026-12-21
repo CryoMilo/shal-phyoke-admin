@@ -12,7 +12,8 @@ export function screenFor(state, menu, local, now = new Date()) {
 	if (d && OPEN_STEPS.includes(d.status)) {
 		// After the request the customer may step out to the menu (look only) while the shop checks the slip.
 		if (d.status === "slip_wait") return !local.requestSent ? "request" : local.browse && ["home", "category", "coupons"].includes(local.screen) ? local.screen : "confirming";
-		if (d.status === "pay_wait") return "pay";
+		// Back from Pay (local.edit): the cart (with the menu) and the place can still change until the slip is in.
+		if (d.status === "pay_wait") return local.edit && ["home", "category", "cart", "place"].includes(local.screen) ? local.screen : "pay";
 		if ((d.status === "stock_wait" || d.status === "fee_wait") && d.fulfilment) return "waiting";
 		return local.screen;
 	}
