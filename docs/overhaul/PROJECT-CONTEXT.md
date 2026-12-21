@@ -84,5 +84,6 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Stock counts: on the shared item, else the dish (stock-check only); links have uses; computed left; 5-min holds; Telegram ✅/❌/1–6 or a number; `/stock`; POS cards show N left / On hold; Settings: Uses + Left today; clears 07:00.
 - Stamps 1 per ฿100 food on page orders, 10 = ฿69 coupon (settings in `app_settings.order_page`), computed from orders. Delivery places (presets, no phone needed) in Settings › Pillow › Delivery places; Pillow's typed mode keeps `FEES`.
 - Menu photos now upload as 600 px WebP with a year's cache.
+- Never point the live Pillow bot (@pillow_the_fluffy_bot) at a laptop: local Telegram tests use a separate test bot (TEST_PILLOW_TOKEN, must differ from PILLOW_TOKEN). 2026-12-21 the webhook was removed by mistake for ~5 min and restored; nothing lost.
 - Next: Damian checks it by hand, then the final whole-branch review, then PR into develop; production per `release-runbook.md` › Order page, after 22:00 with his go. All page copy is draft Burmese.
 - Remind Damian: check the `menu_items` bucket accepts image/webp; upload `popular.webp` / `cat-<category>.webp` to the `order-page` bucket.
