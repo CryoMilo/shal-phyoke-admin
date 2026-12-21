@@ -13,3 +13,7 @@ alter table public.bot_orders
 drop index public.bot_orders_one_open;
 create unique index bot_orders_one_open on public.bot_orders (psid)
   where status not in ('placed', 'delivered', 'handover', 'slip_wait', 'expired', 'cancelled');
+
+alter table public.bot_events drop constraint bot_events_kind_check;
+alter table public.bot_events add constraint bot_events_kind_check
+  check (kind in ('reply', 'handover', 'placed', 'feedback', 'gemini', 'off', 'error', 'page_button', 'cancelled'));

@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { asks, buttonPlan, mergeAsks, remindDue, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { asks, buttonPlan, cartBlock, mergeAsks, remindDue, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -482,7 +482,7 @@ async function summary(db: Db, d: Row) {
 			await tg("sendMessage", {
 				chat_id: chatFor("cod", groups()),
 				text: `[COD] ${d.messenger_name || "A Messenger customer"}\n${summaryText(d)}\nTap Place to put it on the POS.`,
-				reply_markup: { inline_keyboard: [[{ text: "✅ Place (COD)", callback_data: `c:${d.id}` }]] },
+				reply_markup: { inline_keyboard: [[{ text: "✅ Place (COD)", callback_data: `c:${d.id}` }, { text: "❌ Cancel", callback_data: `x:${d.id}` }]] },
 			});
 		}
 	}
@@ -542,6 +542,29 @@ async function onTelegram(update: any) {
 				? tg("editMessageCaption", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, caption: `${cq.message.caption}\n\n${note}`, reply_markup: { inline_keyboard: [] } })
 				: tg("editMessageText", { chat_id: cq.message.chat.id, message_id: cq.message.message_id, text: `${cq.message.text}\n\n${note}`, reply_markup: { inline_keyboard: [] } });
 
+		// Cancel (Damian, 2026-12-21): the admin who taps it types the reason as a reply, then confirms it.
+		const fromId = String(cq.from?.id ?? "");
+		if (p.kind === "cancel") {
+			if (d.status !== "slip_wait") return;
+			await save(db, d, { cancel_by: Number(fromId), cancel_text: null } as Partial<Row>);
+			return tg("sendMessage", {
+				chat_id: chatFor("slip", groups()),
+				text: `Why is this order cancelled? Reply here, ${by}.\n${d.messenger_name || "A Messenger customer"}: ${summaryText(d)}\n#x:${d.id}`,
+				reply_markup: { force_reply: true },
+			});
+		}
+		if (p.kind === "cancel_reason") {
+			const c = data as Row & { cancel_by: number | null; cancel_text: string | null };
+			if (String(c.cancel_by ?? "") !== fromId) return; // only the admin who tapped Cancel
+			if (p.answer === "no") return done("Not this one: reply to the question again");
+			if (d.status !== "slip_wait") return done("Already paid or closed: not cancelled");
+			const reason = p.answer === "yes" ? (c.cancel_text?.trim() || null) : null;
+			await save(db, d, { status: "cancelled", cancel_reason: reason } as Partial<Row>);
+			await rpc(db, "release_holds", { p_draft: d.id });
+			await done(`❌ Cancelled (${by})`);
+			await logEvent(db, d.psid, "cancelled", { draft_id: d.id, reason: reason ? "typed" : "none" });
+			return say(db, d.psid, reason ? `${T(d).cancelledByShop}\n${reason}` : T(d).cancelNoReason);
+		}
 		if (p.kind === "stock" && d.status === "stock_wait" && d.items[p.index]) {
 			if (!p.ok) await db.from("menu_items").update({ is_active: false }).eq("id", d.items[p.index].menu_item_id);
 			await done(p.ok ? `✅ In stock (${by})` : `❌ Sold out, dish switched off (${by})`);
@@ -601,7 +624,7 @@ async function onTelegram(update: any) {
 			await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree((data as Row & { created_at: string }).created_at, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
 			if (res.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(res.addon_to_number) });
 			// Drafts that followed this one and were placed first (Paid tapped out of order): tell admins to combine.
-			const { data: early } = await db.from("bot_orders").select("order_id, orders(order_number)").eq("follows", d.id).eq("status", "placed");
+			const { data: early } = await db.from("bot_orders").select("order_id, orders!bot_orders_order_id_fkey(order_number)").eq("follows", d.id).eq("status", "placed");
 			// deno-lint-ignore no-explicit-any
 			for (const f of (early ?? []) as any[]) if (f.orders?.order_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: `${addonNote(res.order_number)} (order ${f.orders.order_number})` });
 			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`;
@@ -622,6 +645,21 @@ async function onTelegram(update: any) {
 		if (n === undefined) return;
 		await rpc(db, "set_stock", { p_kind: tag[1] === "s" ? "shared" : "dish", p_id: tag[2], p_count: n });
 		return tg("sendMessage", { chat_id: chat, reply_to_message_id: m.message_id, text: n === null ? "Not counted now" : `Set: ${n} left` });
+	}
+	// The cancel reason: a reply to "Why is this order cancelled?", from the admin who tapped Cancel.
+	const cancelTag = /#x:([\w-]+)$/.exec(m?.reply_to_message?.text ?? "");
+	if (chat === adminChat() && cancelTag && m?.text) {
+		const { data } = await db.from("bot_orders").select("*").eq("id", cancelTag[1]).maybeSingle();
+		const c = data as (Row & { cancel_by: number | null }) | null;
+		if (!c || c.status !== "slip_wait" || String(c.cancel_by ?? "") !== String(m.from?.id ?? "")) return;
+		await save(db, asDraft(c), { cancel_text: String(m.text).slice(0, 500) } as Partial<Row>);
+		const id = c.id;
+		return tg("sendMessage", {
+			chat_id: chat,
+			reply_to_message_id: m.message_id,
+			text: `Is this the cancellation reason?\n“${String(m.text).slice(0, 500)}”`,
+			reply_markup: { inline_keyboard: [[{ text: "Yes", callback_data: `xr:${id}:y` }, { text: "No", callback_data: `xr:${id}:n` }, { text: "No Reason", callback_data: `xr:${id}:0` }]] },
+		});
 	}
 	if (inGroup && reply) {
 		const { data: asked } = await db.from("bot_orders").select("id, asks").contains("asks", [{ message_id: reply }]).maybeSingle();
@@ -760,7 +798,14 @@ async function pageState(db: Db, token: string) {
 				qr_url: image_path ? ((await db.storage.from("pillow").createSignedUrl(image_path, 3600)).data?.signedUrl ?? null) : null,
 			})),
 	);
-	return { ...state, ways };
+	const psid = await rpc<string | null>(db, "order_page_psid", { p_token: token });
+	const block = psid ? await pageBlock(db, psid) : null;
+	const draft = state?.draft as { id: string; status: string } | null;
+	if (draft?.status === "cancelled") {
+		const { data: c } = await db.from("bot_orders").select("cancel_reason").eq("id", draft.id).maybeSingle();
+		state.draft = { ...draft, cancelled: true, cancel_reason: c?.cancel_reason ?? null };
+	}
+	return { ...state, block, ways };
 }
 
 async function openDraft(db: Db, psid: string) {
@@ -775,6 +820,20 @@ async function pageDraft(db: Db, psid: string, steps: string[]) {
 }
 
 // Continue on the cart: save the lines, cap them to what is left, and ask the kitchen about counts nobody knows.
+// This customer's page orders for the 2-order cap (cartBlock in page.ts).
+async function pageBlock(db: Db, psid: string) {
+	// bot_orders links to orders twice (order_id, addon_to): name the link, or the select fails.
+	const { data, error } = await db
+		.from("bot_orders")
+		.select("status, orders!bot_orders_order_id_fkey(pos_order_status, delivered_at)")
+		.eq("psid", psid)
+		.eq("source", "page")
+		.in("status", ["stock_wait", "fee_wait", "pay_wait", "slip_wait", "placed"]);
+	if (error) throw error;
+	// deno-lint-ignore no-explicit-any
+	return cartBlock(((data ?? []) as any[]).map((r) => ({ status: r.status, order_status: r.orders?.pos_order_status ?? null, delivered_at: r.orders?.delivered_at ?? null })));
+}
+
 async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) {
 	const menu = await rpc<{ items: (MenuItem & { requires_stock_check: boolean })[]; pillow_on?: boolean; hours?: unknown }>(db, "order_page_menu", { p_token: token });
 	const items = toItems(lines, menu.items);
@@ -782,7 +841,11 @@ async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) 
 	// An order already started is finished after hours (as in the chat); a new one is not started.
 	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: "closed" });
 	if (d && d.source !== "page" && d.status !== "collecting") throw new Http(409, { code: "in_chat" });
-	if (d && d.status === "slip_wait") throw new Http(409, { code: "paid" });
+	// A new page order (not a change to one being checked) meets the 2-order cap.
+	if (!(d?.source === "page" && d.status !== "slip_wait")) {
+		const block = await pageBlock(db, psid);
+		if (block) throw new Http(409, { code: block });
+	}
 	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(items) });
 	const left = await rpc<StockRow[]>(db, "stock_left", { p_draft: d?.id ?? null });
 	const over = overCount(items, sources, left);
@@ -949,7 +1012,7 @@ async function pageCod(db: Db, psid: string) {
 	await tg("sendMessage", {
 		chat_id: chatFor("cod", groups()),
 		text: `[COD] ${d.messenger_name || "A Messenger customer"} (Order page)\n${summaryText(d)}\nTap Place to put it on the POS.`,
-		reply_markup: { inline_keyboard: [[{ text: "✅ Place (COD)", callback_data: `c:${d.id}` }]] },
+		reply_markup: { inline_keyboard: [[{ text: "✅ Place (COD)", callback_data: `c:${d.id}` }, { text: "❌ Cancel", callback_data: `x:${d.id}` }]] },
 	});
 }
 
