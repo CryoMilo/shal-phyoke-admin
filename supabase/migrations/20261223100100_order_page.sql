@@ -270,6 +270,13 @@ begin
   select order_number into v_first from public.orders where id = d.addon_to;
 
   if d.order_id is null then
+    -- A coupon only counts if this chat still has one (one placing at a time per chat).
+    if d.coupon then
+      perform pg_advisory_xact_lock(hashtext('coupon:' || d.psid));
+      if coalesce((public.stamp_status(d.psid) ->> 'coupons')::int, 0) < 1 then
+        update public.bot_orders set coupon = false where id = d.id returning * into d;
+      end if;
+    end if;
     select id into v_customer from public.customers where messenger_psid = d.psid;
     if v_customer is null then
       begin
@@ -337,6 +344,6 @@ revoke execute on function public.bot_place_order(uuid) from public, anon, authe
 grant execute on function public.bot_place_order(uuid) to service_role;
 
 revoke execute on function public.quote_lines(jsonb), public.stamp_status(text), public.order_page_psid(text),
-  public.order_page_menu(text), public.order_page_state(text), public.order_page_late(), public.order_page_timeouts() from public;
+  public.order_page_menu(text), public.order_page_state(text), public.order_page_late(), public.order_page_timeouts() from public, anon, authenticated;
 grant execute on function public.order_page_menu(text), public.order_page_state(text) to anon, authenticated, service_role;
 grant execute on function public.quote_lines(jsonb), public.stamp_status(text), public.order_page_psid(text), public.order_page_late() to service_role;

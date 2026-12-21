@@ -2,7 +2,7 @@
 -- stamps from page orders, and the 2-minute timeout job.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(25);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category, requires_stock_check, tags) values
   ('fa000000-0000-0000-0000-000000000001', 'ရှမ်းခေါက်ဆွဲ', 'Shan noodles', 59, 'Noodles', false, '{day}'),
@@ -36,6 +36,10 @@ select ok(public.order_page_menu('tok00000000000000000000000000001') -> 'items' 
 select ok(jsonb_array_length(public.order_page_menu('tok00000000000000000000000000001') -> 'places') > 0, 'in-house places come with the menu');
 select throws_ok($$ select * from public.order_page_links $$, '42501', null, 'anon cannot read links');
 select throws_ok($$ select * from public.bot_orders $$, '42501', null, 'anon cannot read drafts');
+select throws_ok($$ select public.quote_lines('{}') $$, '42501', null, 'anon cannot run quotes');
+reset role;
+set local role authenticated;
+select throws_ok($$ select public.stamp_status('psid-page-1') $$, '42501', null, 'signed-in users cannot read stamps of any chat');
 reset role;
 
 select public.set_stock('dish', 'fa000000-0000-0000-0000-000000000003', 4);
@@ -75,6 +79,14 @@ select is((select o.discount_amount from public.orders o join public.bot_orders 
 select is((public.stamp_status('psid-page-1') ->> 'coupons')::int, 0, 'the coupon is used up');
 update public.orders set pos_order_status = 'cancelled' where id = (select order_id from public.bot_orders where id = 'da000000-0000-0000-0000-000000000004');
 select is((public.stamp_status('psid-page-1') ->> 'coupons')::int, 1, 'a cancelled order gives the coupon back');
+
+-- A coupon this chat does not have is dropped, not applied.
+insert into public.bot_orders (id, psid, source, status, items, fulfilment, fee, pay, coupon) values
+  ('da000000-0000-0000-0000-000000000008', 'psid-no-stamps', 'page', 'collecting',
+   '[{"menu_item_id":"fa000000-0000-0000-0000-000000000001","name":"x","quantity":1,"price":59,"note":null,"stock_check":false}]', 'pickup', 0, 'promptpay', true);
+select public.bot_place_order('da000000-0000-0000-0000-000000000008');
+select is((select o.discount_amount from public.orders o join public.bot_orders d on d.order_id = o.id where d.id = 'da000000-0000-0000-0000-000000000008'),
+  0.00, 'no coupon without 10 stamps');
 
 -- The 2-minute job: only page drafts waiting on a check for over 2 minutes.
 insert into public.bot_orders (id, psid, source, status, wait_started_at) values

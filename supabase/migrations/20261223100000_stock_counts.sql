@@ -85,7 +85,7 @@ language sql security definer set search_path = '' as $$
   delete from public.stock_holds where draft_id = p_draft;
 $$;
 
-revoke execute on function public.stock_sources(uuid), public.stock_left(uuid), public.set_stock(text, uuid, int, uuid, int), public.release_holds(uuid) from public, anon;
+revoke execute on function public.stock_sources(uuid), public.stock_left(uuid), public.set_stock(text, uuid, int, uuid, int), public.release_holds(uuid) from public, anon, authenticated;
 grant execute on function public.stock_sources(uuid), public.stock_left(uuid), public.set_stock(text, uuid, int, uuid, int) to authenticated, service_role;
 grant execute on function public.release_holds(uuid) to service_role;
 
