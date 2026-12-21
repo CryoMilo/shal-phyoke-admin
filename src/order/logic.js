@@ -28,6 +28,18 @@ export function screenFor(state, menu, local, now = new Date()) {
 
 // Read the state again every few seconds: while the shop is answering, or while the cart waits on the 2-order cap.
 // A remove or quantity change clears a line's mark to undefined; only a real count locks the cart.
+// A visit fills its cart from the saved order only once: a cart the customer emptied stays empty (Damian, 2026-12-22).
+export const restoresCart = (d, local) =>
+	!!d && !local.cart.length && local.draftId !== d.id && ["collecting", "stock_wait", "fee_wait", "pay_wait"].includes(d.status);
+
+// The shop's sold-out answer marks cart lines once per answer, so a later removal can't shift the mark onto another line.
+export function soldOutMarks(d, local) {
+	if (d?.status !== "collecting" || d.stock_done !== false) return null;
+	const goneSig = JSON.stringify([d.id, d.items, d.sold_out]);
+	if (goneSig === local.goneSig) return null;
+	return { gone: d.sold_out.map((i) => local.cart[i]?.key).filter(Boolean), goneSig };
+}
+
 export const overStock = (over) => Object.values(over ?? {}).some((v) => v != null);
 
 export const watches = (screen, state) => ["waiting", "confirming", "place"].includes(screen) || state?.draft?.status === "slip_wait" || !!state?.block;
