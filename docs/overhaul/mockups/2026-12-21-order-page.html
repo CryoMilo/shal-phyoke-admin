@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order page mockup: Shal Phyoke</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Noto+Sans+Myanmar:wght@400;600;700;900&family=Cormorant+Garamond:wght@500&display=swap">
+<style>
+/* ---------- the board (not part of the product) ---------- */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#d9d3c7;font-family:"Montserrat","Noto Sans Myanmar",system-ui,sans-serif;color:#1c1a17;padding:40px 32px 80px}
+.board-h{max-width:1700px;margin:0 auto 28px}
+.board-h h1{font-size:30px;margin:0 0 6px;font-weight:800}
+.board-h p{margin:0;max-width:760px;font-size:15px;line-height:1.55;color:#3d362c}
+.row{display:flex;flex-wrap:wrap;gap:36px 32px;max-width:1700px;margin:0 auto 40px}
+.slot{display:flex;flex-direction:column;gap:10px;width:390px}
+.slot>b{font-size:14px;font-weight:700}
+.slot>span{font-size:13px;line-height:1.45;color:#4a4237;margin-top:-6px}
+
+/* ---------- a phone screen ---------- */
+.ph{position:relative;width:390px;height:844px;overflow:hidden;border-radius:28px;box-shadow:0 18px 40px rgba(40,30,15,.25);
+  font-family:"Montserrat","Noto Sans Myanmar",system-ui,sans-serif}
+.mm{font-family:"Noto Sans Myanmar","Montserrat",sans-serif;line-height:1.6}
+.en{font-family:"Montserrat",sans-serif;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6d6252;line-height:1.3}
+.scroll{position:absolute;inset:0;overflow:hidden}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- DAY world ---------- */
+.day{background:#ece4d6;color:#1c1a17}
+.day .top{position:absolute;top:0;left:0;right:0;z-index:3;height:64px;padding:0 16px;display:flex;align-items:center;gap:10px;background:#ece4d6}
+.day .logo{width:40px;height:40px;border-radius:50%;background:#fffdf8;border:1.5px solid #1c1a17;display:grid;place-items:center;overflow:hidden}
+.day .logo img{width:34px;height:34px}
+.day .name{font-weight:800;font-size:16px;letter-spacing:.02em;line-height:1.1}
+.day .name small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.1em;color:#6d6252;text-transform:uppercase;margin-top:2px}
+.chip{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;background:#1c1a17;color:#ffc21a;border-radius:999px;padding:6px 11px}
+.chip i{width:7px;height:7px;border-radius:50%;background:#7bd389;display:block}
+
+.stamps{margin:72px 16px 0;display:flex;align-items:center;gap:10px;background:#fffaf0;border-radius:14px;padding:10px 12px;box-shadow:0 4px 12px rgba(60,40,10,.08)}
+.stamps .dots{display:flex;gap:4px}
+.stamps .dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid #c9b48e}
+.stamps .dots i.on{background:#f39c12;border-color:#f39c12}
+.stamps p{margin:0;font-size:12px;line-height:1.35;font-weight:600}
+.stamps p span{display:block;font-weight:500;color:#6d6252;font-size:11px}
+
+.feat{position:relative;margin:14px 0 0;height:232px}
+.feat .band{position:absolute;left:0;right:0;top:96px;height:74px;background:#1c1a17}
+.feat .plate{position:absolute;left:50%;top:12px;width:210px;height:150px;transform:translateX(-50%);border-radius:50%}
+.badge{position:absolute;left:22px;top:18px;width:78px;height:78px;border-radius:50%;background:#1c1a17;border:3px solid #ffc21a;color:#ffc21a;display:grid;place-items:center;font-weight:900;font-size:22px;letter-spacing:-.02em}
+.feat .say{position:absolute;right:20px;top:26px;text-align:right;font-weight:700;font-size:13px;line-height:1.5}
+.feat h2{position:absolute;left:0;right:0;top:168px;margin:0;text-align:center;font-family:"Noto Sans Myanmar";font-weight:900;font-size:40px;line-height:1.3;color:#ffb000;
+  -webkit-text-stroke:5px #1c1a17;paint-order:stroke fill;letter-spacing:.01em}
+.feat .go{position:absolute;right:16px;bottom:4px;font-size:11.5px;font-weight:700;color:#1c1a17;display:flex;align-items:center;gap:4px}
+
+.tabs{display:flex;gap:6px;padding:12px 16px 10px;overflow:hidden;background:#ece4d6}
+.tabs a{flex:none;text-decoration:none;color:#1c1a17;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;background:#fffaf0;line-height:1.2}
+.tabs a.on{background:#1c1a17;color:#ffc21a}
+.sec{padding:4px 16px 0}
+.sec h3{display:flex;align-items:baseline;gap:8px;margin:6px 0 10px;font-family:"Noto Sans Myanmar";font-weight:900;font-size:20px;line-height:1.4}
+.sec h3 small{font-family:Montserrat;font-size:11px;font-weight:700;letter-spacing:.12em;color:#6d6252}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dish{background:#fffaf0;border-radius:16px;overflow:hidden;box-shadow:0 6px 14px rgba(60,40,10,.10);position:relative}
+.dish .ph-img{aspect-ratio:4/3}
+.dish .tx{padding:9px 11px 11px}
+.dish .mmn{font-family:"Noto Sans Myanmar";font-weight:700;font-size:14.5px;line-height:1.55;min-height:23px}
+.dish .row2{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.price{font-weight:800;font-size:15px}
+.plus{width:32px;height:32px;border-radius:50%;background:#1c1a17;color:#ffc21a;display:grid;place-items:center}
+.plus svg{width:18px;height:18px}
+.qty-on{position:absolute;top:8px;right:8px;background:#ffc21a;color:#1c1a17;font-weight:800;font-size:12px;border-radius:999px;padding:3px 9px}
+.out .ph-img,.out .tx{opacity:.45;filter:grayscale(1)}
+.out .tag{position:absolute;left:8px;top:8px;background:#1c1a17;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:3px 8px}
+.left{position:absolute;left:8px;top:8px;background:#fffaf0;color:#a2400f;font-size:11px;font-weight:800;border-radius:6px;padding:3px 8px}
+
+/* placeholder photo: one grade, one shadow */
+.ph-img{background:linear-gradient(160deg,#d9c3a0,#c7a97c);display:grid;place-items:center;color:#5c4425;position:relative}
+.ph-img::after{content:attr(data-l);position:absolute;bottom:6px;left:8px;right:8px;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75;text-align:left}
+.ph-img svg{width:26px;height:26px;opacity:.55}
+
+.cartbar{position:absolute;left:12px;right:12px;bottom:14px;z-index:4;height:58px;border-radius:18px;background:#1c1a17;color:#fff;display:flex;align-items:center;padding:0 8px 0 16px;gap:10px;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.cartbar .n{width:28px;height:28px;border-radius:50%;background:#ffc21a;color:#1c1a17;font-weight:800;display:grid;place-items:center;font-size:13px}
+.cartbar .t{font-weight:800;font-size:16px}
+.cartbar .t small{display:block;font-weight:600;font-size:10.5px;color:#c9bfae;letter-spacing:.06em}
+.cartbar .b{margin-left:auto;height:44px;padding:0 16px;border-radius:13px;background:#ffc21a;color:#1c1a17;font-weight:800;display:flex;align-items:center;gap:6px;font-size:14px}
+
+/* ---------- sheets & flow screens (day) ---------- */
+.dim{position:absolute;inset:0;background:rgba(28,26,23,.45);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;background:#fffaf0;border-radius:24px 24px 0 0;padding:10px 18px 0;box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+.grab{width:40px;height:5px;border-radius:3px;background:#d8ccb6;margin:0 auto 10px}
+.shead{display:flex;gap:12px;align-items:center}
+.shead .ph-img{width:84px;height:84px;border-radius:14px;flex:none}
+.shead h4{margin:0;font-family:"Noto Sans Myanmar";font-weight:900;font-size:21px;line-height:1.45}
+.step{display:flex;align-items:center;gap:8px;margin:16px 0 8px}
+.step b{background:#1c1a17;color:#fff;font-size:11px;font-weight:800;letter-spacing:.1em;padding:4px 9px;border-radius:4px}
+.step span{font-weight:800;font-size:13.5px;letter-spacing:.02em}
+.step em{font-style:normal;margin-left:auto;font-size:11.5px;font-weight:700;color:#6d6252}
+.opt{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:14px;background:#f4ecdc;margin-bottom:6px}
+.opt.on{background:#fff2c8;outline:2px solid #1c1a17}
+.opt .mmn{font-family:"Noto Sans Myanmar";font-weight:700;font-size:14.5px;line-height:1.5}
+.opt .r{margin-left:auto;font-weight:700;font-size:13px}
+.rad,.box{width:22px;height:22px;border:2px solid #1c1a17;flex:none;display:grid;place-items:center}
+.rad{border-radius:50%}.box{border-radius:6px}
+.on .rad::after{content:"";width:10px;height:10px;border-radius:50%;background:#1c1a17}
+.on .box{background:#1c1a17}.on .box::after{content:"";width:10px;height:5px;border:2.5px solid #ffc21a;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.sides{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.side{text-align:center}
+.side .ph-img{aspect-ratio:1;border-radius:12px}
+.side .ph-img::after{display:none}
+.side p{margin:4px 0 0;font-family:"Noto Sans Myanmar";font-size:11.5px;font-weight:600;line-height:1.45}
+.side .tick{position:relative}
+.side .tick::before{content:"";position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:50%;background:#1c1a17 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffc21a' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat;z-index:1}
+.note{display:flex;align-items:center;gap:8px;border:1.5px dashed #b9a684;border-radius:14px;padding:12px;color:#6d6252;font-size:13px;font-weight:600}
+.sfoot{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;padding:12px 0 22px;background:#fffaf0;margin-top:12px}
+.stepper{display:flex;align-items:center;gap:4px;background:#f4ecdc;border-radius:14px;padding:4px}
+.stepper span{width:40px;height:40px;display:grid;place-items:center;font-weight:800}
+.stepper b{width:24px;text-align:center;font-weight:800}
+.cta{flex:1;height:52px;border-radius:15px;background:#1c1a17;color:#ffc21a;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.cta .mm{line-height:1.2}
+
+.page{position:absolute;inset:0;padding:0 18px;overflow:hidden}
+.bar{height:60px;display:flex;align-items:center;gap:12px;font-weight:800;font-size:16px}
+.bar .back{width:40px;height:40px;border-radius:12px;background:#fffaf0;display:grid;place-items:center}
+.bar .mm{line-height:1.3}
+.progress{display:flex;gap:6px;margin:0 0 14px}
+.progress i{flex:1;height:4px;border-radius:2px;background:#d6c9b1}
+.progress i.on{background:#1c1a17}
+.h{font-family:"Noto Sans Myanmar";font-weight:900;font-size:24px;line-height:1.45;margin:4px 0 0}
+.card{background:#fffaf0;border-radius:18px;padding:12px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:12px}
+.line{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #eee3cf;align-items:flex-start}
+.line:last-child{border-bottom:0}
+.line .q{width:26px;height:26px;border-radius:8px;background:#1c1a17;color:#ffc21a;font-weight:800;font-size:12.5px;display:grid;place-items:center;flex:none;margin-top:2px}
+.line .mmn{font-family:"Noto Sans Myanmar";font-weight:700;font-size:14.5px;line-height:1.5}
+.line .sub{font-size:12px;color:#6d6252;line-height:1.45;margin-top:1px}
+.line .p{margin-left:auto;font-weight:800;font-size:14px;white-space:nowrap}
+.line.gone .mmn,.line.gone .p,.line.gone .sub{opacity:.45;text-decoration:line-through}
+.gonebox{display:flex;gap:10px;align-items:center;background:#fde7d6;color:#7a2e0b;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.45;margin-top:12px}
+.tot{display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0;color:#4a4237}
+.tot.big{font-size:18px;font-weight:800;color:#1c1a17;padding-top:8px}
+.btmcta{position:absolute;left:18px;right:18px;bottom:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips span{font-size:13px;font-weight:600;background:#f4ecdc;border-radius:999px;padding:8px 13px;display:flex;gap:6px;align-items:center}
+.chips span.on{background:#1c1a17;color:#ffc21a}
+.field{border-radius:14px;background:#f4ecdc;padding:12px 14px;min-height:72px;color:#655a4a;font-size:13.5px;margin-top:10px;line-height:1.5}
+.lbl{font-size:11px;font-weight:800;letter-spacing:.12em;color:#6d6252;text-transform:uppercase;margin:16px 0 4px}
+.seg{display:flex;background:#e3d8c4;border-radius:14px;padding:4px;margin-top:12px}
+.seg span{flex:1;text-align:center;padding:10px 0;border-radius:11px;font-size:13.5px;font-weight:700;line-height:1.3}
+.seg span.on{background:#fffaf0;box-shadow:0 2px 6px rgba(60,40,10,.12)}
+.place{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:#fffaf0;margin-top:8px;box-shadow:0 4px 10px rgba(60,40,10,.06)}
+.place.on{outline:2px solid #1c1a17;background:#fff2c8}
+.place .ic{width:38px;height:38px;border-radius:12px;background:#f4ecdc;display:grid;place-items:center;flex:none}
+.place .mmn{font-weight:700;font-size:14px;line-height:1.45}
+.place .sub{font-size:12px;color:#6d6252;line-height:1.4}
+.place .fee{margin-left:auto;font-size:12.5px;font-weight:800;white-space:nowrap}
+.search{display:flex;align-items:center;gap:10px;border-radius:14px;background:#fffaf0;padding:13px 14px;margin-top:10px;color:#655a4a;font-size:13.5px;box-shadow:inset 0 0 0 1.5px #d6c9b1}
+.gps{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:12px;border-radius:14px;background:#1c1a1710;font-weight:700;font-size:13.5px}
+.qr{width:200px;height:200px;margin:6px auto 0;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 6px 14px rgba(60,40,10,.10)}
+.qr .q{width:164px;height:164px;background:
+  conic-gradient(from 90deg at 18px 18px,#1c1a17 25%,#0000 0) 0 0/36px 36px,
+  repeating-linear-gradient(90deg,#1c1a17 0 6px,#0000 6px 12px),repeating-linear-gradient(0deg,#1c1a17 0 6px,#fff 6px 13px);opacity:.92;border-radius:4px}
+.amt{text-align:center;margin-top:10px}
+.amt b{font-size:30px;font-weight:900;letter-spacing:-.02em;display:block}
+.upload{display:flex;align-items:center;gap:12px;border:2px dashed #1c1a17;border-radius:16px;padding:14px;margin-top:12px;font-weight:700;font-size:14px;background:#fff2c8}
+.upload .mm{line-height:1.4}
+.alt{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:#fffaf0;margin-top:8px;font-size:13.5px;font-weight:600;line-height:1.4}
+.wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 34px;text-align:center}
+.ring{width:150px;height:150px;border-radius:50%;background:conic-gradient(#1c1a17 0 62%,#d6c9b1 0);display:grid;place-items:center}
+.ring>div{width:126px;height:126px;border-radius:50%;background:#ece4d6;display:grid;place-items:center;font-weight:900;font-size:28px;letter-spacing:-.02em}
+.ring small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#6d6252}
+.waitlist{width:100%;margin-top:22px;text-align:left}
+.done{position:absolute;inset:0;background:#ffc21a;display:flex;flex-direction:column;align-items:center;padding:96px 26px 0;text-align:center}
+.seal{width:110px;height:110px;border-radius:50%;background:#1c1a17;display:grid;place-items:center;color:#ffc21a}
+.seal svg{width:56px;height:56px;stroke-width:2.6}
+.done .h{font-size:28px}
+.done .card{width:100%;text-align:left}
+.track{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:15px;background:#1c1a17;color:#ffc21a;font-weight:800;margin-top:16px;width:100%}
+
+/* ---------- NIGHT world: the Canva night menu as it is ---------- */
+.night{background:#f2ebdf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .22 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");color:#4a2f17}
+.night .top{height:60px;display:flex;align-items:center;gap:10px;padding:0 16px}
+.night .logo{width:38px;height:38px;border-radius:50%;border:1.5px solid #8a5a2e;background:#fbf6ee;display:grid;place-items:center}
+.night .logo img{width:32px;height:32px}
+.night .chip{background:#4a2f17;color:#f6d9a8}
+.night .chip i{background:#f6b04c}
+.box2{border:1.5px solid #c08b55;border-radius:12px;background:#fbf6eecc;margin:0 16px 12px;padding:10px 14px}
+.box2 h3{margin:0 0 4px;text-align:center;font-weight:800;font-size:14px;letter-spacing:.14em;color:#4a2f17}
+.nrow{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px dotted #d9bf9c}
+.nrow:last-child{border-bottom:0}
+.nrow .mmn{font-family:"Noto Sans Myanmar";font-size:14.5px;font-weight:600;line-height:1.5}
+.nrow .p{margin-left:auto;font-weight:700;font-size:13.5px;color:#6b4320}
+.nrow .pl{width:30px;height:30px;border-radius:50%;border:1.5px solid #8a5a2e;color:#6b4320;display:grid;place-items:center;flex:none}
+.nrow .pl svg{width:16px;height:16px}
+.nrow.has .pl{background:#4a2f17;color:#f6d9a8;border-color:#4a2f17;font-weight:800;font-size:12.5px}
+.mohinga{display:flex;gap:12px;align-items:center;margin:0 16px 12px;border:1.5px solid #c08b55;border-radius:12px;padding:12px 14px;background:#fbf6eecc}
+.mohinga h2{margin:0;font-family:"Noto Sans Myanmar";font-weight:900;font-size:26px;line-height:1.35;color:#8a4a12}
+.mohinga .bowl{width:118px;height:96px;border-radius:50%;flex:none}
+.night .cartbar{background:#4a2f17}.night .cartbar .t small{color:#e8d3b4}
+.night .cartbar .n,.night .cartbar .b{background:#f6d9a8;color:#4a2f17}
+
+
+/* ---------- home + category list (one look, day and night) ---------- */
+.nav{position:absolute;top:0;left:0;right:0;height:78px;z-index:3;background:#ece4d6}
+.nav::before{content:"";position:absolute;left:0;right:0;top:46px;height:1.5px;background:#1c1a17}
+.nav .lg{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;background:#fffaf0;border:1.5px solid #1c1a17;display:grid;place-items:center}
+.nav .lg img{width:50px;height:50px}
+.nav .hrs{position:absolute;right:14px;top:14px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px}
+.nav .hrs i{width:7px;height:7px;border-radius:50%;background:#3f9d52;display:block}
+.nav .bk{position:absolute;left:12px;top:6px;width:36px;height:36px;border-radius:11px;background:#fffaf0;display:grid;place-items:center}
+.home{position:absolute;inset:0;padding:90px 16px 0;overflow:hidden}
+.home .stamps{margin:0}
+.pop{margin-top:12px;height:150px;border-radius:18px;overflow:hidden;box-shadow:0 6px 14px rgba(60,40,10,.10)}
+.pop .ph-img{height:100%}
+.cat{position:relative;margin-top:12px;height:118px;border-radius:18px;overflow:hidden;background:#fffaf0;box-shadow:0 6px 14px rgba(60,40,10,.10);display:flex;align-items:center;padding:0 18px}
+.cat .pic{position:absolute;right:0;top:0;bottom:0;width:60%;-webkit-mask:linear-gradient(to left,#000 45%,transparent);mask:linear-gradient(to left,#000 45%,transparent)}
+.cat .pic.ph-img::after{display:none}
+.cat .wash{position:absolute;inset:0;background:linear-gradient(to left,var(--c) 0%,color-mix(in srgb,var(--c) 55%,transparent) 38%,transparent 72%)}
+.cat .tt{position:relative;z-index:1}
+.cat .tt b{display:block;font-family:"Noto Sans Myanmar";font-weight:900;font-size:22px;line-height:1.45}
+.cat .tt span{font-size:11px;font-weight:700;letter-spacing:.12em;color:#4a4237}
+.cat .tt em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#4a4237;margin-top:2px}
+.listbox{border:1.5px solid #c9b48e;border-radius:14px;background:#fffaf0;margin:0 16px 12px;padding:6px 16px}
+.listbox h3{margin:6px 0 2px;text-align:center;font-weight:800;font-size:14px;letter-spacing:.16em}
+.lrow{display:flex;align-items:center;gap:10px;min-height:58px;border-bottom:1px dotted #c9b48e}
+.lrow:last-child{border-bottom:0}
+.lrow .mmn{font-family:"Noto Sans Myanmar";font-size:15.5px;font-weight:700;line-height:1.5}
+.lrow .en{font-size:10px}
+.lrow .p{margin-left:auto;font-weight:800;font-size:15px}
+.lrow .pl{width:38px;height:38px;border-radius:50%;border:1.5px solid #1c1a17;display:grid;place-items:center;flex:none}
+.lrow .pl svg{width:18px;height:18px}
+.lrow.has .pl{background:#1c1a17;color:#ffc21a;font-weight:800;font-size:14px}
+.lrow .opts{font-size:10.5px;font-weight:700;color:#8a3d0c;margin-top:1px}
+.lrow.out .mmn,.lrow.out .p,.lrow.out .en{opacity:.45}
+.lrow.out .pl{border-style:dashed;opacity:.4}
+.lrow .tag2{font-size:10.5px;font-weight:800;color:#8a3d0c;background:#fde7d6;border-radius:5px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+
+
+/* ---------- dish sheet, no images ---------- */
+.sh2{position:absolute;left:0;right:0;bottom:0;top:96px;z-index:6;background:#fffaf0;border-radius:24px 24px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column}
+.sh2 .hd{padding:10px 18px 12px;border-bottom:1px solid #eee3cf}
+.sh2 .hd .grab{margin-bottom:8px}
+.sh2 .hd .r1{display:flex;align-items:flex-start;gap:10px}
+.sh2 .hd h4{margin:0;font-family:"Noto Sans Myanmar";font-weight:900;font-size:22px;line-height:1.45}
+.sh2 .x{margin-left:auto;width:40px;height:40px;border-radius:12px;background:#f4ecdc;display:grid;place-items:center;flex:none}
+.sh2 .body{flex:1;overflow:hidden;padding:0 18px}
+.grp{padding:14px 0 6px;border-bottom:1px solid #eee3cf}
+.grp:last-child{border-bottom:0}
+.gh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.gh b{background:#1c1a17;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.1em;padding:4px 8px;border-radius:4px}
+.gh span{font-weight:800;font-size:13.5px}
+.gh em{font-style:normal;margin-left:auto;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#f4ecdc;color:#4a4237}
+.gh em.ok{background:#dff1e2;color:#1f5f2c}
+.gh em.need{background:#fde7d6;color:#8a3d0c}
+.hint{font-size:12px;color:#5d5447;margin:-2px 0 6px;line-height:1.45}
+.ch{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:1px dotted #d9ccb3}
+.ch:last-child{border-bottom:0}
+.ch .mmn{font-family:"Noto Sans Myanmar";font-weight:700;font-size:15px;line-height:1.5}
+.ch .en{font-size:10px}
+.ch .r{margin-left:auto;font-weight:700;font-size:13px;color:#4a4237;white-space:nowrap}
+.ch.on .r{color:#1c1a17;font-weight:800}
+.ch.off .mmn,.ch.off .en{opacity:.5;text-decoration:line-through}
+.notein{display:flex;gap:10px;align-items:flex-start;border-radius:14px;background:#f4ecdc;padding:12px 14px;margin:4px 0 10px;font-size:13.5px;color:#655a4a;line-height:1.5}
+.sh2 .ft{display:flex;gap:10px;align-items:center;padding:12px 18px 22px;border-top:1px solid #eee3cf;background:#fffaf0}
+.cta.wait2{background:#e3d8c4;color:#4a4237}
+
+/* closed */
+.closed{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px}
+.closed .moon{width:96px;height:96px;border-radius:50%;background:#1c1a17;color:#ffc21a;display:grid;place-items:center;margin-bottom:18px}
+.closed .moon svg{width:44px;height:44px}
+.ghost{margin-top:18px;height:50px;padding:0 20px;border-radius:15px;background:#fffaf0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+
+/* nearby preset buttons (where screen) */
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.presets span{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:46px;padding:0 12px;border-radius:13px;background:#fffaf0;font-size:12.5px;font-weight:700;line-height:1.3;box-shadow:0 3px 8px rgba(60,40,10,.06)}
+.presets span b{font-weight:800;color:#4a4237;white-space:nowrap}
+.presets span.on{outline:2px solid #1c1a17;background:#fff2c8}
+
+/* waiting: icon with ripples, no countdown */
+.rip{position:relative;width:200px;height:200px;display:grid;place-items:center}
+.rip i{position:absolute;left:52px;top:52px;width:96px;height:96px;border-radius:50%;border:2px solid #1c1a17;opacity:0;animation:rip 2.4s cubic-bezier(.2,.7,.3,1) infinite}
+.rip i:nth-child(2){animation-delay:.8s}
+.rip i:nth-child(3){animation-delay:1.6s}
+@keyframes rip{0%{transform:scale(1);opacity:.45}100%{transform:scale(2.05);opacity:0}}
+.rip .core{position:relative;z-index:1;width:96px;height:96px;border-radius:50%;background:#1c1a17;color:#ffc21a;display:grid;place-items:center}
+.rip .core svg{width:42px;height:42px}
+.spin{width:26px;height:26px;border-radius:8px;background:#e3d8c4;display:grid;place-items:center;flex:none;margin-top:2px}
+.spin::after{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #1c1a17;border-right-color:transparent;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* pay: order details */
+.qr.sm{width:168px;height:168px}.qr.sm .q{width:136px;height:136px}
+.mini .line{padding:7px 0}
+.mini .tot{font-size:13px;padding:2px 0}
+.mini .tot.big{font-size:15px;padding-top:6px}
+
+/* placed: the real stamp card, elevated */
+.done.v2{padding-top:58px}
+.done.v2 .seal{width:64px;height:64px}.done.v2 .seal svg{width:34px;height:34px}
+.done.v2 .h{font-size:24px;margin-top:10px}
+.sc{position:relative;width:236px;height:352px;margin:20px auto 0;border-radius:10px;background:#5d6264;overflow:hidden;transform:rotate(-2.5deg);
+  box-shadow:0 1px 2px rgba(40,25,0,.25),0 10px 18px -6px rgba(70,40,0,.35),0 30px 46px -14px rgba(70,40,0,.55),0 56px 70px -30px rgba(70,40,0,.45);
+  animation:thud 4.2s infinite}
+.sc .wave{position:absolute;left:0;top:0;width:236px;height:120px}
+.sc .lgo{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:84px;height:84px;mix-blend-mode:multiply}
+.sc h5{position:absolute;left:0;right:0;top:122px;margin:0;text-align:center;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:25px;color:#f1ede4;letter-spacing:.01em}
+.sc .ul{position:absolute;left:88px;right:88px;top:160px;height:1px;background:#d8b54a}
+.sc .dots{position:absolute;left:18px;right:18px;top:174px;display:grid;grid-template-columns:repeat(4,1fr);gap:9px 0;justify-items:center}
+.sc .dots i{position:relative;width:40px;height:40px;border-radius:50%;background:#eceae4;display:grid;place-items:center;overflow:hidden}
+.sc .dots i img{width:34px;height:34px;filter:grayscale(1) contrast(.9);opacity:.5;transform:rotate(var(--r,0deg))}
+.sc .dots i.new img{animation:press 4.2s infinite;animation-delay:var(--d,0s)}
+.sc .burst{position:absolute;right:20px;top:270px;width:74px;height:74px;background:#ece04c;display:grid;place-items:center;text-align:center;
+  clip-path:polygon(50% 0,59% 12%,73% 5%,76% 20%,91% 19%,87% 34%,100% 42%,90% 53%,97% 67%,82% 71%,80% 86%,66% 83%,57% 97%,46% 88%,33% 96%,27% 82%,12% 83%,14% 68%,1% 60%,11% 49%,3% 35%,17% 30%,16% 15%,31% 17%,38% 3%)}
+.sc .burst b{font-size:14px;font-weight:800;line-height:1.05;color:#4c5052}
+.sc .how{position:absolute;left:18px;right:18px;bottom:10px;color:#e6e3dc;font-size:7.6px;line-height:1.5}
+.sc .how b{display:block;font-size:8.4px;font-weight:600;margin-bottom:1px}
+@keyframes press{0%,6%{transform:scale(2.4) rotate(var(--r));opacity:0}
+  14%{transform:scale(.88) rotate(var(--r));opacity:.75}
+  19%{transform:scale(1.05) rotate(var(--r));opacity:.55}
+  24%,90%{transform:scale(1) rotate(var(--r));opacity:.5}
+  97%,100%{transform:scale(1) rotate(var(--r));opacity:0}}
+@keyframes thud{0%,13%{transform:rotate(-2.5deg) translateY(0)}15%{transform:rotate(-2.5deg) translateY(2px)}18%,100%{transform:rotate(-2.5deg) translateY(0)}}
+.done.v2 .card{margin-top:26px}
+.done.v2 .track{margin-top:12px}
+
+/* pay: order details as the real kitchen ticket (print-bridge layout) */
+.tkw{margin:16px 6px 0;transform:rotate(-1deg);filter:drop-shadow(0 1px 1px rgba(40,25,0,.2)) drop-shadow(0 10px 12px rgba(60,40,10,.28))}
+.tk{position:relative;padding:16px 16px 18px;background:#fff;color:#111;
+  font-family:"Noto Sans Myanmar","Montserrat",sans-serif;font-size:11.5px;line-height:1.5;
+  --zz:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/10px 51% repeat-x;
+  -webkit-mask:var(--zz);mask:var(--zz)}
+.tk hr{border:0;border-top:1.5px dashed #111;margin:6px 0}
+.tk .tc{text-align:center}.tk .tc b{display:block;font-family:Montserrat;font-weight:800;font-size:11px}
+.tk .tc b.big{font-size:17px;letter-spacing:.04em;line-height:1.3}
+.tk .tl{display:flex;justify-content:space-between;gap:8px}
+.tk .ta{line-height:1.45}
+.tk .ti{display:grid;grid-template-columns:26px 1fr;gap:0;padding:3px 0}
+.tk .ti>b{font-weight:800;font-size:12.5px}
+.tk .ti .tl span:first-child{font-size:13px}
+.tk .ti.dash{border-top:1.5px dashed #111;margin-top:3px;padding-top:6px}
+.tk .tx{font-size:10.5px}.tk .tn{font-size:10.5px;font-weight:800}
+.tk .tt{font-size:16px;margin:2px 0}
+@media (prefers-reduced-motion:reduce){.rip i,.spin::after,.sc,.sc .dots i.new img{animation:none}.rip i:first-child{opacity:.3;transform:scale(1.5)}}
+</style>
+</head>
+<body>
+
+<header class="board-h">
+  <h1>Order page: phone mockups</h1>
+  <p>Opened from Pillow's button inside Messenger. One look day and night (day colours); night only swaps the categories and dishes. Home shows category cards with Damian&#39;s collection images; inside a category, dishes are a line-by-line list. Image slots are placeholders; prices are copied from the Canva menus and will come from the POS menu. The stamp count is sample data.</p>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="loc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+
+<div class="row">
+
+<!-- 1 HOME -->
+<div class="slot"><b>1 · Home (first screen)</b><span>Logo sits on the navbar line. Stamp status, then Popular (just the picture), then a card per category: title left, your collection image right, its colour fading toward the text. Night shows the night categories in the same look.</span>
+<div class="ph day">
+  <div class="nav"><div class="lg"><img src="../../../public/logo.svg" alt="Shal Phyoke"></div><div class="hrs"><i></i>Open · day menu</div></div>
+  <div class="home">
+    <div class="stamps"><div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+      <p class="mm">Stamp 3 ခု ရပြီ<span>1 stamp for every ฿100 ordered here</span></p></div>
+    <div class="pop"><div class="ph-img" data-l="Popular items · your picture"><svg class="i"><use href="#cam"/></svg></div></div>
+    <div class="cat" style="--c:#ffc21a"><div class="pic ph-img"><svg class="i"><use href="#cam"/></svg></div><div class="wash"></div>
+      <div class="tt"><b>ဖက်တီးထမင်း</b><span>RICE PLATES</span><em>3 dishes</em></div></div>
+    <div class="cat" style="--c:#f39c12"><div class="pic ph-img"><svg class="i"><use href="#cam"/></svg></div><div class="wash"></div>
+      <div class="tt"><b>ခေါက်ဆွဲ</b><span>NOODLES</span><em>12 dishes</em></div></div>
+    <div class="cat" style="--c:#9cc46b"><div class="pic ph-img"><svg class="i"><use href="#cam"/></svg></div><div class="wash"></div>
+      <div class="tt"><b>အသုပ်</b><span>SALADS</span><em>8 dishes</em></div></div>
+    <div class="cat" style="--c:#e8a77a"><div class="pic ph-img"><svg class="i"><use href="#cam"/></svg></div><div class="wash"></div>
+      <div class="tt"><b>အကြော်</b><span>SNACKS</span><em>4 dishes</em></div></div>
+  </div>
+</div></div>
+
+<!-- 1b CATEGORY LIST -->
+<div class="slot"><b>2 · Inside a category</b><span>Line by line, like your night menu box, in day colours. Plain dishes add with +. A dish with choices says so and opens the pop-up. Count shows on the button.</span>
+<div class="ph day"><div class="scroll">
+  <div class="nav"><span class="bk"><svg class="i"><use href="#left"/></svg></span><div class="lg"><img src="../../../public/logo.svg" alt=""></div><div class="hrs"><i></i>Open</div></div>
+  <div style="padding:92px 0 0">
+    <div style="padding:0 16px 10px;display:flex;align-items:baseline;gap:8px"><span style="font-family:'Noto Sans Myanmar';font-weight:900;font-size:24px;line-height:1.4">ခေါက်ဆွဲ</span><span class="en" style="font-size:11px">Noodles</span></div>
+    <div class="tabs" style="padding-top:0"><a class="mm">ဖက်တီး</a><a class="on mm">ခေါက်ဆွဲ</a><a class="mm">ထမင်း</a><a class="mm">အသုပ်</a><a class="mm">အကြော်</a></div>
+    <div class="listbox"><h3>MOHINGA</h3>
+      <div class="lrow has"><div><div class="mmn">Shal Phyoke မုန့်ဟင်းခါး</div><div class="opts">Add-ons ›</div></div><span class="p">฿119</span><span class="pl">1</span></div>
+      <div class="lrow"><div><div class="mmn">မုန့်ဟင်းခါး အလွတ်</div><div class="opts">Add-ons ›</div></div><span class="p">฿59</span><span class="pl"><svg class="i"><use href="#plus"/></svg></span></div>
+    </div>
+    <div class="listbox"><h3>NOODLES</h3>
+      <div class="lrow"><div><div class="mmn">ရှမ်းခေါက်ဆွဲ<span class="tag2">3 left</span></div><div class="en">Shan noodles · dry / soup</div></div><span class="p">฿59</span><span class="pl"><svg class="i"><use href="#plus"/></svg></span></div>
+      <div class="lrow out"><div><div class="mmn">နန်းကြီးသုပ်</div><div class="en">Sold out today</div></div><span class="p">฿69</span><span class="pl"><svg class="i"><use href="#plus"/></svg></span></div>
+      <div class="lrow"><div><div class="mmn">မုန့်ဖက်သုပ် (မြန်မာ)</div><div class="en">Rice vermicelli salad</div></div><span class="p">฿59</span><span class="pl"><svg class="i"><use href="#plus"/></svg></span></div>
+      <div class="lrow has"><div><div class="mmn">တို့ဖူးနွေး</div><div class="en">Warm tofu noodles</div></div><span class="p">฿79</span><span class="pl">1</span></div>
+      <div class="lrow"><div><div class="mmn">ဆီချက်ခေါက်ဆွဲ</div><div class="en">Garlic oil noodles</div></div><span class="p">฿59</span><span class="pl"><svg class="i"><use href="#plus"/></svg></span></div>
+    </div>
+  </div>
+</div>
+<div class="cartbar"><span class="n">2</span><span class="t">฿198<small>2 ITEMS</small></span><span class="b mm">ဆက်သွားမယ် <svg class="i"><use href="#right"/></svg></span></div>
+</div></div>
+
+<!-- 2 DISH POP-UP -->
+<div class="slot"><b>3 · Dish pop-up</b><span>Name and base price stay pinned on top with a close button. Each group says what is needed and shows a live count. The four sides come ticked: untick any you don't want. The add button won't go until Step 1 is chosen, and it says what is missing.</span>
+<div class="ph day">
+  <div class="nav"><div class="lg"><img src="../../../public/logo.svg" alt=""></div></div>
+  <div class="dim"></div>
+  <div class="sh2">
+    <div class="hd"><div class="grab"></div>
+      <div class="r1"><div><h4>ဖက်တီးထမင်း</h4><div class="en">Pha tee rice plate · ฿99</div></div>
+        <span class="x" aria-label="Close"><svg class="i"><use href="#x"/></svg></span></div></div>
+    <div class="body">
+      <div class="grp"><div class="gh"><b>STEP 1</b><span>Choose your curry</span><em class="need">Required</em></div>
+        <div class="ch"><span class="rad"></span><div><div class="mmn">ကြက်ပေါင်လုံးကြော်</div><div class="en">Fried enormous chicken leg</div></div><span class="r">฿99</span></div>
+        <div class="ch"><span class="rad"></span><div><div class="mmn">ဝက်သားကြော်</div><div class="en">Fried pork</div></div><span class="r">฿99</span></div>
+      </div>
+      <div class="grp"><div class="gh"><b>STEP 2</b><span>4 sides, free</span><em class="ok">3 of 4</em></div>
+        <div class="ch on"><span class="box"></span><div class="mmn">အာလူးချဉ်စပ်</div><span class="r">Free</span></div>
+        <div class="ch on"><span class="box"></span><div class="mmn">ချဉ်ပေါင်ကြော်</div><span class="r">Free</span></div>
+        <div class="ch off"><span class="box"></span><div class="mmn">ပဲနီလေးဟင်းချို</div><span class="r">Free</span></div>
+        <div class="ch on"><span class="box"></span><div class="mmn">မြေပဲဘာလချောင်ကြော်</div><span class="r">Free</span></div>
+      </div>
+      <div class="grp"><div class="gh"><b>ADD-ONS</b><span>Optional</span><em>+฿10 each</em></div>
+        <div class="ch on"><span class="box"></span><div class="mmn">ကြက်ဥကြော်</div><span class="r">+฿10</span></div>
+        <div class="ch"><span class="box"></span><div class="mmn">ပဲကြော်</div><span class="r">+฿10</span></div>
+      </div>
+    </div>
+    <div class="ft"><div class="stepper"><span><svg class="i"><use href="#minus"/></svg></span><b>1</b><span><svg class="i"><use href="#plus"/></svg></span></div>
+      <div class="cta wait2"><span class="mm" style="font-size:13.5px">ဟင်း ရွေးပေးပါ · Pick a curry</span></div></div>
+  </div>
+</div></div>
+
+<!-- 2b DISH POP-UP READY -->
+<div class="slot"><b>3b · Same sheet, ready</b><span>Curry chosen, scrolled to the end: the note sits last, and the button turns black with the full price, quantity included.</span>
+<div class="ph day">
+  <div class="nav"><div class="lg"><img src="../../../public/logo.svg" alt=""></div></div>
+  <div class="dim"></div>
+  <div class="sh2">
+    <div class="hd"><div class="grab"></div>
+      <div class="r1"><div><h4>ဖက်တီးထမင်း</h4><div class="en">Pha tee rice plate · ฿99</div></div>
+        <span class="x" aria-label="Close"><svg class="i"><use href="#x"/></svg></span></div></div>
+    <div class="body">
+      <div class="grp"><div class="gh"><b>STEP 1</b><span>Choose your curry</span><em class="ok">Done</em></div>
+        <div class="ch on"><span class="rad"></span><div><div class="mmn">ကြက်ပေါင်လုံးကြော်</div><div class="en">Fried enormous chicken leg</div></div><span class="r">฿99</span></div>
+        <div class="ch"><span class="rad"></span><div><div class="mmn">ဝက်သားကြော်</div><div class="en">Fried pork</div></div><span class="r">฿99</span></div>
+      </div>
+      <div class="grp"><div class="gh"><b>ADD-ONS</b><span>Optional</span><em>+฿10 each</em></div>
+        <div class="ch on"><span class="box"></span><div class="mmn">ကြက်ဥကြော်</div><span class="r">+฿10</span></div>
+        <div class="ch"><span class="box"></span><div class="mmn">ပဲကြော်</div><span class="r">+฿10</span></div>
+        <div class="ch"><span class="box"></span><div class="mmn">ငါးဖယ်</div><span class="r">+฿10</span></div>
+      </div>
+      <div class="grp"><div class="gh"><b>NOTE</b><span>For the kitchen</span><em>Optional</em></div>
+        <div class="notein"><svg class="i"><use href="#pen"/></svg><span class="mm" style="color:#1c1a17">အစပ်လျှော့ပေးပါ</span></div>
+        <div class="chips" style="margin:0 0 10px"><span class="mm">အစပ်လျှော့</span><span class="mm">ဟင်းရည်သီးသန့်</span><span>No coriander</span></div>
+      </div>
+    </div>
+    <div class="ft"><div class="stepper"><span><svg class="i"><use href="#minus"/></svg></span><b>2</b><span><svg class="i"><use href="#plus"/></svg></span></div>
+      <div class="cta"><span class="mm">ထည့်မယ်</span><span>฿218</span></div></div>
+  </div>
+</div></div>
+
+<!-- 4 CART -->
+<div class="slot"><b>4 · Cart</b><span>Tapping Continue quietly sends the stock check to Telegram; the customer sees nothing of it. If the shop later marks a dish sold out, the customer lands back here with it greyed and struck through, as drawn.</span>
+<div class="ph day"><div class="page">
+  <div class="bar"><span class="back"><svg class="i"><use href="#left"/></svg></span><span class="mm">ခြင်းတောင်း · Cart</span></div>
+  <div class="progress"><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="gonebox"><svg class="i"><use href="#alert"/></svg><span class="mm">နန်းကြီးသုပ် ကုန်သွားပါပြီ<br><span style="font-family:Montserrat;font-weight:500;font-size:12px">Burmese spaghetti just sold out. Remove it or swap it.</span></span></div>
+  <div class="card">
+    <div class="line"><span class="q">1</span><div><div class="mmn">ဖက်တီးထမင်း</div><div class="sub">Chicken leg · 4 sides · + fried egg<br>“Less spicy”</div></div><span class="p">฿109</span></div>
+    <div class="line"><span class="q">1</span><div><div class="mmn">Shal Phyoke မုန့်ဟင်းခါး</div><div class="sub">+ ပဲကြော်</div></div><span class="p">฿129</span></div>
+    <div class="line gone"><span class="q">1</span><div><div class="mmn">နန်းကြီးသုပ်</div><div class="sub">Burmese spaghetti</div></div><span class="p">฿69</span></div>
+  </div>
+  <div class="card">
+    <div class="tot"><span>Food</span><span>฿238</span></div>
+    <div class="tot"><span>Delivery</span><span>next step</span></div>
+    <div class="tot big"><span>Total</span><span>฿238</span></div>
+  </div>
+  <div class="btmcta"><div class="cta"><span class="mm">ဆက်သွားမယ်</span><span>Continue <svg class="i" style="vertical-align:-5px"><use href="#right"/></svg></span></div></div>
+</div></div></div>
+
+<!-- 5 WHERE -->
+<div class="slot"><b>5 · Delivery or pickup</b><span>Saved places first, then the nearby buttons with their set fee (we deliver these ourselves, no fee check). Anywhere else: search or share location, and an admin sets the fee. Building names are samples; the real list comes from Settings.</span>
+<div class="ph day"><div class="page">
+  <div class="bar"><span class="back"><svg class="i"><use href="#left"/></svg></span><span class="mm">Delivery or pickup</span></div>
+  <div class="progress"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+  <div class="seg" style="margin-top:0"><span class="on mm">ပို့ပေးပါ · Deliver</span><span class="mm">လာယူမယ် · Pick up</span></div>
+  <div class="lbl">Saved places</div>
+  <div class="place on"><span class="ic"><svg class="i"><use href="#home"/></svg></span><div><div class="mmn">Home · Lumpini Place A</div><div class="sub">Room 1204 · 081-xxx-4421</div></div><span class="fee">฿20</span></div>
+  <div class="place"><span class="ic"><svg class="i"><use href="#work"/></svg></span><div><div class="mmn">Office · Ideo Q Siam</div><div class="sub">Lobby desk</div></div><span class="fee">Admin sets fee</span></div>
+  <div class="lbl">Nearby · we deliver</div>
+  <div class="presets"><span>Lumpini Place A<b>฿20</b></span><span>Lumpini Place B<b>฿20</b></span><span>The Tree<b>฿30</b></span><span>Ideo Mobi<b>฿30</b></span><span>Supalai Lite<b>฿30</b></span><span>Rhythm<b>฿40</b></span></div>
+  <div class="lbl">New place</div>
+  <div class="search"><svg class="i"><use href="#search"/></svg>Search a building or street…</div>
+  <div class="gps"><svg class="i"><use href="#loc"/></svg>Use my current location</div>
+  <div class="btmcta"><div class="cta"><span class="mm">ဆက်သွားမယ်</span><span>฿258 <svg class="i" style="vertical-align:-5px"><use href="#right"/></svg></span></div></div>
+</div></div></div>
+
+<!-- 6 WAITING -->
+<div class="slot"><b>6 · Waiting for the shop</b><span>No countdown and no dish names: an icon with a ripple, and one line per check (drawn for a place off the nearby list). Stock was asked back at the cart, but both lines show here together. A nearby place or pickup shows the stock line only. No answer in 2 minutes: the chat passes to an admin and the page says so.</span>
+<div class="ph day"><div class="wait">
+  <div class="rip"><i></i><i></i><i></i><div class="core"><svg class="i"><use href="#bag"/></svg></div></div>
+  <p class="h" style="margin-top:8px">ဆိုင်က စစ်နေပါတယ်</p>
+  <div class="en" style="font-size:12px">The shop is checking your order</div>
+  <div class="card waitlist">
+    <div class="line"><span class="spin"></span><div><div class="mmn">ဟင်းလျာ ရှိမရှိ စစ်နေပါတယ်</div><div class="sub">Checking stock</div></div></div>
+    <div class="line"><span class="spin"></span><div><div class="mmn">ပို့ခ တွက်နေပါတယ်</div><div class="sub">Working out the delivery fee</div></div></div>
+  </div>
+</div></div></div>
+
+<!-- 7 PAY -->
+<div class="slot"><b>7 · Pay and upload the slip</b><span>Only after both checks pass, so the total is final. QR, amount, upload, KPay in chat. Under them the order details are drawn as the real kitchen ticket (same lines as print-bridge prints), lying on the page; the customer scrolls to read it all. Pickup also gets "Pay at the shop", which skips this screen.</span>
+<div class="ph day"><div class="page">
+  <div class="bar"><span class="back"><svg class="i"><use href="#left"/></svg></span><span class="mm">ငွေပေးချေရန် · Pay</span></div>
+  <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+  <div class="seg" style="margin-top:0"><span class="on">PromptPay</span><span>TrueMoney</span></div>
+  <div class="qr sm"><div class="q"></div></div>
+  <div class="amt" style="margin-top:6px"><b style="font-size:26px">฿258</b></div>
+  <div class="upload" style="margin-top:8px"><svg class="i" style="width:28px;height:28px"><use href="#up"/></svg><div class="mm">ငွေလွှဲပြေစာ တင်မယ်<div class="en" style="color:#1c1a17">Upload payment slip</div></div></div>
+  <div class="alt"><svg class="i"><use href="#chat"/></svg><span>Paying with KPay? <b>Continue in chat</b></span><svg class="i" style="margin-left:auto"><use href="#right"/></svg></div>
+  <div class="tkw"><div class="tk" aria-label="Order details, printed like the shop ticket">
+    <div class="tc"><b class="big">SHAL PHYOKE</b><b>A Burmese Tea House</b></div>
+    <hr>
+    <div class="tl"><b>Order No:</b><b>after payment</b></div>
+    <div class="tl"><span>Table:</span><span>Delivery</span></div>
+    <div class="tl"><span>Phone:</span><span>081-xxx-4421</span></div>
+    <div class="ta">Address: Lumpini Place A, Room 1204</div>
+    <hr>
+    <div class="tl"><b>Qty&nbsp; Item</b><b>Total</b></div>
+    <hr>
+    <div class="ti"><b>1x</b><div><div class="tl"><span>ဖက်တီးထမင်း</span><span>109</span></div><div class="tx">+ ကြက်ပေါင်လုံးကြော်, ကြက်ဥကြော်</div><div class="tn">&gt; အစပ်လျှော့ပေးပါ</div></div></div>
+    <div class="ti dash"><b>1x</b><div><div class="tl"><span>Shal Phyoke မုန့်ဟင်းခါး</span><span>129</span></div><div class="tx">+ ပဲကြော်</div></div></div>
+    <hr>
+    <div class="tl"><span>Subtotal</span><span>238</span></div>
+    <div class="tl"><span>Delivery fee</span><span>+20</span></div>
+    <div class="tl tt"><b>TOTAL</b><b>258</b></div>
+    <div class="tl"><span>Payment</span><span>PromptPay</span></div>
+    <hr>
+    <div class="tc"><b class="big">Delivery</b></div>
+    <hr>
+    <div class="tc"><span>Thank you! Please come again.</span></div>
+  </div></div>
+</div></div></div>
+
+<!-- 8 SPECIAL REQUEST -->
+<div class="slot"><b>8 · Any special request?</b><span>Now after paying. Fixed ticks (from Settings) plus this customer's usual notes as chips. Everything here lands in the POS General notes. Send puts the order in.</span>
+<div class="ph day"><div class="page">
+  <div class="bar"><span class="back"><svg class="i"><use href="#left"/></svg></span><span class="mm">Special request</span></div>
+  <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <p class="h">အထူးမှာချင်တာ ရှိပါသလား</p>
+  <div class="en" style="font-size:12px">Is there any special request?</div>
+  <div class="card" style="padding:6px 14px">
+    <div class="opt on" style="background:none;outline:0;padding:6px 0;margin:0"><span class="box"></span><div><div class="mmn">ဇွန်း ခက်ရင်း ထည့်ပေးပါ</div><div class="en">Add cutlery</div></div></div>
+    <div class="opt" style="background:none;padding:6px 0;margin:0"><span class="box"></span><div><div class="mmn">ဟင်းရည် မထည့်ပါနဲ့</div><div class="en">No soup</div></div></div>
+  </div>
+  <div class="lbl">Your usual</div>
+  <div class="chips"><span class="on mm"><svg class="i" style="width:14px;height:14px"><use href="#check"/></svg>အစပ်လျှော့</span><span class="mm">သံပုရာ ပိုထည့်</span><span>Call when here</span></div>
+  <div class="lbl">Anything else</div>
+  <div class="field mm">ဒီမှာ ရေးပါ · Type here…</div>
+  <div class="btmcta"><div class="cta"><span class="mm">Order တင်မယ်</span><span>Send <svg class="i" style="vertical-align:-5px"><use href="#right"/></svg></span></div></div>
+</div></div></div>
+
+<!-- 9 PLACED -->
+<div class="slot"><b>9 · Order placed</b><span>Your real stamp card, lifted off the page by its shadow. This order's stamps press in one after the other (here 3 already, +2 new). The order line and Track stay.</span>
+<div class="ph day"><div class="done v2">
+  <div class="seal"><svg class="i"><use href="#check"/></svg></div>
+  <p class="h">Order တင်ပြီးပါပြီ</p>
+  <div class="en" style="font-size:12px;color:#3d362c">Your order is in · about 30 minutes</div>
+  <div class="sc" role="img" aria-label="Stamp card: 5 of 10 stamps, 2 new from this order">
+    <svg class="wave" viewBox="0 0 236 120" aria-hidden="true"><path d="M0 0H236V86C204 84 176 116 122 116C70 116 42 94 0 98Z" fill="#ece04c"/></svg>
+    <img class="lgo" src="../../../public/logo.svg" alt="">
+    <h5>We Value You</h5><div class="ul"></div>
+    <div class="dots">
+      <i><img src="../../../public/logo.svg" alt="" style="--r:-28deg"></i>
+      <i><img src="../../../public/logo.svg" alt="" style="--r:14deg"></i>
+      <i><img src="../../../public/logo.svg" alt="" style="--r:178deg"></i>
+      <i class="new"><img src="../../../public/logo.svg" alt="" style="--r:-12deg"></i>
+      <i class="new"><img src="../../../public/logo.svg" alt="" style="--r:96deg;--d:.35s"></i>
+      <i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="burst"><b>฿69<br>OFF</b></div>
+    <div class="how"><b>How It Works</b>• Get 1 stamp for every purchase over 100 THB<br>• Collect 10 stamps = 1 Free Meal</div>
+  </div>
+  <div class="card"><div class="line"><span class="q">#</span><div><div class="mmn">Order 0417</div><div class="sub">2 dishes · ฿258 · paid</div></div></div></div>
+  <div class="track"><svg class="i"><use href="#bag"/></svg><span class="mm">Order ကို ကြည့်မယ် · Track</span></div>
+</div></div></div>
+
+<!-- 10 CLOSED -->
+<div class="slot"><b>10 · Closed</b><span>Outside the shop's hours (and Sundays). The menu stays readable; ordering is off.</span>
+<div class="ph day"><div class="closed">
+  <div class="moon"><svg class="i"><use href="#moon"/></svg></div>
+  <p class="h">ဆိုင်ပိတ်ထားပါတယ်</p>
+  <div class="en" style="font-size:12px">Closed now · opens 9:30 AM Monday to Saturday</div>
+  <div class="ghost"><span class="mm">မီနူး ကြည့်မယ် · See the menu</span><svg class="i"><use href="#right"/></svg></div>
+</div></div></div>
+
+</div>
+</body>
+</html>
