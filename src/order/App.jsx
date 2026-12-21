@@ -1,0 +1,317 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { act, readMenu, readState, uploadSlip } from "../api/orderPage";
+import { useLang } from "./i18n";
+import { watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
+import { Nav } from "./components/Nav";
+import { DishSheet } from "./components/DishSheet";
+import { CartBar, Category, Home } from "./screens/Menu";
+import { Cart, Confirming, Coupons, Notice, Pay, Place, Placed, Request, Waiting, Cancelled } from "./screens/Flow";
+
+const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
+const POLL_MS = 3000;
+const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, edit: false, coupon: false, gone: [], over: {} };
+
+// What this visit knows, kept for a reload of the Messenger window (sessionStorage, per link).
+function useLocal(token) {
+	const key = `order:${token}`;
+	const [local, set] = useState(() => {
+		try {
+			return { ...FRESH, ...JSON.parse(sessionStorage.getItem(key) ?? "{}"), error: null };
+		} catch {
+			return FRESH;
+		}
+	});
+	useEffect(() => {
+		try {
+			const { error: _e, ...keep } = local;
+			sessionStorage.setItem(key, JSON.stringify(keep));
+		} catch {
+			/* storage full or off: this visit only */
+		}
+	}, [key, local]);
+	const patch = useCallback((p) => set((cur) => ({ ...cur, ...(typeof p === "function" ? p(cur) : p) })), []);
+	return [local, patch];
+}
+
+export default function App({ token }) {
+	const { lang, setLang, t } = useLang();
+	const [menu, setMenu] = useState(undefined); // undefined: loading, null: expired
+	const [state, setState] = useState(null);
+	const [failed, setFailed] = useState(false);
+	const [local, patch] = useLocal(token);
+	const [sheet, setSheet] = useState(null);
+	const [busy, setBusy] = useState(false);
+	const [toast, setToast] = useState(null);
+	const [now, setNow] = useState(() => new Date());
+
+	useEffect(() => {
+		document.documentElement.lang = lang;
+	}, [lang]);
+	useEffect(() => {
+		if (!toast) return;
+		const id = setTimeout(() => setToast(null), 3500);
+		return () => clearTimeout(id);
+	}, [toast]);
+
+	const load = useCallback(async () => {
+		try {
+			const [m, s] = await Promise.all([readMenu(token), readState(token).catch((e) => (e.status === 401 ? null : Promise.reject(e)))]);
+			setMenu(m && s ? m : null);
+			setState(s);
+			setFailed(false);
+		} catch {
+			setFailed(true);
+		}
+	}, [token]);
+	useEffect(() => {
+		load();
+	}, [load]);
+
+	const screen = menu === undefined ? "loading" : screenFor(state, menu, local, now);
+
+	// While the shop is answering, read again every 3 s, and when the customer comes back to the window.
+	const checking = state?.draft?.source === "page" && state.draft.status === "slip_wait" && local.requestSent;
+	const watching = watches(screen, state);
+	useEffect(() => {
+		if (!watching) return;
+		const tick = async () => {
+			setNow(new Date());
+			try {
+				setState(await readState(token));
+			} catch {
+				/* the next tick tries again */
+			}
+		};
+		const id = setInterval(tick, POLL_MS);
+		const onVisible = () => document.visibilityState === "visible" && tick();
+		document.addEventListener("visibilitychange", onVisible);
+		return () => {
+			clearInterval(id);
+			document.removeEventListener("visibilitychange", onVisible);
+		};
+	}, [watching, token]);
+
+	// Coming back to an order already started on the page: its lines are the cart.
+	const d = state?.draft?.source === "page" ? state.draft : null;
+	useEffect(() => {
+		if (!d || local.cart.length || !["collecting", "stock_wait", "fee_wait", "pay_wait"].includes(d.status)) return;
+		patch({
+			draftId: d.id,
+			coupon: d.coupon,
+			cart: d.items.map((i, n) => ({ key: `${i.menu_item_id}:r${n}`, menu_item_id: i.menu_item_id, quantity: i.quantity, note: i.note, extras: i.extras ?? [], choices: i.choices ?? [], unit: Number(state.quote?.lines?.[n]?.unit_price ?? i.price ?? 0) })),
+		});
+	}, [d, state?.quote, local.cart.length, patch]);
+
+	// The shop marked lines sold out: show them on the cart, struck through.
+	const soldOut = d?.status === "collecting" && d.stock_done === false ? d.sold_out : null;
+	useEffect(() => {
+		if (!soldOut) return;
+		patch((cur) => ({ screen: "cart", gone: soldOut.map((i) => cur.cart[i]?.key).filter(Boolean) }));
+		readMenu(token).then((m) => m && setMenu(m));
+	}, [soldOut, token, patch]);
+
+	const part = partOf(bkkTime(now));
+	const items = useMemo(() => (menu ? visibleItems(menu, part) : []), [menu, part]);
+	const byId = useMemo(() => Object.fromEntries((menu?.items ?? []).map((i) => [i.id, i])), [menu]);
+	const cats = useMemo(() => categories(items), [items]);
+	const popular = useMemo(() => (menu?.popular ?? []).map((id) => items.find((i) => i.id === id)).filter(Boolean), [menu, items]);
+	const open = menu ? isOpen(menu, now) : false;
+	// Browsing while the payment is checked fills a second cart (Damian, 2026-12-21); browsing when closed is look only.
+	const canOrder = open && (!local.browse || checking);
+	const food = local.cart.filter((l) => !local.gone.includes(l.key)).reduce((s, l) => s + l.unit * l.quantity, 0);
+
+	// After Placed or Cancelled: back to the menu with the cart to keep (a second order, or the cancelled one to retry).
+	const nextOrder = (cart) => {
+		patch({ ...FRESH, cart, screen: cart.length ? "cart" : "home" });
+		window.scrollTo(0, 0);
+	};
+	const go = (screenName, extra = {}) => {
+		patch({ screen: screenName, ...extra });
+		window.scrollTo(0, 0);
+	};
+	const fail = (e) => {
+		if (e?.status === 401) return setMenu(null);
+		if (e?.body?.code === "in_chat") return patch({ error: "in_chat" });
+		// Refused after hours or with Pillow off: say so and reload the menu, which then shows Closed.
+		if (e?.body?.code === "closed") {
+			readMenu(token).then((m) => m && setMenu(m));
+			return setToast(t("closed"));
+		}
+		setToast(t("error"));
+	};
+	const run = async (fn) => {
+		setBusy(true);
+		try {
+			await fn();
+		} catch (e) {
+			fail(e);
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const addLine = (line) => {
+		patch((cur) => {
+			// The same plain dish again: one line with a bigger count.
+			const same = !line.extras.length && !line.choices.length && !line.note && cur.cart.find((l) => l.menu_item_id === line.menu_item_id && !l.extras.length && !l.choices.length && !l.note);
+			return { cart: same ? cur.cart.map((l) => (l === same ? { ...l, quantity: l.quantity + line.quantity } : l)) : [...cur.cart, line] };
+		});
+		setSheet(null);
+	};
+	const pick = (item) => {
+		const plain = !item.extras.length && !item.steps.length && !item.requires_addon;
+		if (plain) return addLine({ key: `${item.id}:p`, menu_item_id: item.id, quantity: 1, note: null, extras: [], choices: [], unit: Number(item.price) });
+		setSheet(item);
+	};
+
+	const continueCart = () =>
+		run(async () => {
+			patch({ over: {} });
+			try {
+				let s = await act("cart", token, { lines: toPageLines(local.cart) });
+				if ((s.draft?.coupon ?? false) !== local.coupon) s = await act("coupon", token, { on: local.coupon });
+				setState(s);
+				go("place", { draftId: s.draft?.id ?? null, gone: [] });
+			} catch (e) {
+				if (e?.body?.code === "over") {
+					patch({ over: Object.fromEntries(e.body.over.map((o) => [local.cart[o.index]?.key, o.max])) });
+					readMenu(token).then((m) => m && setMenu(m));
+					return;
+				}
+				if (e?.body?.code === "no_coupon") return patch({ coupon: false });
+				// The 2-order cap: read the state again so the cart shows why it waits.
+				if (e?.body?.code === "first_waiting" || e?.body?.code === "two_open") return setState(await readState(token));
+				if (e?.body?.code === "bad_line") readMenu(token).then((m) => m && setMenu(m));
+				throw e;
+			}
+		});
+	const place = (body) =>
+		run(async () => {
+			try {
+				setState(await act("place", token, body));
+				patch({ edit: false });
+			} catch (e) {
+				if (e?.body?.code === "stock") return setState(await readState(token));
+				throw e;
+			}
+		});
+
+	if (screen === "loading") return failed ? <Notice t={t} kind="error" onRetry={load} /> : <div className="loading" aria-busy="true" />;
+	const back = {
+		category: () => go("home"),
+		cart: () => go(local.cat ? "category" : "home"),
+		place: () => go("cart"),
+		coupons: () => go("home"),
+		pay: () => go("cart", { edit: true }),
+	}[screen];
+	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: state?.stamps?.coupons ?? 0 };
+
+	let body;
+	if (screen === "expired" || screen === "in_chat" || screen === "closed")
+		body = <Notice t={t} kind={screen} onBrowse={() => patch({ browse: true, screen: "home" })} />;
+	else if (screen === "home")
+		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
+	else if (screen === "category")
+		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} />;
+	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} />;
+	else if (screen === "cart")
+		body = (
+			<Cart
+				t={t}
+				lang={lang}
+				cart={local.cart}
+				byId={byId}
+				gone={local.gone}
+				over={local.over}
+				stamps={state?.stamps}
+				coupon={local.coupon}
+				busy={busy}
+				onCoupon={(on) => patch({ coupon: on })}
+				onRemove={(k) => patch((cur) => ({ cart: cur.cart.filter((l) => l.key !== k), gone: cur.gone.filter((g) => g !== k), over: { ...cur.over, [k]: undefined } }))}
+				onSetQty={(k, n) => patch((cur) => ({ cart: cur.cart.map((l) => (l.key === k ? { ...l, quantity: n } : l)), over: { ...cur.over, [k]: undefined } }))}
+				block={state?.block ?? null}
+				onContinue={continueCart}
+			/>
+		);
+	else if (screen === "place") body = <Place t={t} state={state} menu={menu} food={food} busy={busy} onPlace={place} />;
+	else if (screen === "waiting") body = <Waiting t={t} lang={lang} state={state} now={now} />;
+	else if (screen === "confirming")
+		body = (
+			<Confirming
+				t={t}
+				busy={busy}
+				canRemind={remindIn(state.draft, now) === 0}
+				onBrowse={() => go("home", { browse: true, second: true, cart: [], coupon: false, gone: [], over: {} })}
+				onRemind={() =>
+					run(async () => {
+						setState(await act("remind", token));
+						setToast(t("reminded"));
+					})
+				}
+			/>
+		);
+	else if (screen === "pay")
+		body = (
+			<Pay
+				t={t}
+				lang={lang}
+				state={state}
+				now={now}
+				busy={busy}
+				onSlip={(file, pay) =>
+					run(async () => {
+						try {
+							setState(await uploadSlip(token, file, pay));
+							window.scrollTo(0, 0);
+						} catch (e) {
+							if (e?.body?.code === "file") return setToast(t("upload_bad"));
+							throw e;
+						}
+					})
+				}
+				onKpay={() => run(async () => setState(await act("kpay", token)))}
+				onCod={() => run(async () => setState(await act("cod", token)))}
+			/>
+		);
+	else if (screen === "request")
+		body = (
+			<Request
+				t={t}
+				lang={lang}
+				state={state}
+				busy={busy}
+				onSend={(notes) =>
+					run(async () => {
+						// Already placed before the note came: the order goes ahead, the note just can't join it.
+						const next = await act("notes", token, notes).catch((e) => (e?.body?.code === "step" ? readState(token) : Promise.reject(e)));
+						setState(next);
+						go(local.screen, { requestSent: true });
+					})
+				}
+			/>
+		);
+	else if (screen === "placed") body = <Placed t={t} state={state} trackUrl={TRACK_URL} onMenu={() => nextOrder(local.second ? local.cart : [])} />;
+	else if (screen === "cancelled") body = <Cancelled t={t} reason={state?.draft?.cancel_reason ?? null} onMenu={() => nextOrder(local.cart)} />;
+	else body = <Notice t={t} kind="error" onRetry={load} />;
+
+	const menuScreen = screen === "home" || screen === "category";
+	return (
+		<div className="app">
+			{screen !== "placed" && <Nav {...navProps} />}
+			{checking && screen !== "confirming" && (
+				<button className="checking mm" onClick={() => patch({ browse: false })}>
+					<span className="spin" />
+					{t("checking_bar")}
+				</button>
+			)}
+			{body}
+			{menuScreen && canOrder && <CartBar t={t} cart={local.cart} onOpen={() => go("cart")} />}
+			{sheet && <DishSheet item={sheet} cart={local.cart} notes={state?.dish_notes?.[sheet.id] ?? []} lang={lang} t={t} onAdd={addLine} onClose={() => setSheet(null)} />}
+			{toast && (
+				<div className="toast mm" role="status">
+					{toast}
+				</div>
+			)}
+		</div>
+	);
+}

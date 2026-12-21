@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-vi.mock("../../services/supabase", () => ({ supabase: { from: vi.fn() } }));
+vi.mock("../../services/supabase", () => ({ supabase: { from: vi.fn(), rpc: vi.fn() } }));
 
 import { supabase } from "../../services/supabase";
 import { listMenuItems, deleteMenuItem } from "../menu";
@@ -31,7 +31,7 @@ describe("api/menu listMenuItems", () => {
 			],
 			menu_item_shared_items: [
 				{ menu_item_id: "d", shared_item_id: "s-drum" },
-				{ menu_item_id: "d", shared_item_id: "s-dough" },
+				{ menu_item_id: "d", shared_item_id: "s-dough", uses: 2 },
 				{ menu_item_id: "a", shared_item_id: "s-dough" },
 				{ menu_item_id: "t", shared_item_id: "s-drum" },
 			],
@@ -47,6 +47,22 @@ describe("api/menu listMenuItems", () => {
 			],
 		};
 		supabase.from.mockImplementation((t) => query(tables[t]));
+		// stock_left(): 5 dough sticks left, 3 of dish "b"; nothing else counted.
+		supabase.rpc.mockImplementation(() =>
+			query([
+				{ kind: "shared", source_id: "s-dough", name: "အီကြာ", count: 8, left: 5, held_until: null },
+				{ kind: "dish", source_id: "b", name: "B-mm", count: 3, left: 0, held_until: "2026-12-21T10:05:00Z" },
+			])
+		);
+	});
+
+	it("a counted shared item limits each dish by how many it uses; a dish can count itself", async () => {
+		const { active, shared } = await listMenuItems();
+		const by = (id) => active.find((i) => i.id === id);
+		expect([by("a").left, by("d").left]).toEqual([5, 2]); // d uses 2 dough sticks each
+		expect(by("b")).toMatchObject({ left: 0, held: true });
+		expect(by("e")).toMatchObject({ left: null, held: false });
+		expect(shared.find((s) => s.id === "s-dough")).toMatchObject({ left: 5, uses: { a: 1, d: 2 } });
 	});
 
 	it("splits archived items out of the live menu", async () => {

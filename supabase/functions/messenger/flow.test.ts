@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
+import { slipButtons, countQuestion, countApplies, parseCount, matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -150,7 +150,7 @@ describe("Telegram", () => {
 		expect(parseCallback("s:d1:2:n")).toEqual({ kind: "stock", draft: "d1", index: 2, ok: false });
 		expect(parseCallback("f:d1:29")).toEqual({ kind: "fee", draft: "d1", fee: 29 });
 		expect(parseCallback("p:d1")).toEqual({ kind: "paid", draft: "d1" });
-		expect(parseCallback("x:1")).toBeNull();
+		expect(parseCallback("z:1")).toBeNull();
 		expect(parseCallback("f:d1:-5")).toBeNull();
 	});
 });
@@ -313,4 +313,54 @@ describe("final review fixes", () => {
 	const item = (id: string, quantity = 1) => ({ menu_item_id: id, name: id, quantity, price: 50, note: null, stock_check: false });
 	it("I2: one paid plus two listed leaves one new", () => expect(newItemsOnly([item("fatty", 2)], [item("fatty", 1)])).toEqual([item("fatty", 1)]));
 	it("I2: the paid order restated leaves nothing", () => expect(newItemsOnly([item("fatty"), item("samosa")], [item("fatty"), item("samosa")])).toEqual([]));
+});
+
+describe("order page stock counts", () => {
+	it("parses count buttons", () => {
+		expect(parseCallback("q:d1:0:3")).toEqual({ kind: "count", draft: "d1", ask: 0, n: 3 });
+		expect(parseCallback("q:d1:2:y")).toEqual({ kind: "count", draft: "d1", ask: 2, n: "yes" });
+		expect(parseCallback("q:d1:0:0")).toEqual({ kind: "count", draft: "d1", ask: 0, n: 0 });
+		expect(parseCallback("k:s:5b000000-0000-0000-0000-000000000001")).toEqual({ kind: "stock_pick", draft: "", sourceKind: "shared", source: "5b000000-0000-0000-0000-000000000001" });
+		expect(parseCallback("s:d1:1:y")).toEqual({ kind: "stock", draft: "d1", index: 1, ok: true });
+	});
+	it("keeps button data under Telegram's 64 bytes", () => {
+		expect(`q:${"5b000000-0000-0000-0000-000000000001"}:12:6`.length).toBeLessThanOrEqual(64);
+	});
+	it("asks the kitchen with the total needed", () => {
+		expect(countQuestion({ name: "Ei Kyar Kway", need: 6, parts: "2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +" }, "Ma Ma")).toBe(
+			"Stock check (order page)\nEi Kyar Kway: 6 needed (2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +)\nFor Ma Ma. Enough, none, or how many are left?",
+		);
+		expect(buttonChat("count", { admins: "A", staff: "S" })).toBe("S");
+	});
+	it("ignores an answer after the customer left", () => {
+		expect(countApplies({ status: "stock_wait", source: "page" })).toBe(true);
+		for (const status of ["handover", "placed", "pay_wait", "collecting"]) expect(countApplies({ status, source: "page" })).toBe(false);
+		expect(countApplies({ status: "stock_wait", source: "chat" })).toBe(false);
+	});
+	it("reads a typed count", () => {
+		expect(parseCount(" 3 ")).toBe(3);
+		expect(parseCount("-")).toBe(null);
+		expect(parseCount("three")).toBe(undefined);
+	});
+});
+
+describe("admin cancel taps", () => {
+	const id = "0f6a1c2e-1111-4222-8333-944455556666";
+	it("reads Cancel and the reason answers", () => {
+		expect(parseCallback(`x:${id}`)).toEqual({ kind: "cancel", draft: id });
+		expect(parseCallback(`xr:${id}:y`)).toEqual({ kind: "cancel_reason", draft: id, answer: "yes" });
+		expect(parseCallback(`xr:${id}:n`)).toEqual({ kind: "cancel_reason", draft: id, answer: "no" });
+		expect(parseCallback(`xr:${id}:0`)).toEqual({ kind: "cancel_reason", draft: id, answer: "none" });
+	});
+	it("only Admins can cancel", () => {
+		const ids = { admins: "-1", staff: "-2" };
+		expect(buttonChat("cancel", ids)).toBe("-1");
+		expect(buttonChat("cancel_reason", ids)).toBe("-1");
+	});
+	it("the slip message carries only Paid and Cancel, each under Telegram's 64 bytes", () => {
+		const row = slipButtons({ id }).inline_keyboard.flat();
+		expect(row.map((b) => b.text)).toEqual(["✅ Paid", "❌ Cancel"]);
+		for (const b of row) expect(new TextEncoder().encode(b.callback_data).length).toBeLessThanOrEqual(64);
+		expect(new TextEncoder().encode(`xr:${id}:0`).length).toBeLessThanOrEqual(64);
+	});
 });

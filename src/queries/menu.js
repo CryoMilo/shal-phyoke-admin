@@ -74,6 +74,7 @@ export const useToggleShared = () => {
 	});
 };
 export const useSaveShared = () => useMenuWrite((data) => sharedApi.saveSharedItem(data), { success: "Shared item saved" });
+export const useSetStock = () => useMenuWrite(({ kind, id, count }) => sharedApi.setStock(kind, id, count), { success: "Saved" });
 export const useDeleteShared = () => useMenuWrite((id) => sharedApi.deleteSharedItem(id), { success: "Shared item deleted" });
 export const useSetDishShared = () =>
 	useMenuWrite(({ menuItemId, sharedIds }) => sharedApi.setDishShared(menuItemId, sharedIds), { success: "Saved" });

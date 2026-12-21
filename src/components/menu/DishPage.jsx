@@ -18,6 +18,7 @@ import DishUsesSheet from "./DishUsesSheet";
 import DishSuggestSheet from "./DishSuggestSheet";
 import { OutTag } from "./SharedItemsCard";
 import ItemActions from "./ItemActions";
+import LeftTodaySheet from "./LeftTodaySheet";
 
 const card = "rounded-box bg-base-100 p-4 shadow-card";
 
@@ -51,6 +52,7 @@ const DishPage = () => {
 	const [extrasOpen, setExtrasOpen] = useState(false);
 	const [usesOpen, setUsesOpen] = useState(false);
 	const [suggestOpen, setSuggestOpen] = useState(false);
+	const [leftOpen, setLeftOpen] = useState(false);
 	const { items: menu, shared } = useMenuItems();
 	const suggest = menu?.find((i) => i.id === watch("suggest_id"));
 	const uses = shared.filter((s) => item?.shared_ids?.includes(s.id));
@@ -155,6 +157,10 @@ const DishPage = () => {
 							}
 							onClick={isNew ? undefined : () => setUsesOpen(true)}
 						/>
+						{/* A stock-check dish with no shared item counts itself; with shared items, count those instead. */}
+						{!isNew && item?.requires_stock_check && !item.shared_ids?.length && (
+							<ListRow title="Left today" value={item.left ?? "Not counted"} onClick={() => setLeftOpen(true)} />
+						)}
 						<ListRow
 							title="If out, suggest"
 							subtitle={suggest ? [suggest.name_burmese, suggest.name_english].filter(Boolean).join(" · ") : "None"}
@@ -180,6 +186,7 @@ const DishPage = () => {
 					}}
 				/>
 			)}
+			{leftOpen && <LeftTodaySheet dish={item} onClose={() => setLeftOpen(false)} />}
 			{usesOpen && <DishUsesSheet open onOpenChange={setUsesOpen} menuItemId={itemId} sharedIds={item?.shared_ids ?? []} />}
 
 			{saveButton && (

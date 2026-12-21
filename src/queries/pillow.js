@@ -19,6 +19,18 @@ export const useSavePillow = ({ quiet = false } = {}) => {
 	});
 };
 
+export const useOrderPage = () => useQuery({ queryKey: ["pillow", "orderPage"], queryFn: api.getOrderPage });
+export const useSaveOrderPage = () => {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: api.saveOrderPage,
+		onSuccess: (value) => {
+			client.setQueryData(["pillow", "orderPage"], value);
+			showToast.success("Saved");
+		},
+	});
+};
+
 export const usePillowKey = () => useQuery({ queryKey: ["pillow", "key"], queryFn: api.getKeyMeta });
 export const useSetGeminiKey = () => {
 	const client = useQueryClient();
