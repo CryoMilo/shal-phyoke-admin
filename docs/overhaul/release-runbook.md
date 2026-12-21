@@ -74,7 +74,7 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
 1. Push the three migrations: `20261223100000_stock_counts.sql`, `20261223100100_order_page.sql`, `20261223100200_order_cancel.sql` (rehearsed on the local stack: 674 database tests pass; whole flow by curl, cart → count → hold → place → slip → notes → Paid).
 2. Check the `menu_items` bucket accepts `image/webp` (menu photos now upload as WebP).
 3. Deploy `messenger` with secret `ORDER_PAGE_URL` = the order site's address (no trailing slash).
-4. New Netlify site from this repo: Package directory `order-site`; env `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_ADMIN_URL` (the admin site, for Track). Then redeploy the admin site (POS counts, Settings).
+4. New Netlify site from this repo: no Base or Package directory (scripts/order-site.mjs writes its redirects by SITE_NAME); env `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_ADMIN_URL` (the admin site, for Track). Then redeploy the admin site (POS counts, Settings).
 5. Damian uploads `popular.webp` and `cat-<category>.webp` (rice, noodles, salad, snack, extra, drink) to the public `order-page` bucket; until then the cards show a warm placeholder.
 6. Pillow's mode stays `gemini` until Damian flips Settings › Pillow › Orders by to "Order page button".
 7. Rollback: flip the mode back to `gemini`; the page and its tables can stay.
