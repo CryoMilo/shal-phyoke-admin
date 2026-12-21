@@ -38,7 +38,7 @@ Goal: the customer sends **one request** and waits once; the shop decides everyt
 5. Paid: placed screen, tracking link, as today.
 6. Cancelled by the shop at any stage: the Cancelled screen with the admin's reason, or "Sorry we are unable to accept this order at the moment" when there's none. Auto-cancelled (no count in 10 minutes): reason "Sorry we are not able to serve now". Expired (approved but no payment in 10 minutes): an expired message and back to the menu.
 
-Copy for new lines is Burmese draft, marked `// draft`, ending in ရှင့်, never addressing the customer.
+Copy for new lines is Burmese draft, marked `// draft`, with no ရှင့် (Damian, 2026-12-22), never addressing the customer.
 
 ## Request stages
 
@@ -161,3 +161,8 @@ Old Telegram callbacks (p:, x:, xr:, c:, stock and fee buttons) keep working for
 - No COD from app orders; COD is ordered in the Messenger chat.
 - Pay screen: PromptPay QR or TrueMoney QR.
 - Customer cancel buttons say "Cancel" (English), in soft red; every cancel button is soft red.
+- No ရှင့် in any new line.
+- Pay screen keeps today's ticket render and warning line under the QR; its hold line becomes "Order cancels in {time}" (Burmese).
+- The admin's Paid button reads **Confirm payment**; Slip to check has its own colour (violet), apart from To approve (orange).
+- The slip in the Slip to check sheet is full width and large, with no text beside it.
+- Reminder of the rules (Damian): no stock check unless a dish in the order has `requires_stock_check`; no fee check for a nearby in-house preset place. With neither, the admin only approves, waits for the slip, checks it and confirms payment, which places the delivery order.

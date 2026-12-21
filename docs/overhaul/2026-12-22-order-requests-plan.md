@@ -19,7 +19,7 @@
 - Staff reads never include customer name, phone, address, prices or slip.
 - No change to `print_jobs`, `printerService.js`, or how `bot_place_order` makes the order.
 - The chat path (`source = 'chat'`) keeps its behaviour and Telegram buttons. Old Telegram callbacks keep working; new page messages carry no buttons and no `force_reply`.
-- New Burmese customer lines are marked `// draft`, end with ရှင့်, never use ။, never address the customer (အမ/ညီမ/အကို/ကို or name).
+- New Burmese customer lines are marked `// draft`, never use ရှင့် (Damian, 2026-12-22), never use ။, never address the customer (အမ/ညီမ/အကို/ကို or name).
 - Clocks (spec values): stock hand-over at 2 min (setting `stock_handover`, default on); speaker at 0, 1, 2 min while with staff (every minute when hand-over is off); admin Telegram reminder every 2 min in `approval_wait` and `slip_wait`; customer asked to cancel at 10 min; automatic cancel at 15 min from entering the stage, reason "Sorry we are not able to serve now"; `pay_wait` expires 30 min after approval (the 10-min clock is the shop's slip check). No COD from app orders; PromptPay QR or TrueMoney QR (Damian, 2026-12-22).
 - Held stock: from the count (and from approval for stock already counted) until Paid; released on every cancel, withdraw, timeout and expiry.
 - POS screens follow the approved mockups exactly (Task 1). Every POS screen goes through the impeccable skill.
@@ -148,7 +148,7 @@ Each line has a test in the task named after it.
 - New lines in `lines.ts` (my `// draft`, en): `approved` ("Your order is approved, please pay on the page"), `notServing` (en exactly "Sorry we are not able to serve now"), `payExpired` ("The order expired because payment didn't arrive in 30 minutes"). Notice texts in English.
 - Removed for page drafts: `sendAsks`' Telegram buttons and the fee question (`pagePlace`), `pageTimeout` and its handover. Old callbacks remain for messages already sent.
 
-- [ ] **Step 1: Write failing tests** in `lines.test.ts`: `SAY.en.notServing === "Sorry we are not able to serve now"`; every new `SAY.my` line ends with `ရှင့်` and contains no `။`.
+- [ ] **Step 1: Write failing tests** in `lines.test.ts`: `SAY.en.notServing === "Sorry we are not able to serve now"`; every new `SAY.my` line contains neither `ရှင့်` nor `။`.
 - [ ] **Step 2:** `npx vitest run supabase/functions/messenger`. Expected: FAIL.
 - [ ] **Step 3:** Implement the routes, `posUser`, `placeDraft`, `cancelDraft`, `requestClock`. Route `/pos/` in the main handler beside `/page/`. CORS for the POS origin as the page routes do.
 - [ ] **Step 4:** Vitest PASS; then the rehearsal: reset the local stack, serve `messenger` with the safe env, and run `requests.sh`, which with curl and `psql` checks:
@@ -176,7 +176,7 @@ Each line has a test in the task named after it.
 
 - [ ] **Step 1: Write failing tests:** `screenFor` with `approval_wait` → `waiting`; with `approval_wait` and `local.browse` on `cart` → `cart`; `pay_wait` with `local.edit` on `cart` → `pay`; the visit's own `expired` draft → `lapsed`; `watches("pay", {draft:{status:"pay_wait"}})` → true.
 - [ ] **Step 2:** `npx vitest run src/order`. Expected: FAIL.
-- [ ] **Step 3:** Implement: Place screen's button says **Request order**; `Waiting` shows "Waiting for the shop to approve", **Change order** (→ `withdraw`, back to cart) and, when `draft.ask_cancel && !draft.extended`, the prompt **Cancel** / **Wait 5 more minutes**; `Pay` offers PromptPay QR or TrueMoney QR (from `state.ways`), shows minutes left (`stage_at` + 30) and **Cancel**, no COD button; `Confirming` shows the same prompt when `ask_cancel`; new `Lapsed` screen; remove the stock/fee wait copy. Every cancel button is soft red; the customer's says "Cancel" in both languages (Damian, 2026-12-22). New i18n keys marked `// draft`: `wait_approve`, `change_order`, `cancel_order`, `ask_cancel`, `wait_more`, `lapsed`, `pay_left`. Exact layout from the approved mockup.
+- [ ] **Step 3:** Implement: Place screen's button says **Request order**; `Waiting` shows "Waiting for the shop to approve", **Change order** (→ `withdraw`, back to cart) and, when `draft.ask_cancel && !draft.extended`, the prompt **Cancel** / **Wait 5 more minutes**; `Pay` keeps today's layout (QR choice PromptPay/TrueMoney from `state.ways`, amount, upload, warning, `Ticket`); its hold line becomes `pay_left` "Order cancels in {time}" (`stage_at` + 30); adds **Cancel**; no COD button; `Confirming` shows the same prompt when `ask_cancel`; new `Lapsed` screen; remove the stock/fee wait copy. Every cancel button is soft red; the customer's says "Cancel" in both languages (Damian, 2026-12-22). New i18n keys marked `// draft`: `wait_approve`, `change_order`, `cancel_order`, `ask_cancel`, `wait_more`, `lapsed`, `pay_left`. Exact layout from the approved mockup.
 - [ ] **Step 4:** Same command PASS; `npm run build` succeeds.
 - [ ] **Step 5:** Commit `feat(order-page): one request, one wait, change or cancel`.
 
@@ -212,7 +212,7 @@ Each line has a test in the task named after it.
 
 - [ ] **Step 1: Failing tests** for `tileOf` (each status, minutes, reminded) and `needsAdmin`.
 - [ ] **Step 2:** `npx vitest run src/components/requests`. Expected: FAIL.
-- [ ] **Step 3:** Implement the page per the mockup: grid of `RequestTile`, live via `subscribeRequests` (refetch on any message and on `RESYNC`), a 30-s tick for minutes; `RequestSheet` per stage: To approve (Stock: "Waiting for staff to count · m:ss" until `count_with = 'admin'`, then `CountBar`; Fee: quick buttons from `app_settings.order_page.places` fees, distinct, plus a number box, shown only when `fee_needed`; **Approve** disabled until `approvable`), Waiting for payment, Slip to check (slip image, total, **Paid**); **Cancel…** with a reason box and **No reason**; a 409 shows "Already handled" and closes. Nav item "Order requests" under Orders with the `needsAdmin` badge.
+- [ ] **Step 3:** Implement the page per the mockup: grid of `RequestTile`, live via `subscribeRequests` (refetch on any message and on `RESYNC`), a 30-s tick for minutes; `RequestSheet` per stage: To approve (Stock: "Waiting for staff to count · m:ss" until `count_with = 'admin'`, then `CountBar`; Fee: quick buttons from `app_settings.order_page.places` fees, distinct, plus a number box, shown only when `fee_needed`; **Approve** disabled until `approvable`), Waiting for payment, Slip to check (slip image full width and large, line list with total, **Confirm payment**; violet stage colour); **Cancel…** with a reason box and **No reason**; a 409 shows "Already handled" and closes. Nav item "Order requests" under Orders with the `needsAdmin` badge.
 - [ ] **Step 4:** Tests PASS, `npm run lint`, `npm run build`.
 - [ ] **Step 5:** Commit `feat(pos): Order requests page`.
 
