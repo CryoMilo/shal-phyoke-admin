@@ -1074,3 +1074,11 @@ Damian asked for a table of every Telegram message in the order page flow (13: c
 I explained the 3-second refresh (each poll rebuilds the price the way the POS would, then throws it away; harmless at our size). Damian didn't want slip or note limits; he wanted a cap instead: two unfinished page orders per customer, and while the first waits for approval the customer can fill a second cart but can't send it on until the first is Paid or cancelled. Chat orders don't count, since those are person to person. He also wants admins to cancel with a reason: tap Cancel, type the reason as a reply, confirm Yes / No / No Reason, and the customer gets it. No refunds in the app: a paid customer who wants out says so in the chat. Take over and Wrong amount are gone because Pillow is no longer AI from this release; the Gemini code stays until a cleanup after shipping.
 
 I wrote a short design and plan and built it in four steps. The local rehearsal caught two things the unit tests couldn't: the cap check silently read nothing because drafts link to orders twice (fixed, and the same slip in the Paid "combine" note), and the event log refused the new "cancelled" kind (added). Everything passes; it waits for his hand check, then the final review and the release.
+
+## 2026-12-22 (1 am): first live test
+
+Damian got the order page from Pillow and built a cart, but Continue stayed grey. Cause: removing a dish or changing a quantity left an empty over-stock mark, which the cart counted. He then asked for − and + on cart lines, a Combos category (Set A and D were sitting in Noodles), combos taken the POS way rather than stepped, and the page to behave like the admin app (no zoom into fields, no text selection). All went into PR #70 and to main together, on his say-so.
+
+## 2026-12-22: order page polish
+
+Damian asked for "Set Menu များ" as the combos name, the admin app's fonts in Burmese and English, no item count under the cart bar's total (the big number already says it), and the cart lines aligned. The admin app uses the phone's own fonts, so the order page dropped its web fonts; only the stamp card's decorative serif stays. Damian is merging this one into develop himself.

@@ -27,6 +27,9 @@ export function screenFor(state, menu, local, now = new Date()) {
 }
 
 // Read the state again every few seconds: while the shop is answering, or while the cart waits on the 2-order cap.
+// A remove or quantity change clears a line's mark to undefined; only a real count locks the cart.
+export const overStock = (over) => Object.values(over ?? {}).some((v) => v != null);
+
 export const watches = (screen, state) => ["waiting", "confirming", "place"].includes(screen) || state?.draft?.status === "slip_wait" || !!state?.block;
 
 export const isOpen = (menu, now = new Date()) => menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
@@ -44,6 +47,7 @@ export const visibleItems = (menu, part) => {
 // Category names are English in the POS; the page says them in the customer's language (Damian, 2026-12-21).
 // "Comfort" is Rice: Damian's "ထမင်း Menu များ".
 const CATS = {
+	Combos: { my: "Set Menu များ", en: "Combos", whole: true }, // Damian, 2026-12-22
 	Rice: { my: "ထမင်း", en: "Rice" },
 	Noodles: { my: "ခေါက်ဆွဲ", en: "Noodles" },
 	Salad: { my: "အသုပ်", en: "Salads" },
@@ -56,14 +60,25 @@ const ORDER = Object.keys(CATS);
 export const catTitle = (key, lang, home = false) => {
 	const c = CATS[ALIAS[key] ?? key];
 	if (!c) return key;
-	return lang === "my" ? `${c.my}${home ? " Menu များ" : ""}` : c.en;
+	return lang === "my" ? `${c.my}${home && !c.whole ? " Menu များ" : ""}` : c.en;
 };
+// Combos have their own category, first, like the POS (Damian, 2026-12-22), whatever category they are filed under.
+export const catOf = (i) => (i.is_combo ? "Combos" : i.category);
 export const categories = (items) =>
-	[...new Set(items.map((i) => i.category))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+	[...new Set(items.map(catOf))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
 const COLOURS = ["#ffc21a", "#f39c12", "#9cc46b", "#e8a77a"];
 export const categoryColour = (i) => COLOURS[i % COLOURS.length];
 
 export const dishName = (item, lang) => (lang === "en" && item.name_english ? item.name_english : item.name_burmese);
+
+// The pop-up opens with every fixed dish and default already picked, like the POS combo sheet: nothing to step through.
+export const startPicks = (item) =>
+	Object.fromEntries(
+		(item.steps ?? []).map((s) => [
+			s.id,
+			s.options.length === 1 ? s.options.filter((o) => o.available !== false).map((o) => o.id) : s.options.filter((o) => o.default && o.available !== false).slice(0, s.max).map((o) => o.id),
+		]),
+	);
 
 // The pop-up: the first required step not yet chosen, and the price shown on the button.
 export function sheetState(item, picks) {
