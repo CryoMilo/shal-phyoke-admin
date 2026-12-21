@@ -18,6 +18,7 @@ const trackPage = {
 	configureServer(server) {
 		server.middlewares.use((req, _res, next) => {
 			if (req.url?.startsWith("/track/")) req.url = "/track.html";
+			if (req.url?.startsWith("/o/")) req.url = "/order.html"; // the order page opened from Pillow
 			next();
 		});
 	},
@@ -34,7 +35,7 @@ export default defineConfig({
 	},
 	build: {
 		rollupOptions: {
-			input: { main: "index.html", track: "track.html" },
+			input: { main: "index.html", track: "track.html", order: "order.html" },
 		},
 		commonjsOptions: {
 			include: [/react-is/, /node_modules/], // Ensures CommonJS modules are converted

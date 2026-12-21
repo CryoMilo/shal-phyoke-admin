@@ -5,7 +5,7 @@ beforeAll(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const { attempts, retryable, readMessage, timing } = await import("./services.ts");
+const { attempts, retryable, readMessage, timing, sendButton } = await import("./services.ts");
 
 const ok = { candidates: [{ content: { parts: [{ text: JSON.stringify({ intent: "thanks", items: [], reply: "ကျေးဇူးပါရှင့်" }) }] } }], usageMetadata: { promptTokenCount: 10 } };
 const res = (status: number, body: object = { error: { message: "busy" } }) => new Response(JSON.stringify(body), { status });
@@ -40,5 +40,16 @@ describe("Gemini retry (Damian, 2026-12-21)", () => {
 		vi.stubGlobal("fetch", f);
 		expect((await readMessage([{ role: "customer", text: "hi" }], "", null)).reading).toBeNull();
 		expect(f).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("order page button", () => {
+	it("sends a full-height web button", async () => {
+		const f = vi.fn().mockResolvedValue(new Response(JSON.stringify({ message_id: "m1" }), { status: 200 }));
+		vi.stubGlobal("fetch", f);
+		expect(await sendButton("p1", "hi", "See the menu", "https://order.example/o/t")).toBe("m1");
+		const body = JSON.parse(f.mock.calls[0][1].body);
+		expect(body.message.attachment.payload.template_type).toBe("button");
+		expect(body.message.attachment.payload.buttons[0]).toMatchObject({ type: "web_url", url: "https://order.example/o/t", webview_height_ratio: "full" });
 	});
 });

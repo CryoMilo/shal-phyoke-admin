@@ -1013,3 +1013,64 @@ Damian said "Native, build it". I worked through the 12 tasks myself on feat/pil
 
 ## 2026-12-21: final review of Pillow after the slip
 Damian said run the review. A fresh reviewer found two serious holes. First, a draft whose slip never got a Paid tap would shape every later order with no fee. Second, a slip sent more than an hour after the QR was silently dropped. It also found four smaller ones: the refund note was being lost, dishes could repeat, tapping Paid out of order lost the add-on link, and a double tap could send the Wrong amount line twice. I fixed all six with tests; six minors are listed for Damian. Still not in production.
+
+## 2026-12-21: Pillow after the slip shipped
+Damian said "ship now" at 01:37 Monday, with the shop closed and Pillow outside its hours. I merged PR #61, pushed the two migrations, deployed Pillow, and released to main through PR #62. A check on production showed the new columns in place and the Delivered helper locked away from the app. One draft is still waiting for Paid, which is probably his test order.
+
+## 2026-12-21: roadmap drawing
+Damian floated an order page inside Messenger, where customers tap dishes and upload the slip so no AI is needed, and asked for a fun neo-brutalist roadmap comparing it with today's Pillow. I drew both flows step by step in two lanes, with a comparison table, as a private design canvas. The page idea is still open: he has not picked between A (button only), B (keep Gemini too) or C (button once, people handle typed orders).
+
+## 2026-12-21: order page interview
+We went through the order page idea question by question. Damian wants it to look like his Canva menus (day one enhanced, night one kept as is), with pop-ups for add-ons, notes on each dish, Burmese and English, and a stamp card to pull people away from typing orders. Admins still set off-list fees from the location the page collects, and take over when a paid dish turns out sold out. Nothing built; still brainstorming.
+
+## 2026-12-21: order page mockup
+Damian picked B (the order page as its own small site in this repo) and asked for the look to go through impeccable. He named what bugs him in the Canva day menu: uneven fonts and line spacing, the logo and title wandering, and uneven shadows and colour across photos, while the photo layouts are fine. Tracking stays as it is; photos are placeholders until he uploads them. I drew 10 phone screens in one mockup file for him to approve.
+
+## 2026-12-21: order page home
+Damian sketched the first screen himself and dropped the idea of following the Canva menus. Home is a navbar with the logo on its line, the stamp status, a Popular picture, and category cards (title left, his collection image right, colour fading toward the text). Inside a category it is a line-by-line list like his night menu box, in the day colours, day and night alike, with no dish photos. He approved every other screen. I redrew screens 1 and 3 to match.
+
+## 2026-12-21: pop-up without images
+Damian asked for the dish pop-up with no images and more care for how it works. I redrew it as two states: one where the curry is still missing and the button says so, and one ready to add with a note and two plates. The four free sides come ticked and can be unticked.
+
+### Order page: flow reorder and stamp card (2026-12-21)
+Damian sent a photo of the real paper stamp card and asked for changes. Where gets preset buttons for nearby places above New place. The stock check should come before paying: it is sent silently when the customer taps Continue on the cart, then they choose delivery or pickup, then the waiting screen shows both checks (stock and delivery fee) together, with a rippling icon instead of a countdown and without naming dishes. Nearby presets need no fee check. Pay gets an order details section. Special request now comes after paying. The Placed screen shows his stamp card with a stamping animation and a strong shadow instead of the stamp text line. I redrew the board in that order and wrote out the workflows for Bolt delivery, in-house delivery and pickup, listing my calls (when stamps are given, what pay-at-shop pickup does, whether the page waits on the Paid check) for him to confirm.
+
+Damian asked for the Pay screen's order details to look like the shop's real printed ticket sitting on the UI. I copied the layout from the live print-bridge code (not the older reference copy) and drew it as a white paper strip with torn edges and a shadow, before the order number exists (it says 'after payment').
+
+Damian approved the mockup. I wrote the design doc and a fresh reviewer read it as a builder; I settled most of its questions as my calls. The one open point, the '3 left' tag, became a feature: stock-check items get a remaining count. Staff set it from the Telegram stock question (number buttons) or /stock; it lives on the shared item when the dish has one (with a 'uses' number, since some dishes use 2), otherwise on the dish; POS orders lower it too; a number typed for a customer holds that stock for 5 minutes, and the Pay screen tells them until when.
+
+Damian approved the design doc, so I wrote the part 1 plan: the page's actions as routes on the live messenger function, stock left computed (count minus orders since minus holds) rather than counted down, slip sent to Telegram on upload, then the site, screens, POS counts and photo resizing. Asked him to review it and pick Native or Subagent-driven.
+
+## 2026-12-21 (evening): the order page is built locally
+
+Damian asked for the whole build without questions, so I carried on through the plan and made the calls myself. The order site now exists as its own small app in the repo: Burmese first with an English switch behind the globe, the envelope-lid navbar with the logo as the seal, the category cards, the dish pop-up with no pictures, the cart with the coupon, delivery or pickup with the nearby presets, the waiting screen with his two lines, the pay screen with the warning before the kitchen ticket, the special request, and the placed screen where the new stamps press into his real stamp card. There's a Coupons page from the navbar too.
+
+On the shop side the POS menu cards now say "2 left" or "On hold" and stop at the count, the shared item editor has a Uses number per dish and a Left today field, a stock-check dish without a shared item has its own Left today, and Settings › Pillow has a Delivery places editor. Menu photos now upload small (600 px WebP) so the page loads fast.
+
+I rehearsed the whole thing on the local stack with curl: an order on an uncounted item asked the staff, a "3" held two for the customer, the Rich Park preset added ฿20 with no phone, the slip went through, the cutlery tick and "less spicy" joined the order notes, and Paid made order 001 with one left. Nothing touched production. The calls I made on his behalf are listed for him in the report, and the release steps are in the runbook for a night he says go.
+
+## 2026-12-21 (evening, later)
+
+Damian cleared the old reminders: he took "reply in English" out of Personality himself, asked me to delete the test draft stuck on its slip (done: only that one row, his handed-over draft stays), and kept the Wrong amount wording. I made him a local test link plus a small helper that plays the staff taps in Telegram, and explained how the page would be hosted and how customers are recognised without a login.
+
+## 2026-12-21 (evening, feedback round)
+
+Damian disliked the envelope navbar, so it is now a plain bar in the page colours: Back or Coupons, the logo and name, and the language globe. While the shop checks a payment the customer can now go back to the menu to look around, with a dark bar to return, and after 3 minutes a button lets them remind the shop: Pillow posts the slip check again to Telegram with the Paid buttons, at most once every 3 minutes. The red add-ons line under dish names is gone (the pop-up just opens), and the Delivery places sheet had squashed name boxes, now fixed. To try the Telegram side for real he needs his own test bot and test group, because the real Pillow bot is live and pointing it at the laptop would break production; I wrote a script that wires the test bot up once he adds its token.
+
+## 2026-12-21 (evening): a slip with the real Pillow bot
+
+Damian added a test bot token, but it turned out to be the real Pillow bot's token. My wiring script first removes the bot's webhook, so for about five minutes (around 19:00 Bangkok) Pillow's Telegram buttons in production had nowhere to go. I caught it from the bot name, stopped the tunnel and put the webhook back exactly as production expects (same address, same secret, checked against the production fingerprints). The logs show no Telegram taps since the test order on 20 Dec and nothing was waiting, so nothing was lost. The script now refuses the real token. For the Telegram test he needs a genuinely new bot from BotFather.
+
+## 2026-12-21 (evening): straight to publishing
+
+The test bot was finally a separate one, but it couldn't see the group yet and Damian found it confusing, so he called it: publish the app and test in the Admins group afterwards, with Pillow switched off so no customer gets the link. Before that I ran the final whole-branch review. Nothing critical; two real problems fixed test-first: after a cart change Telegram count buttons could land on the wrong item, and a customer on the Pay screen had no way back. Also fixed the order domain opening the admin login, kept the 2-minute clock running on cart edits, and added a runbook note about two customers paying for the last item. Five smaller findings are parked. PR #64 into develop is open; production waits for 22:00 and his go. Note for testing: the page shows Closed while Pillow is off and after last orders, so a real test order needs open hours.
+
+## 2026-12-21 (evening): Telegram messages and hours
+
+Damian asked for a table of every Telegram message in the order page flow (13: count questions to Staff, everything else to Admins) and to make sure the page keeps Pillow's hours. They already used the same setting and the same rule; the one gap was that the server itself never checked, so I added it: a new cart outside the hours or with Pillow off is refused and the page shows Closed. An order already started still finishes, as in the chat.
+
+## 2026-12-21 (night): a 2-order cap and the shop's cancel
+
+I explained the 3-second refresh (each poll rebuilds the price the way the POS would, then throws it away; harmless at our size). Damian didn't want slip or note limits; he wanted a cap instead: two unfinished page orders per customer, and while the first waits for approval the customer can fill a second cart but can't send it on until the first is Paid or cancelled. Chat orders don't count, since those are person to person. He also wants admins to cancel with a reason: tap Cancel, type the reason as a reply, confirm Yes / No / No Reason, and the customer gets it. No refunds in the app: a paid customer who wants out says so in the chat. Take over and Wrong amount are gone because Pillow is no longer AI from this release; the Gemini code stays until a cleanup after shipping.
+
+I wrote a short design and plan and built it in four steps. The local rehearsal caught two things the unit tests couldn't: the cap check silently read nothing because drafts link to orders twice (fixed, and the same slip in the Paid "combine" note), and the event log refused the new "cancelled" kind (added). Everything passes; it waits for his hand check, then the final review and the release.

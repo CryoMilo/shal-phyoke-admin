@@ -15,7 +15,7 @@ const withoutUiFields = (menuData) => {
 // Shared items: each item gets `shared_ids` and `out_by` (Burmese names of its shared items that are
 // out); `shared` lists the shared items with the dishes that use them.
 export const listMenuItems = async () => {
-	const [items, links, steps, sharedRows, uses] = await Promise.all([
+	const [items, links, steps, sharedRows, uses, stock] = await Promise.all([
 		run(
 			supabase
 				.from("menu_items")
@@ -38,7 +38,8 @@ export const listMenuItems = async () => {
 				.order("position")
 		),
 		run(supabase.from("shared_items").select("*").order("name_burmese")),
-		run(supabase.from("menu_item_shared_items").select("menu_item_id, shared_item_id")),
+		run(supabase.from("menu_item_shared_items").select("menu_item_id, shared_item_id, uses")),
+		run(supabase.rpc("stock_left")),
 	]);
 
 	const sharedById = Object.fromEntries((sharedRows || []).map((s) => [s.id, s]));
@@ -48,6 +49,19 @@ export const listMenuItems = async () => {
 		(sharedOf[u.menu_item_id] ||= []).push(u.shared_item_id);
 		(dishesOf[u.shared_item_id] ||= []).push(u.menu_item_id);
 	}
+	const usesOf = {};
+	for (const u of uses || []) (usesOf[u.shared_item_id] ||= {})[u.menu_item_id] = u.uses ?? 1;
+	const leftBy = Object.fromEntries((stock || []).map((r) => [`${r.kind}:${r.source_id}`, r]));
+	// How many of a dish can still be sold: the smallest of its counted sources (shared items, else itself).
+	const countOf = (item) => {
+		const sources = sharedOf[item.id]?.length
+			? sharedOf[item.id].map((s) => [leftBy[`shared:${s}`], usesOf[s]?.[item.id] ?? 1])
+			: [[leftBy[`dish:${item.id}`], 1]];
+		const counted = sources.filter(([r]) => r);
+		if (!counted.length) return { left: null, held: false };
+		const left = Math.min(...counted.map(([r, n]) => Math.floor(r.left / n)));
+		return { left, held: left === 0 && counted.some(([r, n]) => r.held_until && r.count >= n) };
+	};
 	const outBy = (id) => (sharedOf[id] || []).filter((s) => sharedById[s] && !sharedById[s].in_stock).map((s) => sharedById[s].name_burmese);
 
 	const byId = Object.fromEntries((items || []).map((i) => [i.id, i]));
@@ -90,8 +104,10 @@ export const listMenuItems = async () => {
 		combo_steps: stepsOf[item.id] || [],
 		shared_ids: sharedOf[item.id] || [],
 		out_by: outBy(item.id),
+		...countOf(item),
+		stock_count: item.stock_count,
 	}));
-	const shared = (sharedRows || []).map((s) => ({ ...s, dish_ids: dishesOf[s.id] || [] }));
+	const shared = (sharedRows || []).map((s) => ({ ...s, dish_ids: dishesOf[s.id] || [], uses: usesOf[s.id] || {}, left: leftBy[`shared:${s.id}`]?.left ?? null }));
 	return { active: all.filter((i) => !i.archived_at), archived: all.filter((i) => i.archived_at), shared };
 };
 

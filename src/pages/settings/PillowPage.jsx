@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight, KeyRound, Landmark, Moon, NotebookText, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Wallet } from "lucide-react";
-import { usePillow, usePillowDay, usePillowKey, useSavePillow, useWays } from "../../queries/pillow";
+import { Building2, ChevronLeft, ChevronRight, KeyRound, Landmark, Moon, NotebookText, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Wallet } from "lucide-react";
+import { useOrderPage, usePillow, usePillowDay, usePillowKey, useSavePillow, useWays } from "../../queries/pillow";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { hoursOf, statusLine, validRange } from "../../utils/pillowHours";
 import { showToast } from "../../utils/toastUtils";
 import { TimeField } from "../../components/ui/PickerFields";
 import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/settings/parts";
-import { KeySheet, MethodSheet, TextSettingSheet } from "../../components/settings/PillowSheets";
+import { Segmented } from "../../components/ui/Segmented";
+import { KeySheet, MethodSheet, PlacesSheet, TextSettingSheet } from "../../components/settings/PillowSheets";
 import { METHODS, wayLabel } from "../../components/settings/payWays";
 import pillowFace from "../../assets/bots/pillow.png";
 
@@ -92,6 +93,7 @@ const PillowPage = () => {
 	const [day, setDay] = useState(today);
 	const { data: n } = usePillowDay(day);
 	const { data: key = {} } = usePillowKey();
+	const { data: orderPage } = useOrderPage();
 	const { data: ways = [] } = useWays();
 	const [sheet, setSheet] = useState(null); // "key" | "personality" | "shopNotes" | a method
 
@@ -154,6 +156,25 @@ const PillowPage = () => {
 					))}
 				</Group>
 
+				<Group
+					title="Orders by"
+					help={
+						(settings?.mode ?? "gemini") === "page"
+							? "Pillow sends a button that opens the order page. Customers order, pay and send the slip there; you still tap Paid here in Telegram."
+							: "Pillow reads typed orders with Gemini, as today."
+					}>
+					<div className="px-3 py-2.5">
+						<Segmented
+							options={[
+								{ value: "gemini", label: "Gemini reads orders" },
+								{ value: "page", label: "Order page button" },
+							]}
+							value={settings?.mode ?? "gemini"}
+							onChange={(mode) => put({ mode })}
+						/>
+					</div>
+				</Group>
+
 				<Group title="Setup" help="Changes reach Pillow with the next message she answers.">
 					<Row
 						lead={<IconTile icon={KeyRound} />}
@@ -176,6 +197,12 @@ const PillowPage = () => {
 								: "None yet"
 						}
 						onClick={() => setSheet("shopNotes")}
+					/>
+					<Row
+						lead={<IconTile icon={Building2} />}
+						title="Delivery places"
+						sub={orderPage?.places?.length ? `${orderPage.places.length} places · order page` : "None yet"}
+						onClick={() => setSheet("places")}
 					/>
 				</Group>
 
@@ -242,6 +269,7 @@ const PillowPage = () => {
 					<Row title="Cost" value={n ? `≈ $${cost.toFixed(2)}` : "–"} />
 				</Group>
 			</div>
+			<PlacesSheet open={sheet === "places"} onClose={() => setSheet(null)} />
 			<KeySheet open={sheet === "key"} onClose={() => setSheet(null)} />
 			{["personality", "shopNotes"].map((field) => (
 				<TextSettingSheet key={field} open={sheet === field} onClose={() => setSheet(null)} field={field} settings={settings} saving={save.isPending} onSave={(patch) => save.mutateAsync({ ...settings, ...patch })} />

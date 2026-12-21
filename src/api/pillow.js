@@ -14,6 +14,10 @@ export const savePillow = (value) => saveSetting("pillow", value);
 export const getPillowDay = (day) => run(supabase.rpc("pillow_day", { p_day: day }));
 
 // ---- The Gemini key: replaced through pillow_set_gemini_key (kept in Vault); settings show only { last4, at, by }.
+// The order page: delivery places (presets), the special request ticks, stamps and coupons. One row, saved whole.
+export const getOrderPage = () => getSetting("order_page");
+export const saveOrderPage = (value) => saveSetting("order_page", value);
+
 export const getKeyMeta = () => getSetting("pillow_key");
 export const setGeminiKey = (key) => run(supabase.rpc("pillow_set_gemini_key", { p_key: key }));
 // Asks Google whether the key is accepted, from the admin's browser; the key goes nowhere else.

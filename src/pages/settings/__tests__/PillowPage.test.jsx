@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
-import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-library/react";
 
 const save = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const setKey = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const saveWay = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const toggleWay = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const day = vi.hoisted(() => ({ current: null }));
+const saveOrderPage = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const ORDER_PAGE = vi.hoisted(() => ({ places: [{ place: "Rich Park", fee: 20 }, { place: "Rye A", fee: 10 }], coupon_value: 69 }));
 const WAYS = vi.hoisted(() => [
 	{
 		id: "w1",
@@ -46,6 +48,8 @@ vi.mock("../../../queries/pillow", () => ({
 	useToggleWay: () => mut(toggleWay),
 	useRemoveWay: () => mut(vi.fn()),
 	useQrUrl: () => ({ data: null }),
+	useOrderPage: () => ({ data: ORDER_PAGE }),
+	useSaveOrderPage: () => mut(saveOrderPage),
 }));
 vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ user: { full_name: "Damian", email: "x@example.test" } }) }));
 vi.mock("../../../components/shell/useShellHeader", () => ({ useShellHeader: () => {} }));
@@ -80,6 +84,13 @@ describe("PillowPage", () => {
 		render(<PillowPage />);
 		fireEvent.click(screen.getByRole("switch", { name: "Pillow answers Messenger" }));
 		expect(save).toHaveBeenCalledWith({ enabled: false, menuLinks: { day: "https://canva.com/day", night: "" } });
+	});
+
+	it("switching orders to the page saves mode page, keeping the rest", () => {
+		day.current = DAY;
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("radio", { name: "Order page button" }));
+		expect(save).toHaveBeenCalledWith({ enabled: true, menuLinks: { day: "https://canva.com/day", night: "" }, mode: "page" });
 	});
 
 	it("shows the day's numbers, hands-free out of placed", () => {
@@ -193,5 +204,21 @@ describe("PillowPage hours", () => {
 		vi.setSystemTime(new Date("2026-12-20T19:00:00+07:00")); // Sunday evening
 		render(<PillowPage />);
 		expect(screen.getByText("On · quiet now, back Mon 9:30")).toBeTruthy();
+	});
+
+	it("Delivery places: edit a fee and add a place, keeping the rest of the order page settings", async () => {
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("button", { name: /Delivery places/ }));
+		fireEvent.change(screen.getByLabelText("Fee: Rye A"), { target: { value: "15" } });
+		fireEvent.click(screen.getByRole("button", { name: "Add a place" }));
+		fireEvent.change(screen.getByLabelText("Place 3"), { target: { value: "Blitz D" } });
+		fireEvent.change(screen.getByLabelText("Fee: Blitz D"), { target: { value: "20" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save places" }));
+		await waitFor(() =>
+			expect(saveOrderPage).toHaveBeenCalledWith({
+				places: [{ place: "Rich Park", fee: 20 }, { place: "Rye A", fee: 15 }, { place: "Blitz D", fee: 20 }],
+				coupon_value: 69,
+			})
+		);
 	});
 });
