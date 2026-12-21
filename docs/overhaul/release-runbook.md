@@ -71,7 +71,7 @@ The bridge can be updated before the push: kitchen tickets print while `cash_sli
 
 Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
 
-1. Push the two migrations: `20261223100000_stock_counts.sql`, `20261223100100_order_page.sql` (rehearsed on the local stack: 674 database tests pass; whole flow by curl, cart → count → hold → place → slip → notes → Paid).
+1. Push the three migrations: `20261223100000_stock_counts.sql`, `20261223100100_order_page.sql`, `20261223100200_order_cancel.sql` (rehearsed on the local stack: 674 database tests pass; whole flow by curl, cart → count → hold → place → slip → notes → Paid).
 2. Check the `menu_items` bucket accepts `image/webp` (menu photos now upload as WebP).
 3. Deploy `messenger` with secret `ORDER_PAGE_URL` = the order site's address (no trailing slash).
 4. New Netlify site from this repo: Package directory `order-site`; env `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_ADMIN_URL` (the admin site, for Track). Then redeploy the admin site (POS counts, Settings).
@@ -79,3 +79,4 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
 6. Pillow's mode stays `gemini` until Damian flips Settings › Pillow › Orders by to "Order page button".
 7. Rollback: flip the mode back to `gemini`; the page and its tables can stay.
 8. Tell the admins: two customers can both pay for the last of a counted item (only unknown counts get a hold). The second slip in Telegram then carries an "Over stock" line: read it before tapping Paid.
+9. Tell the admins: slips now have only ✅ Paid and ❌ Cancel. Cancel asks "Why is this order cancelled?": reply to that message (only the admin who tapped Cancel), then Yes / No / No Reason. The customer gets the reason. A customer can have 2 unfinished page orders; a second waits until the first is Paid or cancelled.

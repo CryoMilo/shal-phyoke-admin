@@ -1068,3 +1068,9 @@ The test bot was finally a separate one, but it couldn't see the group yet and D
 ## 2026-12-21 (evening): Telegram messages and hours
 
 Damian asked for a table of every Telegram message in the order page flow (13: count questions to Staff, everything else to Admins) and to make sure the page keeps Pillow's hours. They already used the same setting and the same rule; the one gap was that the server itself never checked, so I added it: a new cart outside the hours or with Pillow off is refused and the page shows Closed. An order already started still finishes, as in the chat.
+
+## 2026-12-21 (night): a 2-order cap and the shop's cancel
+
+I explained the 3-second refresh (each poll rebuilds the price the way the POS would, then throws it away; harmless at our size). Damian didn't want slip or note limits; he wanted a cap instead: two unfinished page orders per customer, and while the first waits for approval the customer can fill a second cart but can't send it on until the first is Paid or cancelled. Chat orders don't count, since those are person to person. He also wants admins to cancel with a reason: tap Cancel, type the reason as a reply, confirm Yes / No / No Reason, and the customer gets it. No refunds in the app: a paid customer who wants out says so in the chat. Take over and Wrong amount are gone because Pillow is no longer AI from this release; the Gemini code stays until a cleanup after shipping.
+
+I wrote a short design and plan and built it in four steps. The local rehearsal caught two things the unit tests couldn't: the cap check silently read nothing because drafts link to orders twice (fixed, and the same slip in the Paid "combine" note), and the event log refused the new "cancelled" kind (added). Everything passes; it waits for his hand check, then the final review and the release.

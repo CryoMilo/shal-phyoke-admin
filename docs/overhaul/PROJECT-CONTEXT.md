@@ -85,6 +85,8 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Stamps 1 per ฿100 food on page orders, 10 = ฿69 coupon (settings in `app_settings.order_page`), computed from orders. Delivery places (presets, no phone needed) in Settings › Pillow › Delivery places; Pillow's typed mode keeps `FEES`.
 - Menu photos now upload as 600 px WebP with a year's cache.
 - Order page: final review done, PR #64 (feat/order-page → develop) open; release per runbook after 22:00 with Damian's go. Deferred minors: coupon silently dropped at Paid, add-on fee shown in quote, newest-draft pick hides page draft, no slip/notes rate limit, quote churn on 3 s polls.
+- Order cap + admin cancel (design/plan docs/overhaul/2026-12-21-order-cap-cancel-*.md) built on feat/order-page: 2 unfinished page orders max, a second waits while the first is being approved; slips have ✅ Paid · ❌ Cancel only; Cancel takes a typed reason confirmed Yes / No / No Reason. Migration 20261223100200 (not in prod). Awaiting Damian's hand check, then final review.
+- From the order page release Pillow is no longer AI (no Gemini); the Gemini code stays until a cleanup after ship.
 - Never point the live Pillow bot (@pillow_the_fluffy_bot) at a laptop: local Telegram tests use a separate test bot (TEST_PILLOW_TOKEN, must differ from PILLOW_TOKEN). 2026-12-21 the webhook was removed by mistake for ~5 min and restored; nothing lost.
 - Next: Damian checks it by hand, then the final whole-branch review, then PR into develop; production per `release-runbook.md` › Order page, after 22:00 with his go. All page copy is draft Burmese.
 - Remind Damian: check the `menu_items` bucket accepts image/webp; upload `popular.webp` / `cat-<category>.webp` to the `order-page` bucket.
