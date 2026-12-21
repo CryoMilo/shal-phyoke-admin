@@ -1064,3 +1064,7 @@ Damian added a test bot token, but it turned out to be the real Pillow bot's tok
 ## 2026-12-21 (evening): straight to publishing
 
 The test bot was finally a separate one, but it couldn't see the group yet and Damian found it confusing, so he called it: publish the app and test in the Admins group afterwards, with Pillow switched off so no customer gets the link. Before that I ran the final whole-branch review. Nothing critical; two real problems fixed test-first: after a cart change Telegram count buttons could land on the wrong item, and a customer on the Pay screen had no way back. Also fixed the order domain opening the admin login, kept the 2-minute clock running on cart edits, and added a runbook note about two customers paying for the last item. Five smaller findings are parked. PR #64 into develop is open; production waits for 22:00 and his go. Note for testing: the page shows Closed while Pillow is off and after last orders, so a real test order needs open hours.
+
+## 2026-12-21 (evening): Telegram messages and hours
+
+Damian asked for a table of every Telegram message in the order page flow (13: count questions to Staff, everything else to Admins) and to make sure the page keeps Pillow's hours. They already used the same setting and the same rule; the one gap was that the server itself never checked, so I added it: a new cart outside the hours or with Pillow off is refused and the page shows Closed. An order already started still finishes, as in the chat.
