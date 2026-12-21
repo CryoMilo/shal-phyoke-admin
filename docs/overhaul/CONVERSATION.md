@@ -1016,3 +1016,27 @@ Damian said run the review. A fresh reviewer found two serious holes. First, a d
 
 ## 2026-12-21: Pillow after the slip shipped
 Damian said "ship now" at 01:37 Monday, with the shop closed and Pillow outside its hours. I merged PR #61, pushed the two migrations, deployed Pillow, and released to main through PR #62. A check on production showed the new columns in place and the Delivered helper locked away from the app. One draft is still waiting for Paid, which is probably his test order.
+
+## 2026-12-21: roadmap drawing
+Damian floated an order page inside Messenger, where customers tap dishes and upload the slip so no AI is needed, and asked for a fun neo-brutalist roadmap comparing it with today's Pillow. I drew both flows step by step in two lanes, with a comparison table, as a private design canvas. The page idea is still open: he has not picked between A (button only), B (keep Gemini too) or C (button once, people handle typed orders).
+
+## 2026-12-21: order page interview
+We went through the order page idea question by question. Damian wants it to look like his Canva menus (day one enhanced, night one kept as is), with pop-ups for add-ons, notes on each dish, Burmese and English, and a stamp card to pull people away from typing orders. Admins still set off-list fees from the location the page collects, and take over when a paid dish turns out sold out. Nothing built; still brainstorming.
+
+## 2026-12-21: order page mockup
+Damian picked B (the order page as its own small site in this repo) and asked for the look to go through impeccable. He named what bugs him in the Canva day menu: uneven fonts and line spacing, the logo and title wandering, and uneven shadows and colour across photos, while the photo layouts are fine. Tracking stays as it is; photos are placeholders until he uploads them. I drew 10 phone screens in one mockup file for him to approve.
+
+## 2026-12-21: order page home
+Damian sketched the first screen himself and dropped the idea of following the Canva menus. Home is a navbar with the logo on its line, the stamp status, a Popular picture, and category cards (title left, his collection image right, colour fading toward the text). Inside a category it is a line-by-line list like his night menu box, in the day colours, day and night alike, with no dish photos. He approved every other screen. I redrew screens 1 and 3 to match.
+
+## 2026-12-21: pop-up without images
+Damian asked for the dish pop-up with no images and more care for how it works. I redrew it as two states: one where the curry is still missing and the button says so, and one ready to add with a note and two plates. The four free sides come ticked and can be unticked.
+
+### Order page: flow reorder and stamp card (2026-12-21)
+Damian sent a photo of the real paper stamp card and asked for changes. Where gets preset buttons for nearby places above New place. The stock check should come before paying: it is sent silently when the customer taps Continue on the cart, then they choose delivery or pickup, then the waiting screen shows both checks (stock and delivery fee) together, with a rippling icon instead of a countdown and without naming dishes. Nearby presets need no fee check. Pay gets an order details section. Special request now comes after paying. The Placed screen shows his stamp card with a stamping animation and a strong shadow instead of the stamp text line. I redrew the board in that order and wrote out the workflows for Bolt delivery, in-house delivery and pickup, listing my calls (when stamps are given, what pay-at-shop pickup does, whether the page waits on the Paid check) for him to confirm.
+
+Damian asked for the Pay screen's order details to look like the shop's real printed ticket sitting on the UI. I copied the layout from the live print-bridge code (not the older reference copy) and drew it as a white paper strip with torn edges and a shadow, before the order number exists (it says 'after payment').
+
+Damian approved the mockup. I wrote the design doc and a fresh reviewer read it as a builder; I settled most of its questions as my calls. The one open point, the '3 left' tag, became a feature: stock-check items get a remaining count. Staff set it from the Telegram stock question (number buttons) or /stock; it lives on the shared item when the dish has one (with a 'uses' number, since some dishes use 2), otherwise on the dish; POS orders lower it too; a number typed for a customer holds that stock for 5 minutes, and the Pay screen tells them until when.
+
+Damian approved the design doc, so I wrote the part 1 plan: the page's actions as routes on the live messenger function, stock left computed (count minus orders since minus holds) rather than counted down, slip sent to Telegram on upload, then the site, screens, POS counts and photo resizing. Asked him to review it and pick Native or Subagent-driven.
