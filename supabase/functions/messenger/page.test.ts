@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -86,5 +86,19 @@ describe("page flow", () => {
 	});
 	it("makes 32-character link tokens", () => {
 		expect(newToken()).toMatch(/^[\w-]{32}$/);
+	});
+});
+
+describe("slip files", () => {
+	const b = (...n: number[]) => new Uint8Array([...n, ...new Array(12).fill(0)]);
+	it("knows a photo by its bytes, not its name", () => {
+		expect(slipType(b(0xff, 0xd8, 0xff))).toBe("image/jpeg");
+		expect(slipType(b(0x89, 0x50, 0x4e, 0x47))).toBe("image/png");
+		expect(slipType(new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]))).toBe("image/webp");
+		expect(slipType(new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]))).toBe("image/heic");
+	});
+	it("refuses anything else, an SVG included", () => {
+		expect(slipType(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>'))).toBe(null);
+		expect(slipType(new Uint8Array([]))).toBe(null);
 	});
 });

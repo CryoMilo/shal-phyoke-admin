@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { asks, buttonPlan, slipType, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -903,10 +903,12 @@ async function pageCoupon(db: Db, psid: string, on: boolean) {
 // The slip, uploaded in the page: stored privately, then posted to Admins with Paid, as a chat slip is.
 async function pageSlip(db: Db, token: string, psid: string, file: File | null, pay: string) {
 	const d = await pageDraft(db, psid, ["pay_wait", "slip_wait"]);
-	if (!file || !file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) throw new Http(422, { code: "file" });
-	const ext = (file.type.split("/")[1] ?? "jpg").replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
-	const path = `${d.id}/${Date.now()}.${ext}`;
-	const { error } = await db.storage.from("order-slips").upload(path, file, { contentType: file.type });
+	if (!file || file.size > 8 * 1024 * 1024) throw new Http(422, { code: "file" });
+	const bytes = new Uint8Array(await file.arrayBuffer());
+	const type = slipType(bytes); // from the bytes, never the name or the browser's word
+	if (!type) throw new Http(422, { code: "file" });
+	const path = `${d.id}/${Date.now()}.${type.split("/")[1]}`;
+	const { error } = await db.storage.from("order-slips").upload(path, bytes, { contentType: type });
 	if (error) throw error;
 	const url = (await db.storage.from("order-slips").createSignedUrl(path, 24 * 3600)).data?.signedUrl ?? null;
 	const method = pay === "truemoney" ? "truemoney" : "promptpay";

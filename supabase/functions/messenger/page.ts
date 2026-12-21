@@ -156,3 +156,13 @@ export function newToken(): string {
 	crypto.getRandomValues(a);
 	return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_");
 }
+
+// What a slip really is, from its first bytes. Only photos are kept: never an SVG or a page someone renamed.
+export function slipType(b: Uint8Array): "image/jpeg" | "image/png" | "image/webp" | "image/heic" | null {
+	const at = (i: number, ...n: number[]) => n.every((x, k) => b[i + k] === x);
+	if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+	if (at(0, 0x89, 0x50, 0x4e, 0x47)) return "image/png";
+	if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+	if (at(4, 0x66, 0x74, 0x79, 0x70) && ["heic", "heix", "mif1", "msf1"].includes(String.fromCharCode(...b.slice(8, 12)))) return "image/heic";
+	return null;
+}

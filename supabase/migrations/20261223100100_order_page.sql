@@ -37,7 +37,9 @@ alter table public.bot_events drop constraint bot_events_kind_check;
 alter table public.bot_events add constraint bot_events_kind_check
   check (kind in ('reply', 'handover', 'placed', 'feedback', 'gemini', 'off', 'error', 'page_button'));
 
-insert into storage.buckets (id, name, public) values ('order-slips', 'order-slips', false) on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('order-slips', 'order-slips', false, 8388608, array['image/jpeg', 'image/png', 'image/webp', 'image/heic'])
+on conflict (id) do nothing;
 
 -- Prices exactly as the POS: write the lines on a scratch order, read the numbers, roll it back.
 create function public.quote_lines(p jsonb) returns jsonb
