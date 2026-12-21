@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order requests: mockup</title>
+<meta name="claude:search" content="Phone-screen mockups of a restaurant POS feature for approving app orders. Shows an admin list of order request tiles coloured by stage, request sheets for approving, payment and slip checks, a staff stock count bar, a settings switch, and the customer order page waiting and expired screens.">
+<style>
+/* POS tokens, from src/index.css (bumblebee). */
+:root{
+  --b100:oklch(100% 0 0);--b200:oklch(97% 0 0);--b300:oklch(92% 0 0);--text:oklch(20% 0 0);--muted:oklch(55% 0 0);
+  --primary:oklch(85% .199 91.936);--primary-c:oklch(42% .095 57.708);
+  --secondary:oklch(75% .183 55.934);--secondary-c:oklch(40% .123 38.172);
+  --info:oklch(74% .16 232.661);--info-c:oklch(39% .09 240.876);
+  --success:oklch(76% .177 163.223);--success-c:oklch(37% .077 168.94);
+  --warning:oklch(82% .189 84.429);--warning-c:oklch(41% .112 45.904);
+  --error:oklch(70% .191 22.216);--error-c:oklch(39% .141 25.723);
+  --box:12px;--field:8px;
+  --card:0 1px 2px rgb(0 0 0/.04),0 2px 10px rgb(0 0 0/.04);--overlay:0 -8px 30px rgb(0 0 0/.12);
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--f);background:#e6e7e9;color:var(--text);padding:32px 32px 60px;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+h1.page{font-size:24px;letter-spacing:-.01em}
+.lede{color:#4a4a4a;max-width:880px;margin:8px 0 8px;line-height:1.55;font-size:15px}
+.part{font-size:18px;margin:44px 0 4px}
+.partsub{color:#555;font-size:14px;margin-bottom:18px;max-width:880px;line-height:1.5}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.step{width:390px}
+.step h3{font-size:15px;margin-bottom:4px}
+.step p.c{font-size:13px;color:#555;line-height:1.45;margin-bottom:12px;min-height:58px}
+.phone{width:390px;height:800px;background:var(--b200);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #1c1c1c,0 20px 40px rgba(0,0,0,.22)}
+.sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font-weight:600;font-size:15px;background:var(--b100)}
+.top{height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--b100);border-bottom:1px solid var(--b300)}
+.top b{font-size:18px;flex:1}
+.top .ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--b200)}
+.top .ib svg{width:19px;height:19px}
+.content{padding:14px 14px 40px}
+
+/* section heading, as "Takeaway & Delivery" */
+.sec{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
+.sec h2{font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:-.02em;color:var(--secondary)}
+.sec .n{background:var(--secondary);color:var(--secondary-c);font-weight:800;font-size:12px;border-radius:6px;padding:1px 7px}
+.sec.stock h2{color:var(--text)}
+.sec.stock .n{background:var(--text);color:#fff}
+.seg{display:flex;background:var(--b300);border-radius:var(--field);padding:3px;margin-bottom:18px}
+.seg div{flex:1;text-align:center;padding:7px 0;border-radius:6px;font-size:14px;font-weight:600;color:#555}
+.seg .on{background:var(--b100);color:var(--text);box-shadow:var(--card)}
+
+/* tiles: the delivery tile, coloured by stage */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{position:relative;border:2px solid;border-radius:var(--box);background:var(--b100);box-shadow:var(--card);padding:12px 8px 12px;text-align:center;min-height:168px}
+.tile.act{border-color:color-mix(in oklch,var(--secondary) 70%,white);background:color-mix(in oklch,var(--secondary) 6%,white)}
+.tile.wait{border-color:color-mix(in oklch,var(--info) 60%,white);background:color-mix(in oklch,var(--info) 5%,white)}
+.tile.done{border-color:var(--b300);background:var(--b200);box-shadow:none}
+.tile.done .av{background:var(--b300);color:#555}
+.tile.done .nm{color:#555}
+.tile .age{position:absolute;top:8px;right:9px;font:600 11px ui-monospace,Menlo,monospace;color:var(--muted)}
+.tile.act .age{color:var(--secondary-c);opacity:.9}
+.tile .rem{position:absolute;top:7px;left:8px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--secondary);color:var(--secondary-c)}
+.tile .rem svg{width:13px;height:13px}
+.av{width:46px;height:46px;border-radius:50%;margin:6px auto 6px;display:grid;place-items:center;font-weight:900;font-size:18px;background:#000;color:#fff}
+.av.p{background:var(--secondary);color:var(--secondary-c)}
+.nm{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.bd{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;line-height:1.5}
+.bd svg{width:11px;height:11px}
+.bd.act{background:var(--secondary);color:var(--secondary-c)}
+.bd.wait{background:color-mix(in oklch,var(--info) 25%,white);color:var(--info-c)}
+.bd.done{background:var(--b300);color:#555}
+.bd.ok{background:color-mix(in oklch,var(--success) 25%,white);color:var(--success-c)}
+.bd.warn{background:color-mix(in oklch,var(--warning) 35%,white);color:var(--warning-c)}
+.bd.q{background:var(--b200);color:#555}
+.empty{margin-top:10px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--b100);border-radius:22px 22px 0 0;box-shadow:var(--overlay);padding:8px 18px 30px;max-height:86%;overflow:hidden;display:flex;flex-direction:column}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--b300);margin:0 auto 12px;flex:none}
+.sh{display:flex;align-items:flex-start;gap:10px}
+.sh .t{flex:1;min-width:0}
+.sh b{font-size:19px;display:block;letter-spacing:-.01em}
+.sh .sub{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4}
+.sh .tm{font:600 12px ui-monospace,Menlo,monospace;color:var(--muted);margin-top:4px}
+.body{overflow:hidden;flex:1}
+.lbl{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.lines{border-top:1px solid var(--b300);border-bottom:1px solid var(--b300);padding:8px 0}
+.li{display:flex;gap:8px;font-size:14px;padding:3px 0;align-items:baseline}
+.li .q{font-weight:800;width:18px}
+.li .n{flex:1}
+.li .p{font-variant-numeric:tabular-nums;color:#444}
+.li.sm{font-size:13px;color:#555}
+.li.tot{font-size:15px;font-weight:800;padding-top:6px}
+.li.tot .p{color:var(--text)}
+.chk{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--box);background:var(--b200);margin-top:8px;font-size:14px}
+.chk .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.chk .ic.ok{background:color-mix(in oklch,var(--success) 25%,white);color:var(--success-c)}
+.chk .ic.go{background:var(--b300)}
+.chk .ic.go::after{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--text);border-right-color:transparent}
+.chk .ic.need{background:var(--secondary);color:var(--secondary-c)}
+.chk .tx{flex:1;line-height:1.35}
+.chk .tx small{display:block;font-size:12px;color:var(--muted)}
+.chk .r{font:600 12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.fees{display:flex;gap:8px;margin-top:8px}
+.fee{flex:1;height:42px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--b100)}
+.fee.on{border-color:var(--primary);background:color-mix(in oklch,var(--primary) 22%,white);color:var(--primary-c)}
+.fee.in{color:var(--muted);font-weight:500;font-size:14px}
+.btns{display:flex;gap:10px;margin-top:16px;flex:none}
+.btn{flex:1;height:50px;border-radius:var(--field);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15.5px;background:var(--b200);color:var(--text)}
+.btn.p{background:var(--primary);color:var(--primary-c);flex:1.6}
+.btn.p[disabled]{background:var(--b300);color:#8a8a8a}
+.btn.x{color:var(--error-c)}
+.btn.xs{background:color-mix(in oklch,var(--error) 18%,white);color:var(--error-c);flex:1.6}
+.why{font-size:12px;color:var(--muted);text-align:right;margin-top:6px}
+.slip{display:flex;gap:12px;align-items:flex-start;margin-top:6px}
+.slipimg{width:120px;height:170px;border-radius:10px;background:linear-gradient(#f3f7ff,#fff);border:1px solid var(--b300);padding:10px 9px;flex:none;font-size:8px;color:#5a6b85;display:flex;flex-direction:column;gap:5px}
+.slipimg .k{height:5px;border-radius:3px;background:#dbe4f3}
+.slipimg .amt{font-size:15px;font-weight:800;color:#1d3c70;margin:6px 0 2px}
+.slipinfo{font-size:13px;line-height:1.5;color:#444}
+.slipinfo b{font-size:22px;display:block;color:var(--text);font-variant-numeric:tabular-nums}
+.note{margin-top:8px;padding:9px 11px;border-radius:var(--field);background:color-mix(in oklch,var(--primary) 16%,white);font-size:13px;line-height:1.45;color:var(--primary-c);display:flex;gap:8px}
+.note svg{margin-top:2px}
+.ta{margin-top:6px;height:96px;border-radius:var(--field);border:1.5px solid var(--primary);padding:10px 12px;font-size:15px;line-height:1.45;background:var(--b100)}
+.ta .caret{display:inline-block;width:1.5px;height:17px;background:var(--text);vertical-align:-3px}
+
+/* count bar: shared by staff and admins */
+.cb{background:var(--b100);border:2px solid var(--text);border-radius:var(--box);box-shadow:var(--card);overflow:hidden}
+.cb.inline{border-width:1.5px;border-color:var(--b300);box-shadow:none;margin-top:8px}
+.cbh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--text);color:#fff}
+.cbh b{flex:1;font-size:14.5px}
+.cbh .tm{font:600 12px ui-monospace,Menlo,monospace;opacity:.85}
+.cbh svg{width:16px;height:16px}
+.cb.inline .cbh{background:var(--b200);color:var(--text)}
+.cr{padding:11px 12px;border-top:1px solid var(--b300)}
+.cr:first-of-type{border-top:0}
+.crm{display:flex;align-items:center;gap:8px}
+.crm .nm2{flex:1;min-width:0}
+.crm .nm2 b{font-size:15px;display:block}
+.crm .nm2 small{font-size:12px;color:var(--muted)}
+.box{width:62px;height:44px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--b100)}
+.box.f{border-color:var(--primary);color:var(--text)}
+.en{height:44px;padding:0 11px;border-radius:var(--field);display:flex;align-items:center;gap:5px;font-weight:700;font-size:13.5px;background:var(--b200);color:#444}
+.en.on{background:color-mix(in oklch,var(--success) 28%,white);color:var(--success-c)}
+.dish{display:flex;align-items:center;gap:8px;margin:6px 0 0 2px;font-size:12.5px;color:#555}
+.dish::before{content:"";width:10px;height:10px;border-left:1.5px solid var(--b300);border-bottom:1.5px solid var(--b300);border-bottom-left-radius:4px;margin-top:-8px;flex:none}
+.dish span{flex:1}
+.dish b{font-variant-numeric:tabular-nums;color:var(--text)}
+.dish b.short{color:var(--error-c)}
+.cbf{padding:10px 12px 12px;border-top:1px solid var(--b300)}
+.cbf .btn{width:100%}
+.handed{font-size:12.5px;color:var(--secondary-c);background:color-mix(in oklch,var(--secondary) 16%,white);border-radius:var(--field);padding:8px 10px;margin-top:8px;display:flex;gap:7px;align-items:center}
+.toast{position:absolute;top:118px;left:14px;right:14px;background:var(--b100);border-radius:var(--box);padding:11px 13px;box-shadow:0 10px 30px rgba(0,0,0,.16);font-size:13.5px;display:flex;gap:9px;align-items:center;border:1.5px solid var(--b300)}
+
+/* settings */
+.sg h4{font-size:13px;font-weight:600;color:var(--muted);margin:16px 4px 4px}
+.sg .grp{background:var(--b100);border-radius:var(--box);box-shadow:var(--card);overflow:hidden}
+.sg .help{font-size:12.5px;color:var(--muted);line-height:1.4;padding:6px 4px 0}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--b300);font-size:15px}
+.srow:first-child{border-top:0}
+.srow .tx{flex:1}
+.srow small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--success);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:21px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.off{background:var(--b300)}.sw.off::after{left:3px}
+.segs{display:flex;background:var(--b300);border-radius:var(--field);padding:3px;margin:9px 12px}
+.segs div{flex:1;text-align:center;padding:7px 0;border-radius:6px;font-size:13px;font-weight:600;color:#555}
+.segs .on{background:var(--b100);color:var(--text)}
+.new{outline:2px dashed var(--secondary);outline-offset:-2px;border-radius:var(--box)}
+
+/* customer: the order page's look (src/order/order.css) */
+.cust{background:#ece4d6;color:#1c1a17}
+.cust .sb{background:#fffaf0}
+.cnav{height:56px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fffaf0;border-bottom:1px solid #eee3cf;font-weight:800;font-size:15px}
+.cnav i{width:30px;height:30px;border-radius:50%;background:#1c1a17;display:block}
+.cwait{height:calc(800px - 106px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 30px;text-align:center}
+.rip{position:relative;width:170px;height:170px;display:grid;place-items:center}
+.rip i{position:absolute;inset:37px;border-radius:50%;border:2px solid #1c1a17;opacity:.25;transform:scale(1.5)}
+.rip i+i{opacity:.12;transform:scale(1.9)}
+.rip .core{position:relative;width:96px;height:96px;border-radius:50%;background:#1c1a17;color:#ffc21a;display:grid;place-items:center}
+.rip .core svg{width:42px;height:42px;stroke-width:1.8}
+.ch{font-weight:900;font-size:22px;line-height:1.45;margin-top:6px;text-wrap:balance}
+.cen{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6d6252;margin-top:2px}
+.ccard{background:#fffaf0;border-radius:18px;padding:12px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:18px;width:100%;text-align:left}
+.cline{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;font-weight:600;line-height:1.5}
+.spin{width:26px;height:26px;border-radius:8px;background:#e3d8c4;display:grid;place-items:center;flex:none}
+.spin::after{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #1c1a17;border-right-color:transparent}
+.tick{width:26px;height:26px;border-radius:8px;background:#dff1e2;color:#1f5f2c;display:grid;place-items:center;flex:none}
+.cghost{margin-top:14px;min-height:50px;padding:0 20px;border-radius:15px;background:#fffaf0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.cgrp{display:flex;gap:10px;margin-top:16px;width:100%}
+.cgrp .cghost{margin-top:0;flex:1;justify-content:center}
+.ccta{min-height:52px;border-radius:15px;background:#1c1a17;color:#ffc21a;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;flex:1}
+.cask{position:absolute;left:0;right:0;bottom:0;background:#fffaf0;border-radius:24px 24px 0 0;padding:10px 20px 34px;box-shadow:0 -10px 30px rgba(40,25,0,.18)}
+.cask .grab{background:#e3d8c4}
+.cask p{font-size:13.5px;color:#4a4237;font-weight:600;line-height:1.55;margin-top:6px}
+.cscrim{position:absolute;inset:0;background:rgba(28,26,23,.35)}
+.timer{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 12px;border-radius:12px;background:#fff2c8;font-size:13px;font-weight:700}
+.cpay{padding:18px 16px}
+.qr{width:180px;height:180px;margin:12px auto 0;border-radius:16px;background:#fff;box-shadow:0 6px 14px rgba(60,40,10,.10);display:grid;place-items:center}
+.qr div{width:150px;height:150px;background:repeating-conic-gradient(#1c1a17 0 25%,#fff 0 50%) 0 0/18px 18px;border-radius:4px;opacity:.85}
+.cghost,.ccta{position:relative;white-space:nowrap}
+.cghost .draft,.ccta .draft{position:absolute;top:-8px;right:-4px;margin:0}
+.draft{display:inline-block;font-size:10px;font-weight:700;color:#8a5a00;background:#fff2c8;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:2px}
+
+.calls{max-width:1300px;margin-top:44px;background:#fff;border-radius:18px;padding:20px 24px;line-height:1.55;font-size:14px}
+.calls h2{font-size:16px;margin:0 0 8px}
+.calls h2+ul{margin-bottom:14px}
+.calls li{margin-left:18px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="bike" viewBox="0 0 24 24"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="hour" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+</svg>
+
+<h1 class="page">Order requests</h1>
+<p class="lede">App orders become one request. Staff count the stock in Active orders. Admins check the fee, approve, then tap Paid, all in the POS. Telegram only sends notices. Mockups for approval, in the app's current look. Burmese lines marked <span class="draft">draft</span> are mine for you to fix.</p>
+
+<!-- ============ ADMIN ============ -->
+<h2 class="part">1 · Admins: the Order requests page</h2>
+<p class="partsub">A new page under Orders in the menu, admins only. Its menu item shows a count of the orange tiles. Tiles update live and look like the delivery tiles. Colour shows whose move it is: <b>orange</b> means the shop must act, <b>blue</b> means waiting on the customer, <b>grey</b> means cancelled or expired (shown for 2 minutes, then gone). The time is minutes in the current stage.</p>
+<div class="row">
+  <div class="step">
+    <h3>A1 · The list</h3>
+    <p class="c">Newest first; with none, it says "App orders waiting for you show up here." A bell in the corner means the customer pressed "remind the shop". Tap a tile to open its sheet.</p>
+    <div class="phone">
+      <div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
+      <div class="content">
+        <div class="grid">
+          <div class="tile act"><span class="age">1m</span>
+            <div class="av">MZ</div><div class="nm">Minzayya</div><div class="ad">Somewhere Condo, 8F</div>
+            <div class="tags"><span class="bd act">To approve</span><span class="bd q"><svg class="i"><use href="#clip"/></svg>Staff counting</span><span class="bd warn">Fee needed</span></div>
+          </div>
+          <div class="tile act"><span class="rem"><svg class="i"><use href="#bell"/></svg></span><span class="age">4m</span>
+            <div class="av">TH</div><div class="nm">Thura</div><div class="ad">Lumpini B</div>
+            <div class="tags"><span class="bd act">To approve</span><span class="bd ok"><svg class="i"><use href="#check"/></svg>Ready</span></div>
+          </div>
+          <div class="tile act"><span class="age">2m</span>
+            <div class="av p">EP</div><div class="nm">Ei Phyu</div><div class="ad">Pickup</div>
+            <div class="tags"><span class="bd act">Slip to check</span><span class="bd q">฿178</span></div>
+          </div>
+          <div class="tile wait"><span class="age">3m</span>
+            <div class="av">KK</div><div class="nm">Ko Ko Aung</div><div class="ad">Rich Park</div>
+            <div class="tags"><span class="bd wait"><svg class="i"><use href="#clock"/></svg>Paying · 7m left</span></div>
+          </div>
+          <div class="tile done"><span class="age">1m</span>
+            <div class="av p">SN</div><div class="nm">Su Nandar</div><div class="ad">Pickup</div>
+            <div class="tags"><span class="bd done">Cancelled by customer</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>A2 · To approve, staff still counting</h3>
+    <p class="c">Stock shows staff's progress. A place not on the list needs a fee: quick buttons or a number. Approve stays off until both are done.</p>
+    <div class="phone">
+      <div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Minzayya</b><div class="sub">Delivery · Somewhere Condo, 8F</div></div><span class="bd act">To approve</span></div>
+        <div class="body">
+          <div class="lines">
+            <div class="li"><span class="q">2</span><span class="n">ကြက်သားဟင်း ထမင်း</span><span class="p">฿118</span></div>
+            <div class="li"><span class="q">1</span><span class="n">Set A</span><span class="p">฿89</span></div>
+            <div class="li"><span class="q">1</span><span class="n">မုန့်ဟင်းခါး</span><span class="p">฿60</span></div>
+            <div class="li sm"><span class="q"></span><span class="n">"ဇွန်း ခက်ရင်း ထည့်ပေးပါ"</span></div>
+          </div>
+          <div class="lbl">Checks</div>
+          <div class="chk"><span class="ic go"></span><span class="tx">Stock<small>Staff are counting 2 items</small></span><span class="r">1:12</span></div>
+          <div class="chk"><span class="ic need"><svg class="i"><use href="#bike"/></svg></span><span class="tx">Delivery fee<small>Not one of the listed places</small></span></div>
+          <div class="fees"><span class="fee">฿20</span><span class="fee">฿29</span><span class="fee in">Other ฿</span></div>
+        </div>
+        <div class="btns"><span class="btn x">Cancel…</span><span class="btn p" disabled>Approve</span></div>
+        <div class="why">Waiting for the stock count and the fee</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>A3 · Count passed to admins after 2 min</h3>
+    <p class="c">Staff didn't answer in time, so the count bar moves here and leaves their screen. It's the same bar staff use (see S1).</p>
+    <div class="phone">
+      <div class="sb"><span>14:13</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Minzayya</b><div class="sub">Delivery · Somewhere Condo, 8F</div></div><span class="bd act">To approve</span></div>
+        <div class="body">
+          <div class="handed"><svg class="i"><use href="#hand"/></svg>Staff didn't count in 2 minutes. Count it yourself.</div>
+          <div class="cb inline">
+            <div class="cbh"><svg class="i"><use href="#clip"/></svg><b>Stock check</b><span class="tm">2:08</span></div>
+            <div class="cr">
+              <div class="crm"><div class="nm2"><b>ကြက်သားဟင်း</b><small>Shared · needs 3</small></div><span class="box f">5</span><span class="en"><svg class="i"><use href="#check"/></svg>Enough</span></div>
+              <div class="dish"><span>ကြက်သားဟင်း ထမင်း · 1 each</span><b>5</b></div>
+              <div class="dish"><span>Set A · 1 each</span><b>5</b></div>
+            </div>
+            <div class="cr">
+              <div class="crm"><div class="nm2"><b>မုန့်ဟင်းခါး</b><small>needs 1</small></div><span class="box">–</span><span class="en on"><svg class="i"><use href="#check"/></svg>Enough</span></div>
+            </div>
+            <div class="cbf"><span class="btn p">Send count</span></div>
+          </div>
+          <div class="chk"><span class="ic ok"><svg class="i"><use href="#check"/></svg></span><span class="tx">Delivery fee ฿29</span><span class="r">Change</span></div>
+        </div>
+        <div class="btns"><span class="btn x">Cancel…</span><span class="btn p" disabled>Approve</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>A4 · Ready to approve</h3>
+    <p class="c">Both checks are done and the total is final. Approve sends the customer to payment; they have 10 minutes to pay.</p>
+    <div class="phone">
+      <div class="sb"><span>14:14</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Thura</b><div class="sub">Delivery · Lumpini B · 081 555 0101</div></div><span class="bd act">To approve</span></div>
+        <div class="body">
+          <div class="note"><svg class="i"><use href="#bell"/></svg>The customer asked the shop to hurry, 1 min ago</div>
+          <div class="lines" style="margin-top:10px">
+            <div class="li"><span class="q">1</span><span class="n">ဝက်သားဟင်း ထမင်း</span><span class="p">฿69</span></div>
+            <div class="li"><span class="q">2</span><span class="n">လက်ဖက်သုပ်</span><span class="p">฿110</span></div>
+            <div class="li sm"><span class="q"></span><span class="n">Delivery</span><span class="p">฿20</span></div>
+            <div class="li tot"><span class="q"></span><span class="n">Total</span><span class="p">฿199</span></div>
+          </div>
+          <div class="lbl">Checks</div>
+          <div class="chk"><span class="ic ok"><svg class="i"><use href="#check"/></svg></span><span class="tx">Stock<small>Counted by staff · held for this order</small></span></div>
+          <div class="chk"><span class="ic ok"><svg class="i"><use href="#check"/></svg></span><span class="tx">Delivery fee ฿20<small>Lumpini B is a listed place</small></span></div>
+        </div>
+        <div class="btns"><span class="btn x">Cancel…</span><span class="btn p">Approve</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row" style="margin-top:28px">
+  <div class="step">
+    <h3>A5 · Waiting for payment</h3>
+    <p class="c">Blue: it's the customer's move. Nothing to tap except Cancel. If no slip comes in 10 minutes, it expires by itself.</p>
+    <div class="phone">
+      <div class="sb"><span>14:17</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Ko Ko Aung</b><div class="sub">Delivery · Rich Park</div></div><span class="bd wait">Waiting for payment</span></div>
+        <div class="body">
+          <div class="chk" style="background:color-mix(in oklch,var(--info) 12%,white)"><span class="ic" style="background:color-mix(in oklch,var(--info) 25%,white);color:var(--info-c)"><svg class="i"><use href="#hour"/></svg></span><span class="tx">Approved by Damian at 14:14<small>Expires at 14:24 if no slip arrives</small></span><span class="r">7:00</span></div>
+          <div class="lines" style="margin-top:12px">
+            <div class="li"><span class="q">1</span><span class="n">Set D</span><span class="p">฿99</span></div>
+            <div class="li sm"><span class="q"></span><span class="n">Delivery</span><span class="p">฿20</span></div>
+            <div class="li tot"><span class="q"></span><span class="n">Total</span><span class="p">฿119</span></div>
+          </div>
+        </div>
+        <div class="btns"><span class="btn x">Cancel…</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>A6 · Slip to check</h3>
+    <p class="c">Check the slip against the total, then tap Paid, which makes the order as Telegram's Paid does today. For cash on pickup the button says <b>Place (COD)</b> and there's no slip.</p>
+    <div class="phone">
+      <div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Ei Phyu</b><div class="sub">Pickup · 095 222 8890</div></div><span class="bd act">Slip to check</span></div>
+        <div class="body">
+          <div class="slip">
+            <div class="slipimg"><div class="k" style="width:60%"></div><div class="k" style="width:40%"></div><div class="amt">178.00</div><div class="k"></div><div class="k" style="width:80%"></div><div class="k" style="width:50%"></div><div style="margin-top:auto">Tap to enlarge</div></div>
+            <div class="slipinfo">Order total<b>฿178</b>PromptPay slip · 2 min ago<br>The amount should match the total.</div>
+          </div>
+          <div class="lines" style="margin-top:12px">
+            <div class="li"><span class="q">2</span><span class="n">မုန့်ဟင်းခါး</span><span class="p">฿120</span></div>
+            <div class="li"><span class="q">1</span><span class="n">ရှမ်းခေါက်ဆွဲ</span><span class="p">฿58</span></div>
+          </div>
+        </div>
+        <div class="btns"><span class="btn x">Cancel…</span><span class="btn p"><svg class="i"><use href="#check"/></svg>Paid</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>A7 · Cancel, at any stage</h3>
+    <p class="c">Type the reason the customer sees in Messenger, or send it with no reason. Held stock is released. Money already paid is returned by hand, as today.</p>
+    <div class="phone">
+      <div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Cancel Ei Phyu's order?</b><div class="sub">The customer gets this in Messenger.</div></div></div>
+        <div class="body">
+          <div class="lbl">Reason</div>
+          <div class="ta">မုန့်ဟင်းခါး ကုန်သွားလို့ပါ<span class="caret"></span></div>
+        </div>
+        <div class="btns"><span class="btn">No reason</span><span class="btn xs">Cancel order</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STAFF ============ -->
+<h2 class="part">2 · Staff: Stock Check Request</h2>
+<p class="partsub">At the top of Active orders, above Takeaway &amp; Delivery, only while a check is open. Staff see dishes and numbers only: no customer, address or prices. The shop speaker says "Stock check" when it appears, then again at 1 and 2 minutes. The first phone to send wins; the others' bars close.</p>
+<div class="row">
+  <div class="step">
+    <h3>S1 · The count bar</h3>
+    <p class="c">A shared item shows its dishes underneath. Typing the shared count updates each dish (shared ÷ uses). Rows can be counted or marked Enough. A dish row with no shared item takes the dish's own count.</p>
+    <div class="phone">
+      <div class="sb"><span>14:11</span><span>▮ ●●●</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Orders</b></div>
+      <div class="content">
+        <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
+        <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
+        <div class="cb">
+          <div class="cbh"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span class="tm">0:48</span></div>
+          <div class="cr">
+            <div class="crm"><div class="nm2"><b>ကြက်သားဟင်း</b><small>Shared · needs 3</small></div><span class="box f">5</span><span class="en"><svg class="i"><use href="#check"/></svg>Enough</span></div>
+            <div class="dish"><span>ကြက်သားဟင်း ထမင်း · 1 each</span><b>5</b></div>
+            <div class="dish"><span>Set A · 1 each</span><b>5</b></div>
+          </div>
+          <div class="cr">
+            <div class="crm"><div class="nm2"><b>မုန့်ဟင်းခါး</b><small>needs 1</small></div><span class="box">–</span><span class="en on"><svg class="i"><use href="#check"/></svg>Enough</span></div>
+          </div>
+          <div class="cbf"><span class="btn p"><svg class="i"><use href="#send"/></svg>Send count</span></div>
+        </div>
+        <div class="sec" style="margin-top:22px"><h2>Takeaway &amp; Delivery</h2><span class="n">2</span></div>
+        <div class="grid">
+          <div class="tile" style="border-color:color-mix(in oklch,var(--primary) 35%,white)"><span class="age">12m</span><div class="av">NW</div><div class="nm">Nwe Ni</div><div class="ad">The Rich</div><div class="tags"><span class="bd ok">Paid</span><span class="bd warn">Trip needed</span></div></div>
+          <div class="tile" style="border-color:color-mix(in oklch,var(--primary) 35%,white)"><span class="age">5m</span><div class="av p">07</div><div class="nm">Table 07</div><div class="tags"><span class="bd warn">Unpaid</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>S2 · Someone else already sent it</h3>
+    <p class="c">On the other phones the bar closes with a short note. It also closes after 2 minutes, when admins take it over.</p>
+    <div class="phone">
+      <div class="sb"><span>14:12</span><span>▮ ●●●</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Orders</b></div>
+      <div class="content">
+        <div class="seg"><div>New</div><div class="on">Active</div><div>History</div></div>
+        <div class="sec" style="margin-top:4px"><h2>Takeaway &amp; Delivery</h2><span class="n">2</span></div>
+        <div class="grid">
+          <div class="tile" style="border-color:color-mix(in oklch,var(--primary) 35%,white)"><span class="age">13m</span><div class="av">NW</div><div class="nm">Nwe Ni</div><div class="ad">The Rich</div><div class="tags"><span class="bd ok">Paid</span><span class="bd warn">Trip needed</span></div></div>
+          <div class="tile" style="border-color:color-mix(in oklch,var(--primary) 35%,white)"><span class="age">6m</span><div class="av p">07</div><div class="nm">Table 07</div><div class="tags"><span class="bd warn">Unpaid</span></div></div>
+        </div>
+      </div>
+      <div class="toast"><svg class="i" style="color:var(--success-c)"><use href="#check"/></svg>Stock check answered on another phone</div>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div class="step">
+    <h3>P1 · Settings › Pillow</h3>
+    <p class="c">A new switch in "Orders by", on by default. Off: the count stays with staff and the speaker repeats every minute until someone counts. The help text no longer mentions Telegram.</p>
+    <div class="phone">
+      <div class="sb"><span>14:20</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>Pillow</b></div>
+      <div class="content sg">
+        <h4>Orders by</h4>
+        <div class="grp new">
+          <div class="segs"><div>Gemini reads orders</div><div class="on">Order page button</div></div>
+          <div class="srow"><div class="tx">Hand stock checks to admins after 2 min<small>If staff haven't counted, the count moves to Order requests.</small></div><span class="sw"></span></div>
+        </div>
+        <p class="help">Pillow sends a button that opens the order page. Customers order there; you approve, check the slip and tap Paid in Order requests. Telegram only sends notices.</p>
+        <h4>Setup</h4>
+        <div class="grp">
+          <div class="srow"><div class="tx">Shop notes</div></div>
+          <div class="srow"><div class="tx">Delivery places</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CUSTOMER ============ -->
+<h2 class="part">3 · Customers: the order page</h2>
+<p class="partsub">Place now ends with <b>Request order</b>. There is one wait instead of separate stock and fee waits. Once approved, payment is locked: pay, or cancel. Burmese first, as on the page; the English line is the page's English version.</p>
+<div class="row">
+  <div class="step">
+    <h3>C1 · Waiting for approval</h3>
+    <p class="c">The ticks fill in as the shop works. <b>Change order</b> withdraws the request and opens the cart again. They can still browse the menu while waiting.</p>
+    <div class="phone cust">
+      <div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="cnav"><i></i>Shal Phyoke</div>
+      <div class="cwait">
+        <div class="rip"><i></i><i></i><div class="core"><svg class="i"><use href="#bag"/></svg></div></div>
+        <div class="ch">Order လေးအတည်ပြုပေးနေပါတယ်</div>
+        <div class="cen">Waiting for the shop to approve</div>
+        <div class="ccard">
+          <div class="cline"><span class="tick"><svg class="i"><use href="#check"/></svg></span>မှာထားတဲ့ menu တချို့ ကုန်နေလား စစ်ပေးနေပါတယ်</div>
+          <div class="cline"><span class="spin"></span>ပို့ခ တွက်ပေးနေပါတယ်</div>
+        </div>
+        <div class="cgrp"><span class="cghost"><svg class="i"><use href="#pen"/></svg>Order ပြင်မယ်<span class="draft">draft</span></span><span class="cghost">Menu ကြည့်မယ်</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>C2 · After 10 minutes</h3>
+    <p class="c">Also shown while a slip waits for 10 minutes. If they choose to wait, the shop gets 5 more minutes, once only. At 15 minutes it cancels itself with "Sorry we are not able to serve now".</p>
+    <div class="phone cust">
+      <div class="sb"><span>14:22</span><span>●●● ▮</span></div>
+      <div class="cnav"><i></i>Shal Phyoke</div>
+      <div class="cwait" style="opacity:.6">
+        <div class="rip"><i></i><i></i><div class="core"><svg class="i"><use href="#bag"/></svg></div></div>
+        <div class="ch">Order လေးအတည်ပြုပေးနေပါတယ်</div>
+      </div>
+      <div class="cscrim"></div>
+      <div class="cask">
+        <div class="grab"></div>
+        <div class="ch" style="font-size:19px">စောင့်ရတာ ကြာနေလို့ တောင်းပန်ပါတယ်ရှင့်<span class="draft">draft</span></div>
+        <div class="cen">Sorry, this is taking a while</div>
+        <p>Order ဖျက်မလား၊ ၅ မိနစ် ထပ်စောင့်မလား ရွေးပေးပါရှင့်<span class="draft">draft</span></p>
+        <div class="cgrp"><span class="cghost" style="background:#ece4d6">Order ဖျက်မယ်<span class="draft">draft</span></span><span class="ccta">၅ မိနစ် ထပ်စောင့်မယ်<span class="draft">draft</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>C3 · Approved: pay, locked</h3>
+    <p class="c">Today's pay screen without the way back to the cart. It shows the time left, and <b>Cancel order</b> is the only other way out.</p>
+    <div class="phone cust">
+      <div class="sb"><span>14:15</span><span>●●● ▮</span></div>
+      <div class="cnav"><i></i>Shal Phyoke</div>
+      <div class="cpay" style="text-align:center">
+        <div class="ch">ငွေလွှဲပေးပါရှင့်</div>
+        <div class="cen">Order approved · please pay</div>
+        <div class="timer"><svg class="i"><use href="#clock"/></svg>၉ မိနစ် ကျန်ပါတယ်<span class="draft">draft</span></div>
+        <div class="qr"><div></div></div>
+        <div style="font-weight:900;font-size:26px;margin-top:12px">฿199</div>
+        <div class="cgrp" style="margin-top:18px"><span class="ccta">Slip ပို့မယ်</span></div>
+        <div class="cgrp" style="margin-top:10px"><span class="cghost" style="flex:1;justify-content:center">Order ဖျက်မယ်<span class="draft">draft</span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>C4 · Expired</h3>
+    <p class="c">No slip in 10 minutes: the order lapses, held stock goes back, and Pillow says the same in Messenger. They can start again from the menu.</p>
+    <div class="phone cust">
+      <div class="sb"><span>14:25</span><span>●●● ▮</span></div>
+      <div class="cnav"><i></i>Shal Phyoke</div>
+      <div class="cwait">
+        <div class="rip"><div class="core" style="background:#e3d8c4;color:#1c1a17"><svg class="i"><use href="#hour"/></svg></div></div>
+        <div class="ch">၁၀ မိနစ်အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီရှင့်<span class="draft">draft</span></div>
+        <div class="cen">This order expired: no payment in 10 minutes</div>
+        <div class="cgrp" style="justify-content:center"><span class="ccta" style="flex:none;padding:0 28px">Menu ကို ပြန်သွားမယ်<span class="draft">draft</span></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="calls">
+  <h2>Calls I made (yours to change)</h2>
+  <ul>
+    <li><b>Quick fee buttons ฿20 and ฿29</b>, the same as today's Telegram fee buttons, plus an "Other" number box. The plan said to use the listed places' fees (฿10/฿20), but an unlisted place is usually further away.</li>
+    <li><b>Staff section title in black</b>, not orange, so it stands apart from Takeaway &amp; Delivery and reads as "do this first". The count bar header is solid black for the same reason.</li>
+    <li><b>Grey tiles stay for 2 minutes</b>, so an admin sees that a request was cancelled or expired, then they go.</li>
+    <li><b>Menu item name "Order requests"</b>, under Orders. Its count shows only the orange tiles (yours to act on).</li>
+    <li><b>An auto-cancel (15 min) appears to the customer</b> as today's Cancelled screen, with the reason "Sorry we are not able to serve now" (in Burmese: "အခု order လက်မခံနိုင်လို့ တောင်းပန်ပါတယ်ရှင့်" <span class="draft">draft</span>).</li>
+    <li><b>Approve also sends a Messenger message</b>: "Order အတည်ပြုပြီးပါပြီ၊ page မှာ ငွေလွှဲပေးပါရှင့်" <span class="draft">draft</span>.</li>
+  </ul>
+  <h2>Not shown (unchanged)</h2>
+  <ul>
+    <li>Cart, menu and place screens, apart from the button text "Request order".</li>
+    <li>KPay is still a hand-over to a person. Telegram notices are text only, with no buttons.</li>
+  </ul>
+</div>
+</body>
+</html>

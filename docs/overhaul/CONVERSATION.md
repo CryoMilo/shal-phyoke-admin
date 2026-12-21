@@ -1082,3 +1082,7 @@ Damian got the order page from Pillow and built a cart, but Continue stayed grey
 ## 2026-12-22: order page polish
 
 Damian asked for "Set Menu များ" as the combos name, the admin app's fonts in Burmese and English, no item count under the cart bar's total (the big number already says it), and the cart lines aligned. The admin app uses the phone's own fonts, so the order page dropped its web fonts; only the stamp card's decorative serif stays. Damian is merging this one into develop himself.
+
+## 2026-12-22 · Order requests mockups
+
+Damian approved the plan and said to start the mockups. I ran impeccable (shape) inside the existing POS look and drew 14 phone screens: the admin Order requests page with tiles coloured by whose move it is (orange shop, blue customer, grey done), the request sheet through each stage (staff counting, count handed to admins, ready, waiting for payment, slip to check, cancel with reason), the staff Stock Check Request count bar at the top of Active orders, the new Settings › Pillow switch, and the customer's approval wait, 10-minute cancel-or-wait prompt, locked pay screen and expired screen. Burmese lines I wrote are marked draft. I listed my calls on the page for him to accept or change, chiefly ฿20/฿29 quick fees (not the listed places' ฿10/฿20). Building waits for his approval.
