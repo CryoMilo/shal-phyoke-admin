@@ -109,7 +109,6 @@ export function CartBar({ t, cart, onOpen }) {
 			<span className="n num">{count}</span>
 			<span className="t num">
 				฿{total}
-				<small className="mm">{t("items", { n: count })}</small>
 			</span>
 			<span className="b mm">
 				{t("continue")} <Icon name="right" />
