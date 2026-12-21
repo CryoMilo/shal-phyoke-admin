@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+
+const menu: MenuItem[] = [
+	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
+	{ id: "pal", name_burmese: "ပဲအီကြာ", name_english: null, price: 40, is_active: true, requires_stock_check: true, extras: [], steps: [] },
+	{
+		id: "plate", name_burmese: "ဖက်တီးထမင်း", name_english: "Rice plate", price: 99, is_active: true, extras: [],
+		steps: [{ id: "curry", label: "Curry", min: 1, max: 1, options: [{ id: "chicken", name_burmese: "ကြက်", price: 0 }, { id: "pork", name_burmese: "ဝက်", price: 0, available: false }] }],
+	},
+	{ id: "off", name_burmese: "ပိတ်", name_english: null, price: 10, is_active: false, extras: [], steps: [] },
+];
+const S = (uses: number): Source => ({ kind: "shared", source_id: "ek", uses, name: "Ei Kyar Kway" });
+const sources: Record<string, Source[]> = { pal: [S(2)], topping: [S(1)] };
+
+describe("toItems", () => {
+	it("keeps the POS line shape", () => {
+		const [it0] = toItems([{ menu_item_id: "mohinga", quantity: 2, note: " less spicy ", extras: [{ menu_item_id: "egg", quantity: 1 }] }], menu);
+		expect(it0).toMatchObject({ menu_item_id: "mohinga", quantity: 2, note: "less spicy", extras: [{ menu_item_id: "egg", quantity: 1 }], price: 69 });
+	});
+	it("rejects a missing combo step", () => {
+		expect(() => toItems([{ menu_item_id: "plate", quantity: 1 }], menu)).toThrow(expect.objectContaining({ code: "bad_line", index: 0 }));
+	});
+	it("rejects a sold-out pick, an inactive dish, a bad quantity", () => {
+		expect(() => toItems([{ menu_item_id: "plate", quantity: 1, choices: [{ step_id: "curry", menu_item_id: "pork" }] }], menu)).toThrow();
+		expect(() => toItems([{ menu_item_id: "off", quantity: 1 }], menu)).toThrow();
+		expect(() => toItems([{ menu_item_id: "mohinga", quantity: 0 }], menu)).toThrow();
+		expect(() => toItems([], menu)).toThrow(expect.objectContaining({ code: "empty" }));
+	});
+	it("takes a valid combo", () => {
+		const [it0] = toItems([{ menu_item_id: "plate", quantity: 1, choices: [{ step_id: "curry", menu_item_id: "chicken" }] }], menu);
+		expect(it0.choices).toEqual([{ step_id: "curry", menu_item_id: "chicken" }]);
+	});
+});
+
+describe("stock asks", () => {
+	const items = toItems([
+		{ menu_item_id: "pal", quantity: 2 },
+		{ menu_item_id: "mohinga", quantity: 2, extras: [{ menu_item_id: "topping", quantity: 1 }] },
+	], menu);
+	it("groups dishes by shared item", () => {
+		expect(asks(items, sources, [])).toEqual([
+			{ kind: "shared", source_id: "ek", name: "Ei Kyar Kway", need: 6, parts: "2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +", numbers: [1, 2, 3, 4, 5] },
+		]);
+	});
+	it("skips known counts and answered ones", () => {
+		expect(asks(items, sources, [{ kind: "shared", source_id: "ek", left: 9 }])).toEqual([]);
+		expect(asks(items, sources, [], new Set(["shared:ek"]))).toEqual([]);
+	});
+	it("stops the number buttons at 6", () => {
+		expect(asks(toItems([{ menu_item_id: "pal", quantity: 5 }], menu), sources, [])[0].numbers).toEqual([1, 2, 3, 4, 5, 6]);
+	});
+	it("asks once on a second Continue", () => {
+		const a = asks(items, sources, []);
+		expect(newAsks(a, a)).toEqual([]);
+	});
+	it("caps lines over the count", () => {
+		expect(overCount(toItems([{ menu_item_id: "pal", quantity: 4 }], menu), sources, [{ kind: "shared", source_id: "ek", left: 6 }])).toEqual([{ index: 0, max: 3 }]);
+		expect(overCount(items, sources, [{ kind: "shared", source_id: "ek", left: 6 }])).toEqual([]);
+		expect(overCount(items, sources, [{ kind: "shared", source_id: "ek", left: 5 }])).toEqual([{ index: 1, max: 1 }]);
+	});
+});
+
+describe("page flow", () => {
+	it("moves on once both checks answer", () => {
+		expect(pageStatus({ fulfilment: "pickup", stock_done: true, fee_done: null })).toBe("pay_wait");
+		expect(pageStatus({ fulfilment: "delivery", stock_done: true, fee_done: null })).toBe("fee_wait");
+		expect(pageStatus({ fulfilment: "delivery", stock_done: false, fee_done: true })).toBe("stock_wait");
+		expect(pageStatus({ fulfilment: "delivery", stock_done: true, fee_done: true })).toBe("pay_wait");
+	});
+	it("sends the button twice, then stays quiet for 12 hours", () => {
+		const now = new Date("2026-12-21T12:00:00Z");
+		const ago = (h: number) => ({ at: new Date(now.getTime() - h * 3600_000).toISOString() });
+		expect(buttonPlan([], now)).toBe("first");
+		expect(buttonPlan([ago(3)], now)).toBe("second");
+		expect(buttonPlan([ago(3), ago(1)], now)).toBe("quiet");
+		expect(buttonPlan([ago(14), ago(13)], now)).toBe("first");
+	});
+	it("joins the special request for the POS notes", () => {
+		expect(notesText(["ဇွန်း ခက်ရင်း ထည့်ပေးပါ"], ["အစပ်လျှော့"], " call me ")).toBe("ဇွန်း ခက်ရင်း ထည့်ပေးပါ · အစပ်လျှော့ · call me");
+		expect(notesText([], [], "x".repeat(400))).toHaveLength(300);
+	});
+	it("warns admins when stock ran short", () => {
+		expect(overStockLine(["Ei Kyar Kway"])).toContain("⚠️ Over stock: Ei Kyar Kway");
+		expect(overStockLine([])).toBe("");
+	});
+	it("makes 32-character link tokens", () => {
+		expect(newToken()).toMatch(/^[\w-]{32}$/);
+	});
+});

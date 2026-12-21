@@ -1,0 +1,158 @@
+// The order page's pure parts (design: docs/overhaul/2026-12-21-order-page-design.md). index.ts wires them to the
+// database, Telegram and Messenger. Prices here are for display only: the database (quote_lines) is the authority.
+import type { Item } from "./flow.ts";
+
+export type PageLine = {
+	menu_item_id: string;
+	quantity: number;
+	note?: string | null;
+	extras?: { menu_item_id: string; quantity: number }[];
+	choices?: { step_id: string; menu_item_id: string }[];
+};
+type Opt = { id: string; name_burmese: string; price: number | string; available?: boolean };
+type Step = { id: string; label: string; min: number; max: number; options: Opt[] };
+export type MenuItem = {
+	id: string;
+	name_burmese: string;
+	name_english: string | null;
+	price: number | string;
+	is_active: boolean;
+	requires_stock_check?: boolean | null;
+	extras: Opt[];
+	steps: Step[];
+};
+export type PageItem = Item & { choices?: PageLine["choices"] };
+export type Source = { kind: "dish" | "shared"; source_id: string; uses: number; name: string };
+export type StockRow = { kind: string; source_id: string; left: number };
+export type Ask = { kind: "dish" | "shared"; source_id: string; name: string; need: number; parts: string; numbers: number[] };
+
+export class PageError extends Error {
+	constructor(public code: string, public index?: number) {
+		super(code);
+	}
+}
+
+const MAX_QTY = 20;
+
+// The page's cart as Pillow draft items, in the shape write_order_lines reads.
+export function toItems(lines: PageLine[], menu: MenuItem[]): PageItem[] {
+	if (!Array.isArray(lines) || lines.length === 0 || lines.length > 30) throw new PageError("empty");
+	const byId = new Map(menu.map((m) => [m.id, m]));
+	return lines.map((l, i) => {
+		const m = byId.get(l?.menu_item_id);
+		const qty = Number(l?.quantity);
+		if (!m || !m.is_active || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) throw new PageError("bad_line", i);
+		const extras = (l.extras ?? []).map((e) => {
+			const x = m.extras.find((o) => o.id === e?.menu_item_id);
+			const n = Number(e?.quantity);
+			if (!x || !Number.isInteger(n) || n < 1 || n > 9) throw new PageError("bad_line", i);
+			return { menu_item_id: x.id, quantity: n };
+		});
+		const choices = (l.choices ?? []).map((c) => {
+			const st = m.steps.find((s) => s.id === c?.step_id);
+			const o = st?.options.find((op) => op.id === c?.menu_item_id);
+			if (!st || !o || o.available === false) throw new PageError("bad_line", i);
+			return { step_id: st.id, menu_item_id: o.id };
+		});
+		for (const st of m.steps) {
+			const n = choices.filter((c) => c.step_id === st.id).length;
+			if (n < st.min || n > st.max) throw new PageError("bad_line", i);
+		}
+		const extraPrice = extras.reduce((s, e) => s + Number(m.extras.find((o) => o.id === e.menu_item_id)!.price) * e.quantity, 0);
+		const pickPrice = choices.reduce((s, c) => s + Number(m.steps.find((st) => st.id === c.step_id)!.options.find((o) => o.id === c.menu_item_id)!.price), 0);
+		const note = typeof l.note === "string" ? l.note.trim().slice(0, 200) : "";
+		return {
+			menu_item_id: m.id,
+			name: m.name_burmese,
+			english: m.name_english,
+			quantity: qty,
+			price: Number(m.price) + extraPrice + pickPrice,
+			note: note || null,
+			stock_check: !!m.requires_stock_check,
+			...(extras.length ? { extras } : {}),
+			...(choices.length ? { choices } : {}),
+		} as PageItem;
+	});
+}
+
+// Every menu item a line uses, with how many: the dish, its extras (per dish) and its combo picks.
+const uses = (it: PageItem) => [
+	{ id: it.menu_item_id, qty: it.quantity },
+	...(it.extras ?? []).map((e) => ({ id: e.menu_item_id, qty: e.quantity * it.quantity })),
+	...(it.choices ?? []).map((c) => ({ id: c.menu_item_id, qty: it.quantity })),
+];
+const key = (s: { kind: string; source_id: string }) => `${s.kind}:${s.source_id}`;
+
+// The stock questions for this cart: one per source whose count is unknown, for lines that need a check.
+export function asks(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[], checked: Set<string> = new Set()): Ask[] {
+	const known = new Set(left.map(key));
+	const out = new Map<string, Ask & { bits: string[] }>();
+	for (const it of items) {
+		for (const u of uses(it)) {
+			for (const s of sources[u.id] ?? []) {
+				if (known.has(key(s)) || checked.has(key(s))) continue;
+				const a = out.get(key(s)) ?? { kind: s.kind, source_id: s.source_id, name: s.name, need: 0, parts: "", numbers: [], bits: [] };
+				a.need += u.qty * s.uses;
+				const name = u.id === it.menu_item_id ? it.name : `${it.name} +`;
+				a.bits.push(s.uses > 1 ? `${u.qty} ${name} ×${s.uses}` : `${u.qty} ${name}`);
+				out.set(key(s), a);
+			}
+		}
+	}
+	return [...out.values()].map(({ bits, ...a }) => ({ ...a, parts: bits.join(", "), numbers: Array.from({ length: Math.min(a.need - 1, 6) }, (_, i) => i + 1) }));
+}
+
+// Only the asks not already sent for this draft (a second Continue asks nothing twice).
+export const newAsks = (prev: { kind: string; source_id: string }[], next: Ask[]) => next.filter((a) => !prev.some((p) => key(p) === key(a)));
+
+// Lines that want more than is left, in cart order, with the most each can still have.
+export function overCount(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[]): { index: number; max: number }[] {
+	const remaining = new Map(left.map((r) => [key(r), r.left]));
+	const out: { index: number; max: number }[] = [];
+	items.forEach((it, index) => {
+		let max = it.quantity;
+		for (const u of uses(it)) {
+			for (const s of sources[u.id] ?? []) {
+				const r = remaining.get(key(s));
+				if (r === undefined) continue;
+				const perDish = (u.qty / it.quantity) * s.uses;
+				max = Math.min(max, Math.floor(r / perDish));
+			}
+		}
+		for (const u of uses(it)) for (const s of sources[u.id] ?? []) {
+			const r = remaining.get(key(s));
+			if (r !== undefined) remaining.set(key(s), r - (u.qty / it.quantity) * s.uses * max);
+		}
+		if (max < it.quantity) out.push({ index, max });
+	});
+	return out;
+}
+
+// Where a page draft goes once a check answers. Pickup needs no fee.
+export function pageStatus(d: { fulfilment: string | null; stock_done: boolean | null; fee_done: boolean | null }): "stock_wait" | "fee_wait" | "pay_wait" {
+	if (d.stock_done !== true) return "stock_wait";
+	if (d.fulfilment !== "pickup" && d.fee_done !== true) return "fee_wait";
+	return "pay_wait";
+}
+
+// Page mode: the button on the first message, once more, then quiet for 12 hours.
+export function buttonPlan(sent: { at: string }[], now: Date): "first" | "second" | "quiet" {
+	const recent = sent.filter((s) => now.getTime() - new Date(s.at).getTime() < 12 * 3600_000).length;
+	return recent === 0 ? "first" : recent === 1 ? "second" : "quiet";
+}
+
+// The special request, as it lands in the POS General notes.
+export function notesText(ticks: string[], usual: string[], text: string): string {
+	const parts = [...ticks, ...usual, (text ?? "").trim()].map((s) => s.trim()).filter(Boolean);
+	return [...new Set(parts)].join(" · ").slice(0, 300);
+}
+
+// The slip message warns admins when a counted item has run short since the customer was held.
+export const overStockLine = (names: string[]) => (names.length ? `\n⚠️ Over stock: ${names.join(", ")}. Check before tapping Paid.` : "");
+
+// 32 random characters for a page link.
+export function newToken(): string {
+	const a = new Uint8Array(24);
+	crypto.getRandomValues(a);
+	return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_");
+}
