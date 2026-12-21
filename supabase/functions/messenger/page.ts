@@ -119,6 +119,14 @@ export function mergeAsks(prev: StoredAsk[], all: Ask[]) {
 export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown }, now = new Date()) =>
 	menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
 
+// The 2-order cap (Damian, 2026-12-21), over this customer's page drafts: a new order waits while one is being
+// approved, and never makes a third unfinished one. The cart being built (collecting) never counts.
+type CapRow = { status: string; order_status: string | null; delivered_at: string | null };
+const unfinished = (r: CapRow) =>
+	["stock_wait", "fee_wait", "pay_wait", "slip_wait"].includes(r.status) || (r.status === "placed" && !r.delivered_at && !["completed", "cancelled"].includes(r.order_status ?? ""));
+export const cartBlock = (rows: CapRow[]): null | "first_waiting" | "two_open" =>
+	rows.some((r) => r.status === "slip_wait") ? "first_waiting" : rows.filter(unfinished).length >= 2 ? "two_open" : null;
+
 // Lines that want more than is left, in cart order, with the most each can still have.
 export function overCount(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[]): { index: number; max: number }[] {
 	const remaining = new Map(left.map((r) => [key(r), r.left]));

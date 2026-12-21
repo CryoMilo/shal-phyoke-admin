@@ -168,6 +168,11 @@ export function parseCallback(data: string) {
 	// Order page stock counts: the draft's ask number, then y (enough), 0 (none left) or how many are left.
 	m = /^q:([\w-]+):(\d{1,2}):(y|\d)$/.exec(data);
 	if (m) return { kind: "count" as const, draft: m[1], ask: Number(m[2]), n: m[3] === "y" ? ("yes" as const) : Number(m[3]) };
+	// Admin cancel (Damian, 2026-12-21): x: starts it, xr: answers "Is this the cancellation reason?".
+	m = /^x:([\w-]+)$/.exec(data);
+	if (m) return { kind: "cancel" as const, draft: m[1] };
+	m = /^xr:([\w-]+):([yn0])$/.exec(data);
+	if (m) return { kind: "cancel_reason" as const, draft: m[1], answer: m[2] === "y" ? ("yes" as const) : m[2] === "n" ? ("no" as const) : ("none" as const) };
 	m = /^k:([ds]):([\w-]+)$/.exec(data);
 	if (m) return { kind: "stock_pick" as const, draft: "", sourceKind: m[1] === "s" ? ("shared" as const) : ("dish" as const), source: m[2] };
 	return null;
@@ -204,7 +209,12 @@ export const goneText = (found: { soldOut: string[]; unknown: string[]; held: Re
 export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback" | "kpay";
 export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) => (kind === "stock" ? ids.staff : ids.admins);
 // The only group a button tap is accepted from: a Staff member can't tap an admin's fee or Paid button.
-const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", count: "stock", fee: "fee", paid: "slip", cod: "cod" };
+const BUTTON_CHAT: Record<string, ChatKind> = { stock: "stock", count: "stock", fee: "fee", paid: "slip", cod: "cod", cancel: "slip", cancel_reason: "slip" };
+
+// The slip goes to Admins with Paid and Cancel only: Pillow no longer reads chats, so Take over and Wrong amount went (Damian, 2026-12-21).
+export const slipButtons = (d: { id: string }) => ({
+	inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }, { text: "❌ Cancel", callback_data: `x:${d.id}` }]],
+});
 export const buttonChat = (kind: string, ids: { admins: string; staff: string }) => chatFor(BUTTON_CHAT[kind] ?? "slip", ids);
 
 // Take over holds while a taken draft is still open, or its order is still with the shop (Damian, 2026-12-21).

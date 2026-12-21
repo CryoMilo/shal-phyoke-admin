@@ -18,6 +18,7 @@ const my = {
 	eta: "မိနစ် 30 လောက်ကြာပါမယ်ရှင့်", // "how long?" is always this (Damian, 2026-12-21)
 	handover: "ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့်", // real
 	cancelled: "ဟုတ်ကဲ့ order လေး ဖျက်လိုက်ပါပြီရှင့်",
+	cancelNoReason: "ဆောရီးပါ ဒီ order ကို အခုလက်ခံပေးလို့ မရသေးပါဘူးရှင့်", // draft
 	delivered: "ပို့ခဲ့ပါပြီရှင့်", // real
 	thanks: "ကျေးဇူးပါရှင့် အရသာအဆင်မပြေတာ လိုအပ်တာရှိရင် ပြောပေးပါအုံးရှင့် 🙏🏼", // real
 	needItems: "ဟုတ်ကဲ့ပါရှင့်၊ ဘာသုံးဆောင်မလဲရှင့်", // real
@@ -56,6 +57,7 @@ const en: typeof my = {
 	addressOnce: "ဒီတစ်ခါပဲ",
 	handover: "One moment, we'll get back to you",
 	cancelled: "Okay, your order is cancelled",
+	cancelNoReason: "Sorry we are unable to accept this order at the moment",
 	delivered: "Your order has been delivered",
 	thanks: "Thank you! If anything about the taste wasn't right, please let us know 🙏🏼",
 	needItems: "Sure, what would you like to order?",

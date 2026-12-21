@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { cartBlock, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -147,5 +147,22 @@ describe("takingOrders", () => {
 	it("uses the hours saved in Settings and Pillow's switch", () => {
 		expect(takingOrders({ pillow_on: true, hours: { 1: { to: "20:00" } } }, at("20:30"))).toBe(false);
 		expect(takingOrders({ pillow_on: false, hours: null }, at("12:00"))).toBe(false);
+	});
+});
+
+describe("cartBlock", () => {
+	const r = (status: string, order_status: string | null = null, delivered_at: string | null = null) => ({ status, order_status, delivered_at });
+	it("a second order waits while the first is being approved", () => {
+		expect(cartBlock([r("slip_wait")])).toBe("first_waiting");
+	});
+	it("two unfinished page orders block a third", () => {
+		expect(cartBlock([r("placed", "pending"), r("pay_wait")])).toBe("two_open");
+		expect(cartBlock([r("placed", "pending"), r("placed", "ready")])).toBe("two_open");
+	});
+	it("delivered, completed or cancelled orders free their place; the cart itself never counts", () => {
+		expect(cartBlock([r("placed", "pending")])).toBe(null);
+		expect(cartBlock([r("placed", "pending", "2026-12-21T10:00:00Z"), r("placed", "completed"), r("placed", "cancelled"), r("placed", "pending")])).toBe(null);
+		expect(cartBlock([r("collecting"), r("placed", "pending")])).toBe(null);
+		expect(cartBlock([r("cancelled"), r("delivered"), r("expired")])).toBe(null);
 	});
 });
