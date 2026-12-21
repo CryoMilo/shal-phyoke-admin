@@ -572,3 +572,24 @@
 - **The slip goes to Telegram when it is uploaded,** before the special request, so a customer who never taps Send is still checked.
 - **Collection images** live in a public `order-page` bucket that Damian fills by hand. There's no admin upload screen in part 1.
 - **No stamp strip, stamp card or stamp wording in part 1** (part 3).
+
+## Changes from Damian before the build (2026-12-21) — these override the tasks above
+
+1. **Navbar:** elevated, envelope-lid style: the bar's lower edge dips to a point under the centred logo, which sits on it like a wax seal. A soft shadow. The stamp strip reads `3 / 10 stamps`.
+2. **Stamps and coupons are in this build (part 3 pulled in).**
+   - 1 stamp per ฿100 of food, on page orders, counted when the order is placed (not cancelled).
+   - 10 stamps make 1 coupon (฿69 off; value and stamps-per-coupon in `app_settings.order_page`).
+   - A Coupons page opens from the navbar.
+   - In the cart the customer can apply one coupon (not stackable). It becomes the POS order's discount.
+   - The Placed screen shows the stamp card with this order's stamps pressing in.
+   - Stamps and coupons are computed from orders, not stored as balances.
+3. **Category names are translated in the app.** Production categories are Salad, Rice, Noodles, Drink, Extra, Snack; there is no "Comfort", so the ruling is Comfort = Rice → ထမင်း. Home cards add " Menu များ" (e.g. `ထမင်း Menu များ`); the category screen never does.
+4. **Dish pop-up:** group titles in the chosen language (Burmese by default). The disabled button just says `ဆက်သွားမယ်` / `Continue`.
+5. **No POS quick notes in the page.** Customers type notes. The suggestions come only from this customer's own past orders.
+6. **Phone number is required** unless the place is an in-house preset. In-house presets are edited in the admin app (Settings › Pillow › Delivery places), stored in `app_settings.order_page.places`, seeded from `FEES`. Pillow's typed mode keeps its `FEES` constant until it is retired.
+7. **Copy:**
+   - Waiting title: `Order လေးအတည်ပြုပေးနေပါတယ်`.
+   - Stock line: `မှာထားတဲ့ menu တချို့ ကုန်နေလား စစ်ပေးနေပါတယ်`.
+8. **Pay:** a distinct warning between the payment block and the ticket: double-check the order below before transferring.
+9. **Special request:** the "No soup" tick is removed; cutlery stays.
+10. **Language switch:** Burmese (default) / English, from a globe icon with a dropdown in the navbar. No bilingual text anywhere: each string, dish name and category in the chosen language (English falls back to Burmese when a dish has no English name). The choice is remembered in localStorage.
