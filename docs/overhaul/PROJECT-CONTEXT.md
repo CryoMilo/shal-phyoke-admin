@@ -80,7 +80,7 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 
 ## Order page in Messenger (built locally 2026-12-21, branch feat/order-page; not on production)
 - Pillow sends a button (mode `page` in Settings › Pillow › Orders by; default stays `gemini`) that opens `/o/<token>` (12 h link). The customer orders, pays and uploads the slip on the page; Telegram gets the count questions, fee and slip; Paid places the POS order ("Order page", notes joined, coupon as discount).
-- Site: `order.html` + `src/order/` (own Netlify site, `order-site/netlify.toml`); reads `order_page_menu`, actions on `messenger/page/*`; Supabase calls in `src/api/orderPage.js`. Burmese by default, English from the globe; envelope-lid navbar; ticket drawn like print-bridge.
+- Site: `order.html` + `src/order/` (own Netlify site, `order-site/netlify.toml`); reads `order_page_menu`, actions on `messenger/page/*`; Supabase calls in `src/api/orderPage.js`. Burmese by default, English from the globe; plain navbar (envelope dropped); ticket drawn like print-bridge. While the slip is checked the customer can browse the menu; after 3 min a Remind button re-sends the slip check to Telegram (once per 3 min).
 - Stock counts: on the shared item, else the dish (stock-check only); links have uses; computed left; 5-min holds; Telegram ✅/❌/1–6 or a number; `/stock`; POS cards show N left / On hold; Settings: Uses + Left today; clears 07:00.
 - Stamps 1 per ฿100 food on page orders, 10 = ฿69 coupon (settings in `app_settings.order_page`), computed from orders. Delivery places (presets, no phone needed) in Settings › Pillow › Delivery places; Pillow's typed mode keeps `FEES`.
 - Menu photos now upload as 600 px WebP with a year's cache.

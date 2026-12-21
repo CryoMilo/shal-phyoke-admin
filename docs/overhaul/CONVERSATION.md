@@ -1052,3 +1052,7 @@ I rehearsed the whole thing on the local stack with curl: an order on an uncount
 ## 2026-12-21 (evening, later)
 
 Damian cleared the old reminders: he took "reply in English" out of Personality himself, asked me to delete the test draft stuck on its slip (done: only that one row, his handed-over draft stays), and kept the Wrong amount wording. I made him a local test link plus a small helper that plays the staff taps in Telegram, and explained how the page would be hosted and how customers are recognised without a login.
+
+## 2026-12-21 (evening, feedback round)
+
+Damian disliked the envelope navbar, so it is now a plain bar in the page colours: Back or Coupons, the logo and name, and the language globe. While the shop checks a payment the customer can now go back to the menu to look around, with a dark bar to return, and after 3 minutes a button lets them remind the shop: Pillow posts the slip check again to Telegram with the Paid buttons, at most once every 3 minutes. The red add-ons line under dish names is gone (the pop-up just opens), and the Delivery places sheet had squashed name boxes, now fixed. To try the Telegram side for real he needs his own test bot and test group, because the real Pillow bot is live and pointing it at the laptop would break production; I wrote a script that wires the test bot up once he adds its token.
