@@ -1,6 +1,7 @@
 // The order page's pure parts (design: docs/overhaul/2026-12-21-order-page-design.md). index.ts wires them to the
 // database, Telegram and Messenger. Prices here are for display only: the database (quote_lines) is the authority.
 import type { Item } from "./flow.ts";
+import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 
 export type PageLine = {
 	menu_item_id: string;
@@ -113,6 +114,10 @@ export function mergeAsks(prev: StoredAsk[], all: Ask[]) {
 	const fresh: StoredAsk[] = newAsks(kept.filter((a) => a.answer === null), all).map((a) => ({ ...a, message_id: null, answer: null }));
 	return { list: [...kept, ...fresh], fresh };
 }
+
+// A new order only while Pillow is on and within its hours: the same rule the page shows (logic.js isOpen).
+export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown }, now = new Date()) =>
+	menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
 
 // Lines that want more than is left, in cart order, with the most each can still have.
 export function overCount(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[]): { index: number; max: number }[] {

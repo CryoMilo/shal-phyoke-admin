@@ -126,6 +126,11 @@ export default function App({ token }) {
 	const fail = (e) => {
 		if (e?.status === 401) return setMenu(null);
 		if (e?.body?.code === "in_chat") return patch({ error: "in_chat" });
+		// Refused after hours or with Pillow off: say so and reload the menu, which then shows Closed.
+		if (e?.body?.code === "closed") {
+			readMenu(token).then((m) => m && setMenu(m));
+			return setToast(t("closed"));
+		}
 		setToast(t("error"));
 	};
 	const run = async (fn) => {

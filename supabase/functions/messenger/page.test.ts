@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeAsks, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -130,5 +130,22 @@ describe("mergeAsks", () => {
 	it("a dropped question that comes back is asked again as a new one", () => {
 		const { list } = mergeAsks([ask("A", "dropped")], [ask("A")]);
 		expect(list.map((a) => [a.source_id, a.answer])).toEqual([["A", "dropped"], ["A", null]]);
+	});
+});
+
+describe("takingOrders", () => {
+	// 2026-12-21 is a Monday. Bangkok is UTC+7.
+	const at = (bkk: string) => new Date(`2026-12-21T${bkk}:00+07:00`);
+	const sunday = new Date("2026-12-20T12:00:00+07:00");
+	it("follows Pillow's hours: 9:30 up to last orders at 21:30", () => {
+		expect(takingOrders({ pillow_on: true, hours: null }, at("09:29"))).toBe(false);
+		expect(takingOrders({ pillow_on: true, hours: null }, at("09:30"))).toBe(true);
+		expect(takingOrders({ pillow_on: true, hours: null }, at("21:29"))).toBe(true);
+		expect(takingOrders({ pillow_on: true, hours: null }, at("21:30"))).toBe(false);
+		expect(takingOrders({ pillow_on: true, hours: null }, sunday)).toBe(false);
+	});
+	it("uses the hours saved in Settings and Pillow's switch", () => {
+		expect(takingOrders({ pillow_on: true, hours: { 1: { to: "20:00" } } }, at("20:30"))).toBe(false);
+		expect(takingOrders({ pillow_on: false, hours: null }, at("12:00"))).toBe(false);
 	});
 });

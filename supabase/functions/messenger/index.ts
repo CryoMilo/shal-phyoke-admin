@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { asks, buttonPlan, mergeAsks, remindDue, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { asks, buttonPlan, mergeAsks, remindDue, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -780,9 +780,11 @@ async function pageDraft(db: Db, psid: string, steps: string[]) {
 
 // Continue on the cart: save the lines, cap them to what is left, and ask the kitchen about counts nobody knows.
 async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) {
-	const menu = await rpc<{ items: (MenuItem & { requires_stock_check: boolean })[] }>(db, "order_page_menu", { p_token: token });
+	const menu = await rpc<{ items: (MenuItem & { requires_stock_check: boolean })[]; pillow_on?: boolean; hours?: unknown }>(db, "order_page_menu", { p_token: token });
 	const items = toItems(lines, menu.items);
 	const d = await openDraft(db, psid);
+	// An order already started is finished after hours (as in the chat); a new one is not started.
+	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: "closed" });
 	if (d && d.source !== "page" && d.status !== "collecting") throw new Http(409, { code: "in_chat" });
 	if (d && d.status === "slip_wait") throw new Http(409, { code: "paid" });
 	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(items) });
