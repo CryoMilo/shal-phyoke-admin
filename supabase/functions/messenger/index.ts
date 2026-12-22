@@ -994,7 +994,6 @@ async function countAnswer(db: Db, draftId: string, index: number, n: "yes" | nu
 		if (await saveIfUnchanged(db, d as Row, patch as Partial<Row>)) {
 			if (short) {
 				await rpc(db, "release_holds", { p_draft: d.id });
-				await notice(`Stock short: ${who(d)}'s request went back to their cart`);
 			} else if (d.status === "approval_wait") await holdFor(db, d, 20);
 			return n === "yes" ? `✅ Enough (${by})` : n === 0 ? `❌ None left, set to 0 (${by})` : `${n} left (${by})`;
 		}
@@ -1035,7 +1034,7 @@ async function pageSlip(db: Db, token: string, psid: string, file: File | null, 
 	if (!sent) await notice(caption);
 }
 
-// The special request. After Paid it goes to Admins as a note on the order instead.
+// The special request. After Paid it is added to the POS order's notes, no Telegram (Damian, 2026-12-22).
 async function pageNotes(db: Db, psid: string, body: Record<string, unknown>) {
 	const { data: s } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
 	const ticks = ((s?.value?.ticks ?? []) as { key: string; my: string }[]).filter((t) => (body.ticks as string[] | undefined)?.includes(t.key)).map((t) => t.my);
@@ -1045,8 +1044,8 @@ async function pageNotes(db: Db, psid: string, body: Record<string, unknown>) {
 	if (!data) throw new Http(409, { code: "no_draft" });
 	const d = data as PageRow;
 	const toAdmins = async () => {
-		const { data: o } = await db.from("orders").select("order_number").eq("id", d.order_id ?? "").maybeSingle();
-		if (notes) await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: adminNote(d.messenger_name, o?.order_number ?? null, notes) });
+		const { data: o } = await db.from("orders").select("id, notes").eq("id", d.order_id ?? "").maybeSingle();
+		if (notes && o) await db.from("orders").update({ notes: [o.notes, notes].filter(Boolean).join(" · ") }).eq("id", o.id);
 	};
 	if (d.status === "placed" || d.status === "delivered") return toAdmins();
 	// A sent order is locked: one special request, before Paid, never rewritten (Damian, 2026-12-22).
@@ -1113,8 +1112,8 @@ async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
 		return notice(`${d.status === "slip_wait" ? "Payment waiting to check" : "Order request waiting to approve"} · ${mins} min · ${who(d)}`);
 	}
 	if (a === "ask_cancel") {
-		await guarded(db, d, { ask_cancel: true } as Partial<PageRow>);
-		return notice(`The customer was asked whether to cancel (${mins} min in ${STAGE[d.status]}) · ${who(d)}`);
+		// The customer is asked on the page; no Telegram for it (Damian, 2026-12-22).
+		return guarded(db, d, { ask_cancel: true } as Partial<PageRow>);
 	}
 	if (a === "timeout") {
 		if (await cancelDraft(db, d, "Pillow", SAY.en.notServing, SAY.my.notServing)) await logEvent(db, d.psid, "timed_out", { draft_id: d.id });

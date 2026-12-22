@@ -144,6 +144,10 @@ describe("remindIn", () => {
 		expect(remindIn({ slip_at: "2026-12-21T10:00:00Z" }, now)).toBe(0);
 		expect(remindIn({ slip_at: "2026-12-21T10:00:00Z", reminded_at: "2026-12-21T10:09:00Z" }, now)).toBe(120);
 	});
+	it("waiting for approval counts from the start of the wait, as Pillow does (Damian, 2026-12-22)", () => {
+		expect(remindIn({ status: "approval_wait", stage_at: "2026-12-21T10:08:00Z" }, now)).toBe(60);
+		expect(remindIn({ status: "approval_wait", stage_at: "2026-12-21T10:05:00Z" }, now)).toBe(0);
+	});
 });
 describe("screenFor while the payment is checked", () => {
 	const state = { draft: { id: "d", source: "page", status: "slip_wait" } };

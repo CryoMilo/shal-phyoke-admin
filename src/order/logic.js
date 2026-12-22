@@ -183,8 +183,10 @@ export const newStamps = (stamps, food, per = 100) => Math.min(Math.floor(Number
 
 // Seconds until the customer may ask the shop to check the payment (same rule as Pillow's remindDue): 0 = now.
 export const remindIn = (draft, now = new Date()) => {
-	if (!draft?.slip_at) return null;
-	const from = Math.max(Date.parse(draft.slip_at), draft.reminded_at ? Date.parse(draft.reminded_at) : 0);
+	// From the start of the current wait, like Pillow's remindDue; slip_at for older drafts without stage_at.
+	const start = draft?.stage_at ?? draft?.slip_at;
+	if (!start) return null;
+	const from = Math.max(Date.parse(start), draft.reminded_at ? Date.parse(draft.reminded_at) : 0);
 	return Math.max(0, Math.ceil((from + 180_000 - now.getTime()) / 1000));
 };
 

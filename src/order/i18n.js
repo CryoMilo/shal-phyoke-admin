@@ -71,6 +71,7 @@ const my = {
 	checking_bar: "ငွေလွှဲတာ စစ်ပေးနေပါတယ် · ပြန်ကြည့်မယ်",
 	remind: "ငွေလွှဲတာ စစ်ပေးဖို့ သတိပေးမယ်",
 	reminded: "ဆိုင်ကို သတိပေးလိုက်ပါပြီ",
+	remind_shop: "ဆိုင်ကို သတိပေးမယ်", // draft
 	pay: "ငွေပေးချေရန်",
 	pay_bank: "ဘဏ်",
 	copy: "Copy",
@@ -197,6 +198,7 @@ const en = {
 	checking_bar: "Checking your payment · tap to see",
 	remind: "Remind the shop to check",
 	reminded: "We've reminded the shop",
+	remind_shop: "Remind the shop",
 	pay: "Pay",
 	pay_bank: "Bank",
 	copy: "Copy",
