@@ -1106,3 +1106,5 @@ Damian hand-checked the cap and cancel and said to run the final review and push
 ## 2026-12-22 (just after midnight): order site fixed
 
 Damian set Netlify's Base/Package directory, but the deploy log showed Netlify still reading the root netlify.toml, so the order site served the admin app. Instead of fighting the settings, the build now writes the order site's redirects itself when Netlify's SITE_NAME is shal-phyoke-customer-portal, and the order-site folder is gone. Damian confirmed it on the develop preview; it's merged to main and live. His Messenger test got no reply because he opened Monday's hours after midnight, when it was already Tuesday.
+
+Damian said to publish; it was 16:16, so the branch went to develop (all four open PRs merged) and production waits for after 22:00. The final review found nothing critical. It caught two real problems, which are now fixed: the admin sheet's quote failed through the API (so a coupon would have been missing from the admin's total), and page orders already waiting to pay in production would never have expired. Five small issues are noted for later.
