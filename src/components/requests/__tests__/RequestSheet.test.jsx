@@ -59,4 +59,16 @@ describe("RequestSheet: link an old customer", () => {
 		await waitFor(() => expect(cust.linkMessenger).toHaveBeenLastCalledWith("c2", "p1"));
 		expect(cust.linkMessenger).toHaveBeenNthCalledWith(1, "c1", null);
 	});
+	it("a customer on another Messenger is not taken over; a near phone is not Same phone", async () => {
+		cust.listCustomers.mockReset().mockImplementation(({ search }) =>
+			Promise.resolve(search === "0892457781"
+				? [{ id: "c3", name: "Ko Aung", phone: "08924577810", total_orders: 1 }]
+				: [{ id: "c4", name: "Min Taken", messenger_psid: "other", total_orders: 3 }]));
+		cust.linkMessenger.mockReset();
+		show({ ...req, psid: "p1", phone: "0892457781", messenger_name: "Min", customer: null });
+		fireEvent.click(screen.getByRole("button", { name: /New customer/ }));
+		fireEvent.click(await screen.findByRole("button", { name: /Min Taken/ }));
+		expect(screen.queryByText("Same phone")).toBeNull();
+		expect(cust.linkMessenger).not.toHaveBeenCalled();
+	});
 });

@@ -167,6 +167,8 @@ export function RequestSheet({ r, onClose }) {
 	// Put this Messenger on an old customer (mockup L2). "Change" first takes it off the customer it is on,
 	// so nobody is merged or deleted from here.
 	const link = async (c) => {
+		// Never take a customer off another Messenger from here: that customer's app would lose them.
+		if (c.messenger_psid && c.messenger_psid !== r.psid) return showToast.error(`${c.name} is on another Messenger. Unlink it in Customers first.`);
 		setBusy("link");
 		try {
 			if (r.customer) await linkMessenger(r.customer.id, null);
