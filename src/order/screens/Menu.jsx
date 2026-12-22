@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Icon } from "../components/Icon";
 import { pictureUrl } from "../../api/orderPage";
-import { addCap, catTitle, categoryColour, dishName } from "../logic";
+import { addCap, catOf, catTitle, categoryColour, dishName } from "../logic";
 
 // A picture Damian uploads later: until then (or if it fails), the warm placeholder colour.
 function Picture({ name }) {
@@ -44,7 +44,7 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 					<div className="wash" />
 					<div className="tt">
 						<b>{catTitle(c, lang, true)}</b>
-						<em className="mm">{t("dishes", { n: items.filter((x) => x.category === c).length })}</em>
+						<em className="mm">{t("dishes", { n: items.filter((x) => catOf(x) === c).length })}</em>
 					</div>
 				</button>
 			))}
@@ -53,7 +53,7 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 }
 
 export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, onCategory, onPick }) {
-	const list = cat === "popular" ? popular : items.filter((i) => i.category === cat);
+	const list = cat === "popular" ? popular : items.filter((i) => catOf(i) === cat);
 	const title = (c) => (c === "popular" ? t("popular") : catTitle(c, lang));
 	const tabs = [...(popular.length ? ["popular"] : []), ...cats];
 	return (
@@ -109,7 +109,6 @@ export function CartBar({ t, cart, onOpen }) {
 			<span className="n num">{count}</span>
 			<span className="t num">
 				฿{total}
-				<small className="mm">{t("items", { n: count })}</small>
 			</span>
 			<span className="b mm">
 				{t("continue")} <Icon name="right" />

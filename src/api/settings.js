@@ -6,6 +6,7 @@ export const DEFAULT_PERMISSIONS = {
 	admin: [
 		"/dashboard",
 		"/orders",
+		"/order-requests",
 		"/customers",
 		"/regular-menu",
 		"/daily-expenses",
@@ -24,11 +25,11 @@ export const DEFAULT_PERMISSIONS = {
 };
 
 // Saved permissions from before the Employees page: its old pages become /employees (admins only) or go.
-// Cash (the count report) is always an admin page and never a staff one, whatever was saved.
+// Cash (the count report) and Order requests are always admin pages and never staff ones, whatever was saved.
 const LEGACY = { "/employee-management": "/employees", "/delivery-trips": null, "/trip-summary": null };
-const ADMIN_ONLY = ["/employees", "/cash"];
+const ADMIN_ONLY = ["/employees", "/cash", "/order-requests"];
 export const upgradePermissions = (p) => ({
-	admin: [...new Set([...(p.admin ?? DEFAULT_PERMISSIONS.admin).map((x) => (x in LEGACY ? LEGACY[x] : x)).filter(Boolean), "/cash"])],
+	admin: [...new Set([...(p.admin ?? DEFAULT_PERMISSIONS.admin).map((x) => (x in LEGACY ? LEGACY[x] : x)).filter(Boolean), "/cash", "/order-requests"])],
 	staff: (p.staff ?? DEFAULT_PERMISSIONS.staff).filter((x) => !(x in LEGACY) && !ADMIN_ONLY.includes(x)),
 });
 

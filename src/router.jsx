@@ -29,6 +29,7 @@ import DevicesPage from "./pages/settings/DevicesPage";
 import PillowPage from "./pages/settings/PillowPage";
 import Cash from "./pages/Cash";
 import CountCash from "./pages/CountCash";
+import OrderRequests from "./pages/OrderRequests";
 import Employees from "./pages/Employees";
 import EmployeeProfile from "./pages/EmployeeProfile";
 import MyProfile from "./pages/MyProfile";
@@ -106,6 +107,17 @@ const ordersRoute = createRoute({
 	component: () => (
 		<ProtectedRoute>
 			<Orders />
+		</ProtectedRoute>
+	),
+});
+
+// Admins only (ADMIN_ONLY): app orders waiting for approval and slips to check.
+const orderRequestsRoute = createRoute({
+	path: "/order-requests",
+	getParentRoute: () => rootRoute,
+	component: () => (
+		<ProtectedRoute>
+			<OrderRequests />
 		</ProtectedRoute>
 	),
 });
@@ -225,6 +237,7 @@ const routeTree = rootRoute.addChildren([
 	menuRoute.addChildren([menuIndexRoute, menuItemRoute.addChildren([menuItemIndexRoute, menuQuickNotesRoute, menuDetailsRoute])]),
 	comboManagerRoute,
 	ordersRoute,
+	orderRequestsRoute,
 	countCashRoute,
 	customersRoute,
 	quickNoteSettingsRoute,

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
-import { dishName, holdLine, newStamps } from "../logic";
+import { addCap, dishName, overStock, holdLine, myDigits, newStamps, payLeft } from "../logic";
 
 const Progress = ({ at }) => (
 	<div className="progress" aria-hidden="true">
@@ -22,7 +22,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
 	const off = coupon ? Math.min(Number(stamps?.value ?? 69), food) : 0;
 	const goneNames = cart.filter((l) => gone.includes(l.key)).map((l) => dishName(byId[l.menu_item_id] ?? { name_burmese: "?" }, lang));
-	const blocked = goneNames.length > 0 || Object.keys(over).length > 0 || !live.length;
+	const blocked = goneNames.length > 0 || overStock(over) || !live.length;
 	return (
 		<main className="page">
 			<Progress at={1} />
@@ -44,7 +44,6 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 						const max = over[l.key];
 						return (
 							<div key={l.key} className={`line${gone.includes(l.key) ? " gone" : ""}`}>
-								<span className="q num">{l.quantity}</span>
 								<div>
 									<div className="mmn">{dishName(item, lang)}</div>
 									{(lineSub(l, byId, lang) || l.note) && (
@@ -74,6 +73,18 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 								<button className="rm" onClick={() => onRemove(l.key)} aria-label={t("remove")}>
 									<Icon name="x" />
 								</button>
+								{/* − and + on each line (Damian, 2026-12-22); the X removes it. */}
+								<div className="qs">
+									<button onClick={() => onSetQty(l.key, l.quantity - 1)} disabled={l.quantity <= 1} aria-label="−">
+										<Icon name="minus" />
+									</button>
+									<b className="num" aria-live="polite">
+										{l.quantity}
+									</b>
+									<button onClick={() => onSetQty(l.key, l.quantity + 1)} disabled={addCap(item, cart) < 1} aria-label="+">
+										<Icon name="plus" />
+									</button>
+								</div>
 							</div>
 						);
 					})}
@@ -232,7 +243,7 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 			)}
 			<div className="btmcta">
 				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={go}>
-					<span className="mm">{t("continue")}</span>
+					<span className="mm">{t("request_order")}</span>
 					<span className="num">
 						{fee == null ? `฿${food}+` : `฿${food + fee}`} <Icon name="right" style={{ verticalAlign: -5 }} />
 					</span>
@@ -265,7 +276,7 @@ const Check = ({ done, text }) => (
 	</div>
 );
 
-export function Waiting({ t, lang, state, now }) {
+export function Waiting({ t, lang, state, now, requestSent, onRequest, onBrowse }) {
 	const d = state.draft;
 	const hold = holdLine(state, now, lang);
 	return (
@@ -284,6 +295,70 @@ export function Waiting({ t, lang, state, now }) {
 					{hold}
 				</div>
 			)}
+			{d.notes && (
+				<div className="card waitnote mm">
+					{t("request_sent")}
+					{"\n"}
+					{d.notes}
+				</div>
+			)}
+			{/* The order is locked once sent; a special request can still be added, once (Damian, 2026-12-22). */}
+			<div className="rgrp">
+				{!requestSent && (
+					<button className="ghost mm" onClick={onRequest}>
+						<Icon name="pen" />
+						{t("add_request")}
+					</button>
+				)}
+				<button className="ghost mm" onClick={onBrowse}>
+					{t("wait_menu")}
+				</button>
+			</div>
+		</main>
+	);
+}
+
+// The shop clock's 10-minute question, over the wait: cancel, or give the shop 5 more minutes (once).
+export function AskCancel({ t, busy, onCancel, onWait }) {
+	return (
+		<>
+			<div className="scrim" />
+			<div className="ask" role="dialog" aria-modal="true" aria-labelledby="ask-h">
+				<div className="grab" />
+				<h2 id="ask-h" className="mm">
+					{t("ask_cancel")}
+				</h2>
+				<p className="mm">{t("ask_cancel_sub")}</p>
+				<div className="rgrp">
+					<button className="ghost no mm" disabled={busy} onClick={onCancel}>
+						{t("cancel_order")}
+					</button>
+					<button className="cta mm" disabled={busy} onClick={onWait}>
+						{t("wait_more")}
+					</button>
+				</div>
+			</div>
+		</>
+	);
+}
+
+// No slip within 30 minutes of approval (2026-12-22).
+export function Lapsed({ t, onMenu }) {
+	return (
+		<main className="wait" aria-live="polite">
+			<div className="rip">
+				<div className="core lapsed">
+					<Icon name="hour" />
+				</div>
+			</div>
+			<h1 className="h" style={{ marginTop: 8 }}>
+				{t("lapsed")}
+			</h1>
+			<div className="rgrp" style={{ justifyContent: "center" }}>
+				<button className="cta mm" style={{ flex: "none", padding: "0 28px", justifyContent: "center" }} onClick={onMenu}>
+					{t("lapsed_menu")}
+				</button>
+			</div>
 		</main>
 	);
 }
@@ -312,7 +387,7 @@ export function Confirming({ t, canRemind, busy, onBrowse, onRemind }) {
 	);
 }
 
-export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
+export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 	const d = state.draft;
 	const ways = (state.ways ?? []).filter((w) => w.method !== "kpay");
 	const methods = [...new Set(ways.map((w) => w.method))];
@@ -322,7 +397,7 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 	const options = ways.filter((w) => w.method === method);
 	const w = options.find((x) => x.kind === "qr" && x.qr_url) ?? options.find((x) => x.is_default) ?? options[0];
 	const kpay = (state.ways ?? []).some((x) => x.method === "kpay");
-	const hold = holdLine(state, now, lang);
+	const left = payLeft(d, now);
 	const label = { promptpay: "PromptPay", truemoney: "TrueMoney" };
 	return (
 		<main className="page">
@@ -359,10 +434,10 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 			<div className="amt">
 				<b className="num">฿{Number(state.quote?.total ?? 0)}</b>
 			</div>
-			{hold && (
+			{left != null && (
 				<div className="hold mm">
 					<Icon name="clock" />
-					{hold}
+					{t("pay_left", { n: lang === "my" ? myDigits(left) : left })}
 				</div>
 			)}
 			<input
@@ -376,13 +451,6 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 				<Icon name="up" style={{ width: 28, height: 28 }} />
 				<span className="mm">{busy ? t("uploading") : t("upload")}</span>
 			</button>
-			{d.fulfilment === "pickup" && (
-				<button className="alt" disabled={busy} onClick={onCod}>
-					<Icon name="store" />
-					<span className="mm">{t("cod")}</span>
-					<Icon name="right" style={{ marginLeft: "auto" }} />
-				</button>
-			)}
 			{kpay && (
 				<button className="alt" disabled={busy} onClick={onKpay}>
 					<Icon name="chat" />
@@ -393,6 +461,11 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 					<Icon name="right" style={{ marginLeft: "auto" }} />
 				</button>
 			)}
+			<div className="rgrp" style={{ marginTop: 8 }}>
+				<button className="ghost no mm" disabled={busy} onClick={onCancel}>
+					{t("cancel_order")}
+				</button>
+			</div>
 			{/* Damian: a clear warning between paying and the ticket. */}
 			<div className="warn mm" role="note">
 				<Icon name="alert" />
@@ -403,7 +476,7 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 	);
 }
 
-export function Request({ t, lang, state, busy, onSend }) {
+export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 	const ticks = state?.ticks ?? [];
 	const usual = state?.usual_notes ?? [];
 	const [on, setOn] = useState([]);
@@ -441,7 +514,7 @@ export function Request({ t, lang, state, busy, onSend }) {
 			<textarea className="input" value={text} maxLength={200} placeholder={t("note_ph")} onChange={(e) => setText(e.target.value)} aria-label={t("anything")} />
 			<div className="btmcta">
 				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend({ ticks: on, usual: chips, text })}>
-					<span className="mm">{t("send")}</span>
+					<span className="mm">{sendLabel ?? t("send")}</span>
 					<Icon name="right" />
 				</button>
 			</div>
@@ -515,14 +588,14 @@ export function Coupons({ t, stamps }) {
 }
 
 // The shop cancelled this order (Damian, 2026-12-21): its reason, or the no-reason line, then back to the menu.
-export function Cancelled({ t, reason, onMenu }) {
+export function Cancelled({ t, reason, byClock, onMenu }) {
 	return (
 		<main className="notice" aria-live="polite">
 			<div className="moon">
 				<Icon name="alert" />
 			</div>
 			<h1 className="h">{t("cancelled")}</h1>
-			<p className="mm">{reason || t("cancel_none")}</p>
+			<p className="mm">{byClock ? t("not_serving") : reason || t("cancel_none")}</p>
 			<button className="ghost mm" onClick={onMenu}>
 				{t("back_menu")} <Icon name="right" />
 			</button>

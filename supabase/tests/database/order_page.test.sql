@@ -91,12 +91,8 @@ select public.bot_place_order('da000000-0000-0000-0000-000000000008');
 select is((select o.discount_amount from public.orders o join public.bot_orders d on d.order_id = o.id where d.id = 'da000000-0000-0000-0000-000000000008'),
   0.00, 'no coupon without 10 stamps');
 
--- The 2-minute job: only page drafts waiting on a check for over 2 minutes.
-insert into public.bot_orders (id, psid, source, status, wait_started_at) values
-  ('da000000-0000-0000-0000-000000000005', 'psid-page-2', 'page', 'stock_wait', now() - interval '3 minutes'),
-  ('da000000-0000-0000-0000-000000000006', 'psid-page-3', 'page', 'fee_wait', now() - interval '1 minute'),
-  ('da000000-0000-0000-0000-000000000007', 'psid-page-4', 'chat', 'stock_wait', now() - interval '3 minutes');
-select is(array(select l::text from public.order_page_late() l), array['da000000-0000-0000-0000-000000000005'], 'timeout job picks only late page drafts');
+-- The 2-minute hand-over to a person is gone: the request clock (order_requests.test.sql) replaced it.
+select hasnt_function('public', 'order_page_late', 'the old 2-minute timeout is gone');
 select ok(exists (select 1 from cron.job where jobname = 'order-page-timeouts'), 'the job runs every minute');
 
 select * from finish();

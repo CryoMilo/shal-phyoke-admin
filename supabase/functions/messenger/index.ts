@@ -10,11 +10,11 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { asks, buttonPlan, cartBlock, editingOrder, mergeAsks, remindDue, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
-const OPEN = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+const OPEN = ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
 type Db = ReturnType<typeof serviceClient>;
 type Row = Draft & { psid: string; fee_message_id: number | null; order_id: string | null; lang: Lang; pay: string; pay_way: string | null; addon_to: string | null };
 
@@ -42,6 +42,12 @@ Deno.serve(async (req) => {
 		if (req.method === "OPTIONS") return new Response(null, { headers: cors });
 		if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 		return onPage(req, page);
+	}
+	const pos = /\/pos\/([a-z]+)$/.exec(url.pathname)?.[1];
+	if (pos && POS_ROUTES.includes(pos)) {
+		if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+		if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+		return onPos(req, pos);
 	}
 	if (url.pathname.endsWith("/event")) {
 		if (!sameSecret(req.headers.get("x-telegram-secret"), env("TELEGRAM_SECRET"))) return json({ error: "Not allowed" }, 401);
@@ -559,11 +565,8 @@ async function onTelegram(update: any) {
 			if (p.answer === "no") return done("Not this one: reply to the question again");
 			if (d.status !== "slip_wait") return done("Already paid or closed: not cancelled");
 			const reason = p.answer === "yes" ? (c.cancel_text?.trim() || null) : null;
-			await save(db, d, { status: "cancelled", cancel_reason: reason } as Partial<Row>);
-			await rpc(db, "release_holds", { p_draft: d.id });
-			await done(`❌ Cancelled (${by})`);
-			await logEvent(db, d.psid, "cancelled", { draft_id: d.id, reason: reason ? "typed" : "none" });
-			return say(db, d.psid, reason ? `${T(d).cancelledByShop}\n${reason}` : T(d).cancelNoReason);
+			if (!(await cancelDraft(db, d as PageRow, by, reason, reason ? `${T(d).cancelledByShop}\n${reason}` : T(d).cancelNoReason))) return done("Already paid or closed: not cancelled");
+			return done(`❌ Cancelled (${by})`);
 		}
 		if (p.kind === "stock" && d.status === "stock_wait" && d.items[p.index]) {
 			if (!p.ok) await db.from("menu_items").update({ is_active: false }).eq("id", d.items[p.index].menu_item_id);
@@ -608,27 +611,9 @@ async function onTelegram(update: any) {
 			return advance(db, d);
 		}
 		if ((p.kind === "paid" && d.status === "slip_wait" && d.pay !== "cod") || (p.kind === "cod" && d.status === "slip_wait" && d.pay === "cod")) {
-			// A draft that followed a paid one becomes its add-on once that one is placed.
-			if (d.follows && !d.addon_to) {
-				const { data: first } = await db.from("bot_orders").select("order_id").eq("id", d.follows).maybeSingle();
-				const { data: o } = first?.order_id ? await db.from("orders").select("pos_order_status, delivered_at, combined_into").eq("id", first.order_id).maybeSingle() : { data: null };
-				if (first?.order_id && addonStillOpen(o)) await save(db, d, { addon_to: first.order_id });
-			}
-			const { data: res, error } = await db.rpc("bot_place_order", { p_draft: d.id });
-			if (error) {
-				console.error("messenger place", error.message);
-				return tg("sendMessage", { chat_id: adminChat(), text: `Could not create the order: ${error.message}` });
-			}
-			await done(`✅ ${p.kind === "cod" ? "Placed (COD)" : "Paid"}, order ${res.order_number} (${by})`);
-			const { data: humans } = await db.from("bot_messages").select("created_at").eq("psid", d.psid).eq("role", "human").gte("created_at", (data as Row & { created_at: string }).created_at);
-			await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree((data as Row & { created_at: string }).created_at, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
-			if (res.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(res.addon_to_number) });
-			// Drafts that followed this one and were placed first (Paid tapped out of order): tell admins to combine.
-			const { data: early } = await db.from("bot_orders").select("order_id, orders!bot_orders_order_id_fkey(order_number)").eq("follows", d.id).eq("status", "placed");
-			// deno-lint-ignore no-explicit-any
-			for (const f of (early ?? []) as any[]) if (f.orders?.order_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: `${addonNote(res.order_number)} (order ${f.orders.order_number})` });
-			const link = `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`;
-			return say(db, d.psid, placed("my", link));
+			const res = await placeDraft(db, d, by);
+			if (res) await done(`✅ ${p.kind === "cod" ? "Placed (COD)" : "Paid"}, order ${res.order_number} (${by})`);
+			return;
 		}
 		return; // a tap on something already handled
 	}
@@ -685,7 +670,7 @@ async function onTelegram(update: any) {
 
 // ---- the database says an order was delivered
 async function onEvent(ev: { kind: string; order_id: string; draft_id?: string }) {
-	if (ev.kind === "page_timeout" && ev.draft_id) return pageTimeout(serviceClient(), ev.draft_id);
+	if (ev.kind === "request_clock") return requestClock(serviceClient());
 	if (ev.kind !== "delivered") return;
 	const db = serviceClient();
 	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
@@ -739,13 +724,21 @@ type PageRow = Row & {
 	coupon: boolean;
 	asks: StoredAsk[];
 	updated_at: string;
+	stage_at: string | null;
+	reminded_at: string | null;
+	count_with: "staff" | "admin" | null;
+	count_at: string | null;
+	sounded: number;
+	nudged_at: string | null;
+	ask_cancel: boolean;
+	extended: boolean;
 };
 class Http extends Error {
 	constructor(public status: number, public body: Record<string, unknown>) {
 		super(String(body.code));
 	}
 }
-const PAGE_ROUTES = ["state", "cart", "place", "coupon", "slip", "notes", "cod", "kpay", "remind"];
+const PAGE_ROUTES = ["state", "cart", "place", "coupon", "slip", "notes", "kpay", "remind", "cancel", "extend"];
 const rpc = async <T,>(db: Db, fn: string, args: Record<string, unknown>) => {
 	const { data, error } = await db.rpc(fn, args);
 	if (error) throw error;
@@ -775,9 +768,10 @@ async function onPage(req: Request, route: string) {
 		if (route === "coupon") await pageCoupon(db, psid, body.on === true);
 		if (route === "slip") await pageSlip(db, token, psid, file, String(body.pay ?? ""));
 		if (route === "notes") await pageNotes(db, psid, body);
-		if (route === "cod") await pageCod(db, psid);
 		if (route === "kpay") await pageKpay(db, psid);
 		if (route === "remind") await pageRemind(db, psid);
+		if (route === "cancel") await pageCancel(db, psid);
+		if (route === "extend") await pageExtend(db, psid);
 		return json(await pageState(db, token));
 	} catch (e) {
 		if (e instanceof Http) return json(e.body, e.status);
@@ -828,7 +822,7 @@ async function pageBlock(db: Db, psid: string) {
 		.select("status, orders!bot_orders_order_id_fkey(pos_order_status, delivered_at)")
 		.eq("psid", psid)
 		.eq("source", "page")
-		.in("status", ["stock_wait", "fee_wait", "pay_wait", "slip_wait", "placed"]);
+		.in("status", ["approval_wait", "pay_wait", "slip_wait", "placed"]);
 	if (error) throw error;
 	// deno-lint-ignore no-explicit-any
 	return cartBlock(((data ?? []) as any[]).map((r) => ({ status: r.status, order_status: r.orders?.pos_order_status ?? null, delivered_at: r.orders?.delivered_at ?? null })));
@@ -841,93 +835,47 @@ async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) 
 	// An order already started is finished after hours (as in the chat); a new one is not started.
 	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: "closed" });
 	if (d && d.source !== "page" && d.status !== "collecting") throw new Http(409, { code: "in_chat" });
-	// A new page order (not a change to one being checked) meets the 2-order cap.
+	// A new page order (not the cart being built) meets the 2-order cap.
 	if (!editingOrder(d)) {
 		const block = await pageBlock(db, psid);
 		if (block) throw new Http(409, { code: block });
 	}
 	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(items) });
-	const left = await rpc<StockRow[]>(db, "stock_left", { p_draft: d?.id ?? null });
-	const over = overCount(items, sources, left);
+	const over = overCount(items, sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d?.id ?? null }));
 	if (over.length) throw new Http(422, { code: "over", over });
-	// Only dishes marked for a stock check make the kitchen answer; every link still caps by a known count.
-	const checked = new Set(menu.items.filter((m) => m.requires_stock_check).map((m) => m.id));
-	const askSources = Object.fromEntries(Object.entries(sources).filter(([id]) => checked.has(id)));
-	const prev = d?.source === "page" ? (d.asks ?? []) : [];
-	const fine = new Set(prev.filter((a) => a.answer === "yes").map((a) => `${a.kind}:${a.source_id}`));
-	const all = asks(items, askSources, left, fine);
-	const { list: asksNow, fresh } = mergeAsks(prev, all);
-	const stock_done = asksNow.some((a) => a.answer === null) ? null : true;
-	// A place already chosen keeps its 2-minute clock running; only a draft still on the cart has none yet.
-	const patch = { source: "page", items, sold_out: [], stock_done, asks: asksNow, wait_started_at: d?.fulfilment ? (d.wait_started_at ?? new Date().toISOString()) : null };
-	let draft: PageRow;
-	if (d) {
-		await save(db, d, { ...patch, status: statusOf({ ...d, stock_done }) } as Partial<Row>);
-		draft = d;
-	} else {
-		const { data: known } = await db.from("customers").select("messenger_name, name").eq("messenger_psid", psid).maybeSingle();
-		const name = known?.messenger_name ?? (await profileName(psid));
-		const { data, error } = await db.from("bot_orders").insert({ psid, messenger_name: name, ...patch, status: stock_done ? "collecting" : "stock_wait" }).select("*").single();
-		if (error) throw error;
-		draft = asDraft(data as Row) as PageRow;
-	}
-	await sendAsks(db, draft, fresh);
+	// The cart only: nothing goes to the shop until Request order.
+	const patch = { source: "page", items, sold_out: [], stock_done: null, asks: [] };
+	if (d) return save(db, d, patch as Partial<Row>);
+	const { data: known } = await db.from("customers").select("messenger_name, name").eq("messenger_psid", psid).maybeSingle();
+	const name = known?.messenger_name ?? (await profileName(psid));
+	const { error } = await db.from("bot_orders").insert({ psid, messenger_name: name, ...patch, status: "collecting" });
+	if (error) throw error;
 }
 
-// One question per stock source: ✅ Yes, ❌ No, or how many are left (1–6, or reply with any number).
-async function sendAsks(db: Db, d: PageRow, fresh: StoredAsk[]) {
-	if (!fresh.length) return;
-	const ids: Record<string, number> = {};
-	for (const a of fresh) {
-		const i = d.asks.findIndex((x) => x.kind === a.kind && x.source_id === a.source_id && x.answer === null);
-		const msg = await tg("sendMessage", {
-			chat_id: chatFor("stock", groups()),
-			text: countQuestion(a, d.messenger_name),
-			reply_markup: {
-				inline_keyboard: [
-					[{ text: "✅ Yes", callback_data: `q:${d.id}:${i}:y` }, { text: "❌ No", callback_data: `q:${d.id}:${i}:0` }],
-					a.numbers.map((n) => ({ text: String(n), callback_data: `q:${d.id}:${i}:${n}` })),
-				].filter((row) => row.length),
-			},
-		});
-		if (msg?.message_id) ids[i] = msg.message_id;
-	}
-	// Only the message ids change here, read fresh so a quick answer is not overwritten.
-	const { data } = await db.from("bot_orders").select("asks").eq("id", d.id).single();
-	const merged = ((data?.asks ?? []) as StoredAsk[]).map((a, i) => (ids[i] ? { ...a, message_id: ids[i] } : a));
-	await db.from("bot_orders").update({ asks: merged }).eq("id", d.id);
+// ---- order requests (docs/overhaul/2026-12-22-order-requests-design.md): one request, decided in the POS.
+const BEFORE_PAID = ["approval_wait", "pay_wait", "slip_wait"];
+const STAGE: Record<string, string> = { approval_wait: "To approve", pay_wait: "Waiting for payment", slip_wait: "Slip to check" };
+const who = (d: { messenger_name: string | null }) => d.messenger_name || "A Messenger customer";
+// Telegram only tells people to look: no buttons, no replies (stock notices go to Staff once Pillow is there).
+const notice = (text: string, kind: "handover" | "stock" = "handover") => tg("sendMessage", { chat_id: chatFor(kind, groups()), text });
+const live = (d: PageRow) => d.items.filter((_, i) => !(d.sold_out ?? []).includes(i)) as PageItem[];
+const totalOf = async (db: Db, d: PageRow) => (await rpc<{ total?: number } | null>(db, "draft_quote", { p_draft: d.id }))?.total ?? null;
+const money = (n: number | null) => (n == null ? "" : ` · ฿${n}`);
+// The loser of two taps at once gets "no longer" and sends nothing (Review Focus 1, 3).
+async function guarded(db: Db, d: PageRow, patch: Partial<PageRow>) {
+	if (!(await saveIfUnchanged(db, d as Row, patch as Partial<Row>))) throw new Http(409, { code: "no_longer" });
+}
+async function holdFor(db: Db, d: PageRow, minutes: number) {
+	const items = live(d);
+	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(items) });
+	await rpc(db, "keep_holds", { p_draft: d.id, p_needs: sourceNeeds(items, sources), p_minutes: minutes });
 }
 
-// A kitchen answer to one stock question. Returns the note for the Telegram message.
-async function countAnswer(db: Db, draftId: string, index: number, n: "yes" | number, by: string): Promise<string | null> {
-	for (let tries = 0; tries < 5; tries++) {
-		const { data } = await db.from("bot_orders").select("*").eq("id", draftId).maybeSingle();
-		if (!data) return null;
-		const d = asDraft(data as Row) as PageRow;
-		if (!countApplies(d)) return "No longer waiting";
-		const a = d.asks?.[index];
-		if (!a || a.answer !== null) return null;
-		if (n !== "yes") await rpc(db, "set_stock", { p_kind: a.kind, p_id: a.source_id, p_count: n, p_draft: n > 0 ? d.id : null, p_need: n > 0 ? a.need : null });
-		const list = d.asks.map((x, i) => (i === index ? { ...x, answer: n } : x));
-		let patch: Partial<PageRow> = { asks: list };
-		if (!list.some((x) => x.answer === null)) {
-			const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(d.items as PageItem[]) });
-			const over = overCount(d.items as PageItem[], sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id }));
-			const stock_done = over.length === 0;
-			// Short on stock: back to the cart, where the page shows what is gone and the most each line can have.
-			patch = { ...patch, stock_done, sold_out: over.filter((o) => o.max === 0).map((o) => o.index), status: stock_done ? statusOf({ ...d, stock_done }) : "collecting" };
-		}
-		if (await saveIfUnchanged(db, d, patch as Partial<Row>)) {
-			return n === "yes" ? `✅ Enough (${by})` : n === 0 ? `❌ None left, set to 0 (${by})` : `${n} left, held for this customer 5 min (${by})`;
-		}
-	}
-	throw new Error(`count answer for draft ${draftId} not saved after 5 tries`);
-}
-
-// Pickup or delivery. A nearby place has its fee; anywhere else asks Admins, as in chat.
+// Request order: pickup or delivery, then one request. Dishes marked for a stock check that nobody has counted
+// go to staff; an address that isn't a nearby place needs a fee from an admin. With neither, Approve is on at once.
 async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
-	const d = await pageDraft(db, psid, ["collecting", "stock_wait", "fee_wait", "pay_wait"]);
-	if (d.stock_done === false) throw new Http(409, { code: "stock" });
+	const d = await pageDraft(db, psid, ["collecting"]);
+	if (!d.items?.length) throw new Http(409, { code: "no_draft" });
 	const fulfilment = body.fulfilment === "pickup" ? "pickup" : body.fulfilment === "delivery" ? "delivery" : null;
 	if (!fulfilment) throw new Http(422, { code: "fulfilment" });
 	const phone = String(body.phone ?? "").trim().slice(0, 20) || null;
@@ -939,30 +887,127 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	if (fulfilment === "delivery" && !address) throw new Http(422, { code: "address" });
 	// Phone is needed for anywhere but our own nearby places (Damian, 2026-12-21).
 	if (fulfilment === "delivery" && !near && !(phone && /^[+\d][\d\s-]{7,18}$/.test(phone))) throw new Http(422, { code: "phone" });
-	const sameAsk = d.fee_message_id && d.address === address && d.fee_done !== true;
-	const fee = fulfilment === "pickup" ? 0 : near ? Number(near.fee) : sameAsk ? d.fee : null;
-	const fee_done = fulfilment === "pickup" || !!near ? true : sameAsk ? d.fee_done : null;
-	const next = { ...d, fulfilment, address, phone, fee, fee_done } as PageRow;
-	const status = statusOf(next);
-	await save(db, d, { fulfilment, address, phone, fee, fee_done, status, wait_started_at: status === "pay_wait" ? null : (d.wait_started_at ?? new Date().toISOString()) } as Partial<Row>);
-	if (fee_done === null && !sameAsk) {
-		const msg = await tg("sendMessage", {
-			chat_id: chatFor("fee", groups()),
-			text: feeQuestion(next),
-			reply_markup: { inline_keyboard: [[{ text: "฿20", callback_data: `f:${d.id}:20` }, { text: "฿29", callback_data: `f:${d.id}:29` }]] },
-		});
-		await db.from("bot_orders").update({ fee_message_id: msg?.message_id ?? null }).eq("id", d.id);
+	const fee = fulfilment === "pickup" ? 0 : near ? Number(near.fee) : null;
+	const fee_done = fulfilment === "pickup" || !!near ? true : null;
+	const items = d.items as PageItem[];
+	const menu = await db.from("menu_items").select("id").in("id", lineIds(items)).eq("requires_stock_check", true);
+	const checked = new Set((menu.data ?? []).map((m) => m.id));
+	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(items) });
+	const left = await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id });
+	const over = overCount(items, sources, left);
+	if (over.length) throw new Http(422, { code: "over", over });
+	const list: StoredAsk[] = asks(items, Object.fromEntries(Object.entries(sources).filter(([id]) => checked.has(id))), left).map((a) => ({ ...a, message_id: null, answer: null }));
+	const now = new Date().toISOString();
+	const counting = list.length > 0;
+	await guarded(db, d, {
+		fulfilment, address, phone, fee, fee_done, asks: list, stock_done: counting ? null : true,
+		status: "approval_wait", stage_at: now, count_with: counting ? "staff" : null, count_at: counting ? now : null,
+		sounded: counting ? 1 : 0, nudged_at: null, ask_cancel: false, extended: false, reminded_at: null, cancel_reason: null, cancelled_by: null,
+	} as Partial<PageRow>);
+	if (counting) await rpc(db, "shop_sound", { p_sound: "stock_check", p_title: "Stock check" });
+	const needs = [counting ? "stock check" : null, fee_done ? null : "fee needed"].filter(Boolean).join(", ");
+	await notice(`🆕 New order request · ${who(d)}${money(await totalOf(db, d))}${needs ? ` · ${needs}` : ""}\nOpen Order requests in the POS.`);
+	if (counting) await notice(`Stock check: ${list.map((a) => `${a.name} (${a.need})`).join(", ")}`, "stock");
+	await logEvent(db, psid, "request", { draft_id: d.id });
+}
+
+// The customer's own Cancel, any time before Paid.
+async function pageCancel(db: Db, psid: string) {
+	const d = await pageDraft(db, psid, BEFORE_PAID);
+	if (!(await cancelDraft(db, d, "customer", null, null))) throw new Http(409, { code: "no_longer" });
+}
+
+// "Wait 5 more minutes", once, after the 10-minute question.
+async function pageExtend(db: Db, psid: string) {
+	const d = (await pageDraft(db, psid, ["approval_wait", "slip_wait"])) as PageRow & { ask_cancel: boolean; extended: boolean };
+	if (!d.ask_cancel || d.extended) throw new Http(409, { code: "no_longer" });
+	await guarded(db, d, { extended: true } as Partial<PageRow>);
+	await notice(`⏳ Customer chose to wait 5 more minutes · ${who(d)} · ${STAGE[d.status]}`);
+}
+
+// Cancel: an admin (with or without a reason), the customer, or the clock. Exactly one cancel or Paid wins.
+async function cancelDraft(db: Db, d: PageRow, by: string, reason: string | null, tell: string | null) {
+	if (!BEFORE_PAID.includes(d.status)) return false;
+	if (!(await saveIfUnchanged(db, d as Row, { status: "cancelled", cancel_reason: reason, cancelled_by: by } as Partial<Row>))) return false;
+	await rpc(db, "release_holds", { p_draft: d.id });
+	if (tell) await say(db, d.psid, tell);
+	await notice(`❌ Cancelled (${by}) · ${who(d)}${reason ? `: ${reason}` : ""}`);
+	await logEvent(db, d.psid, "cancelled", { draft_id: d.id, reason: by === "customer" ? "customer" : reason ? "typed" : "none" });
+	return true;
+}
+
+// Paid / Confirm payment: the POS order is made (prints), the customer gets the tracking link. The status moves
+// first, so a cancel at the same moment loses (Review Focus 1).
+async function placeDraft(db: Db, d: Row, by: string) {
+	if (!(await saveIfUnchanged(db, d, { status: "placed" } as Partial<Row>))) return null;
+	// A draft that followed a paid one becomes its add-on once that one is placed.
+	if (d.follows && !d.addon_to) {
+		const { data: first } = await db.from("bot_orders").select("order_id").eq("id", d.follows).maybeSingle();
+		const { data: o } = first?.order_id ? await db.from("orders").select("pos_order_status, delivered_at, combined_into").eq("id", first.order_id).maybeSingle() : { data: null };
+		if (first?.order_id && addonStillOpen(o)) await db.from("bot_orders").update({ addon_to: first.order_id }).eq("id", d.id);
 	}
+	const { data: res, error } = await db.rpc("bot_place_order", { p_draft: d.id });
+	if (error) {
+		console.error("messenger place", error.message);
+		await db.from("bot_orders").update({ status: "slip_wait", updated_at: new Date().toISOString() }).eq("id", d.id).is("order_id", null);
+		await tg("sendMessage", { chat_id: adminChat(), text: `Could not create the order: ${error.message}` });
+		return null;
+	}
+	const created = (d as Row & { created_at: string }).created_at;
+	const { data: humans } = await db.from("bot_messages").select("created_at").eq("psid", d.psid).eq("role", "human").gte("created_at", created);
+	await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree(created, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
+	if (res.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(res.addon_to_number) });
+	// Drafts that followed this one and were placed first (Paid tapped out of order): tell admins to combine.
+	const { data: early } = await db.from("bot_orders").select("order_id, orders!bot_orders_order_id_fkey(order_number)").eq("follows", d.id).eq("status", "placed");
+	// deno-lint-ignore no-explicit-any
+	for (const f of (early ?? []) as any[]) if (f.orders?.order_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: `${addonNote(res.order_number)} (order ${f.orders.order_number})` });
+	if ((d as PageRow).source === "page") await notice(`✅ Paid, order ${res.order_number} (${by}) · ${who(d)}`);
+	await say(db, d.psid, placed("my", `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`));
+	return res as { order_number: string };
+}
+
+// A stock count, from staff or an admin in the POS (or an old Telegram button). Returns the note, or null when the
+// question is no longer open.
+async function countAnswer(db: Db, draftId: string, index: number, n: "yes" | number, by: string): Promise<string | null> {
+	for (let tries = 0; tries < 5; tries++) {
+		const { data } = await db.from("bot_orders").select("*").eq("id", draftId).maybeSingle();
+		if (!data) return null;
+		const d = asDraft(data as Row) as PageRow;
+		if (!countApplies(d)) return null;
+		const a = d.asks?.[index];
+		if (!a || a.answer !== null) return null;
+		if (n !== "yes") await rpc(db, "set_stock", { p_kind: a.kind, p_id: a.source_id, p_count: n, p_draft: n > 0 ? d.id : null, p_need: n > 0 ? a.need : null });
+		const list = d.asks.map((x, i) => (i === index ? { ...x, answer: n } : x));
+		let patch: Partial<PageRow> = { asks: list };
+		let short = false;
+		if (!list.some((x) => x.answer === null)) {
+			const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(d.items as PageItem[]) });
+			const over = overCount(d.items as PageItem[], sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id }));
+			short = over.length > 0;
+			// Short on stock: back to the cart, where the page shows what is gone and the most each line can have.
+			patch = short
+				? { ...patch, stock_done: false, sold_out: over.filter((o) => o.max === 0).map((o) => o.index), status: "collecting", stage_at: null, count_with: null, count_at: null }
+				: { ...patch, stock_done: true, ...(d.status === "approval_wait" ? {} : { status: statusOf({ ...d, stock_done: true }) }) };
+		}
+		if (await saveIfUnchanged(db, d as Row, patch as Partial<Row>)) {
+			if (short) {
+				await rpc(db, "release_holds", { p_draft: d.id });
+				await notice(`Stock short: ${who(d)}'s request went back to their cart`);
+			} else if (d.status === "approval_wait") await holdFor(db, d, 20);
+			return n === "yes" ? `✅ Enough (${by})` : n === 0 ? `❌ None left, set to 0 (${by})` : `${n} left (${by})`;
+		}
+	}
+	throw new Error(`count answer for draft ${draftId} not saved after 5 tries`);
 }
 
 // One coupon, only while the chat has one (bot_place_order checks again when placing).
 async function pageCoupon(db: Db, psid: string, on: boolean) {
-	const d = await pageDraft(db, psid, ["collecting", "stock_wait", "fee_wait", "pay_wait"]);
+	const d = await pageDraft(db, psid, ["collecting"]);
 	if (on && (((await rpc<{ coupons: number }>(db, "stamp_status", { p_psid: psid })).coupons ?? 0) < 1)) throw new Http(422, { code: "no_coupon" });
 	await db.from("bot_orders").update({ coupon: on, updated_at: new Date().toISOString() }).eq("id", d.id);
 }
 
-// The slip, uploaded in the page: stored privately, then posted to Admins with Paid, as a chat slip is.
+// The slip, uploaded in the page: stored privately; admins confirm it in the POS (Order requests).
 async function pageSlip(db: Db, token: string, psid: string, file: File | null, pay: string) {
 	const d = await pageDraft(db, psid, ["pay_wait", "slip_wait"]);
 	if (!file || file.size > 8 * 1024 * 1024) throw new Http(422, { code: "file" });
@@ -973,15 +1018,19 @@ async function pageSlip(db: Db, token: string, psid: string, file: File | null, 
 	const { error } = await db.storage.from("order-slips").upload(path, bytes, { contentType: type });
 	if (error) throw error;
 	const url = (await db.storage.from("order-slips").createSignedUrl(path, 24 * 3600)).data?.signedUrl ?? null;
-	const method = pay === "truemoney" ? "truemoney" : "promptpay";
-	if (d.status === "pay_wait") await save(db, d, { status: "slip_wait", slip_url: url, pay: method, slip_at: new Date().toISOString() } as Partial<Row>);
-	const state = await rpc<{ quote: { total: number; discount: number } | null }>(db, "order_page_state", { p_token: token });
-	const live = d.items.filter((_, i) => !(d.sold_out ?? []).includes(i)) as PageItem[];
-	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(live) });
-	const short = overCount(live, sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id })).map((o) => live[o.index].name);
-	const q = state.quote;
-	const extra = `${q ? `\nTo check: ฿${q.total}${Number(q.discount) > 0 ? ` (stamp coupon −฿${q.discount})` : ""}` : ""}${overStockLine(short)}\n(Order page)`;
-	await postSlip({ ...d, items: live } as Row, url, extra);
+	const now = new Date().toISOString();
+	// A second slip replaces the first and keeps the shop clock running.
+	if (d.status === "pay_wait") {
+		await guarded(db, d, { status: "slip_wait", slip_url: url, pay: pay === "truemoney" ? "truemoney" : "promptpay", slip_at: now, stage_at: now, nudged_at: null, ask_cancel: false, extended: false } as Partial<PageRow>);
+	} else await guarded(db, d, { slip_url: url, slip_at: now } as Partial<PageRow>);
+	await holdFor(db, d, 20);
+	const items = live(d);
+	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(items) });
+	const short = overCount(items, sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id })).map((o) => items[o.index].name);
+	const q = (await rpc<{ quote: { total: number; discount: number } | null }>(db, "order_page_state", { p_token: token })).quote;
+	const caption = `🧾 Slip to check · ${who(d)}${q ? ` · ฿${q.total}${Number(q.discount) > 0 ? ` (stamp coupon −฿${q.discount})` : ""}` : ""}${overStockLine(short)}\nConfirm payment in the POS (Order requests).`;
+	const sent = url ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: url, caption: caption.slice(0, 1024) }) : null;
+	if (!sent) await notice(caption);
 }
 
 // The special request. After Paid it goes to Admins as a note on the order instead.
@@ -998,22 +1047,15 @@ async function pageNotes(db: Db, psid: string, body: Record<string, unknown>) {
 		if (notes) await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: adminNote(d.messenger_name, o?.order_number ?? null, notes) });
 	};
 	if (d.status === "placed" || d.status === "delivered") return toAdmins();
-	await db.from("bot_orders").update({ notes: notes || null }).eq("id", d.id);
+	// A sent order is locked: one special request, before Paid, never rewritten (Damian, 2026-12-22).
+	if (!["approval_wait", "pay_wait", "slip_wait"].includes(d.status) || d.notes) throw new Http(409, { code: "step" });
+	if (notes) {
+		const { data: kept } = await db.from("bot_orders").update({ notes }).eq("id", d.id).in("status", ["approval_wait", "pay_wait", "slip_wait"]).is("notes", null).select("id");
+		if (!kept?.length) throw new Http(409, { code: "step" });
+	}
 	// Paid tapped at the same moment: the order was written without the notes, so Admins get them.
 	const { data: after } = await db.from("bot_orders").select("status, order_id").eq("id", d.id).single();
 	if (after?.status === "placed") return toAdmins();
-}
-
-// Pickup can be paid at the shop: Admins get today's Place (COD) button.
-async function pageCod(db: Db, psid: string) {
-	const d = await pageDraft(db, psid, ["pay_wait"]);
-	if (d.fulfilment !== "pickup") throw new Http(422, { code: "cod" });
-	await save(db, d, { pay: "cod", status: "slip_wait" } as Partial<Row>);
-	await tg("sendMessage", {
-		chat_id: chatFor("cod", groups()),
-		text: `[COD] ${d.messenger_name || "A Messenger customer"} (Order page)\n${summaryText(d)}\nTap Place to put it on the POS.`,
-		reply_markup: { inline_keyboard: [[{ text: "✅ Place (COD)", callback_data: `c:${d.id}` }, { text: "❌ Cancel", callback_data: `x:${d.id}` }]] },
-	});
 }
 
 // KPay needs a person: hand over with the order, and say so in the chat.
@@ -1026,30 +1068,128 @@ async function pageKpay(db: Db, psid: string) {
 	await logEvent(db, psid, "handover", { draft_id: d.id, reason: "kpay" });
 }
 
-// The customer has waited 3 minutes on the payment check: send the slip's buttons again, once every 3 minutes.
+// The customer asks the shop to look, 3 minutes into a shop stage, then once every 3 minutes.
 async function pageRemind(db: Db, psid: string) {
-	const d = (await pageDraft(db, psid, ["slip_wait"])) as Row & { slip_at?: string | null; reminded_at?: string | null };
-	if (!remindDue(d.slip_at ?? null, d.reminded_at ?? null)) throw new Http(409, { code: "early" });
-	await save(db, d, { reminded_at: new Date().toISOString() } as Partial<Row>);
-	await tg("sendMessage", { chat_id: chatFor("slip", groups()), text: `⏰ The customer is still waiting: please check the payment\n${slipCaption(d)}`, reply_markup: slipButtons(d) });
+	const d = await pageDraft(db, psid, ["approval_wait", "slip_wait"]);
+	if (!remindDue(d.stage_at, d.reminded_at)) throw new Http(409, { code: "early" });
+	await guarded(db, d, { reminded_at: new Date().toISOString() } as Partial<PageRow>);
+	await notice(`⏰ Customer is waiting · ${STAGE[d.status]} · ${who(d)}`);
 }
 
-// No answer to a check in 2 minutes (the order-page-timeouts job): a person takes over.
-async function pageTimeout(db: Db, draftId: string) {
-	const { data } = await db.from("bot_orders").select("*").eq("id", draftId).maybeSingle();
-	if (!data) return;
-	const d = asDraft(data as Row) as PageRow;
-	if (!countApplies(d)) return;
-	try {
-		await save(db, d, { status: "handover" });
-	} catch {
-		return; // answered at the same moment
+// ---- the request clock: once a minute while any request is in a timed stage (order_page_timeouts).
+async function requestClock(db: Db) {
+	const [{ data: rows }, { data: s }] = await Promise.all([
+		db.from("bot_orders").select("*").eq("source", "page").in("status", BEFORE_PAID),
+		db.from("app_settings").select("value").eq("key", "pillow").maybeSingle(),
+	]);
+	const handover = s?.value?.stock_handover !== false;
+	const now = new Date();
+	for (const row of rows ?? []) {
+		const d = asDraft(row as Row) as PageRow;
+		const todo = clockActions({ ...d, counting: (d.asks ?? []).some((a) => a.answer === null) }, now, handover);
+		try {
+			for (const a of todo) await clockStep(db, d, a, now);
+		} catch (e) {
+			// Someone acted on it this minute: the next minute reads it again.
+			if (!(e instanceof Http)) console.error("messenger clock", d.id, String((e as Error)?.message ?? e));
+		}
 	}
-	await rpc(db, "release_holds", { p_draft: d.id });
-	const waiting = [d.stock_done !== true ? "stock" : null, d.fulfilment === "delivery" && d.fee_done !== true ? "delivery fee" : null].filter(Boolean).join(" and ");
-	await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: `Needs a person (Order page: no answer on ${waiting} in 2 minutes)\n${d.messenger_name || "A Messenger customer"}: ${summaryText(d)}${d.address ? `\n${d.address}` : ""}` });
-	await say(db, d.psid, SAY.my.pageTimeout);
-	await logEvent(db, d.psid, "handover", { draft_id: d.id, reason: "page_timeout" });
+}
+
+async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
+	const mins = Math.floor((now.getTime() - Date.parse(d.stage_at!)) / 60_000);
+	if (a === "sound") {
+		await guarded(db, d, { sounded: d.sounded + 1 } as Partial<PageRow>);
+		return rpc(db, "shop_sound", { p_sound: "stock_check", p_title: "Stock check" });
+	}
+	if (a === "handover") {
+		await guarded(db, d, { count_with: "admin" } as Partial<PageRow>);
+		return notice(`Stock check passed to admins · ${who(d)}: count it in Order requests`);
+	}
+	if (a === "nudge") {
+		await guarded(db, d, { nudged_at: now.toISOString() } as Partial<PageRow>);
+		return notice(`${d.status === "slip_wait" ? "Payment waiting to check" : "Order request waiting to approve"} · ${mins} min · ${who(d)}`);
+	}
+	if (a === "ask_cancel") {
+		await guarded(db, d, { ask_cancel: true } as Partial<PageRow>);
+		return notice(`The customer was asked whether to cancel (${mins} min in ${STAGE[d.status]}) · ${who(d)}`);
+	}
+	if (a === "timeout") {
+		if (await cancelDraft(db, d, "Pillow", SAY.en.notServing, SAY.my.notServing)) await logEvent(db, d.psid, "timed_out", { draft_id: d.id });
+		return;
+	}
+	if (a === "expire") {
+		await guarded(db, d, { status: "expired" } as Partial<PageRow>);
+		await rpc(db, "release_holds", { p_draft: d.id });
+		await say(db, d.psid, SAY.my.payExpired);
+		await notice(`Expired: no payment in 30 minutes · ${who(d)}`);
+		return logEvent(db, d.psid, "expired", { draft_id: d.id });
+	}
+}
+
+// ---- the POS (Order requests page, staff Stock Check Request): /messenger/pos/<route> with the user's session.
+const POS_ROUTES = ["count", "fee", "approve", "paid", "cancel"];
+async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: string } | null> {
+	const jwt = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+	if (!jwt) return null;
+	const { data } = await serviceClient().auth.getUser(jwt);
+	const meta = data?.user?.app_metadata ?? {};
+	// The role comes from app_metadata only (never user_metadata), as jwt_role() reads it.
+	if (meta.must_change_pin || (meta.role !== "admin" && meta.role !== "staff")) return null;
+	return { role: meta.role, by: String(meta.username ?? data!.user!.email ?? meta.role).split("@")[0] };
+}
+
+async function onPos(req: Request, route: string) {
+	const user = await posUser(req);
+	if (!user) return json({ code: "auth" }, 401);
+	if (route !== "count" && user.role !== "admin") return json({ code: "admin_only" }, 403);
+	const body = await req.json().catch(() => ({}));
+	const db = serviceClient();
+	try {
+		const { data } = await db.from("bot_orders").select("*").eq("id", String(body.draft ?? "")).eq("source", "page").maybeSingle();
+		if (!data) throw new Http(404, { code: "no_draft" });
+		const d = asDraft(data as Row) as PageRow;
+		const need = (...st: string[]) => {
+			if (!st.includes(d.status)) throw new Http(409, { code: "no_longer" });
+		};
+		if (route === "count") {
+			need("approval_wait");
+			if (d.count_with !== user.role) throw new Http(409, { code: "not_yours" });
+			const n = body.n === "yes" ? "yes" : Number(body.n);
+			if (n !== "yes" && !(Number.isInteger(n) && n >= 0 && n <= 999)) throw new Http(422, { code: "count" });
+			if (!(await countAnswer(db, d.id, Number(body.index), n, user.by))) throw new Http(409, { code: "no_longer" });
+		}
+		if (route === "fee") {
+			need("approval_wait");
+			const fee = Number(body.fee);
+			if (!Number.isInteger(fee) || fee < 0 || fee > 999) throw new Http(422, { code: "fee" });
+			await guarded(db, d, { fee, fee_done: true } as Partial<PageRow>);
+		}
+		if (route === "approve") {
+			need("approval_wait");
+			if (!approvable(d)) throw new Http(409, { code: "not_ready" });
+			await guarded(db, d, { status: "pay_wait", stage_at: new Date().toISOString(), approved_by: user.by, count_with: null, nudged_at: null, ask_cancel: false, extended: false } as Partial<PageRow>);
+			// Stock counted earlier is held from approval too: 30 minutes to pay, plus slack.
+			await holdFor(db, d, 35);
+			await say(db, d.psid, SAY.my.approved);
+			await notice(`👍 Approved (${user.by}) · ${who(d)}${money(await totalOf(db, d))}`);
+			await logEvent(db, d.psid, "approved", { draft_id: d.id });
+		}
+		if (route === "paid") {
+			need("slip_wait");
+			if (!(await placeDraft(db, d as Row, user.by))) throw new Http(409, { code: "no_longer" });
+		}
+		if (route === "cancel") {
+			need(...BEFORE_PAID);
+			const reason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 500) : null;
+			if (!(await cancelDraft(db, d, user.by, reason, reason ? `${SAY.my.cancelledByShop}\n${reason}` : SAY.my.cancelNoReason))) throw new Http(409, { code: "no_longer" });
+		}
+		return json({ ok: true });
+	} catch (e) {
+		if (e instanceof Http) return json(e.body, e.status);
+		console.error("messenger pos", route, String((e as Error)?.message ?? e));
+		return json({ code: "server" }, 500);
+	}
 }
 
 // /stock: every counted thing as a button; a tap asks how many are left.

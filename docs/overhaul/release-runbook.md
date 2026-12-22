@@ -74,9 +74,21 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
 1. Push the three migrations: `20261223100000_stock_counts.sql`, `20261223100100_order_page.sql`, `20261223100200_order_cancel.sql` (rehearsed on the local stack: 674 database tests pass; whole flow by curl, cart → count → hold → place → slip → notes → Paid).
 2. Check the `menu_items` bucket accepts `image/webp` (menu photos now upload as WebP).
 3. Deploy `messenger` with secret `ORDER_PAGE_URL` = the order site's address (no trailing slash).
-4. New Netlify site from this repo: Package directory `order-site`; env `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_ADMIN_URL` (the admin site, for Track). Then redeploy the admin site (POS counts, Settings).
+4. New Netlify site from this repo: no Base or Package directory (scripts/order-site.mjs writes its redirects by SITE_NAME); env `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_ADMIN_URL` (the admin site, for Track). Then redeploy the admin site (POS counts, Settings).
 5. Damian uploads `popular.webp` and `cat-<category>.webp` (rice, noodles, salad, snack, extra, drink) to the public `order-page` bucket; until then the cards show a warm placeholder.
 6. Pillow's mode stays `gemini` until Damian flips Settings › Pillow › Orders by to "Order page button".
 7. Rollback: flip the mode back to `gemini`; the page and its tables can stay.
 8. Tell the admins: two customers can both pay for the last of a counted item (only unknown counts get a hold). The second slip in Telegram then carries an "Over stock" line: read it before tapping Paid.
 9. Tell the admins: slips now have only ✅ Paid and ❌ Cancel. Cancel asks "Why is this order cancelled?": reply to that message (only the admin who tapped Cancel), then Yes / No / No Reason. The customer gets the reason. A customer can have 2 unfinished page orders; a second waits until the first is Paid or cancelled.
+
+## Order requests (feat/order-requests)
+
+Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only. Needs PR #73 (sold-out cart) merged first; this branch already contains it.
+
+1. Before the push (read-only): `select count(*) from bot_orders where source = 'page' and status in ('stock_wait', 'fee_wait');` must be 0. If not, cancel those drafts by hand with Damian's OK (the status check still allows the old values, so the push itself can't fail on them).
+2. Push `20261224100000_order_requests.sql` (rehearsed locally: 695 database tests pass; `requests.sh` covers place → count → hand-over → fee → approve → slip → Confirm payment / cancel / 10-min ask / 15-min auto-cancel / 30-min expiry).
+3. Deploy `messenger` (POS routes `/pos/*`, request clock, Telegram notices only).
+4. Merge to main: both Netlify sites rebuild (admin: Order requests page, Stock Check section, Pillow switch; order site: one wait, the order locked once sent with one special request, Cancel, no COD).
+5. print-bridge: merge `feat/stock-check-sound` (placeholder sound = the phone clip), then on the shop laptop `git pull` and `pm2 restart all`.
+6. Tell staff: a black "Stock Check Request" box at the top of Active orders means count the listed dishes and Send; the first phone wins. Tell admins: app orders now live in Order requests (orange = approve, violet = slip to check, blue = waiting for the customer); Telegram only sends notices, with no buttons.
+7. Rollback: Settings › Pillow › Orders by back to "Gemini reads orders", or switch Pillow off. The tables and page can stay.
