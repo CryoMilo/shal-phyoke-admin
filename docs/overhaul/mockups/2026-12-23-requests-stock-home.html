@@ -470,6 +470,18 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 .addb{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;font-weight:700;font-size:13.5px;color:var(--secondary-c);border-top:1px solid var(--b300)}
 .sech{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#555;margin:16px 2px 8px;display:flex;justify-content:space-between}
 .sech span{text-transform:none;letter-spacing:0;font-weight:600;color:var(--muted)}
+
+/* B on the page background (v3) */
+.pgbg{background:var(--b200)}
+.ntf.flat{background:var(--b100);backdrop-filter:none;box-shadow:var(--card),0 0 0 .5px rgba(0,0,0,.04)}
+.ntf .h .mic{width:20px;height:20px;border-radius:6px;background:#0a7cff;display:grid;place-items:center;flex:none}
+.ntf .h .mic svg{width:12px;height:12px;fill:#fff;stroke:none}
+.ntf .h .who{color:#1c1c1e;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.ntf .tt2{display:flex;align-items:baseline;gap:6px;margin-top:6px;font-size:14px;font-weight:700}
+.ntf .tt2 em{font-style:normal;margin-left:auto;font-size:13px}
+.sech2{display:flex;align-items:center;gap:8px;margin:14px 14px 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#555}
+.sech2 .n{font-size:11px;background:var(--b300);border-radius:6px;padding:0 6px;letter-spacing:0}
+.stack.flat::after{background:var(--b100);backdrop-filter:none;box-shadow:var(--card)}
 </style>
 </head><body>
 <svg width="0" height="0" style="position:absolute">
@@ -560,6 +572,29 @@ h1.page{font-size:24px;letter-spacing:-.01em}
       </div></div>
 </div>
 
+<h2 class="part">1b · Notification cards on the page background (v3)</h2>
+<p class="partsub">Variant B fitted to the admin panel: the same grey page background as every other page, plain white cards, no title block or tab switcher above. The customer's name moves into the card's top line beside the Messenger icon (which replaces the P), so the name no longer carries the small tag. The empty page keeps only R2's message. B as first drawn stays above for comparison.</p>
+<div class="row">
+  <div class="step"><h3>B1 · With requests</h3><p class="c">Section headers like Active orders. Top line: Messenger icon, name, time. Then the stage and total, the dishes and place, the checks, and the two buttons.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div class="pgbg" style="overflow:hidden;height:696px;padding-top:2px">
+  <div class="sech2">Your move <span class="n">3</span></div>
+  <div class="ntf flat"><div class="h"><span class="mic"><svg class="i"><use href="#msgr"/></svg></span><span class="who">Ko Zaw</span><span class="t2">4m ago · reminded</span></div>
+      <div class="tt2"><span class="st-a">To approve</span><em>฿335</em></div><div class="bd2">2× ကြက်သားဟင်း ထမင်း, Set B, လက်ဖက်ရည်<br>Lumpini B</div><div class="meta"><span class="pil "><svg class="i"><use href="#clip"/></svg>Staff counting 0:41</span><span class="pil ok"><svg class="i"><use href="#bike"/></svg>Fee ฿20</span></div>
+      <div class="acts"><span>Open</span><span class="pr off">Approve</span></div></div>
+  <div class="ntf flat"><div class="h"><span class="mic"><svg class="i"><use href="#msgr"/></svg></span><span class="who">Ma Thida</span><span class="t2">1m ago</span></div>
+      <div class="tt2"><span class="st-a">To approve</span><em>฿89</em></div><div class="bd2">ဇလုံ(ချဉ်ပေါင်) +2<br>Supalai Loft, Tower 2</div><div class="meta"><span class="pil ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="pil need"><svg class="i"><use href="#bike"/></svg>Fee needed</span></div>
+      <div class="acts"><span>Open</span><span class="pr">Set fee</span></div></div>
+  <div class="ntf flat"><div class="h"><span class="mic"><svg class="i"><use href="#msgr"/></svg></span><span class="who">Ei Phyu</span><span class="t2">2m ago</span></div>
+      <div class="tt2"><span class="st-s">Slip to check</span><em>฿178</em></div><div class="bd2">3 items · Pick up</div><div class="meta"><span class="pil ok"><svg class="i"><use href="#slip"/></svg>PromptPay slip in</span></div>
+      <div class="acts"><span>View slip</span><span class="pr">Paid</span></div></div>
+  <div class="sech2">With the customer <span class="n">1</span></div>
+  <div class="stack flat"><div class="ntf flat"><div class="h"><span class="mic"><svg class="i"><use href="#msgr"/></svg></span><span class="who">Thura</span><span class="t2">3m ago</span></div>
+      <div class="tt2"><span class="st-w">Paying · 27m left</span><em>฿158</em></div><div class="bd2">2 items · Rich Park</div>
+      <div class="acts"><span>Open</span><span>Remind</span></div></div></div>
+  </div></div></div>
+  <div class="step"><h3>B2 · Empty</h3><p class="c">R2's message only, under the same toolbar. Its line about the Done tab is gone, since there are no tabs.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div class="pgbg" style="height:696px">
+  <div class="empty2"><div class="ic"><svg class="i"><use href="#msgr" style="fill:#0a7cff;stroke:none"/></svg></div><b>No app orders right now</b>New ones from Pillow show up here with a sound.</div></div></div></div>
+</div>
+
 <h2 class="part">2 · Stock check: Enough / Fewer / None left + slider</h2>
 <p class="partsub">Every row has a snapping slider, 0 to 20, with a mark at what this order needs, and a number field beside it. Moving the slider picks <b>Fewer</b> and puts the number in the field. Tapping the field opens the number pad (also capped at 20). <b>Enough</b> saves nothing, so the next order asks again, as today.</p>
 <div class="row">
@@ -633,6 +668,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 <li>Banners slide every 4 seconds and stop while a finger is on them; with one banner there are no dots; with none, Home starts at the open status.</li>
 <li>Banner pictures: wide, about 2:1, cropped to fill.</li>
 <li>The blend covers the left 40% of the picture; it isn't a setting.</li>
+<li>B1: done or cancelled requests show greyed for 2 minutes, then go, as today (no Done tab).</li>
 <li>Variant B's quick buttons: Set fee opens the sheet at the fee; Paid and Approve act straight from the card.</li>
 </ul>
 </body>
