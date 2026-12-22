@@ -1158,3 +1158,5 @@ Damian set the name placeholder to "Messenger ကနာမည်နဲ့တူ�
 Damian logged four new fixes: the missing minus button in the order app menu list, "Submitted by Pillow" instead of "Order page" on POS order cards, a fuller Order requests page like the other admin pages, and two Pillow Messenger lines (approved now says to upload the slip in the App; the placed message sends the tracking link as a separate message).
 
 Damian set the menu row control: "− ฿price +" on each Order App menu row. He asked for the list of everything pending to build.
+
+Damian noticed Dashboard sales went from 128 to -128 after a refund. He is right: the refund was subtracted twice. I explained and asked for the go to fix.
