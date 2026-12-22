@@ -245,7 +245,9 @@ begin
       'id', d.id, 'status', d.status, 'source', d.source, 'items', d.items, 'sold_out', d.sold_out,
       'fulfilment', d.fulfilment, 'address', d.address, 'phone', d.phone, 'fee', d.fee, 'pay', d.pay, 'coupon', d.coupon,
       'stock_done', d.stock_done, 'fee_done', d.fee_done, 'wait_started_at', d.wait_started_at, 'slip_at', d.slip_at, 'reminded_at', d.reminded_at, 'notes', d.notes,
-      'stage_at', d.stage_at, 'ask_cancel', d.ask_cancel, 'extended', d.extended, 'cancel_reason', d.cancel_reason, 'cancelled_by', d.cancelled_by,
+      'stage_at', d.stage_at, 'ask_cancel', d.ask_cancel, 'extended', d.extended, 'cancel_reason', d.cancel_reason,
+      -- the customer learns who cancelled only as customer / Pillow / shop, never an admin's name
+      'cancelled_by', case when d.cancelled_by in ('customer', 'Pillow') then d.cancelled_by when d.cancelled_by is not null then 'shop' end,
       'slip', d.slip_url is not null, 'created_at', d.created_at,
       'hold_until', (select max(h.until) from public.stock_holds h where h.draft_id = d.id and h.until > now()),
       'held', (select coalesce(jsonb_agg(jsonb_build_object('name', coalesce(s.name_burmese, m.name_burmese), 'qty', h.qty, 'until', h.until)), '[]')

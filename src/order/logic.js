@@ -2,7 +2,9 @@
 // Prices here are for showing only: the database quote (quote_lines) is what the customer pays.
 import { hoursOf, isAnswering } from "../utils/pillowHours.js";
 
-const OPEN_STEPS = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+// stock_wait / fee_wait: page drafts sent before order requests (2026-12-22).
+const OPEN_STEPS = ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+const BROWSE = ["home", "category", "coupons", "cart"];
 
 // Which screen to show. `local` is what this visit knows: its screen, the draft it made, browse mode, a 409.
 export function screenFor(state, menu, local, now = new Date()) {
@@ -11,16 +13,19 @@ export function screenFor(state, menu, local, now = new Date()) {
 	const d = state?.draft?.source === "page" ? state.draft : null;
 	if (d && OPEN_STEPS.includes(d.status)) {
 		// After the request the customer may step out to the menu and fill a second cart while the shop checks the slip.
-		if (d.status === "slip_wait") return !local.requestSent ? "request" : local.browse && ["home", "category", "coupons", "cart"].includes(local.screen) ? local.screen : "confirming";
-		// Back from Pay (local.edit): the cart (with the menu) and the place can still change until the slip is in.
-		if (d.status === "pay_wait") return local.edit && ["home", "category", "cart", "place"].includes(local.screen) ? local.screen : "pay";
+		if (d.status === "slip_wait") return !local.requestSent ? "request" : local.browse && BROWSE.includes(local.screen) ? local.screen : "confirming";
+		// One wait for the shop's approval; Change order withdraws it (2026-12-22).
+		if (d.status === "approval_wait") return local.browse && BROWSE.includes(local.screen) ? local.screen : "waiting";
+		// Approved: locked, pay or cancel.
+		if (d.status === "pay_wait") return "pay";
 		if ((d.status === "stock_wait" || d.status === "fee_wait") && d.fulfilment) return "waiting";
 		return local.screen;
 	}
 	if (d && d.id === local.draftId) {
 		if (d.status === "placed" || d.status === "delivered") return local.requestSent ? "placed" : "request";
 		if (d.status === "handover") return "in_chat";
-		if (d.status === "cancelled") return "cancelled";
+		if (d.status === "cancelled" && d.cancelled_by !== "customer") return "cancelled";
+		if (d.status === "expired") return "lapsed";
 	}
 	if (!isOpen(menu, now) && !local.browse) return "closed";
 	return local.screen;
@@ -30,7 +35,7 @@ export function screenFor(state, menu, local, now = new Date()) {
 // A remove or quantity change clears a line's mark to undefined; only a real count locks the cart.
 // A visit fills its cart from the saved order only once: a cart the customer emptied stays empty (Damian, 2026-12-22).
 export const restoresCart = (d, local) =>
-	!!d && !local.cart.length && local.draftId !== d.id && ["collecting", "stock_wait", "fee_wait", "pay_wait"].includes(d.status);
+	!!d && !local.cart.length && local.draftId !== d.id && ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait"].includes(d.status);
 
 // The shop's sold-out answer marks cart lines once per answer, so a later removal can't shift the mark onto another line.
 export function soldOutMarks(d, local) {
@@ -42,7 +47,12 @@ export function soldOutMarks(d, local) {
 
 export const overStock = (over) => Object.values(over ?? {}).some((v) => v != null);
 
-export const watches = (screen, state) => ["waiting", "confirming", "place"].includes(screen) || state?.draft?.status === "slip_wait" || !!state?.block;
+export const watches = (screen, state) =>
+	["waiting", "confirming", "place", "pay"].includes(screen) || ["approval_wait", "pay_wait", "slip_wait"].includes(state?.draft?.status) || !!state?.block;
+
+// Minutes left to pay: 30 from approval (Damian, 2026-12-22).
+export const payLeft = (draft, now = new Date()) =>
+	draft?.stage_at ? Math.max(0, Math.ceil((Date.parse(draft.stage_at) + 30 * 60_000 - now.getTime()) / 60_000)) : null;
 
 export const isOpen = (menu, now = new Date()) => menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
 
