@@ -6,6 +6,7 @@ const MERGE_MS = 1000;
 const REFRESH = {
 	"shop:orders": [["orders"], ["kitchenLoad"]],
 	"shop:menu": [["menu"], ["quickNotes"]],
+	"shop:requests": [["requests"]],
 };
 
 // Mounted once while signed in. Turns shop broadcasts into query refreshes; every message for a
