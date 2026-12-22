@@ -87,7 +87,8 @@ export function LinkPicker({ r, busy, onPick }) {
 	const samePhone = useQuery({ queryKey: ["customers", "link-phone", r.phone], queryFn: find(r.phone ?? ""), enabled: !!r.phone });
 	const similar = useQuery({ queryKey: ["customers", "link-name", firstName], queryFn: find(firstName), enabled: firstName.length > 1 });
 	const typed = useQuery({ queryKey: ["customers", "link-search", term.trim()], queryFn: find(term), enabled: term.trim().length > 0 });
-	const phoneRows = samePhone.data ?? [];
+	// Same phone means the same digits: a linked customer's saved address shows in this Messenger's app.
+	const phoneRows = (samePhone.data ?? []).filter((c) => digits(c.phone) && digits(c.phone) === digits(r.phone));
 	const nameRows = (similar.data ?? []).filter((c) => !phoneRows.some((p) => p.id === c.id) && c.id !== r.customer?.id);
 	const props = { phone: r.phone, busy, onPick };
 	return (
