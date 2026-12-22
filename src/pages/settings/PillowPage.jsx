@@ -160,7 +160,7 @@ const PillowPage = () => {
 					title="Orders by"
 					help={
 						(settings?.mode ?? "gemini") === "page"
-							? "Pillow sends a button that opens the order page. Customers order, pay and send the slip there; you still tap Paid here in Telegram."
+							? "Pillow sends a button that opens the order page. Customers order there; you approve, check the slip and tap Confirm payment in Order requests. Telegram only sends notices."
 							: "Pillow reads typed orders with Gemini, as today."
 					}>
 					<div className="px-3 py-2.5">
@@ -173,6 +173,16 @@ const PillowPage = () => {
 							onChange={(mode) => put({ mode })}
 						/>
 					</div>
+					{settings?.mode === "page" && (
+						<div className="flex items-center gap-3 border-t border-base-300 px-4 py-2.5">
+							<span className="min-w-0 flex-1 text-[15px]">
+								Hand stock checks to admins after 2 min
+								<small className="mt-px block text-[13px] leading-snug text-muted">If staff haven't counted, the count moves to Order requests.</small>
+							</span>
+							{/* Unset = on; off: the count stays with staff and the speaker repeats every minute. */}
+							<Switch label="Hand stock checks to admins after 2 min" on={settings?.stock_handover !== false} disabled={isPending} onChange={(v) => put({ stock_handover: v })} />
+						</div>
+					)}
 				</Group>
 
 				<Group title="Setup" help="Changes reach Pillow with the next message she answers.">
