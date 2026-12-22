@@ -1140,3 +1140,5 @@ Damian accepted the slip proposal (compress, delete after 30 days) and linking a
 ## 2026-12-23: menu grouping instead of a stepped type
 
 Damian proposed grouping instead of a new stepped type: the two Zalone items stay as they are but show as one "Zalone" entry, and tapping it opens a pop-up to pick the flavour and then its add-ons. I agreed it needs far less change. The real item is still what gets ordered, so order lines, stock checks, tickets and reports stay the same, and Fatty Rice works the same way. I proposed a group name field on the menu item and asked whether the pop-up should start with no flavour picked.
+
+Damian settled the grouping rules: nothing picked when the pop-up opens, groups only within one category, and the pop-up reuses the add-on choice sheet in both the POS and the Order App. I wrote the short design. He asked for a subagent to mock up the grouping sheets and the other logged ideas, and gave the go to release develop to production.
