@@ -2,7 +2,7 @@
 -- and staff reads, holds kept until Paid.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000009', 'role', 'authenticated', 'email', 'pos@shop.test', 'app_metadata', app)::text, true);
@@ -37,6 +37,8 @@ select pg_temp.as_app('{"role":"admin"}');
 set local role authenticated;
 select is((select r ->> 'fee_needed' from jsonb_array_elements(public.order_requests()) r where r ->> 'id' = 'db000000-0000-0000-0000-000000000001'),
   'true', 'admins read the request; a delivery without a fee needs one');
+-- The API runs stable functions read-only, and the quote needs a rolled-back insert (final review, 2026-12-22).
+select is((select provolatile from pg_proc where oid = 'public.order_requests()'::regprocedure), 'v'::"char", 'order_requests is not read-only, so its quote works through the API');
 select is((select r -> 'lines' from jsonb_array_elements(public.order_requests()) r where r ->> 'id' = 'db000000-0000-0000-0000-000000000001'),
   '[{"name":"ကြက်သားဟင်း ထမင်း","note":null,"total":118,"extras":[],"members":[],"quantity":2},
     {"name":"Set A","note":"no onion","total":89,"extras":[],"members":["မုန့်ဟင်းခါး"],"quantity":1}]'::jsonb,
