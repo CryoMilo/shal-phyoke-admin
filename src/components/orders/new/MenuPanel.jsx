@@ -10,7 +10,8 @@ import DraftsButton from "./DraftsButton";
 import CustomerFields from "./CustomerFields";
 import { TopBarAction } from "../../shell/TopBarAction";
 import { fieldBox } from "../../ui/fieldStyles";
-import { menuCategories, itemsInCategory, searchMenu, qtyByMenuItem } from "./newOrderLogic";
+import { menuCategories, itemsInCategory, searchMenu, qtyByMenuItem, canAdd } from "./newOrderLogic";
+import { foldGroups } from "../../../utils/menuGroups";
 
 const chip = "press flex-none h-10 rounded-selector px-4 text-sm font-medium transition-colors";
 
@@ -33,8 +34,8 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 	const items = useMemo(
 		() =>
 			searching === null
-				? itemsInCategory(allMenuItems, activeCategory, isNightMode)
-				: searchMenu(allMenuItems, searching, isNightMode),
+				? foldGroups(itemsInCategory(allMenuItems, activeCategory, isNightMode))
+				: searchMenu(allMenuItems, searching, isNightMode), // search still finds each item by its own name
 		[allMenuItems, activeCategory, isNightMode, searching],
 	);
 	const qty = useMemo(() => qtyByMenuItem(cart), [cart]);
@@ -111,6 +112,19 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 
 			<div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
 				{items.map((item) => {
+					if (item.isGroup) {
+						// One card for the group: on sale while any item is; the sheet strikes through the ones that are out.
+						const members = item.members.map((m) => ({ ...m, out: !(isBaseItemAvailable(m) && m.left !== 0 && !m.held && canAdd(m, qty[m.id] ?? 0)) }));
+						return (
+							<MenuCard
+								key={item.id}
+								item={item}
+								qty={members.reduce((n, m) => n + (qty[m.id] ?? 0), 0)}
+								available={members.some((m) => !m.out)}
+								onClick={() => onItem({ ...item, members })}
+							/>
+						);
+					}
 					const full = byId[item.id] || item;
 					// A combo is sold out when a step can't be filled; the card says which dish is out.
 					const combo = full.is_combo && isBaseItemAvailable(full) ? comboAvailability(full, byId) : null;

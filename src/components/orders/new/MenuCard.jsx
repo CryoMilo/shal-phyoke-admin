@@ -4,13 +4,15 @@ import { canAdd } from "./newOrderLogic";
 // One dish: Burmese name, English name, price, and how many are already in the cart.
 const MenuCard = ({ item, qty = 0, available: base, reason, outBy, onClick }) => {
 	const available = base && item.left !== 0 && !item.held;
-	const note = !base
+	const note = item.isGroup
+		? `${item.members.length} kinds`
+		: !base
 		? item.is_active !== false && outBy?.length ? `Out: ${outBy.join(", ")}` : reason ? `Sold out · ${reason}` : "Sold out"
 		: item.held ? "On hold" : item.left === 0 ? "Sold out" : item.left != null && item.left <= 5 ? `${item.left} left` : item.isCombo ? "Combo" : "";
 	return (
 	<button
 		type="button"
-		disabled={!available || !canAdd(item, qty)}
+		disabled={!available || (!item.isGroup && !canAdd(item, qty))}
 		onClick={() => onClick(item)}
 		className={`press relative flex min-h-24 flex-col items-start rounded-box bg-base-100 p-3 pb-7 text-left shadow-card transition-colors ${
 			available ? "hover:bg-base-100/80" : "opacity-50 cursor-not-allowed"
@@ -25,7 +27,10 @@ const MenuCard = ({ item, qty = 0, available: base, reason, outBy, onClick }) =>
 		<span className="absolute bottom-2 left-3 right-14 truncate text-xs text-muted">
 			{note}
 		</span>
-		<Money value={item.price} className="absolute bottom-2 right-3 text-sm font-semibold text-secondary" />
+		<span className="absolute bottom-2 right-3 text-sm font-semibold text-secondary">
+			{item.isGroup && <span className="mr-1 text-xs font-medium text-muted">from</span>}
+			<Money value={item.price} />
+		</span>
 	</button>
 	);
 };

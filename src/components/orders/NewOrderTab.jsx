@@ -70,6 +70,7 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
 
   const byId = useMemo(() => Object.fromEntries(allMenuItems.map((i) => [i.id, i])), [allMenuItems]);
   const onItem = (item) => {
+    if (item.isGroup) return setAddonItem(item);
     if (item.isCombo || item.is_combo) return setComboPick({ combo: item });
     if (item.extras?.length > 0) return setAddonItem(item);
     addToCart(item);
@@ -166,8 +167,8 @@ const NewOrderTab = ({ processOrder, isProcessing }) => {
         item={addonItem}
         open={!!addonItem}
         onClose={() => setAddonItem(null)}
-        onConfirm={(opts) => {
-          addToCart(addonItem, opts);
+        onConfirm={({ item, ...opts }) => {
+          addToCart(item ?? addonItem, opts);
           setAddonItem(null);
         }}
       />

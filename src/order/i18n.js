@@ -20,6 +20,9 @@ const my = {
 	add_ons_title: "ထပ်ထည့်စရာ",
 	note_title: "မှတ်ချက်",
 	pick_one: "တစ်မျိုး ရွေးပေးပါ",
+	kinds: "{n} မျိုး", // draft
+	from_price: "฿{p} မှစ", // draft
+	addons_after: "ရွေးပြီးရင် ထပ်ထည့်စရာ ပြပါမယ်", // draft
 	pick_curry: "ဟင်း ရွေးပေးပါ",
 	sides_free: "အရံဟင်း {n} မျိုး အခမဲ့",
 	pick_up_to: "{n} မျိုးအထိ ရွေးလို့ရပါတယ်",
@@ -157,6 +160,9 @@ const en = {
 	add_ons_title: "Add-ons",
 	note_title: "Note",
 	pick_one: "Choose one",
+	kinds: "{n} kinds",
+	from_price: "from ฿{p}",
+	addons_after: "Add-ons show after a pick",
 	pick_curry: "Choose your curry",
 	sides_free: "{n} sides, free",
 	pick_up_to: "Choose up to {n}",
