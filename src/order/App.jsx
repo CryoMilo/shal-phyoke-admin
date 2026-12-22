@@ -243,7 +243,26 @@ export default function App({ token }) {
 		);
 	else if (screen === "place") body = <Place t={t} state={state} menu={menu} food={food} busy={busy} onPlace={place} />;
 	else if (screen === "waiting")
-		body = <Waiting t={t} lang={lang} state={state} now={now} requestSent={local.requestSent || !!state?.draft?.notes} onBrowse={browseWhile} onRequest={() => go("request")} />;
+		body = (
+			<Waiting
+				t={t}
+				lang={lang}
+				state={state}
+				now={now}
+				busy={busy}
+				requestSent={local.requestSent || !!state?.draft?.notes}
+				canRemind={remindIn(state.draft, now) === 0}
+				onRemind={() =>
+					run(async () => {
+						setState(await act("remind", token));
+						setToast(t("reminded"));
+					})
+				}
+				onCancel={cancelOwn}
+				onBrowse={browseWhile}
+				onRequest={() => go("request")}
+			/>
+		);
 	else if (screen === "confirming")
 		body = (
 			<Confirming

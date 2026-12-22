@@ -297,7 +297,7 @@ const Check = ({ done, text }) => (
 	</div>
 );
 
-export function Waiting({ t, lang, state, now, requestSent, onRequest, onBrowse }) {
+export function Waiting({ t, lang, state, now, busy, requestSent, canRemind, onRemind, onCancel, onRequest, onBrowse }) {
 	const d = state.draft;
 	const hold = holdLine(state, now, lang);
 	return (
@@ -323,6 +323,16 @@ export function Waiting({ t, lang, state, now, requestSent, onRequest, onBrowse 
 					{d.notes}
 				</div>
 			)}
+			{/* Remind the shop (3 min into the wait, then every 3 min) and Cancel, side by side (Damian, 2026-12-22). */}
+			<div className="rgrp">
+				<button className="remind mm" disabled={busy || !canRemind} onClick={onRemind}>
+					<Icon name="alert" />
+					{t("remind_shop")}
+				</button>
+				<button className="ghost no mm" disabled={busy} onClick={onCancel}>
+					{t("cancel_order")}
+				</button>
+			</div>
 			{/* The order is locked once sent; a special request can still be added, once (Damian, 2026-12-22). */}
 			<div className="rgrp">
 				{!requestSent && (

@@ -352,3 +352,6 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .ocard .line{grid-template-columns:auto 1fr auto;align-items:start}
 .ocard .line .q{margin-top:1px}
 .ocard .line + .tot{padding-top:10px}
+/* Remind and Cancel side by side on the approval wait (Damian, 2026-12-22). */
+.rgrp .remind{margin-top:0;flex:1;justify-content:center}
+.remind:disabled{background:#e3d8c4;color:#4a4237}

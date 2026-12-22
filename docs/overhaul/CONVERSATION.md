@@ -1124,3 +1124,7 @@ He also asked how a KPay order shows in Order requests. Today it doesn't: KPay h
 Damian decided to keep KPay as it is: the order is handed to a person and leaves Order requests. The KPay card proposal is dropped.
 
 Damian asked to merge everything into develop, so PRs #75 and #76 went in. Production is the next step, after 22:00 and only with his go.
+
+## 2026-12-22: fewer Telegram notices, Remind on the wait
+
+Damian went through the list of Telegram messages and dropped three: the 10-minute cancel question, a short count sending the request back to the cart, and the special request after Paid. Dropping the last one outright would lose a request that lands just as the order is paid, so it now goes into the POS order's notes. He noticed the remind button never appeared: the page counted 3 minutes from the slip, so it never showed before Approve. It now counts from the start of the wait, like Pillow, and sits beside a Cancel button on the waiting screen. I also listed every Messenger line Pillow sends the customer during an app order.
