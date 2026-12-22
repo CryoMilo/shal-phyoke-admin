@@ -11,8 +11,10 @@ import { useStockChecks } from "../../queries/requests";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
 import { CountBar } from "./CountBar";
+import { LinkPicker, LinkRow } from "./LinkCustomer";
+import { linkMessenger } from "../../api/customers";
 import { stockPending, tileOf } from "./requestLogic";
-import { StageTag } from "./RequestTile";
+import { StageTag } from "./RequestCard";
 
 // Quick fees, as Telegram's fee buttons were (approved mockup call), plus a number of your own.
 const QUICK_FEES = [20, 29];
@@ -125,11 +127,13 @@ export function RequestSheet({ r, onClose }) {
 	const [fee, setFee] = useState("");
 	const [changeFee, setChangeFee] = useState(false);
 	const [disc, setDisc] = useState("");
+	const [linking, setLinking] = useState(false);
 	const handed = !!r && r.status === "approval_wait" && r.count_with === "admin" && stockPending(r);
 	const check = (useStockChecks(handed).data ?? []).find((c) => c.id === r?.id);
 
 	useEffect(() => {
 		setCancelling(false);
+		setLinking(false);
 		setReason("");
 		setFee("");
 		setChangeFee(false);
@@ -159,6 +163,40 @@ export function RequestSheet({ r, onClose }) {
 	const t = tileOf(r, new Date(now));
 	const name = r.messenger_name ?? "Customer";
 	const sub = r.fulfilment === "pickup" ? "Pickup" : "Delivery";
+
+	// Put this Messenger on an old customer (mockup L2). "Change" first takes it off the customer it is on,
+	// so nobody is merged or deleted from here.
+	const link = async (c) => {
+		setBusy("link");
+		try {
+			if (r.customer) await linkMessenger(r.customer.id, null);
+			await linkMessenger(c.id, r.psid);
+			showToast.success(`Linked to ${c.name}`);
+			setLinking(false);
+		} catch (e) {
+			showToast.error(e.message);
+		} finally {
+			setBusy(null);
+			client.invalidateQueries({ queryKey: ["requests"] });
+			client.invalidateQueries({ queryKey: ["customers"] });
+		}
+	};
+
+	if (linking)
+		return (
+			<Sheet
+				open
+				onOpenChange={(o) => !o && onClose()}
+				title={`Link ${name} to a customer`}
+				description="Their Messenger goes on the customer you pick, with every past order."
+				footer={
+					<Button variant="secondary" disabled={busy === "link"} onClick={() => setLinking(false)}>
+						Back
+					</Button>
+				}>
+				<LinkPicker r={r} busy={busy === "link"} onPick={link} />
+			</Sheet>
+		);
 
 	if (cancelling)
 		return (
@@ -254,6 +292,7 @@ export function RequestSheet({ r, onClose }) {
 			)}
 
 			<div className={r.status === "approval_wait" && !t.reminded ? "" : "mt-3"}>
+				{!done && r.psid && <LinkRow r={r} onPick={() => setLinking(true)} />}
 				<Order r={r} />
 			</div>
 
