@@ -1168,3 +1168,5 @@ Damian said yes to fee quick buttons/clock times, the customer Cancel confirm, a
 Damian chose the notification cards for Order requests but on the normal page background, name in the card top line with the Messenger icon, no bar above, empty message from R2. He approved all other v2 designs. I added B1/B2 to the mockup.
 
 Damian approved B1 and B2. All of the v3 mockup is approved and ready to build.
+
+Damian sent the real stock-check clip. The database was already sending the stock-check alert; the bridge only had a placeholder sound. I swapped in his clip in print-bridge (PR into its main), touching nothing else.
