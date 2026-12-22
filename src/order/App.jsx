@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
+import { dropOne, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
-import { AskCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, Place, Placed, Request, Waiting, Cancelled } from "./screens/Flow";
+import { AskCancel, SureCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, Place, Placed, Request, Waiting, Cancelled } from "./screens/Flow";
 
 const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
@@ -164,6 +164,8 @@ export default function App({ token }) {
 		setSheet(item);
 	};
 
+	const drop = (item) => patch((cur) => ({ cart: dropOne(cur.cart, item.id) }));
+
 	const continueCart = () =>
 		run(async () => {
 			patch({ over: {} });
@@ -198,8 +200,10 @@ export default function App({ token }) {
 	// Step out of a wait to the menu: a second cart starts empty.
 	const browseWhile = () => go("home", { browse: true, second: true, cart: [], coupon: false, gone: [], over: {} });
 	// The customer's own Cancel (Pay, or the 10-minute question): back to the menu with the cart to retry.
+	const [sure, setSure] = useState(false);
 	const cancelOwn = () =>
 		run(async () => {
+			setSure(false);
 			setState(await act("cancel", token));
 			nextOrder(local.cart);
 		});
@@ -220,7 +224,7 @@ export default function App({ token }) {
 	else if (screen === "home")
 		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
 	else if (screen === "category")
-		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} />;
+		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
 	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} />;
 	else if (screen === "cart")
 		body = (
@@ -258,7 +262,7 @@ export default function App({ token }) {
 						setToast(t("reminded"));
 					})
 				}
-				onCancel={cancelOwn}
+				onCancel={() => setSure(true)}
 				onBrowse={browseWhile}
 				onRequest={() => go("request")}
 			/>
@@ -298,7 +302,7 @@ export default function App({ token }) {
 					})
 				}
 				onKpay={() => run(async () => setState(await act("kpay", token)))}
-				onCancel={cancelOwn}
+				onCancel={() => setSure(true)}
 			/>
 		);
 	else if (screen === "request")
@@ -337,6 +341,7 @@ export default function App({ token }) {
 			{body}
 			{menuScreen && canOrder && <CartBar t={t} cart={local.cart} onOpen={() => go("cart")} />}
 			{sheet && <DishSheet item={sheet} cart={local.cart} notes={state?.dish_notes?.[sheet.id] ?? []} lang={lang} t={t} onAdd={addLine} onClose={() => setSheet(null)} />}
+			{sure && !asking && (screen === "waiting" || screen === "pay") && <SureCancel t={t} busy={busy} onCancel={cancelOwn} onKeep={() => setSure(false)} />}
 			{asking && <AskCancel t={t} busy={busy} onCancel={cancelOwn} onWait={() => run(async () => setState(await act("extend", token)))} />}
 			{toast && (
 				<div className="toast mm" role="status">

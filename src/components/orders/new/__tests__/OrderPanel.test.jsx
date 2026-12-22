@@ -70,8 +70,8 @@ describe("OrderPanel", () => {
 		expect(screen.queryByRole("button", { name: /Copy/ })).toBeNull();
 	});
 
-	it("discount opens a big amount box (admins only)", () => {
-		setup({ isAdmin: true });
+	it("discount opens a big amount box, for staff too", () => {
+		setup();
 		fireEvent.click(screen.getByRole("button", { name: /Discount/ }));
 		fireEvent.change(screen.getByLabelText("Discount amount"), { target: { value: "20" } });
 		fireEvent.click(screen.getByRole("button", { name: "Done" }));

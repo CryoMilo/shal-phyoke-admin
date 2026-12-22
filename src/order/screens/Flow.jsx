@@ -396,6 +396,29 @@ export function AskCancel({ t, busy, onCancel, onWait }) {
 	);
 }
 
+// One tap on Cancel asks first (Damian, 2026-12-23): taps by mistake cancelled real orders.
+export function SureCancel({ t, busy, onCancel, onKeep }) {
+	return (
+		<>
+			<div className="scrim" onClick={onKeep} />
+			<div className="ask" role="dialog" aria-modal="true" aria-labelledby="sure-h">
+				<div className="grab" />
+				<h2 id="sure-h" className="mm">
+					{t("sure_cancel")}
+				</h2>
+				<div className="rgrp">
+					<button className="ghost no mm" disabled={busy} onClick={onCancel}>
+						{t("cancel_order")}
+					</button>
+					<button className="cta mm" disabled={busy} onClick={onKeep}>
+						{t("keep_order")}
+					</button>
+				</div>
+			</div>
+		</>
+	);
+}
+
 // No slip within 30 minutes of approval (2026-12-22).
 export function Lapsed({ t, onMenu }) {
 	return (

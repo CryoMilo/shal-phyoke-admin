@@ -717,6 +717,7 @@ type PageRow = Row & {
 	source: string;
 	stock_done: boolean | null;
 	fee_done: boolean | null;
+	discount?: number;
 	wait_started_at: string | null;
 	notes: string | null;
 	sold_out: number[];
@@ -1139,7 +1140,7 @@ async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
 }
 
 // ---- the POS (Order requests page, staff Stock Check Request): /messenger/pos/<route> with the user's session.
-const POS_ROUTES = ["count", "fee", "approve", "paid", "cancel"];
+const POS_ROUTES = ["count", "fee", "discount", "approve", "paid", "cancel"];
 async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: string } | null> {
 	const jwt = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
 	if (!jwt) return null;
@@ -1175,6 +1176,13 @@ async function onPos(req: Request, route: string) {
 			const fee = Number(body.fee);
 			if (!Number.isInteger(fee) || fee < 0 || fee > 999) throw new Http(422, { code: "fee" });
 			await guarded(db, d, { fee, fee_done: true } as Partial<PageRow>);
+		}
+		// The admin's discount on the request, before approving (Damian, 2026-12-23); capped at the food when placed.
+		if (route === "discount") {
+			need("approval_wait");
+			const amount = Number(body.amount);
+			if (!Number.isInteger(amount) || amount < 0 || amount > 9999) throw new Http(422, { code: "discount" });
+			await guarded(db, d, { discount: amount } as Partial<PageRow>);
 		}
 		if (route === "approve") {
 			need("approval_wait");

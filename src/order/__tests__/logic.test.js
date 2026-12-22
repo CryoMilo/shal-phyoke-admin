@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { dropOne, savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -281,4 +281,13 @@ describe("saved place", () => {
 		expect(savedNear(places, "Lumpini")).toBeNull();
 		expect(savedNear(places, "Soi 5, house 12")).toBeNull();
 	});
+});
+
+describe("dropOne (menu row minus)", () => {
+	const a = { menu_item_id: "a", quantity: 2 };
+	const b = { menu_item_id: "b", quantity: 1 };
+	const a2 = { menu_item_id: "a", quantity: 1, note: "x" };
+	it("takes one off the dish's newest line", () => expect(dropOne([a, b], "a")).toEqual([{ menu_item_id: "a", quantity: 1 }, b]));
+	it("removes a line that reaches zero, newest first", () => expect(dropOne([a, b, a2], "a")).toEqual([a, b]));
+	it("leaves the cart alone for a dish not in it", () => expect(dropOne([b], "a")).toEqual([b]));
 });

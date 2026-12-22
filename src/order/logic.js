@@ -199,3 +199,10 @@ export const savedNear = (places, address) => {
 	}
 	return null;
 };
+
+// The menu row's minus (Damian, 2026-12-23): one less of this dish, from its newest cart line.
+export const dropOne = (cart, itemId) => {
+	const i = cart.findLastIndex((l) => l.menu_item_id === itemId);
+	if (i < 0) return cart;
+	return cart[i].quantity > 1 ? cart.map((l, j) => (j === i ? { ...l, quantity: l.quantity - 1 } : l)) : cart.filter((_, j) => j !== i);
+};

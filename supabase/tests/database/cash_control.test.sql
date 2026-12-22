@@ -46,10 +46,10 @@ reset role;
 select set_eq($$select from_method::text, to_method::text from public.order_payment_changes$$,
   $$values ('cash', 'qr'), ('qr', 'cash')$$, 'both switches are logged');
 
--- Discounts: staff cannot give one.
+-- Discounts: staff give them too (2026-12-23).
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
-select throws_ok($$update public.orders set discount_amount = 10 where id = 'a7000000-0000-0000-0000-000000000001'$$,
-  '42501', null, 'a POS account cannot give a discount');
+select lives_ok($$update public.orders set subtotal = 50, discount_amount = 10, total_amount = 40 where id = 'a7000000-0000-0000-0000-000000000001'$$,
+  'a POS account can give a discount');
 
 select * from finish();
 rollback;

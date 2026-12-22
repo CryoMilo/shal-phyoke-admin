@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Bike, Check, Hand, Hourglass, MapPin, Phone } from "lucide-react";
+import { Bell, Bike, Check, Hand, Hourglass, MapPin, Phone, Tag } from "lucide-react";
 import CopyableText from "../common/CopyableText";
 import ComboMembers from "../orders/ComboMembers";
 import { GeneralNotes } from "../orders/GeneralNotes";
@@ -96,7 +96,7 @@ const Order = ({ r }) => {
 			<div className="space-y-1 py-3 text-sm">
 				{Number(q?.discount) > 0 && (
 					<div className="flex justify-between text-muted">
-						<span>Coupon</span>
+						<span>{r.coupon ? (Number(r.discount) > 0 ? "Coupon + discount" : "Coupon") : "Discount"}</span>
 						<span>-{formatBaht(q.discount)}</span>
 					</div>
 				)}
@@ -124,6 +124,7 @@ export function RequestSheet({ r, onClose }) {
 	const [reason, setReason] = useState("");
 	const [fee, setFee] = useState("");
 	const [changeFee, setChangeFee] = useState(false);
+	const [disc, setDisc] = useState("");
 	const handed = !!r && r.status === "approval_wait" && r.count_with === "admin" && stockPending(r);
 	const check = (useStockChecks(handed).data ?? []).find((c) => c.id === r?.id);
 
@@ -132,6 +133,9 @@ export function RequestSheet({ r, onClose }) {
 		setReason("");
 		setFee("");
 		setChangeFee(false);
+		setDisc(r?.discount ? String(Number(r.discount)) : "");
+		// Only when another request opens: a live update must not wipe what is being typed.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [r?.id]);
 
 	if (!r) return <Sheet open={false} onOpenChange={onClose} title="" />;
@@ -336,6 +340,30 @@ export function RequestSheet({ r, onClose }) {
 								</div>
 							</>
 						))}
+					<form
+						className="mt-3 flex items-center gap-2 rounded-field border-[1.5px] border-base-300 px-3 py-1.5"
+						onSubmit={(e) => {
+							e.preventDefault();
+							const n = Number(disc || 0);
+							if (n !== Number(r.discount ?? 0)) act("discount", { amount: n });
+						}}>
+						<Tag className="size-4 flex-none text-muted" aria-hidden />
+						<label htmlFor="req-discount" className="flex-1 text-sm font-semibold">
+							Discount
+						</label>
+						<span className="text-sm text-muted">฿</span>
+						<input
+							id="req-discount"
+							inputMode="numeric"
+							enterKeyHint="done"
+							placeholder="0"
+							disabled={!!busy}
+							value={disc}
+							onChange={(e) => setDisc(e.target.value.replace(/\D/g, "").slice(0, 4))}
+							onBlur={(e) => e.currentTarget.form.requestSubmit()}
+							className="h-9 w-20 rounded-field border-[1.5px] border-base-300 bg-base-100 text-center text-[15px] font-bold outline-none focus:border-primary"
+						/>
+					</form>
 					{why && <p className="mt-3 text-right text-xs text-muted">{why}</p>}
 				</>
 			)}
