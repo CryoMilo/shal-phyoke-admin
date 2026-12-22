@@ -1136,3 +1136,7 @@ Damian asked which admin settings the app needs and which to drop once it runs. 
 He then asked four things. App slips are stored as uploaded, up to 8 MB, and never deleted. He sees Zalone and Fatty Rice shown differently in the POS and the app and wants a stepped menu type for both; the set-menu tables already store choices as child order lines, so the work is mostly the editor and how items are grouped. He wants to link an old customer to their Messenger ID right on the order request, because today an unknown Messenger ID creates a new customer at Paid. And he wants staff to be able to give discounts again, which means removing the admin-only discount trigger and the POS gate.
 
 Damian accepted the slip proposal (compress, delete after 30 days) and linking an old customer on the order request, and asked to reopen staff discounts with no cap. All three are logged to build. We moved on to brainstorming the stepped menu.
+
+## 2026-12-23: menu grouping instead of a stepped type
+
+Damian proposed grouping instead of a new stepped type: the two Zalone items stay as they are but show as one "Zalone" entry, and tapping it opens a pop-up to pick the flavour and then its add-ons. I agreed it needs far less change. The real item is still what gets ordered, so order lines, stock checks, tickets and reports stay the same, and Fatty Rice works the same way. I proposed a group name field on the menu item and asked whether the pop-up should start with no flavour picked.
