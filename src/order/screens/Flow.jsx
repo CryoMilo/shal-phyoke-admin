@@ -726,16 +726,20 @@ export function Cancelled({ t, reason, byClock, onMenu }) {
 	);
 }
 
-export function Notice({ t, kind, onBrowse, onRetry }) {
-	const icon = { closed: "moon", in_chat: "chat", expired: "clock", error: "alert" }[kind];
+export function Notice({ t, kind, reopen, onBrowse, onRetry }) {
+	const icon = { closed: "moon", paused: "hour", in_chat: "chat", expired: "clock", error: "alert" }[kind];
 	return (
 		<main className="notice" aria-live="polite">
 			<div className="moon">
 				<Icon name={icon} />
 			</div>
 			<h1 className="h">{t(kind)}</h1>
-			{kind !== "error" && <p className="mm">{t(`${kind}_sub`)}</p>}
-			{kind === "closed" && (
+			{kind === "paused" ? (
+				<p className="mm">{reopen ? t("paused_at", { t: reopen }) : t("paused_soon")}</p>
+			) : (
+				kind !== "error" && <p className="mm">{t(`${kind}_sub`)}</p>
+			)}
+			{(kind === "closed" || kind === "paused") && (
 				<button className="ghost mm" onClick={onBrowse}>
 					{t("see_menu")} <Icon name="right" />
 				</button>

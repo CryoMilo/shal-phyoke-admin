@@ -31,8 +31,18 @@ export function screenFor(state, menu, local, now = new Date()) {
 		if (d.status === "expired") return "lapsed";
 	}
 	if (!isOpen(menu, now) && !local.browse) return "closed";
+	if (pausedNow(menu, now) && !local.browse) return "paused";
 	return local.screen;
 }
+
+// Pause app orders (Settings › Pillow): until its end time, or until turned off. Same rule as Pillow's page.ts.
+export const pausedNow = (menu, now = new Date()) => !!menu?.pause && (!menu.pause.until || Date.parse(menu.pause.until) > now.getTime());
+// When orders reopen, as a 12-hour Bangkok clock (mockup S4: "2:42"); null with no end time.
+export const reopenAt = (pause) => {
+	if (!pause?.until) return null;
+	const [h, m] = bkkTime(pause.until).split(":").map(Number);
+	return `${h % 12 || 12}:${String(m).padStart(2, "0")}`;
+};
 
 // Read the state again every few seconds: while the shop is answering, or while the cart waits on the 2-order cap.
 // A remove or quantity change clears a line's mark to undefined; only a real count locks the cart.

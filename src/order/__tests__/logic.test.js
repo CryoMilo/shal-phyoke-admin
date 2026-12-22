@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropOne, savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { dropOne, pausedNow, reopenAt, savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -290,4 +290,21 @@ describe("dropOne (menu row minus)", () => {
 	it("takes one off the dish's newest line", () => expect(dropOne([a, b], "a")).toEqual([{ menu_item_id: "a", quantity: 1 }, b]));
 	it("removes a line that reaches zero, newest first", () => expect(dropOne([a, b, a2], "a")).toEqual([a, b]));
 	it("leaves the cart alone for a dish not in it", () => expect(dropOne([b], "a")).toEqual([b]));
+});
+
+describe("paused app orders", () => {
+	const local = { screen: "home", draftId: null, requestSent: false, browse: false };
+	const paused = (until) => ({ ...menu(), pause: { until } });
+	it("shows the paused screen while open, unless browsing; an order in progress carries on", () => {
+		expect(screenFor({}, paused(null), local, MON_NOON)).toBe("paused");
+		expect(screenFor({}, paused(null), { ...local, browse: true, screen: "category" }, MON_NOON)).toBe("category");
+		expect(screenFor(page("pay_wait"), paused(null), local, MON_NOON)).toBe("pay");
+		expect(screenFor({}, paused(new Date(MON_NOON.getTime() - 60_000).toISOString()), local, MON_NOON)).toBe("home");
+	});
+	it("closed beats paused; the reopening time reads like the clock on the wall", () => {
+		expect(screenFor({}, paused(null), local, SUN_NOON)).toBe("closed");
+		expect(pausedNow({ pause: { until: null } })).toBe(true);
+		expect(reopenAt({ until: "2026-12-23T07:42:00Z" })).toBe("2:42");
+		expect(reopenAt({ until: null })).toBe(null);
+	});
 });
