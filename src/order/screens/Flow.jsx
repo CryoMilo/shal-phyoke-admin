@@ -364,7 +364,7 @@ export function AskCancel({ t, busy, onCancel, onWait }) {
 					<button className="ghost no mm" disabled={busy} onClick={onCancel}>
 						{t("cancel_order")}
 					</button>
-					<button className="cta mm" disabled={busy} onClick={onWait}>
+					<button className={`cta mm${busy ? " busy" : ""}`} disabled={busy} onClick={onWait}>
 						{t("wait_more")}
 					</button>
 				</div>

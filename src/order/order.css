@@ -126,6 +126,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .cta{flex:1;width:100%;min-height:52px;border-radius:15px;background:#1c1a17;color:#ffc21a;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 18px;transition:background .2s}
 .cta:disabled{background:#e3d8c4;color:#4a4237;justify-content:center}
 .cta.busy{opacity:.7}
+.cta.busy::after{content:"";width:16px;height:16px;margin-left:10px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp 1s linear infinite;flex:none}
 
 /* ---------- flow pages ---------- */
 .page{padding:18px 18px 0}
@@ -281,7 +282,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:50;background:#1c1a17;color:#fff;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;max-width:calc(100% - 32px);box-shadow:0 10px 24px rgba(0,0,0,.28);animation:fade .2s ease-out}
 
 @media (prefers-reduced-motion:reduce){
-  .rip i,.spin::after,.sc.live,.sc.live .dots i.new img,.sh2,.dim,.done .seal2{animation:none}
+  .rip i,.spin::after,.cta.busy::after,.sc.live,.sc.live .dots i.new img,.sh2,.dim,.done .seal2{animation:none}
   .rip i:first-child{opacity:.3;transform:scale(1.5)}
 }
 
