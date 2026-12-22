@@ -97,4 +97,6 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Order page: Request order → one wait with Change order (withdraws) → Pay (QR, "Order cancels in N min", Cancel) → slip; expired screen. ရှင့် removed from the page (PR #73); Pillow's bot lines keep it (Damian).
 - Checks pass locally: vitest 1012, messenger 252, pgTAP 695, `requests.sh` 25. print-bridge branch `feat/stock-check-sound` (placeholder sound, not pushed).
 - Merged into develop (#73, #74, #66, #69). Open: PR #75 (review fixes + order-page fixes: POS-style set sheet, no bar on the waiting screen, full ticket on the last screen) and PR #76 (Impeccable 4.13.16).
-- Next: Damian picks Cart/Address/Payment options in `docs/overhaul/mockups/2026-12-22-order-screens.html` → build exactly → merge #75/#76 → production per `release-runbook.md` › Order requests, after 22:00 with his go.
+- Order page (PR #75): places have buildings (admin sheet, comma list; page shows them after a place is tapped; no room; address "Place, Building"), pay screen amount-first, plain order card on the last screen. Cart unchanged (Damian). Live places must be regrouped by an admin after release (old "Lumpini A" entries still work as plain places).
+- Open question: KPay currently hands over and drops off Order requests; proposal to keep it as a KPay card awaits Damian.
+- Next: Damian's hand check → merge #75/#76 → production per `release-runbook.md` › Order requests, after 22:00 with his go.
