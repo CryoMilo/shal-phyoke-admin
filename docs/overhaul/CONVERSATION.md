@@ -1128,3 +1128,9 @@ Damian asked to merge everything into develop, so PRs #75 and #76 went in. Produ
 ## 2026-12-22: fewer Telegram notices, Remind on the wait
 
 Damian went through the list of Telegram messages and dropped three: the 10-minute cancel question, a short count sending the request back to the cart, and the special request after Paid. Dropping the last one outright would lose a request that lands just as the order is paid, so it now goes into the POS order's notes. He noticed the remind button never appeared: the page counted 3 minutes from the slip, so it never showed before Approve. It now counts from the start of the wait, like Pillow, and sits beside a Cancel button on the waiting screen. I also listed every Messenger line Pillow sends the customer during an app order.
+
+## 2026-12-22: settings, and four more questions
+
+Damian asked which admin settings the app needs and which to drop once it runs. I suggested adding a pause for app orders, a stamps and coupon editor and a special-request ticks editor, keeping the clock times fixed until there is real data. The AI-era settings (Gemini key, personality, shop notes, menu links, Orders by, Gemini numbers) go once the app is the only way to order.
+
+He then asked four things. App slips are stored as uploaded, up to 8 MB, and never deleted. He sees Zalone and Fatty Rice shown differently in the POS and the app and wants a stepped menu type for both; the set-menu tables already store choices as child order lines, so the work is mostly the editor and how items are grouped. He wants to link an old customer to their Messenger ID right on the order request, because today an unknown Messenger ID creates a new customer at Paid. And he wants staff to be able to give discounts again, which means removing the admin-only discount trigger and the POS gate.

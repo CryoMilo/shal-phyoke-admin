@@ -100,4 +100,5 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Order page: places have buildings (admin sheet, comma list; page shows them after a place is tapped; no room; address "Place, Building"), pay screen amount-first, plain order card on the last screen. Cart unchanged (Damian). Live places must be regrouped by an admin after release (old "Lumpini A" entries still work as plain places).
 - KPay stays a hand-over: the card leaves Order requests and an admin finishes it in Messenger and the POS (Damian, 2026-12-22).
 - Merged #77 (2026-12-22): Remind + Cancel on the approval wait; no Telegram for the 10-min question, stock short, or after-Paid request (goes to POS order notes).
+- Ideas waiting on Damian (2026-12-22): slips compress + cleanup; stepped menu type (reuse combo_steps); link old customer to Messenger ID on the order request; reopen staff discounts; settings (pause app orders, stamps/coupon, ticks) and dropping AI-era settings after the AI cleanup.
 - Next: production per `release-runbook.md` › Order requests, after 22:00 with his go.
