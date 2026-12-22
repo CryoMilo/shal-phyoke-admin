@@ -53,7 +53,9 @@ const my = {
 	nearby: "အနီးနားက နေရာများ",
 	new_place: "နေရာအသစ်",
 	address_ph: "လိပ်စာ၊ အဆောင်နဲ့ အခန်းနံပါတ်",
-	room_ph: "အခန်းနံပါတ် (မထည့်လည်းရ)",
+	which_building: "ဘယ်အဆောင်လဲ", // draft
+	building_need: "အဆောင် တစ်ခု ရွေးပေးပါ", // draft
+	place_need: "ပို့ရမယ့် နေရာ ရွေးပေးပါ", // draft
 	phone: "ဖုန်းနံပါတ်",
 	phone_ph: "08x xxx xxxx",
 	phone_need: "ဖုန်းနံပါတ် ထည့်ပေးပါ",
@@ -107,7 +109,7 @@ const my = {
 	ask_cancel: "စောင့်ရတာ ကြာနေလို့ တောင်းပန်ပါတယ်", // draft
 	ask_cancel_sub: "Cancel လုပ်မလား၊ ၅ မိနစ် ထပ်စောင့်မလား ရွေးပေးပါ", // draft
 	wait_more: "၅ မိနစ် ထပ်စောင့်မယ်", // draft
-	pay_left: "Order ပျက်ဖို့ {n} မိနစ် ကျန်ပါတယ်", // draft
+	pay_left_short: "{n} မိနစ် ကျန်", // draft
 	lapsed: "မိနစ် ၃၀ အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီ", // draft
 	lapsed_menu: "Menu ကို ပြန်သွားမယ်", // draft
 	not_serving: "အခု order လက်မခံနိုင်လို့ တောင်းပန်ပါတယ်", // draft
@@ -177,7 +179,9 @@ const en = {
 	nearby: "Nearby · we deliver",
 	new_place: "New place",
 	address_ph: "Address, building and room",
-	room_ph: "Room number (optional)",
+	which_building: "Which building?",
+	building_need: "Choose a building",
+	place_need: "Choose where to deliver",
 	phone: "Phone",
 	phone_ph: "08x xxx xxxx",
 	phone_need: "Please add a phone number",
@@ -230,7 +234,7 @@ const en = {
 	ask_cancel: "Sorry, this is taking a while",
 	ask_cancel_sub: "Cancel, or wait 5 more minutes?",
 	wait_more: "Wait 5 more minutes",
-	pay_left: "Order cancels in {n} min",
+	pay_left_short: "{n} min left",
 	lapsed: "This order expired: no payment in 30 minutes",
 	lapsed_menu: "Back to menu",
 	not_serving: "Sorry we are not able to serve now",

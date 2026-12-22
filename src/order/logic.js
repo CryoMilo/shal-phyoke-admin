@@ -187,3 +187,13 @@ export const remindIn = (draft, now = new Date()) => {
 	const from = Math.max(Date.parse(draft.slip_at), draft.reminded_at ? Date.parse(draft.reminded_at) : 0);
 	return Math.max(0, Math.ceil((from + 180_000 - now.getTime()) / 1000));
 };
+
+// A saved address that is one of our places ("Lumpini, B" or "Rich Park"), so it keeps the set fee.
+export const savedNear = (places, address) => {
+	for (const p of places) {
+		if (!p.buildings?.length && p.place === address) return { place: p, building: null };
+		const b = (p.buildings ?? []).find((x) => `${p.place}, ${x}` === address);
+		if (b) return { place: p, building: b };
+	}
+	return null;
+};

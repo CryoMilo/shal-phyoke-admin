@@ -228,7 +228,20 @@ describe("PillowPage hours", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Save places" }));
 		await waitFor(() =>
 			expect(saveOrderPage).toHaveBeenCalledWith({
-				places: [{ place: "Rich Park", fee: 20 }, { place: "Rye A", fee: 15 }, { place: "Blitz D", fee: 20 }],
+				places: [{ place: "Rich Park", fee: 20, buildings: [] }, { place: "Rye A", fee: 15, buildings: [] }, { place: "Blitz D", fee: 20, buildings: [] }],
+				coupon_value: 69,
+			})
+		);
+	});
+
+	it("Delivery places: buildings are typed with commas and saved as a list (Damian, 2026-12-22)", async () => {
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("button", { name: /Delivery places/ }));
+		fireEvent.change(screen.getByLabelText("Buildings: Rich Park"), { target: { value: "A, B , ,Huamak" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save places" }));
+		await waitFor(() =>
+			expect(saveOrderPage).toHaveBeenCalledWith({
+				places: [{ place: "Rich Park", fee: 20, buildings: ["A", "B", "Huamak"] }, { place: "Rye A", fee: 10, buildings: [] }],
 				coupon_value: 69,
 			})
 		);

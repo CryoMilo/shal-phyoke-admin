@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -265,4 +265,16 @@ describe("soldOutMarks", () => {
 		expect(soldOutMarks(d, { cart: [{ key: "b:1" }], goneSig })).toBeNull();
 	});
 	it("nothing while the shop has not said", () => expect(soldOutMarks({ ...d, stock_done: null }, { cart, goneSig: null })).toBeNull());
+});
+
+describe("saved place", () => {
+	const places = [{ place: "Lumpini", fee: 20, buildings: ["A", "B"] }, { place: "Rich Park", fee: 20 }];
+	it("matches one of our places with its building, so the set fee holds", () => {
+		expect(savedNear(places, "Lumpini, B")).toEqual({ place: places[0], building: "B" });
+		expect(savedNear(places, "Rich Park")).toEqual({ place: places[1], building: null });
+	});
+	it("anything else is a typed address", () => {
+		expect(savedNear(places, "Lumpini")).toBeNull();
+		expect(savedNear(places, "Soi 5, house 12")).toBeNull();
+	});
 });

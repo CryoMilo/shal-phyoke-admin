@@ -300,7 +300,7 @@ export default function App({ token }) {
 				}
 			/>
 		);
-	else if (screen === "placed") body = <Placed t={t} state={state} trackUrl={TRACK_URL} onMenu={() => nextOrder(local.second ? local.cart : [])} />;
+	else if (screen === "placed") body = <Placed t={t} lang={lang} state={state} trackUrl={TRACK_URL} onMenu={() => nextOrder(local.second ? local.cart : [])} />;
 	else if (screen === "cancelled") body = <Cancelled t={t} reason={state?.draft?.cancel_reason ?? null} byClock={state?.draft?.cancelled_by === "Pillow"} onMenu={() => nextOrder(local.cart)} />;
 	else if (screen === "lapsed") body = <Lapsed t={t} onMenu={() => nextOrder(local.cart)} />;
 	else body = <Notice t={t} kind="error" onRetry={load} />;
