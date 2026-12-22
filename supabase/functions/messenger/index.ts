@@ -845,7 +845,8 @@ async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) 
 	const over = overCount(items, sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d?.id ?? null }));
 	if (over.length) throw new Http(422, { code: "over", over });
 	// The cart only: nothing goes to the shop until Request order.
-	const patch = { source: "page", items, sold_out: [], stock_done: null, asks: [] };
+	// A changed cart is a new request: an admin's earlier discount does not carry over.
+	const patch = { source: "page", items, sold_out: [], stock_done: null, asks: [], discount: 0 };
 	if (d) return save(db, d, patch as Partial<Row>);
 	const { data: known } = await db.from("customers").select("messenger_name, name").eq("messenger_psid", psid).maybeSingle();
 	const name = known?.messenger_name ?? (await profileName(psid));
@@ -993,7 +994,7 @@ async function countAnswer(db: Db, draftId: string, index: number, n: "yes" | nu
 			short = over.length > 0;
 			// Short on stock: back to the cart, where the page shows what is gone and the most each line can have.
 			patch = short
-				? { ...patch, stock_done: false, sold_out: over.filter((o) => o.max === 0).map((o) => o.index), status: "collecting", stage_at: null, count_with: null, count_at: null }
+				? { ...patch, stock_done: false, sold_out: over.filter((o) => o.max === 0).map((o) => o.index), status: "collecting", stage_at: null, count_with: null, count_at: null, discount: 0 }
 				: { ...patch, stock_done: true, ...(d.status === "approval_wait" ? {} : { status: statusOf({ ...d, stock_done: true }) }) };
 		}
 		if (await saveIfUnchanged(db, d as Row, patch as Partial<Row>)) {

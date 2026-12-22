@@ -25,7 +25,9 @@ export type MenuItem = {
 export type PageItem = Item & { choices?: PageLine["choices"] };
 export type Source = { kind: "dish" | "shared"; source_id: string; uses: number; name: string };
 export type StockRow = { kind: string; source_id: string; left: number };
-export type Ask = { kind: "dish" | "shared"; source_id: string; name: string; need: number; parts: string; numbers: number[] };
+// used: which cart lines need it, for the POS count bar (2026-12-23): a dish itself, a set's part, or an add-on.
+export type Use = { as: "dish" | "set" | "addon"; line: string; qty: number; each: number };
+export type Ask = { kind: "dish" | "shared"; source_id: string; name: string; need: number; parts: string; used: Use[]; numbers: number[] };
 
 export class PageError extends Error {
 	constructor(public code: string, public index?: number) {
@@ -78,9 +80,9 @@ export function toItems(lines: PageLine[], menu: MenuItem[]): PageItem[] {
 
 // Every menu item a line uses, with how many: the dish, its extras (per dish) and its combo picks.
 const uses = (it: PageItem) => [
-	{ id: it.menu_item_id, qty: it.quantity },
-	...(it.extras ?? []).map((e) => ({ id: e.menu_item_id, qty: e.quantity * it.quantity })),
-	...(it.choices ?? []).map((c) => ({ id: c.menu_item_id, qty: it.quantity })),
+	{ id: it.menu_item_id, qty: it.quantity, as: "dish" as const },
+	...(it.extras ?? []).map((e) => ({ id: e.menu_item_id, qty: e.quantity * it.quantity, as: "addon" as const })),
+	...(it.choices ?? []).map((c) => ({ id: c.menu_item_id, qty: it.quantity, as: "set" as const })),
 ];
 const key = (s: { kind: string; source_id: string }) => `${s.kind}:${s.source_id}`;
 
@@ -88,14 +90,16 @@ const key = (s: { kind: string; source_id: string }) => `${s.kind}:${s.source_id
 export function asks(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[], checked: Set<string> = new Set()): Ask[] {
 	const known = new Set(left.map(key));
 	const out = new Map<string, Ask & { bits: string[] }>();
+
 	for (const it of items) {
 		for (const u of uses(it)) {
 			for (const s of sources[u.id] ?? []) {
 				if (known.has(key(s)) || checked.has(key(s))) continue;
-				const a = out.get(key(s)) ?? { kind: s.kind, source_id: s.source_id, name: s.name, need: 0, parts: "", numbers: [], bits: [] };
+				const a = out.get(key(s)) ?? { kind: s.kind, source_id: s.source_id, name: s.name, need: 0, parts: "", used: [], numbers: [], bits: [] };
 				a.need += u.qty * s.uses;
 				const name = u.id === it.menu_item_id ? it.name : `${it.name} +`;
 				a.bits.push(s.uses > 1 ? `${u.qty} ${name} ×${s.uses}` : `${u.qty} ${name}`);
+				a.used.push({ as: u.as, line: it.name, qty: u.qty, each: s.uses });
 				out.set(key(s), a);
 			}
 		}
