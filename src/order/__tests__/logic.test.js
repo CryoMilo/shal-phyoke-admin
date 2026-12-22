@@ -113,6 +113,10 @@ describe("ticket", () => {
 		expect(t.footer).toBe("Takeaway");
 		expect(t.head[1]).toEqual(["Table:", "Takeaway"]);
 	});
+	it("a placed order shows its real order number (Damian, 2026-12-22)", () => {
+		expect(ticketRows({ quote, draft: { fulfilment: "pickup", order_number: "ORD-20261222-002" } }).head[0]).toEqual(["Order No:", "ORD-20261222-002"]);
+		expect(ticketRows({ quote, draft: { fulfilment: "pickup" } }).head[0]).toEqual(["Order No:", "after payment"]);
+	});
 });
 
 describe("hold line", () => {

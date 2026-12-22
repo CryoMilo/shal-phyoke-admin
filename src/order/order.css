@@ -295,3 +295,21 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .ask h2{margin:6px 0 0;font-family:var(--f);font-weight:900;font-size:19px;line-height:1.45}
 .ask p{margin:6px 0 0;font-size:13.5px;color:#4a4237;font-weight:600;line-height:1.55}
 .rip .core.lapsed{background:#e3d8c4;color:#1c1a17}
+/* Set parts, laid out like the POS combo sheet (Damian, 2026-12-22). */
+.part{padding:10px 0;border-bottom:1px dotted #d9ccb3}
+.part:last-child{border-bottom:0}
+.plab{display:flex;align-items:center;gap:8px}
+.plab .mmn{font-family:var(--f);font-size:12.5px;font-weight:600;color:#6b6152;line-height:1.5}
+.plab em{font-style:normal;margin-left:auto;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap;background:#dff1e2;color:#1f5f2c}
+.plab em.need{background:#fde7d6;color:#8a3d0c}
+.pdish{display:flex;align-items:center;gap:12px;min-height:30px}
+.pdish .mmn{font-family:var(--f);font-weight:700;font-size:15px;line-height:1.5}
+.pdish .r{margin-left:auto;font-weight:700;font-size:13px;color:#4a4237;white-space:nowrap}
+.pdish.off .mmn{opacity:.45;text-decoration:line-through}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid #e6dcc8;background:#fff;color:#1c1a17}
+.chip .mmn{font-family:var(--f);font-weight:700;font-size:15px;line-height:1.4}
+.chip .num{font-size:12px;font-weight:700;color:#4a4237}
+.chip svg{width:16px;height:16px;flex:none;stroke-width:2.5}
+.chip[aria-checked="true"]{background:#fdf1c7;border-color:#1c1a17}
+.chip:disabled{opacity:.45;text-decoration:line-through}

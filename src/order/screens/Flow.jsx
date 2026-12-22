@@ -531,17 +531,9 @@ export function Placed({ t, state, trackUrl, onMenu }) {
 				<Icon name="check" />
 			</div>
 			<h1 className="h">{t("placed")}</h1>
-			<div className="sub mm">{t("placed_sub")}</div>
 			<StampCard t={t} stamps={state.stamps} fresh={newStamps(state.stamps ?? { card: 0 }, q.subtotal ?? 0)} live />
-			<div className="card">
-				<div className="line">
-					<span className="q">#</span>
-					<div>
-						<div className="mmn num">{t("order_line", { no: d.order_number ?? "" })}</div>
-						<div className="sub num mm">{t("order_sub", { n: (q.lines ?? []).reduce((s, l) => s + l.quantity, 0), t: Number(q.total ?? 0) })}</div>
-					</div>
-				</div>
-			</div>
+			{/* The whole order, as the shop's ticket, instead of a one-line preview (Damian, 2026-12-22). */}
+			<Ticket state={state} />
 			{d.track_token && (
 				<a className="track" href={`${trackUrl}/track/${d.track_token}`}>
 					<Icon name="bag" />

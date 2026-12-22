@@ -309,7 +309,7 @@ export default function App({ token }) {
 	return (
 		<div className="app">
 			{screen !== "placed" && <Nav {...navProps} />}
-			{checking && screen !== "confirming" && (
+			{checking && screen !== "confirming" && screen !== "waiting" && (
 				<button className="checking mm" onClick={() => patch({ browse: false })}>
 					<span className="spin" />
 					{t(shopStep === "approval_wait" ? "waiting_bar" : "checking_bar")}
