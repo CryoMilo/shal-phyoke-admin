@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -153,14 +153,41 @@ describe("screenFor while the payment is checked", () => {
 describe("screenFor on Pay", () => {
 	const state = { draft: { id: "d", source: "page", status: "pay_wait" } };
 	const menu = { items: [], pillow_on: true };
-	it("Back from Pay opens the cart, the menu or the place to change them", () => {
-		expect(screenFor(state, menu, { screen: "cart", edit: true })).toBe("cart");
-		expect(screenFor(state, menu, { screen: "category", edit: true })).toBe("category");
-		expect(screenFor(state, menu, { screen: "place", edit: true })).toBe("place");
-	});
-	it("otherwise a waiting payment always shows Pay", () => {
+	it("an approved order is locked: always Pay, no way back to the cart (2026-12-22)", () => {
+		expect(screenFor(state, menu, { screen: "cart", edit: true })).toBe("pay");
 		expect(screenFor(state, menu, { screen: "place" })).toBe("pay");
-		expect(screenFor(state, menu, { screen: "coupons", edit: true })).toBe("pay");
+	});
+	it("minutes left to pay: 30 from approval, rounded up", () => {
+		const at = "2026-12-22T07:00:00Z";
+		expect(payLeft({ stage_at: at }, new Date("2026-12-22T07:01:30Z"))).toBe(29);
+		expect(payLeft({ stage_at: at }, new Date("2026-12-22T07:31:00Z"))).toBe(0);
+	});
+});
+
+describe("screenFor: one request (2026-12-22)", () => {
+	const menu = { items: [], pillow_on: true };
+	const noon = new Date("2026-12-21T12:00:00+07:00");
+	const st = (status, extra = {}) => ({ draft: { id: "d1", source: "page", status, ...extra } });
+	it("a sent request waits once; the customer may browse and fill a second cart", () => {
+		expect(screenFor(st("approval_wait"), menu, { screen: "place", draftId: "d1" }, noon)).toBe("waiting");
+		expect(screenFor(st("slip_wait", { notes: "No chilli" }), menu, { screen: "pay", draftId: "d1" }, noon)).toBe("confirming");
+		expect(screenFor(st("approval_wait"), menu, { screen: "cart", browse: true, draftId: "d1" }, noon)).toBe("cart");
+	});
+	it("a placed request is locked: the waiting screen only offers a special request, sent once (Damian, 2026-12-22)", () => {
+		expect(screenFor(st("approval_wait"), menu, { screen: "request", draftId: "d1" }, noon)).toBe("request");
+		expect(screenFor(st("approval_wait"), menu, { screen: "request", draftId: "d1", requestSent: true }, noon)).toBe("waiting");
+		expect(screenFor(st("approval_wait"), menu, { screen: "place", draftId: "d1" }, noon)).toBe("waiting");
+		expect(screenFor(st("slip_wait", { notes: "No chilli" }), menu, { screen: "pay", draftId: "d1" }, noon)).toBe("confirming");
+	});
+	it("the visit's own expired order shows the lapsed screen", () => {
+		expect(screenFor(st("expired"), menu, { screen: "pay", draftId: "d1" }, noon)).toBe("lapsed");
+	});
+	it("a cancel the customer made goes back to the menu, not the Cancelled screen", () => {
+		expect(screenFor(st("cancelled", { cancelled_by: "customer" }), menu, { screen: "home", draftId: "d1" }, noon)).toBe("home");
+	});
+	it("watches while waiting for approval or payment", () => {
+		expect(watches("pay", { draft: { status: "pay_wait" } })).toBe(true);
+		expect(watches("home", { draft: { status: "approval_wait" } })).toBe(true);
 	});
 });
 
@@ -185,4 +212,53 @@ describe("watches", () => {
 		expect(watches("confirming", { block: null, draft: null })).toBe(true);
 		expect(watches("home", { block: null, draft: { status: "slip_wait" } })).toBe(true);
 	});
+});
+
+describe("overStock", () => {
+	it("only a real over-stock count locks the cart, not one cleared by a remove or a quantity change", () => {
+		expect(overStock({})).toBe(false);
+		expect(overStock({ a: undefined })).toBe(false);
+		expect(overStock({ a: undefined, b: 2 })).toBe(true);
+	});
+});
+
+describe("combos", () => {
+	it("have their own category, first, like the POS, whatever category they are filed under", () => {
+		expect(catOf({ category: "Noodles", is_combo: true })).toBe("Combos");
+		expect(catOf({ category: "Noodles", is_combo: false })).toBe("Noodles");
+		expect(categories([{ category: "Rice" }, { category: "Noodles", is_combo: true }, { category: "Noodles" }])).toEqual(["Combos", "Rice", "Noodles"]);
+		expect(catTitle("Combos", "en")).toBe("Combos");
+		expect(catTitle("Combos", "my")).toBe("Set Menu များ");
+		expect(catTitle("Combos", "my", true)).toBe("Set Menu များ");
+	});
+	it("start with their fixed dishes and defaults picked, so nothing has to be stepped through", () => {
+		const item = {
+			steps: [
+				{ id: "s1", max: 1, options: [{ id: "noodle", default: false }] },
+				{ id: "s2", max: 1, options: [{ id: "a", default: false }, { id: "b", default: true }] },
+				{ id: "s3", max: 2, options: [{ id: "c", default: true, available: false }, { id: "d" }] },
+			],
+		};
+		expect(startPicks(item)).toEqual({ s1: ["noodle"], s2: ["b"], s3: [] });
+	});
+});
+
+// Damian, 2026-12-22: the only line in the cart was sold out and could not be removed.
+describe("restoresCart", () => {
+	const d = { id: "d1", status: "collecting" };
+	it("a new visit fills the empty cart from the saved order", () => expect(restoresCart(d, { cart: [], draftId: null })).toBe(true));
+	it("a cart the customer emptied stays empty", () => expect(restoresCart(d, { cart: [], draftId: "d1" })).toBe(false));
+	it("never over a cart that has lines", () => expect(restoresCart(d, { cart: [{ key: "a" }], draftId: null })).toBe(false));
+	it("only while the order can still change", () => expect(restoresCart({ ...d, status: "slip_wait" }, { cart: [], draftId: null })).toBe(false));
+});
+
+describe("soldOutMarks", () => {
+	const d = { id: "d1", status: "collecting", stock_done: false, sold_out: [0], items: [{ menu_item_id: "a" }, { menu_item_id: "b" }] };
+	const cart = [{ key: "a:1" }, { key: "b:1" }];
+	it("marks the sold-out lines once", () => expect(soldOutMarks(d, { cart, goneSig: null })).toEqual({ gone: ["a:1"], goneSig: expect.any(String) }));
+	it("a removal does not shift the mark to the next line", () => {
+		const { goneSig } = soldOutMarks(d, { cart, goneSig: null });
+		expect(soldOutMarks(d, { cart: [{ key: "b:1" }], goneSig })).toBeNull();
+	});
+	it("nothing while the shop has not said", () => expect(soldOutMarks({ ...d, stock_done: null }, { cart, goneSig: null })).toBeNull());
 });

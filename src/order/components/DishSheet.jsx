@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "./Icon";
-import { addCap, cartLine, dishName, sheetState } from "../logic";
+import { addCap, cartLine, dishName, sheetState, startPicks } from "../logic";
 
 // Group titles in the customer's language (Damian, 2026-12-21): combo step labels are English in the POS.
 function stepTitle(s, lang, t) {
@@ -13,13 +13,10 @@ function stepTitle(s, lang, t) {
 
 // The dish pop-up, no pictures: a group per step, the add-ons, a note; the button names the price.
 export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
-	const initial = useMemo(
-		() =>
-			Object.fromEntries(
-				(item.steps ?? []).map((s) => [s.id, s.options.filter((o) => o.default && o.available !== false).slice(0, s.max).map((o) => o.id)]),
-			),
-		[item],
-	);
+	const initial = useMemo(() => startPicks(item), [item]);
+	// Like the POS combo sheet, not stepped (Damian, 2026-12-22): fixed dishes are listed, only real choices are picked.
+	const fixed = (item.steps ?? []).filter((s) => s.options.length === 1).map((s) => s.options[0]);
+	const choices = (item.steps ?? []).filter((s) => s.options.length > 1);
 	const [steps, setSteps] = useState(initial);
 	const [extras, setExtras] = useState([]);
 	const [note, setNote] = useState("");
@@ -46,7 +43,6 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 			return on.length < s.max ? { ...cur, [s.id]: [...on, id] } : cur;
 		});
 	const sameExtraPrice = item.extras.length > 0 && item.extras.every((x) => Number(x.price) === Number(item.extras[0].price));
-	let n = 0;
 
 	return (
 		<>
@@ -67,14 +63,26 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 					</div>
 				</div>
 				<div className="body">
-					{(item.steps ?? []).map((s) => {
+					{fixed.length > 0 && (
+						<section className="grp" aria-label={t("includes")}>
+							<div className="gh">
+								<span className="mm">{t("includes")}</span>
+							</div>
+							{fixed.map((o) => (
+								<div key={o.id} className={`ch fixed${o.available === false ? " off" : ""}`}>
+									<span className="mmn">{dishName(o, lang)}</span>
+									{o.available === false ? <span className="r mm">{t("sold_out")}</span> : Number(o.price) > 0 && <span className="r num">+฿{Number(o.price)}</span>}
+								</div>
+							))}
+						</section>
+					)}
+					{choices.map((s) => {
 						const on = steps[s.id] ?? [];
 						const state = s.min > 0 && on.length < s.min ? "need" : s.min > 0 ? "ok" : s.max > 1 ? "ok" : "";
 						const chip = s.min > 0 && on.length < s.min ? t("required") : s.max > 1 ? t("of", { n: s.max, k: on.length }) : s.min > 0 ? t("done") : t("optional");
 						return (
 							<section className="grp" key={s.id} role={s.max === 1 ? "radiogroup" : "group"} aria-label={stepTitle(s, lang, t)}>
 								<div className="gh">
-									<b>{t("step", { n: ++n })}</b>
 									<span className="mm">{stepTitle(s, lang, t)}</span>
 									<em className={state}>{chip}</em>
 								</div>

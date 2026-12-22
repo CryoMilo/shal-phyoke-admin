@@ -14,10 +14,9 @@ const my = {
 	left: "{n} ပွဲ ကျန်",
 	sold_out: "ဒီနေ့ ကုန်သွားပါပြီ",
 	on_hold: "ခဏ ချန်ထားပါတယ်",
-	items: "{n} ခု",
 	continue: "ဆက်သွားမယ်", // Damian
 	add: "ထည့်မယ်",
-	step: "အဆင့် {n}",
+	includes: "Set ထဲမှာ ပါတာ", // draft
 	add_ons_title: "ထပ်ထည့်စရာ",
 	note_title: "မှတ်ချက်",
 	pick_one: "တစ်မျိုး ရွေးပေးပါ",
@@ -79,7 +78,6 @@ const my = {
 	upload_bad: "ဓာတ်ပုံ (JPG, PNG) ပဲ တင်လို့ရပါတယ် ထပ်ကြိုးစားပေးပါ",
 	kpay: "KPay နဲ့ ပေးမယ်",
 	kpay_sub: "Admin က Messenger မှာ ဆက်ကူညီပေးပါမယ်",
-	cod: "ဆိုင်ရောက်မှ ပေးမယ်",
 	check_first: "ငွေမလွှဲခင် အောက်က order လေးကို သေချာ ပြန်စစ်ပေးပါ", // Damian's warning
 	request: "အထူးမှာချင်တာ ရှိပါသလား",
 	usual: "အရင်က ရေးဖူးတာတွေ",
@@ -97,11 +95,25 @@ const my = {
 	closed_sub: "တနင်္လာ မှ စနေ မနက် 9:30 ဖွင့်ပါတယ်",
 	see_menu: "မီနူး ကြည့်မယ်",
 	// draft: the 2-order cap and the shop's cancel (Damian, 2026-12-21)
-	first_waiting: "ပထမ order အတည်ပြုပြီးမှ ဆက်လို့ရပါမယ်ရှင့်",
-	two_open: "ယခင် order ၂ ခု ရောက်ပြီးမှ မှာလို့ရပါမယ်ရှင့်",
-	cancelled: "order ကို ဖျက်လိုက်ပါတယ်ရှင့်",
-	cancel_none: "ဆောရီးပါ ဒီ order ကို အခုလက်ခံပေးလို့ မရသေးပါဘူးရှင့်",
+	first_waiting: "ပထမ order အတည်ပြုပြီးမှ ဆက်လို့ရပါမယ်",
+	two_open: "ယခင် order ၂ ခု ရောက်ပြီးမှ မှာလို့ရပါမယ်",
+	cancelled: "order ကို ဖျက်လိုက်ပါတယ်",
+	cancel_none: "ဆောရီးပါ ဒီ order ကို အခုလက်ခံပေးလို့ မရသေးပါဘူး",
 	back_menu: "မီနူးကို ပြန်သွားမယ်",
+	request_order: "Order တင်မယ်", // draft
+	add_request: "အထူးမှာချင်တာ ရေးမယ်", // draft
+	send_request: "ပို့မယ်", // draft
+	request_sent: "အထူးမှာထားတာ", // draft
+	wait_menu: "Menu ကြည့်မယ်",
+	waiting_bar: "Order အတည်ပြုပေးနေပါတယ် · ပြန်ကြည့်မယ်", // draft
+	cancel_order: "Cancel", // Damian, 2026-12-22
+	ask_cancel: "စောင့်ရတာ ကြာနေလို့ တောင်းပန်ပါတယ်", // draft
+	ask_cancel_sub: "Cancel လုပ်မလား၊ ၅ မိနစ် ထပ်စောင့်မလား ရွေးပေးပါ", // draft
+	wait_more: "၅ မိနစ် ထပ်စောင့်မယ်", // draft
+	pay_left: "Order ပျက်ဖို့ {n} မိနစ် ကျန်ပါတယ်", // draft
+	lapsed: "မိနစ် ၃၀ အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီ", // draft
+	lapsed_menu: "Menu ကို ပြန်သွားမယ်", // draft
+	not_serving: "အခု order လက်မခံနိုင်လို့ တောင်းပန်ပါတယ်", // draft
 	in_chat: "Admin က Messenger မှာ ဆက်ကူညီပေးပါမယ်",
 	in_chat_sub: "ဒီစာမျက်နှာကို ပိတ်ပြီး Messenger ကို ပြန်သွားလို့ရပါတယ်",
 	expired: "ဒီ link သက်တမ်းကုန်သွားပါပြီ",
@@ -129,10 +141,9 @@ const en = {
 	left: "{n} left",
 	sold_out: "Sold out today",
 	on_hold: "On hold for a moment",
-	items: "{n} items",
 	continue: "Continue",
 	add: "Add",
-	step: "Step {n}",
+	includes: "Comes with",
 	add_ons_title: "Add-ons",
 	note_title: "Note",
 	pick_one: "Choose one",
@@ -175,7 +186,7 @@ const en = {
 	phone_need: "Please add a phone number",
 	admin_fee: "The shop sets the fee",
 	pickup_note: "No delivery fee when you pick up",
-	waiting_title: "Confirming your order",
+	waiting_title: "Waiting for the shop to approve",
 	waiting_stock: "Checking nothing you ordered has run out",
 	waiting_fee: "Working out the delivery fee",
 	checked: "Checked",
@@ -194,7 +205,6 @@ const en = {
 	upload_bad: "Only photos (JPG, PNG) can be uploaded. Please try again.",
 	kpay: "Pay with KPay",
 	kpay_sub: "An admin will help you in Messenger",
-	cod: "Pay at the shop",
 	check_first: "Please check your order below before you transfer",
 	request: "Is there any special request?",
 	usual: "Your usual",
@@ -216,6 +226,20 @@ const en = {
 	cancelled: "Your order was cancelled",
 	cancel_none: "Sorry we are unable to accept this order at the moment",
 	back_menu: "Back to menu",
+	request_order: "Request order",
+	add_request: "Add a special request",
+	send_request: "Send",
+	request_sent: "Your special request",
+	wait_menu: "Browse the menu",
+	waiting_bar: "Waiting for the shop to approve · tap to see",
+	cancel_order: "Cancel",
+	ask_cancel: "Sorry, this is taking a while",
+	ask_cancel_sub: "Cancel, or wait 5 more minutes?",
+	wait_more: "Wait 5 more minutes",
+	pay_left: "Order cancels in {n} min",
+	lapsed: "This order expired: no payment in 30 minutes",
+	lapsed_menu: "Back to menu",
+	not_serving: "Sorry we are not able to serve now",
 	in_chat: "An admin will continue with you in Messenger",
 	in_chat_sub: "You can close this page and go back to Messenger",
 	expired: "This link has expired",

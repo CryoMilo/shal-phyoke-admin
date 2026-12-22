@@ -52,6 +52,6 @@ describe("upgradePermissions", () => {
 			admin: ["/orders", "/employee-management", "/delivery-trips", "/trip-summary"],
 			staff: ["/orders", "/trip-summary", "/employees", "/cash"],
 		});
-		expect(out).toEqual({ admin: ["/orders", "/employees", "/cash"], staff: ["/orders"] });
+		expect(out).toEqual({ admin: ["/orders", "/employees", "/cash", "/order-requests"], staff: ["/orders"] });
 	});
 });

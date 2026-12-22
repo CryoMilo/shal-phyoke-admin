@@ -334,6 +334,7 @@ describe("order page stock counts", () => {
 	});
 	it("ignores an answer after the customer left", () => {
 		expect(countApplies({ status: "stock_wait", source: "page" })).toBe(true);
+		expect(countApplies({ status: "approval_wait", source: "page" })).toBe(true);
 		for (const status of ["handover", "placed", "pay_wait", "collecting"]) expect(countApplies({ status, source: "page" })).toBe(false);
 		expect(countApplies({ status: "stock_wait", source: "chat" })).toBe(false);
 	});
