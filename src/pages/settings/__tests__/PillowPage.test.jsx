@@ -105,6 +105,14 @@ describe("PillowPage", () => {
 		pillow.current = null;
 	});
 
+	it("on the order page the Gemini rows are gone; the Orders by switch stays as the way back (2026-12-23)", () => {
+		pillow.current = { ...BASE, mode: "page" };
+		render(<PillowPage />);
+		for (const t of ["Gemini key", "Personality", "Shop notes", "Gemini use"]) expect(screen.queryByText(t)).toBeNull();
+		expect(screen.getByText("Gemini reads orders")).toBeTruthy();
+		pillow.current = null;
+	});
+
 	it("shows the day's numbers, hands-free out of placed", () => {
 		day.current = DAY;
 		render(<PillowPage />);
