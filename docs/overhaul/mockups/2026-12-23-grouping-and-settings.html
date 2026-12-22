@@ -77,8 +77,6 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 .mc .pr{position:absolute;right:12px;bottom:8px;font-size:14px;font-weight:600;color:var(--secondary-c);font-variant-numeric:tabular-nums}
 .mc .pr em{font-style:normal;font-size:11.5px;font-weight:500;color:var(--muted);margin-right:3px}
 .mc .q{position:absolute;right:8px;top:8px;min-width:24px;height:24px;border-radius:12px;background:var(--primary);color:var(--primary-c);font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
-/* a group: a second card edge behind, so it reads as "several inside" */
-.mc.grp{box-shadow:var(--card),0 5px 0 -2px var(--b100),0 5px 0 -1px var(--b300),0 9px 0 -4px var(--b100),0 9px 0 -3px var(--b300);margin-bottom:6px}
 .mc.grp .nt{color:var(--text);font-weight:600}
 .mc.ring{outline:2.5px solid var(--primary);outline-offset:2px}
 
@@ -340,7 +338,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 <div class="row">
   <div class="col wide">
     <h3>P1 · New order, Rice: two grouped entries</h3>
-    <p class="c" style="min-height:0">ဇလုံ and ဖက်တီး each take one card. A second card edge behind them says there is more than one inside. The bottom line says how many kinds, and the price says "from". The count badge adds up every item of the group in the cart. Search still finds each item by its own name.</p>
+    <p class="c" style="min-height:0">ဇလုံ and ဖက်တီး each take one plain card, like every other dish. The bottom line says how many kinds, and the price says "from". The count badge adds up every item of the group in the cart. Search still finds each item by its own name.</p>
     <div class="tablet">
       <div class="side"><i></i><i class="on"></i><i></i><i></i><i></i></div>
       <div class="main">
@@ -536,7 +534,7 @@ h1.page{font-size:24px;letter-spacing:-.01em}
             <div class="notein"><svg class="i"><use href="#pen"/></svg>ဒီမှာ ရေးပါ…</div>
           </section>
         </div>
-        <div class="ft"><div class="stepper"><span class="off"><svg class="i"><use href="#minus"/></svg></span><b class="num">1</b><span><svg class="i"><use href="#plus"/></svg></span></div><span class="cta off">ဆက်သွားမယ်</span></div>
+        <div class="ft"><div class="stepper"><span class="off"><svg class="i"><use href="#minus"/></svg></span><b class="num">1</b><span><svg class="i"><use href="#plus"/></svg></span></div><span class="cta off">ထည့်မယ်</span></div>
       </div>
     </div>
   </div>
@@ -840,9 +838,9 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 <div class="calls">
   <h2>My calls (say no to any)</h2>
   <ul>
-    <li>POS grouped card: a second card edge behind it, "2 kinds" on the bottom line, price as "from ฿40". Order App row: "2 မျိုး" under the name, "฿40 မှစ" as the price.</li>
+    <li>POS grouped card: a plain card like the others, "2 kinds" on the bottom line, price as "from ฿40". Order App row: "2 မျိုး" under the name, "฿40 မှစ" as the price.</li>
     <li>Chips show each item's full name as typed (ဇလုံ(ချဉ်ပေါင်)) and its own price, not a shortened flavour name.</li>
-    <li>Before a pick, a dashed box says add-ons come after; in the Order App the button reads Continue (off), as the dish sheet does today while a choice is missing. In the POS it reads "Add to order" (off) with no price.</li>
+    <li>Before a pick, a dashed box says add-ons come after; in the Order App the button reads ထည့်မယ် (off) like the POS Add to order, and shows the price once a flavour is picked; while a choice is missing. In the POS it reads "Add to order" (off) with no price.</li>
     <li>Cancel in the POS group sheet is soft red, per your Cancel rule. Today's add-on sheet has a grey Cancel; the build would make both match whichever you prefer.</li>
     <li>Only the two ဖက်တီး items you named are grouped. ဖက်တီး (ဝက်ကြော်), (ကြက်) and (ကြက်ပေါင် 2တုံး) stay plain unless you add them.</li>
     <li>Group field: a text box with tiles for groups already used in the category; no separate groups list page.</li>

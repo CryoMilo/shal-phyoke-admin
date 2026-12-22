@@ -1146,3 +1146,7 @@ Damian settled the grouping rules: nothing picked when the pop-up opens, groups 
 ## 2026-12-23: order requests released
 
 With the shop closed and Damian's go, I released order requests: the migration, the Pillow deploy, develop into main (both sites rebuilt) and the print-bridge stock check sound. Production had no drafts in the old stages. Pillow is on in order-page mode, so new app orders go through Order requests from now on. Damian still has to pull and restart the print bridge on the shop laptop, brief staff and admins, and regroup the delivery places into buildings.
+
+## 2026-12-23: mockups approved, logout incident
+
+Damian approved the grouping/settings/customer-link mockups with two changes (plain group card; ထည့်မယ် button like the POS), logged to build later. He then reported that fee, approve and cancel failed in production after he did a staff stock count. The auth logs showed the admin account being logged out on one device to switch to Staff, and because logout was global it killed the admin login on his phone too; Pillow refused those calls. I made logout local-only and gave the 401 a clear message (PR #79, merged to develop). The "customer cancelled" notices were real taps on the order page Cancel, which has no confirm step; I suggested adding one.
