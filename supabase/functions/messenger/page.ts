@@ -119,15 +119,63 @@ export function mergeAsks(prev: StoredAsk[], all: Ask[]) {
 export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown }, now = new Date()) =>
 	menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
 
-// The 2-order cap (Damian, 2026-12-21), over this customer's page drafts: a new order waits while one is being
-// approved, and never makes a third unfinished one. The cart being built (collecting) never counts.
-// Changing an order already being checked or paid is not a new order: the cap only meets new ones.
-export const editingOrder = (d: { source?: string | null; status: string } | null) => d?.source === "page" && d.status !== "slip_wait";
+// The 2-order cap (Damian, 2026-12-21, updated 2026-12-22): a new order waits while an earlier one is anywhere
+// before Paid, and never makes a third unfinished one. Only the cart being built is edited in place; a sent request
+// is withdrawn (Change order) first.
+export const editingOrder = (d: { source?: string | null; status: string } | null) => d?.source === "page" && d.status === "collecting";
 type CapRow = { status: string; order_status: string | null; delivered_at: string | null };
+const BEFORE_PAID = ["approval_wait", "pay_wait", "slip_wait"];
 const unfinished = (r: CapRow) =>
-	["stock_wait", "fee_wait", "pay_wait", "slip_wait"].includes(r.status) || (r.status === "placed" && !r.delivered_at && !["completed", "cancelled"].includes(r.order_status ?? ""));
+	BEFORE_PAID.includes(r.status) || (r.status === "placed" && !r.delivered_at && !["completed", "cancelled"].includes(r.order_status ?? ""));
 export const cartBlock = (rows: CapRow[]): null | "first_waiting" | "two_open" =>
-	rows.some((r) => r.status === "slip_wait") ? "first_waiting" : rows.filter(unfinished).length >= 2 ? "two_open" : null;
+	rows.some((r) => BEFORE_PAID.includes(r.status)) ? "first_waiting" : rows.filter(unfinished).length >= 2 ? "two_open" : null;
+
+// The request clock (spec: the shop clock, the staff speaker, the 30 minutes to pay). Run once a minute per request.
+export type ClockAction = "sound" | "handover" | "nudge" | "ask_cancel" | "timeout" | "expire";
+export type ClockDraft = {
+	status: string;
+	stage_at: string | null;
+	count_with: "staff" | "admin" | null;
+	count_at: string | null;
+	counting: boolean;
+	sounded: number;
+	nudged_at: string | null;
+	ask_cancel: boolean;
+};
+const MIN = 60_000;
+export function clockActions(d: ClockDraft, now: Date, handover: boolean): ClockAction[] {
+	if (!d.stage_at) return [];
+	const inStage = now.getTime() - Date.parse(d.stage_at);
+	if (d.status === "pay_wait") return inStage >= 30 * MIN ? ["expire"] : [];
+	if (d.status !== "approval_wait" && d.status !== "slip_wait") return [];
+	if (inStage >= 15 * MIN) return ["timeout"];
+	const out: ClockAction[] = [];
+	if (d.status === "approval_wait" && d.count_with === "staff" && d.counting && d.count_at) {
+		const counting = now.getTime() - Date.parse(d.count_at);
+		// One announcement when the count starts and one each minute: 3 in all when it then moves to admins.
+		const due = Math.floor(counting / MIN) + 1;
+		if (d.sounded < (handover ? Math.min(due, 3) : due)) out.push("sound");
+		if (handover && counting >= 2 * MIN) out.push("handover");
+	}
+	if (inStage >= 2 * MIN && now.getTime() - Date.parse(d.nudged_at ?? d.stage_at) >= 2 * MIN) out.push("nudge");
+	if (inStage >= 10 * MIN && !d.ask_cancel) out.push("ask_cancel");
+	return out;
+}
+
+// Approve is on once every count is in, stock isn't short, and the fee is set (or pickup, or a nearby place).
+export const approvable = (d: { asks: StoredAsk[]; fulfilment: string | null; fee_done: boolean | null; stock_done: boolean | null }) =>
+	!(d.asks ?? []).some((a) => a.answer === null) && d.stock_done !== false && (d.fulfilment === "pickup" || d.fee_done === true);
+
+// How much of each source a cart uses (what a request holds).
+export function sourceNeeds(items: PageItem[], sources: Record<string, Source[]>): { kind: string; source_id: string; qty: number }[] {
+	const out = new Map<string, { kind: string; source_id: string; qty: number }>();
+	for (const it of items) for (const u of uses(it)) for (const s of sources[u.id] ?? []) {
+		const n = out.get(key(s)) ?? { kind: s.kind, source_id: s.source_id, qty: 0 };
+		n.qty += u.qty * s.uses;
+		out.set(key(s), n);
+	}
+	return [...out.values()];
+}
 
 // Lines that want more than is left, in cart order, with the most each can still have.
 export function overCount(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[]): { index: number; max: number }[] {
@@ -191,7 +239,7 @@ export function slipType(b: Uint8Array): "image/jpeg" | "image/png" | "image/web
 	return null;
 }
 
-// The customer may ask the shop to check the payment 3 minutes after the slip, then once every 3 minutes.
+// The customer may ask the shop to look 3 minutes into a stage, then once every 3 minutes.
 export const REMIND_MS = 3 * 60_000;
-export const remindDue = (slipAt: string | null, remindedAt: string | null, now = new Date()) =>
-	!!slipAt && now.getTime() - Date.parse(slipAt) >= REMIND_MS && (!remindedAt || now.getTime() - Date.parse(remindedAt) >= REMIND_MS);
+export const remindDue = (stageAt: string | null, remindedAt: string | null, now = new Date()) =>
+	!!stageAt && now.getTime() - Date.parse(stageAt) >= REMIND_MS && (!remindedAt || now.getTime() - Date.parse(remindedAt) >= REMIND_MS);

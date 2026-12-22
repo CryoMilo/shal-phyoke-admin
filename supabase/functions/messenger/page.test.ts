@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartBlock, editingOrder, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -152,11 +152,13 @@ describe("takingOrders", () => {
 
 describe("cartBlock", () => {
 	const r = (status: string, order_status: string | null = null, delivered_at: string | null = null) => ({ status, order_status, delivered_at });
-	it("a second order waits while the first is being approved", () => {
+	it("a second order waits while the first is anywhere before Paid", () => {
 		expect(cartBlock([r("slip_wait")])).toBe("first_waiting");
+		expect(cartBlock([r("approval_wait")])).toBe("first_waiting");
+		expect(cartBlock([r("pay_wait")])).toBe("first_waiting");
 	});
 	it("two unfinished page orders block a third", () => {
-		expect(cartBlock([r("placed", "pending"), r("pay_wait")])).toBe("two_open");
+		expect(cartBlock([r("placed", "pending"), r("placed", "out_for_delivery")])).toBe("two_open");
 		expect(cartBlock([r("placed", "pending"), r("placed", "ready")])).toBe("two_open");
 	});
 	it("delivered, completed or cancelled orders free their place; the cart itself never counts", () => {
@@ -168,13 +170,78 @@ describe("cartBlock", () => {
 });
 
 describe("editingOrder", () => {
-	it("a page order still being checked or paid is edited, so the cap does not apply to it", () => {
-		expect(editingOrder({ source: "page", status: "pay_wait" })).toBe(true);
+	it("only a page cart still being built is edited; a sent request is withdrawn first", () => {
 		expect(editingOrder({ source: "page", status: "collecting" })).toBe(true);
+		expect(editingOrder({ source: "page", status: "approval_wait" })).toBe(false);
+		expect(editingOrder({ source: "page", status: "pay_wait" })).toBe(false);
 	});
 	it("a new order meets the cap: none open, one waiting for Paid, or a chat draft", () => {
 		expect(editingOrder(null)).toBe(false);
 		expect(editingOrder({ source: "page", status: "slip_wait" })).toBe(false);
 		expect(editingOrder({ source: "chat", status: "collecting" })).toBe(false);
+	});
+});
+
+describe("clockActions", () => {
+	const t0 = Date.parse("2026-12-22T03:00:00Z");
+	const at = (m: number, s = 0) => new Date(t0 + m * 60_000 + s * 1000);
+	const iso = (m: number) => at(m).toISOString();
+	const base = { status: "approval_wait", stage_at: iso(0), count_with: "staff" as const, count_at: iso(0), counting: true, sounded: 0, nudged_at: null, ask_cancel: false };
+	it("staff count: the speaker at 0, 1 and 2 minutes, then the hand-over", () => {
+		expect(clockActions(base, at(0, 30), true)).toEqual(["sound"]);
+		expect(clockActions({ ...base, sounded: 1 }, at(1, 5), true)).toEqual(["sound"]);
+		expect(clockActions({ ...base, sounded: 2, nudged_at: iso(2) }, at(2, 5), true)).toEqual(["sound", "handover"]);
+		expect(clockActions({ ...base, count_with: "admin", sounded: 3, nudged_at: iso(2) }, at(3, 5), true)).not.toContain("sound");
+	});
+	it("hand-over off: the speaker every minute, never a hand-over", () => {
+		const a = clockActions({ ...base, sounded: 4, nudged_at: iso(4) }, at(4, 5), false);
+		expect(a).toEqual(["sound"]);
+	});
+	it("no count waiting: no speaker", () => {
+		expect(clockActions({ ...base, count_with: null, count_at: null, counting: false }, at(0, 30), true)).toEqual([]);
+	});
+	it("to approve: admins reminded every 2 minutes, the customer asked at 10, cancelled at 15", () => {
+		const q = { ...base, count_with: null, count_at: null, counting: false };
+		expect(clockActions(q, at(2), true)).toContain("nudge");
+		expect(clockActions({ ...q, nudged_at: iso(2) }, at(3), true)).not.toContain("nudge");
+		expect(clockActions({ ...q, nudged_at: iso(2) }, at(4), true)).toContain("nudge");
+		expect(clockActions({ ...q, nudged_at: iso(10) }, at(10), true)).toContain("ask_cancel");
+		expect(clockActions({ ...q, nudged_at: iso(14), ask_cancel: true }, at(15), true)).toEqual(["timeout"]);
+	});
+	it("slip to check runs the same shop clock, with no speaker", () => {
+		const q = { ...base, status: "slip_wait", count_with: null, count_at: null, counting: false };
+		expect(clockActions(q, at(2), true)).toEqual(["nudge"]);
+		expect(clockActions({ ...q, nudged_at: iso(10) }, at(10), true)).toEqual(["ask_cancel"]);
+		expect(clockActions(q, at(15), true)).toEqual(["timeout"]);
+	});
+	it("waiting for payment: 30 minutes, then expired; no reminders", () => {
+		const q = { ...base, status: "pay_wait", count_with: null, count_at: null, counting: false };
+		expect(clockActions(q, at(29, 59), true)).toEqual([]);
+		expect(clockActions(q, at(30), true)).toEqual(["expire"]);
+	});
+});
+
+describe("approvable", () => {
+	const ask = (answer: unknown) => ({ answer }) as never;
+	it("needs every count, stock not short, and a fee unless pickup", () => {
+		expect(approvable({ asks: [ask(3)], fulfilment: "pickup", fee_done: null, stock_done: true })).toBe(true);
+		expect(approvable({ asks: [], fulfilment: "delivery", fee_done: null, stock_done: true })).toBe(false);
+		expect(approvable({ asks: [ask(null)], fulfilment: "pickup", fee_done: true, stock_done: null })).toBe(false);
+		expect(approvable({ asks: [ask("yes")], fulfilment: "pickup", fee_done: true, stock_done: false })).toBe(false);
+	});
+	it("nothing to check (no counted dish, a nearby place): approve at once", () => {
+		expect(approvable({ asks: [], fulfilment: "delivery", fee_done: true, stock_done: null })).toBe(true);
+		expect(approvable({ asks: [ask("dropped")], fulfilment: "delivery", fee_done: true, stock_done: true })).toBe(true);
+	});
+});
+
+describe("sourceNeeds", () => {
+	it("sums quantity times uses per source", () => {
+		const items = [
+			{ menu_item_id: "rice", name: "r", quantity: 2, price: 59 },
+			{ menu_item_id: "setA", name: "a", quantity: 1, price: 89 },
+		] as never;
+		const sources = { rice: [{ kind: "shared", source_id: "curry", uses: 2, name: "c" }], setA: [{ kind: "shared", source_id: "curry", uses: 1, name: "c" }] } as never;
+		expect(sourceNeeds(items, sources)).toEqual([{ kind: "shared", source_id: "curry", qty: 5 }]);
 	});
 });
