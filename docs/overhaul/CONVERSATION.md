@@ -1152,3 +1152,5 @@ With the shop closed and Damian's go, I released order requests: the migration, 
 Damian approved the grouping/settings/customer-link mockups with two changes (plain group card; ထည့်မယ် button like the POS), logged to build later. He then reported that fee, approve and cancel failed in production after he did a staff stock count. The auth logs showed the admin account being logged out on one device to switch to Staff, and because logout was global it killed the admin login on his phone too; Pillow refused those calls. I made logout local-only and gave the 401 a clear message (PR #79, merged to develop). The "customer cancelled" notices were real taps on the order page Cancel, which has no confirm step; I suggested adding one.
 
 Damian chose to ask for the name on the order page. I mocked up the place screen with one required Name field (delivery and pick up, prefilled for known customers) and sent it for approval.
+
+Damian set the name placeholder to "Messenger ကနာမည်နဲ့တူရပါမယ်" and asked to build and release. I added the required name field and Pillow saving it, tested and rehearsed it, and released it after 01:40: order site first, then Pillow.
