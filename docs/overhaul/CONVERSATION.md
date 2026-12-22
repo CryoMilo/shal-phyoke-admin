@@ -1154,3 +1154,5 @@ Damian approved the grouping/settings/customer-link mockups with two changes (pl
 Damian chose to ask for the name on the order page. I mocked up the place screen with one required Name field (delivery and pick up, prefilled for known customers) and sent it for approval.
 
 Damian set the name placeholder to "Messenger ကနာမည်နဲ့တူရပါမယ်" and asked to build and release. I added the required name field and Pillow saving it, tested and rehearsed it, and released it after 01:40: order site first, then Pillow.
+
+Damian logged four new fixes: the missing minus button in the order app menu list, "Submitted by Pillow" instead of "Order page" on POS order cards, a fuller Order requests page like the other admin pages, and two Pillow Messenger lines (approved now says to upload the slip in the App; the placed message sends the tracking link as a separate message).
