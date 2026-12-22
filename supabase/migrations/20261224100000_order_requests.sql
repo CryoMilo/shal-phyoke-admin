@@ -68,12 +68,13 @@ begin
 end;
 $$;
 
--- The staff Stock Check Request section: only the dishes to count, never the customer, place or prices.
+-- Counts to answer, for whoever holds them: staff (Stock Check Request) or admins once handed over.
+-- Only the dishes to count, never the customer, place or prices.
 create function public.stock_checks() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if public.jwt_role() <> 'staff' then
-    raise exception 'staff only' using errcode = '42501';
+  if public.jwt_role() not in ('staff', 'admin') then
+    raise exception 'pos only' using errcode = '42501';
   end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object('id', d.id, 'count_at', d.count_at, 'asks', (
@@ -94,7 +95,7 @@ begin
       where a.value -> 'answer' = 'null'::jsonb))
       order by d.count_at)
     from public.bot_orders d
-    where d.source = 'page' and d.status = 'approval_wait' and d.count_with = 'staff'
+    where d.source = 'page' and d.status = 'approval_wait' and d.count_with = public.jwt_role()
       and exists (select 1 from jsonb_array_elements(d.asks) a where a.value -> 'answer' = 'null'::jsonb)), '[]');
 end;
 $$;

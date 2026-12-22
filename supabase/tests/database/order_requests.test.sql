@@ -2,7 +2,7 @@
 -- and staff reads, holds kept until Paid.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000009', 'role', 'authenticated', 'email', 'pos@shop.test', 'app_metadata', app)::text, true);
@@ -36,7 +36,7 @@ select pg_temp.as_app('{"role":"admin"}');
 set local role authenticated;
 select is((select r ->> 'fee_needed' from jsonb_array_elements(public.order_requests()) r where r ->> 'id' = 'db000000-0000-0000-0000-000000000001'),
   'true', 'admins read the request; a delivery without a fee needs one');
-select throws_ok($$ select public.stock_checks() $$, '42501', null, 'admins do not read the staff list');
+select is(public.stock_checks(), '[]'::jsonb, 'admins see no count while it is with staff');
 reset role;
 
 select pg_temp.as_app('{"role":"staff"}');
@@ -48,6 +48,18 @@ select ok(public.stock_checks()::text !~ 'Minzayya|Somewhere|59', 'staff never s
 select is((select jsonb_agg(d order by d ->> 'name') from jsonb_array_elements(public.stock_checks() -> 0 -> 'asks' -> 0 -> 'dishes') d),
   '[{"name":"Set A","uses":2},{"name":"ကြက်သားဟင်း ထမင်း","uses":1}]'::jsonb, 'a shared item lists every dish on it');
 reset role;
+
+-- Handed over after 2 minutes: the count moves from staff to admins.
+update public.bot_orders set count_with = 'admin' where id = 'db000000-0000-0000-0000-000000000001';
+select pg_temp.as_app('{"role":"admin"}');
+set local role authenticated;
+select is(jsonb_array_length(public.stock_checks()), 1, 'admins read a count handed to them');
+reset role;
+select pg_temp.as_app('{"role":"staff"}');
+set local role authenticated;
+select is(public.stock_checks(), '[]'::jsonb, 'and it leaves the staff list');
+reset role;
+update public.bot_orders set count_with = 'staff' where id = 'db000000-0000-0000-0000-000000000001';
 
 -- Holds only for counted sources, for the minutes given.
 select set_config('request.jwt.claims', '', true);

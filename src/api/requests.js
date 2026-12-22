@@ -1,13 +1,11 @@
 import { supabase } from "../services/supabase";
 import { ApiError, run } from "./client";
-import { subscribeShop } from "./realtime";
 
 const URL_BASE = import.meta.env.VITE_SUPABASE_URL || "https://placeholder.supabase.co";
 
 // Order requests from the order page (admins), and the stock counts staff answer.
 export const listRequests = () => run(supabase.rpc("order_requests"));
 export const listStockChecks = () => run(supabase.rpc("stock_checks"));
-export const subscribeRequests = (onChange) => subscribeShop("shop:requests", onChange);
 
 // Pillow's POS routes: count, fee, approve, paid, cancel. A refusal throws with the server's code (409 no_longer, not_yours, ...).
 export const posAct = async (route, body) => {
