@@ -39,6 +39,7 @@ import ComboMembers from "./ComboMembers";
 import { useHoldDrag } from "./combine/useHoldDrag";
 import { CombineConfirmSheet, CombinePickerSheet } from "./combine/CombineSheets";
 import { combineBlock } from "../../utils/combineRules";
+import { StockCheckSection } from "../requests/StockCheckSection";
 
 
 
@@ -47,7 +48,7 @@ const inProgressOrders = new Set();
 const NO_ORDERS = [];
 
 const ActiveOrdersTab = () => {
-	const { isAdmin } = useAuth();
+	const { isAdmin, role } = useAuth();
 	const recordStaffTrip = useRecordStaffTrip();
 	const recordBoltDelivery = useRecordBolt();
 
@@ -167,6 +168,8 @@ const ActiveOrdersTab = () => {
 
 	return (
 		<div className="space-y-8 pb-20">
+			{/* Staff only: counts Pillow needs for an app order, above everything else (approved mockup S1). */}
+			{role === "staff" && <StockCheckSection />}
 			{/* SECTION 1: SINGULAR ORDERS (Takeaway & Delivery) */}
 			<section>
 				<div className="flex flex-wrap justify-between items-center gap-2 mb-4">
