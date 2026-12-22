@@ -22,5 +22,7 @@ export const posAct = async (route, body) => {
 	}
 	if (res.ok) return;
 	const { code } = await res.json().catch(() => ({}));
-	throw new ApiError(code === "no_longer" || code === "not_yours" ? "Already handled" : "Couldn't send, try again", { code: code ?? String(res.status) });
+	const message =
+		code === "no_longer" || code === "not_yours" ? "Already handled" : code === "auth" ? "Logged out on this device, sign in again" : "Couldn't send, try again";
+	throw new ApiError(message, { code: code ?? String(res.status) });
 };
