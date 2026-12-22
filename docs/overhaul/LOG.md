@@ -1017,3 +1017,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-22: KPay question answered: today KPay hands the order over (status handover), releases holds and the card leaves Order requests. Proposal to keep it on the board as a KPay card awaits Damian's yes.
 - 2026-12-22: Production note: the live places are still "Lumpini A" style with no buildings; they keep working as plain places until an admin regroups them in Settings › Pillow › Delivery places.
 - 2026-12-22: Damian: keep KPay as it is (hand over, card leaves Order requests). KPay card proposal dropped.
+- 2026-12-22: Merged PR #75 (order-requests review fixes + order-page fixes) and PR #76 (Impeccable 4.13.16) into develop on Damian's word. Nothing open into develop. Production still waits for after 22:00 and his go.

@@ -1122,3 +1122,5 @@ Damian dropped the cart redesign. For the address screen he explained that we de
 He also asked how a KPay order shows in Order requests. Today it doesn't: KPay hands the order to a person, frees the kept dishes, sends a Telegram note, and the card disappears. I proposed keeping it on the board as a KPay card with its dishes still kept and the same Confirm payment and Cancel buttons. That waits for his answer.
 
 Damian decided to keep KPay as it is: the order is handed to a person and leaves Order requests. The KPay card proposal is dropped.
+
+Damian asked to merge everything into develop, so PRs #75 and #76 went in. Production is the next step, after 22:00 and only with his go.
