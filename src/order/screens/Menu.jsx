@@ -52,7 +52,7 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 	);
 }
 
-export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, onCategory, onPick }) {
+export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, onCategory, onPick, onDrop }) {
 	const list = cat === "popular" ? popular : items.filter((i) => catOf(i) === cat);
 	const title = (c) => (c === "popular" ? t("popular") : catTitle(c, lang));
 	const tabs = [...(popular.length ? ["popular"] : []), ...cats];
@@ -71,28 +71,37 @@ export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, o
 					const inCart = cart.filter((l) => l.menu_item_id === item.id).reduce((s, l) => s + l.quantity, 0);
 					const out = item.is_active === false || item.left === 0;
 					const cap = addCap(item, cart);
+					const blocked = !canOrder || out || (cap < 1 && !inCart);
+					// In the cart: "− ฿price +" (Damian, 2026-12-23); the count sits on the plus.
 					return (
-						<button
-							key={item.id}
-							className={`lrow${inCart ? " has" : ""}${out || item.held ? " out" : ""}`}
-							disabled={!canOrder || out || (cap < 1 && !inCart)}
-							onClick={() => onPick(item)}>
-							<div>
+						<div key={item.id} className={`lrow${inCart ? " has" : ""}${out || item.held ? " out" : ""}`}>
+							<button className="lmain" disabled={blocked} onClick={() => onPick(item)}>
 								<div className="mmn">
 									{dishName(item, lang)}
 									{!out && !item.held && item.left != null && item.left <= 5 && <span className="tag2">{t("left", { n: item.left })}</span>}
 								</div>
-								{out ? (
-									<div className="why">{t("sold_out")}</div>
-								) : item.held ? (
-									<div className="why">{t("on_hold")}</div>
-								) : null}
-							</div>
-							<span className="p num">฿{Number(item.price)}</span>
-							<span className="pl" aria-hidden="true">
-								{inCart ? <span className="num">{inCart}</span> : <Icon name="plus" />}
-							</span>
-						</button>
+								{out ? <div className="why">{t("sold_out")}</div> : item.held ? <div className="why">{t("on_hold")}</div> : null}
+							</button>
+							{inCart ? (
+								<div className="lstep">
+									<button className="pl" aria-label={t("less")} onClick={() => onDrop(item)}>
+										<Icon name="minus" />
+									</button>
+									<span className="p num">฿{Number(item.price)}</span>
+									<button className="pl plus" aria-label={t("more")} disabled={!canOrder || out || cap < 1} onClick={() => onPick(item)}>
+										<Icon name="plus" />
+										<b className="cnt num">{inCart}</b>
+									</button>
+								</div>
+							) : (
+								<button className="lend" disabled={blocked} aria-label={`${t("add")} ${dishName(item, lang)}`} onClick={() => onPick(item)}>
+									<span className="p num">฿{Number(item.price)}</span>
+									<span className="pl" aria-hidden="true">
+										<Icon name="plus" />
+									</span>
+								</button>
+							)}
+						</div>
 					);
 				})}
 			</div>

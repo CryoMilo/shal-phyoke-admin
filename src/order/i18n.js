@@ -43,6 +43,8 @@ const my = {
 	over: "{name} က {n} ပွဲပဲ ကျန်ပါတော့တယ်",
 	set_to: "{n} ပွဲ ပြောင်းမယ်",
 	remove: "ဖယ်မယ်",
+	less: "တစ်ခု လျှော့မယ်", // draft
+	more: "တစ်ခု ထပ်ထည့်မယ်", // draft
 	empty_cart: "ခြင်းတောင်းထဲ ဘာမှ မရှိသေးပါ",
 	use_coupon: "฿{v} လျှော့ coupon သုံးမယ်",
 	coupon_on: "Coupon သုံးထားပါတယ်",
@@ -110,6 +112,8 @@ const my = {
 	wait_menu: "Menu ကြည့်မယ်",
 	waiting_bar: "Order အတည်ပြုပေးနေပါတယ် · ပြန်ကြည့်မယ်", // draft
 	cancel_order: "Cancel", // Damian, 2026-12-22
+	sure_cancel: "Order ကို cancel လုပ်မှာ သေချာလား", // draft
+	keep_order: "မဖျက်တော့ဘူး", // draft
 	ask_cancel: "စောင့်ရတာ ကြာနေလို့ တောင်းပန်ပါတယ်", // draft
 	ask_cancel_sub: "Cancel လုပ်မလား၊ ၅ မိနစ် ထပ်စောင့်မလား ရွေးပေးပါ", // draft
 	wait_more: "၅ မိနစ် ထပ်စောင့်မယ်", // draft
@@ -173,6 +177,8 @@ const en = {
 	over: "Only {n} {name} left",
 	set_to: "Make it {n}",
 	remove: "Remove",
+	less: "One less",
+	more: "One more",
 	empty_cart: "Your cart is empty",
 	use_coupon: "Use a ฿{v} off coupon",
 	coupon_on: "Coupon applied",
@@ -239,6 +245,8 @@ const en = {
 	wait_menu: "Browse the menu",
 	waiting_bar: "Waiting for the shop to approve · tap to see",
 	cancel_order: "Cancel",
+	sure_cancel: "Cancel this order?",
+	keep_order: "Keep it",
 	ask_cancel: "Sorry, this is taking a while",
 	ask_cancel_sub: "Cancel, or wait 5 more minutes?",
 	wait_more: "Wait 5 more minutes",

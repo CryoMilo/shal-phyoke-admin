@@ -69,7 +69,13 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .lrow .p{margin-left:auto;font-weight:800;font-size:15px;white-space:nowrap}
 .lrow .pl{width:38px;height:38px;border-radius:50%;border:1.5px solid #1c1a17;display:grid;place-items:center;flex:none}
 .lrow .pl svg{width:18px;height:18px}
-.lrow.has .pl{background:#1c1a17;color:#ffc21a;font-weight:800;font-size:14px}
+.lrow .lmain{flex:1;min-width:0;text-align:left;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.lrow .lend{display:flex;align-items:center;gap:10px;margin-left:auto;align-self:stretch}
+.lrow .lstep{display:flex;align-items:center;gap:8px;margin-left:auto}
+.lrow .lstep .p{margin:0;min-width:44px;text-align:center}
+.lrow .pl.plus{background:#1c1a17;color:#ffc21a;position:relative}
+.lrow .pl:disabled{opacity:.35}
+.lrow .cnt{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#f39c12;color:#1c1a17;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px}
 .lrow .why{font-size:11.5px;font-weight:600;color:#6d6252}
 .lrow.out .mmn,.lrow.out .p{opacity:.45}
 .lrow.out .pl{border-style:dashed;opacity:.4}
