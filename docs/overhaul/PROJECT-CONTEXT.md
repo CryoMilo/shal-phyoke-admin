@@ -98,5 +98,5 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Checks pass locally: vitest 1012, messenger 252, pgTAP 695, `requests.sh` 25. print-bridge branch `feat/stock-check-sound` (placeholder sound, not pushed).
 - Merged into develop (#73, #74, #66, #69). Open: PR #75 (review fixes + order-page fixes: POS-style set sheet, no bar on the waiting screen, full ticket on the last screen) and PR #76 (Impeccable 4.13.16).
 - Order page (PR #75): places have buildings (admin sheet, comma list; page shows them after a place is tapped; no room; address "Place, Building"), pay screen amount-first, plain order card on the last screen. Cart unchanged (Damian). Live places must be regrouped by an admin after release (old "Lumpini A" entries still work as plain places).
-- Open question: KPay currently hands over and drops off Order requests; proposal to keep it as a KPay card awaits Damian.
+- KPay stays a hand-over: the card leaves Order requests and an admin finishes it in Messenger and the POS (Damian, 2026-12-22).
 - Next: Damian's hand check → merge #75/#76 → production per `release-runbook.md` › Order requests, after 22:00 with his go.
