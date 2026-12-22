@@ -1098,3 +1098,5 @@ Damian approved the mockups ("Design is Approved") and asked to strip ရှင�
 
 ## 2026-12-22 · First hand check of order requests
 Damian found the Set C choice sheet broken, the wait list text misaligned, no order items or clear customer details on the admin sheet, the staff count timer restarting when the customer changed the order, and two cards for one order. Causes: my new style name clashed with the set sheet's; the wait list had been caught by last week's cart line restyle; and the second card was a leftover from my rehearsal script. On his call the customer can no longer change a sent order (so the count clock no longer restarts); the waiting screen offers a special request instead. The admin sheet now reads like an Active order card: phone and address to copy, the special request, each line with its extras, set choices and note, and the totals.
+
+The automatic security review pointed out that only the page enforced the lock, so the server now refuses a take-back and a second special request too. While proving it, I found my rehearsal script had been silently mangling some request bodies (a bash quirk); fixed, and all 28 checks pass for real.
