@@ -121,7 +121,7 @@ export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown }, now
 
 // The 2-order cap (Damian, 2026-12-21, updated 2026-12-22): a new order waits while an earlier one is anywhere
 // before Paid, and never makes a third unfinished one. Only the cart being built is edited in place; a sent request
-// is withdrawn (Change order) first.
+// is locked once sent.
 export const editingOrder = (d: { source?: string | null; status: string } | null) => d?.source === "page" && d.status === "collecting";
 type CapRow = { status: string; order_status: string | null; delivered_at: string | null };
 const BEFORE_PAID = ["approval_wait", "pay_wait", "slip_wait"];

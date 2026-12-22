@@ -738,7 +738,7 @@ class Http extends Error {
 		super(String(body.code));
 	}
 }
-const PAGE_ROUTES = ["state", "cart", "place", "coupon", "slip", "notes", "kpay", "remind", "withdraw", "cancel", "extend"];
+const PAGE_ROUTES = ["state", "cart", "place", "coupon", "slip", "notes", "kpay", "remind", "cancel", "extend"];
 const rpc = async <T,>(db: Db, fn: string, args: Record<string, unknown>) => {
 	const { data, error } = await db.rpc(fn, args);
 	if (error) throw error;
@@ -770,7 +770,6 @@ async function onPage(req: Request, route: string) {
 		if (route === "notes") await pageNotes(db, psid, body);
 		if (route === "kpay") await pageKpay(db, psid);
 		if (route === "remind") await pageRemind(db, psid);
-		if (route === "withdraw") await pageWithdraw(db, psid);
 		if (route === "cancel") await pageCancel(db, psid);
 		if (route === "extend") await pageExtend(db, psid);
 		return json(await pageState(db, token));
@@ -836,7 +835,7 @@ async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) 
 	// An order already started is finished after hours (as in the chat); a new one is not started.
 	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: "closed" });
 	if (d && d.source !== "page" && d.status !== "collecting") throw new Http(409, { code: "in_chat" });
-	// A new page order (not the cart being built) meets the 2-order cap; a sent request is withdrawn first.
+	// A new page order (not the cart being built) meets the 2-order cap.
 	if (!editingOrder(d)) {
 		const block = await pageBlock(db, psid);
 		if (block) throw new Http(409, { code: block });
@@ -910,15 +909,6 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	await notice(`🆕 New order request · ${who(d)}${money(await totalOf(db, d))}${needs ? ` · ${needs}` : ""}\nOpen Order requests in the POS.`);
 	if (counting) await notice(`Stock check: ${list.map((a) => `${a.name} (${a.need})`).join(", ")}`, "stock");
 	await logEvent(db, psid, "request", { draft_id: d.id });
-}
-
-// Change order: back to the cart. Holds go; sending again is a new request.
-async function pageWithdraw(db: Db, psid: string) {
-	const d = await pageDraft(db, psid, ["approval_wait"]);
-	await guarded(db, d, { status: "collecting", asks: [], stock_done: null, count_with: null, count_at: null, stage_at: null, sounded: 0, nudged_at: null, ask_cancel: false, extended: false } as Partial<PageRow>);
-	await rpc(db, "release_holds", { p_draft: d.id });
-	await notice(`↩️ Withdrawn by the customer · ${who(d)}`);
-	await logEvent(db, psid, "withdrawn", { draft_id: d.id });
 }
 
 // The customer's own Cancel, any time before Paid.
@@ -1057,7 +1047,12 @@ async function pageNotes(db: Db, psid: string, body: Record<string, unknown>) {
 		if (notes) await tg("sendMessage", { chat_id: chatFor("handover", groups()), text: adminNote(d.messenger_name, o?.order_number ?? null, notes) });
 	};
 	if (d.status === "placed" || d.status === "delivered") return toAdmins();
-	await db.from("bot_orders").update({ notes: notes || null }).eq("id", d.id);
+	// A sent order is locked: one special request, before Paid, never rewritten (Damian, 2026-12-22).
+	if (!["approval_wait", "pay_wait", "slip_wait"].includes(d.status) || d.notes) throw new Http(409, { code: "step" });
+	if (notes) {
+		const { data: kept } = await db.from("bot_orders").update({ notes }).eq("id", d.id).in("status", ["approval_wait", "pay_wait", "slip_wait"]).is("notes", null).select("id");
+		if (!kept?.length) throw new Http(409, { code: "step" });
+	}
 	// Paid tapped at the same moment: the order was written without the notes, so Admins get them.
 	const { data: after } = await db.from("bot_orders").select("status, order_id").eq("id", d.id).single();
 	if (after?.status === "placed") return toAdmins();

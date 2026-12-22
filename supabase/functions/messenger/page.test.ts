@@ -170,7 +170,7 @@ describe("cartBlock", () => {
 });
 
 describe("editingOrder", () => {
-	it("only a page cart still being built is edited; a sent request is withdrawn first", () => {
+	it("only a page cart still being built is edited; a sent request is locked", () => {
 		expect(editingOrder({ source: "page", status: "collecting" })).toBe(true);
 		expect(editingOrder({ source: "page", status: "approval_wait" })).toBe(false);
 		expect(editingOrder({ source: "page", status: "pay_wait" })).toBe(false);
