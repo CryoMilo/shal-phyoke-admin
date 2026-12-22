@@ -1172,3 +1172,25 @@ Damian approved B1 and B2. All of the v3 mockup is approved and ready to build.
 Damian sent the real stock-check clip. The database was already sending the stock-check alert; the bridge only had a placeholder sound. I swapped in his clip in print-bridge (PR into its main), touching nothing else.
 
 Merged print-bridge PR #4 on Damian's go.
+
+
+## 2026-12-24 · Overnight build of the approved backlog
+
+Damian asked me to build everything logged and approved in one go, push it all to develop, and not ask anything while he slept; my calls go in a report at the end. Mid-build he added: phone toasts like desktop, "improvise" on the Cancel confirm and on the fee buttons and clock times, and a discount field on the request sheet for admins before approving.
+
+What got built, one PR each into develop: the spinner (#81), the Dashboard double refund fix (#84), "Submitted by Pillow", Pillow's approved and placed lines, the square QR card, toasts, the Messenger tag in Customers (#85), the order app stepper and Cancel confirm, staff discounts and the request discount (#86), the stock check slider plus a guard so only admins change a paid order's discount (#87), the B1/B2 request cards with Remind and linking an old customer (#88), slips compressed and purged after 30 days (#89), Settings › Pillow with pause, stamps, ticks, fee buttons and request clock (#90), menu grouping in POS, Order App and the editor (#91), App home banners and category cards with their settings (#92), and hiding the AI-era settings plus removing "If out, suggest" (#93).
+
+The automated security review flagged two things on App home and I fixed both before the last merge: the public menu was handing out banner names (the sheet promises "only you see it") and banners that were off, and the settings page could save over the other order page settings after a failed read. A similar earlier finding about link-customer privacy got an exact-phone match and a no-takeover guard.
+
+Calls I made, for Damian to change if he wants:
+- Pay window stays a fixed 30 minutes (it is in copy and screens); clock auto-cancel is at ask + 5 so "wait 5 more minutes" stays true; fee buttons up to 3; clock limits in the sheet.
+- Remind is once per approval; a card's Paid acts without opening the slip (as in the mockup); ended cards have no buttons; more than 3 dishes shows "N items"; desktop shows the cards in a grid.
+- Link customer: Change unlinks instead of merging; a customer already on another Messenger is refused. I'd still suggest a confirm step (the mockup had none).
+- Menu groups: none seeded; a group with one item left shows as that item; search lists real items; picking another flavour keeps the add-ons it shares.
+- App home: the Popular card stays (not in the mockup's list); old pictures aren't deleted on replace; banners respect reduced motion; with no settings the app looks as today.
+- AI-era: the Orders by switch stays as the rollback; Gemini key, Personality, Shop notes and Gemini use show only while it is on Gemini. Numbers and Feedback stay. DB columns and messenger code untouched.
+- Also kept as before: AskCancel unconfirmed, error toasts kept, phone toast colour #2b2118, dashboard hour bars still count refunded orders, "Messenger bot" label, placed-message link wording.
+
+Not fixed (pre-existing): staff can edit lines of a paid pending order and change its total. Other settings sheets share the failed-read save pattern.
+
+Nothing is in production. Damian's go is needed for migrations 20261225100000 to 20261225100900, the messenger and purge-proofs deploys, and develop → main. His own to-dos stand: shop laptop print-bridge pull and restart, brief staff and admins, regroup delivery places into buildings, set groups in the menu editor, add banners if wanted.
