@@ -1038,3 +1038,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
   2. POS order card "Submitted by Order page" → "Submitted by Pillow" (set in order_page.sql:331 `case when d.source = 'page' then 'Order page' else 'Messenger bot'`, shown in OrderSheet/TakeawayModal/OrderDetailsSheet; needs a migration, old orders keep their text unless updated).
   3. Order requests page (src/pages/OrderRequests.jsx) looks plain: give it the page parts other admin pages have (header, summary, filters/sections, empty state). Needs an impeccable mockup first.
   4. Pillow Messenger lines (supabase/functions/messenger/lines.ts): approved (line 46) → "Order အတည်ပြုပြီးပါပြီ၊ App မှာ ငွေလွှဲ slip လေးတင်ပေးပါ"; the placed message (line 97) sends the tracking link as its own second message, after "…ဒီ link မှာစောင့်ကြည့်လို့ရပါတယ်".
+- 2026-12-23: Minus button design (Damian): each Order App menu row shows a stepper "− ฿price +" (not a − beside the count).
