@@ -40,7 +40,8 @@ describe("stock asks", () => {
 	], menu);
 	it("groups dishes by shared item", () => {
 		expect(asks(items, sources, [])).toEqual([
-			{ kind: "shared", source_id: "ek", name: "Ei Kyar Kway", need: 6, parts: "2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +", numbers: [1, 2, 3, 4, 5] },
+			{ kind: "shared", source_id: "ek", name: "Ei Kyar Kway", need: 6, parts: "2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +",
+				used: [{ as: "dish", line: "ပဲအီကြာ", qty: 2, each: 2 }, { as: "addon", line: "မုန့်ဟင်းခါး", qty: 2, each: 1 }], numbers: [1, 2, 3, 4, 5] },
 		]);
 	});
 	it("skips known counts and answered ones", () => {
