@@ -39,7 +39,7 @@ describe("StockCheckSection", () => {
 		show();
 		fireEvent.click(await screen.findByRole("button", { name: /Enough/ }));
 		fireEvent.click(screen.getByRole("button", { name: /Send count/ }));
-		await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("Stock check answered on another phone"));
 		await waitFor(() => expect(screen.queryByText("Stock Check Request")).toBeNull());
+		expect(showToast.success).not.toHaveBeenCalled();
 	});
 });

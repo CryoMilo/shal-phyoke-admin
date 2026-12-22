@@ -43,7 +43,7 @@ const my = {
 	pageButton: "မီနူးကြည့်ပြီး မှာမယ်", // draft, Messenger cuts button titles at 20
 	kpayPage: "KPay နဲ့ ဆက်လုပ်ပေးပါမယ်ရှင့် admin က ဒီမှာ ပြန်ဖြေပေးပါမယ်ရှင့်", // draft
 	pageTimeout: "ခဏစောင့်ပေးပါရှင့် admin က ဒီမှာ ဆက်ကူညီပေးပါမယ်ရှင့်", // draft
-	approved: "Order အတည်ပြုပြီးပါပြီ၊ page မှာ ငွေလွှဲပေးပါ", // draft (approved mockup)
+	approved: "Order အတည်ပြုပြီးပါပြီ၊ App မှာ ငွေလွှဲ slip လေးတင်ပေးပါ", // Damian, 2026-12-23
 	notServing: "အခု order လက်မခံနိုင်လို့ တောင်းပန်ပါတယ်", // draft (approved mockup)
 	payExpired: "မိနစ် ၃၀ အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီ", // draft
 };
@@ -91,10 +91,11 @@ const en: typeof my = {
 
 export const SAY = { my, en };
 
-export const placed = (lang: Lang, link: string) =>
+// The link goes as its own message after this one (Damian, 2026-12-23), so Messenger shows it as a link card.
+export const placed = (lang: Lang) =>
 	lang === "en"
-		? `Your order is placed\nWe deliver within 30 minutes 🙏🏼\n\nYou can follow it here\n${link}`
-		: `Order လေးတင်ထားပါပြီ\nမိနစ် ၃၀ အတွင်းအမြန်ဆုံးပို့ပေးပါတယ် 🙏🏼\n\nအော်ဒါအခြေအနေလေးကို ဒီ link မှာစောင့်ကြည့်လို့ရပါတယ်\n${link}`; // real
+		? "Your order is placed\nWe deliver within 30 minutes 🙏🏼\n\nYou can follow it with the link below"
+		: "Order လေးတင်ထားပါပြီ\nမိနစ် ၃၀ အတွင်းအမြန်ဆုံးပို့ပေးပါတယ် 🙏🏼\n\nအော်ဒါအခြေအနေလေးကို အောက်က link မှာစောင့်ကြည့်လို့ရပါတယ်"; // real, last line draft
 
 export const priceText = (lang: Lang, items: { name: string; english?: string | null; price: number }[]) =>
 	items.map((i) => (lang === "en" ? `${i.english || i.name} is ฿${i.price}` : `${i.name} ${i.price} ပါရှင့်`)).join("\n");
