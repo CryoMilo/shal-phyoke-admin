@@ -49,11 +49,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .pop .pic{height:100%}
 .pop span{position:absolute;left:14px;bottom:12px;background:#1c1a17;color:#ffc21a;font-weight:800;font-size:13px;border-radius:999px;padding:6px 12px}
 .cat{position:relative;display:flex;width:100%;margin-top:12px;height:118px;border-radius:18px;overflow:hidden;background:#fffaf0;box-shadow:0 6px 14px rgba(60,40,10,.10);align-items:center;padding:0 18px;text-align:left}
-.cat .pic{position:absolute;right:0;top:0;bottom:0;width:60%;-webkit-mask:linear-gradient(to left,#000 45%,transparent);mask:linear-gradient(to left,#000 45%,transparent)}
-.cat .wash{position:absolute;inset:0;background:linear-gradient(to left,var(--c) 0%,color-mix(in srgb,var(--c) 55%,transparent) 38%,transparent 72%)}
+/* App home cards (mockup O1, 2026-12-23): solid colour, the picture on the right untouched, a blend over its left 42%. */
+.cat{background:var(--c)}
+.cat .pic{position:absolute;right:0;top:0;bottom:0;width:62%;-webkit-mask:linear-gradient(to right,transparent 0,#000 42%);mask:linear-gradient(to right,transparent 0,#000 42%)}
 .cat .tt{position:relative;z-index:1}
 .cat .tt b{display:block;font-family:var(--f);font-weight:900;font-size:22px;line-height:1.45}
-.cat .tt em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#4a4237;margin-top:2px}
+.cat .tt em{display:block;font-style:normal;font-size:12px;font-weight:600;color:rgba(28,26,23,.75);margin-top:2px}
 .browse{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:#fde7d6;color:#7a2e0b;font-size:12.5px;font-weight:600;text-align:center}
 
 /* ---------- category list ---------- */
@@ -367,3 +368,11 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 /* Menu groups (2026-12-23): before a dish is picked, the add-ons wait in a dashed box. */
 .sh2 .later{margin-top:10px;border:1.5px dashed #d8cbb3;border-radius:12px;padding:12px;text-align:center;font-size:13px;color:#6d6252}
 .lend .pl b{font-size:13px;font-weight:800}
+/* Banners: edge to edge at the top of Home, 200 px, swiped or sliding by themselves. */
+.bnr{position:relative;height:200px;margin:-16px -16px 12px;overflow:hidden;background:#d9c3a0}
+.bnr .track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.bnr .track::-webkit-scrollbar{display:none}
+.bnr img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;user-select:none;-webkit-user-drag:none}
+.bnr .dots2{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.bnr .dots2 i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.6);transition:width .2s}
+.bnr .dots2 i.on{width:18px;background:#fff}

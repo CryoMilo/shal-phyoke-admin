@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { foldGroups } from "../../utils/menuGroups";
 import { pictureUrl } from "../../api/orderPage";
-import { addCap, catOf, catTitle, categoryColour, dishName } from "../logic";
+import { addCap, catOf, catTitle, dishName, homeBanners, homeCards } from "../logic";
 
 // A picture Damian uploads later: until then (or if it fails), the warm placeholder colour.
 function Picture({ name }) {
@@ -10,10 +10,55 @@ function Picture({ name }) {
 	return <div className="pic">{ok && <img src={pictureUrl(name)} alt="" loading="lazy" onError={() => setOk(false)} />}</div>;
 }
 
-export function Home({ t, lang, items, cats, popular, stamps, open, part, browse, onCategory, onCoupons }) {
+// Banners (mockup O1, 2026-12-23): edge to edge at the top of Home, a slide every 4 s, held while a finger is on them.
+// Not tappable; dots only with two or more.
+function Banners({ list }) {
+	const box = useRef(null);
+	const [at, setAt] = useState(0);
+	const held = useRef(false);
+	useEffect(() => {
+		if (list.length < 2) return;
+		const id = setInterval(() => {
+			const el = box.current;
+			if (!el || held.current) return;
+			const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % list.length;
+			el.scrollTo({ left: next * el.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+		}, 4000);
+		return () => clearInterval(id);
+	}, [list.length]);
+	if (!list.length) return null;
+	const hold = (on) => () => (held.current = on);
+	return (
+		<div className="bnr" aria-hidden="true">
+			<div
+				className="track"
+				ref={box}
+				onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+				onPointerDown={hold(true)}
+				onPointerUp={hold(false)}
+				onPointerCancel={hold(false)}
+				onTouchStart={hold(true)}
+				onTouchEnd={hold(false)}>
+				{list.map((b) => (
+					<img key={b.id} src={pictureUrl(b.path)} alt="" draggable="false" />
+				))}
+			</div>
+			{list.length > 1 && (
+				<div className="dots2">
+					{list.map((b, i) => (
+						<i key={b.id} className={i === at ? "on" : ""} />
+					))}
+				</div>
+			)}
+		</div>
+	);
+}
+
+export function Home({ t, lang, items, cats, popular, stamps, open, part, browse, home, onCategory, onCoupons }) {
 	const per = stamps?.per ?? 10;
 	return (
 		<main className="home">
+			<Banners list={homeBanners(home)} />
 			<div className={`status${open ? "" : " off"}`} style={{ marginBottom: 12 }}>
 				<span>
 					<i />
@@ -39,13 +84,13 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 					<span className="mm">{t("popular")}</span>
 				</button>
 			)}
-			{cats.map((c, i) => (
-				<button key={c} className="cat" style={{ "--c": categoryColour(i) }} onClick={() => onCategory(c)}>
-					<Picture name={`cat-${c.toLowerCase()}.webp`} />
-					<div className="wash" />
+			{/* Solid colour behind the title, the picture on the right untouched, a soft blend joining them (mockup O1). */}
+			{homeCards(cats, home, lang).map((c) => (
+				<button key={c.cat} className="cat" style={{ "--c": c.colour }} onClick={() => onCategory(c.cat)}>
+					<Picture name={c.path ?? c.picture} />
 					<div className="tt">
-						<b>{catTitle(c, lang, true)}</b>
-						<em className="mm">{t("dishes", { n: items.filter((x) => catOf(x) === c).length })}</em>
+						<b>{c.title}</b>
+						<em className="mm">{t("dishes", { n: items.filter((x) => catOf(x) === c.cat).length })}</em>
 					</div>
 				</button>
 			))}
