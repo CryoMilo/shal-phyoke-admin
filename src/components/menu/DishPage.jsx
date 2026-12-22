@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Check } from "lucide-react";
+import { fieldBox } from "../ui/fieldStyles";
 import { Controller, useFormContext } from "react-hook-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ALL_CATEGORIES, MENU_TAGS } from "../../constants";
@@ -40,6 +42,44 @@ const Chips = ({ options, value, onChange, multi = false }) => (
 );
 
 const Label = ({ children }) => <div className="mb-1.5 text-[13px] font-medium">{children}</div>;
+
+// Menu grouping (mockup E1, 2026-12-23): type a group, or tap one already used in this category.
+const GroupField = ({ category, itemId, menu = [], register, setValue, value }) => {
+	const used = {};
+	for (const m of menu) if (m.group_name && m.category === category && !m.archived_at) used[m.group_name] = (used[m.group_name] ?? 0) + (m.id === itemId ? 0 : 1);
+	const mine = (value ?? "").trim();
+	return (
+		<div className="mb-3">
+			<Label>Group</Label>
+			<input aria-label="Group" placeholder="None" maxLength={60} className={fieldBox()} {...register("group_name")} />
+			<p className="mt-1.5 text-[12.5px] leading-snug text-muted">
+				Items with the same group show as one entry in POS and the order page. {categoryLabel(category)} items only.
+			</p>
+			{Object.keys(used).length > 0 && (
+				<div className="mt-2 flex flex-wrap gap-2">
+					{Object.entries(used).map(([name, n]) => {
+						const on = mine === name;
+						const count = n + (on ? 1 : 0);
+						return (
+							<button
+								key={name}
+								type="button"
+								aria-pressed={on}
+								onClick={() => setValue("group_name", on ? "" : name, { shouldDirty: true })}
+								className={`press flex h-10 items-center gap-1.5 rounded-selector px-3 text-sm ${on ? "bg-secondary font-semibold text-secondary-content" : "border border-base-300 bg-base-100"}`}>
+								{on && <Check className="size-4" aria-hidden />}
+								{name}
+								<span className="text-xs opacity-70">
+									{count} item{count === 1 ? "" : "s"}
+								</span>
+							</button>
+						);
+					})}
+				</div>
+			)}
+		</div>
+	);
+};
 
 // The dish page: its fields, rows to its own pages, Archive and Delete. Save writes the shared draft.
 const DishPage = () => {
@@ -122,6 +162,7 @@ const DishPage = () => {
 								)}
 							/>
 						</div>
+						{!watch("is_combo") && <GroupField category={category} itemId={itemId} menu={menu} register={register} setValue={setValue} value={watch("group_name")} />}
 						<div>
 							<Label>Tags</Label>
 							<Controller

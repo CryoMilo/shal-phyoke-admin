@@ -49,3 +49,4 @@ export const changeDue = (total, received) => {
 
 // Stock counts (staff set "left today"): no adding past the count, nor while an order page customer holds the last ones.
 export const canAdd = (item, cartQty) => !item.held && (item.left == null || cartQty < item.left);
+

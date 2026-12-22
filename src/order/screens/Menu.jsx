@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../components/Icon";
+import { foldGroups } from "../../utils/menuGroups";
 import { pictureUrl } from "../../api/orderPage";
 import { addCap, catOf, catTitle, categoryColour, dishName } from "../logic";
 
@@ -53,7 +54,8 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 }
 
 export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, onCategory, onPick, onDrop }) {
-	const list = cat === "popular" ? popular : items.filter((i) => catOf(i) === cat);
+	// Menu groups fold into one row in a category (2026-12-23); Popular lists real dishes.
+	const list = cat === "popular" ? popular : foldGroups(items.filter((i) => catOf(i) === cat));
 	const title = (c) => (c === "popular" ? t("popular") : catTitle(c, lang));
 	const tabs = [...(popular.length ? ["popular"] : []), ...cats];
 	return (
@@ -68,6 +70,24 @@ export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, o
 			</nav>
 			<div className="listbox">
 				{list.map((item) => {
+					if (item.isGroup) {
+						const inGroup = cart.filter((l) => item.members.some((m) => m.id === l.menu_item_id)).reduce((n, l) => n + l.quantity, 0);
+						const open = item.members.some((m) => m.is_active !== false && m.left !== 0 && addCap(m, cart) > 0);
+						return (
+							<div key={item.id} className={`lrow${inGroup ? " has" : ""}${open ? "" : " out"}`}>
+								<button className="lmain" disabled={!canOrder || !open} onClick={() => onPick(item)}>
+									<div className="mmn">{item.name_burmese}</div>
+									<div className="why mm">{open ? t("kinds", { n: item.members.length }) : t("sold_out")}</div>
+								</button>
+								<button className="lend" disabled={!canOrder || !open} aria-label={`${t("add")} ${item.name_burmese}`} onClick={() => onPick(item)}>
+									<span className="p num mm">{t("from_price", { p: Number(item.price) })}</span>
+									<span className="pl" aria-hidden="true">
+										{inGroup ? <b className="num">{inGroup}</b> : <Icon name="plus" />}
+									</span>
+								</button>
+							</div>
+						);
+					}
 					const inCart = cart.filter((l) => l.menu_item_id === item.id).reduce((s, l) => s + l.quantity, 0);
 					const out = item.is_active === false || item.left === 0;
 					const cap = addCap(item, cart);

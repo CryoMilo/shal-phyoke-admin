@@ -159,6 +159,7 @@ export default function App({ token }) {
 		setSheet(null);
 	};
 	const pick = (item) => {
+		if (item.isGroup) return setSheet(item);
 		const plain = !item.extras.length && !item.steps.length && !item.requires_addon;
 		if (plain) return addLine({ key: `${item.id}:p`, menu_item_id: item.id, quantity: 1, note: null, extras: [], choices: [], unit: Number(item.price) });
 		setSheet(item);
