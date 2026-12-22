@@ -1,6 +1,6 @@
 # Project context (read this, not the logs)
 
-Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at the start. `CONVERSATION.md` and `LOG.md` are write-only logs: append after every run, never read them unless Damian asks. Update this file after every run too: change the facts that changed, keep it short. Last updated 2026-12-21. **The overhaul is finished (Damian, 2026-12-19); everything is on production.**
+Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at the start. `CONVERSATION.md` and `LOG.md` are write-only logs: append after every run, never read them unless Damian asks. Update this file after every run too: change the facts that changed, keep it short. Last updated 2026-12-22. **The overhaul is finished (Damian, 2026-12-19); everything is on production.**
 
 ## Product
 - Shal Phyoke: a Burmese restaurant in a Bangkok market. A production POS plus admin app, built by Damian (owner, admin). Staff use their own Android phones; admins use iPhones. No dedicated till device. Shared tablets get device accounts.
@@ -91,7 +91,9 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Next: Damian checks it by hand, then the final whole-branch review, then PR into develop; production per `release-runbook.md` › Order page, after 22:00 with his go. All page copy is draft Burmese.
 - Remind Damian: check the `menu_items` bucket accepts image/webp; upload `popular.webp` / `cat-<category>.webp` to the `order-page` bucket.
 
-## Order requests in the POS (new project, 2026-12-22, branch feat/order-requests)
-- Design `docs/overhaul/2026-12-22-order-requests-design.md` and plan `…-plan.md` approved. App orders become one request (`approval_wait`); staff count stock in a Stock Check Request section on Active orders; admins approve, set fees, tap Paid and cancel on a new Order requests page; Telegram sends notices only. Clocks: count to admins at 2 min (setting), reminders every 2 min, customer asked at 10, auto-cancel at 15, customer has 30 min to pay after approval (10 min is the shop's slip check). No COD from app orders; PromptPay or TrueMoney QR.
-- Mockups: `docs/overhaul/mockups/2026-12-22-order-requests.html` (artifact https://claude.ai/artifact/JXkCJy3nuT29gp2NC3EixQ). Damian's first notes applied (30-min pay, no COD, QR choice, soft red Cancel). Next: Damian approves them, then build Tasks 2–11 locally; production only after 22:00 with his go.
-- Fix in review: PR #73 (fix/sold-out-cart → develop), a sold-out only cart line can be removed; order page only, normal deploy.
+## Order requests in the POS (branch feat/order-requests, local only, 2026-12-22)
+- Design/plan `docs/overhaul/2026-12-22-order-requests-{design,plan}.md`; mockups `docs/overhaul/mockups/2026-12-22-order-requests.html` (approved 2026-12-22). Built Tasks 2–10 Native; ledger + rulings `.superpowers/sdd/2026-12-22-order-requests-plan/progress.md`.
+- App orders become one request (`approval_wait`). Staff count in "Stock Check Request" (top of Active orders, staff only); count moves to admins after 2 min (Settings › Pillow switch `stock_handover`, default on). Admins use Order requests (`/order-requests`, admin-only, menu count = to approve + slips): fee quick buttons ฿20/฿29 + Other, Approve, Confirm payment (only then the POS order exists and prints), Cancel with reason. Telegram: notices only. Clocks: reminders every 2 min, customer asked at 10 (cancel / wait 5 more, once), auto-cancel at 15, 30 min to pay after approval. No COD from the app.
+- Order page: Request order → one wait with Change order (withdraws) → Pay (QR, "Order cancels in N min", Cancel) → slip; expired screen. ရှင့် removed from the page (PR #73); Pillow's bot lines keep it (Damian).
+- Checks pass locally: vitest 1012, messenger 252, pgTAP 695, `requests.sh` 25. print-bridge branch `feat/stock-check-sound` (placeholder sound, not pushed).
+- Next: Damian checks by hand → final whole-branch review → PR into develop → production per `release-runbook.md` › Order requests, after 22:00 with his go. PR #73 must merge first.
