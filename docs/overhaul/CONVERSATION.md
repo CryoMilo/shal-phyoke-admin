@@ -1142,3 +1142,7 @@ Damian accepted the slip proposal (compress, delete after 30 days) and linking a
 Damian proposed grouping instead of a new stepped type: the two Zalone items stay as they are but show as one "Zalone" entry, and tapping it opens a pop-up to pick the flavour and then its add-ons. I agreed it needs far less change. The real item is still what gets ordered, so order lines, stock checks, tickets and reports stay the same, and Fatty Rice works the same way. I proposed a group name field on the menu item and asked whether the pop-up should start with no flavour picked.
 
 Damian settled the grouping rules: nothing picked when the pop-up opens, groups only within one category, and the pop-up reuses the add-on choice sheet in both the POS and the Order App. I wrote the short design. He asked for a subagent to mock up the grouping sheets and the other logged ideas, and gave the go to release develop to production.
+
+## 2026-12-23: order requests released
+
+With the shop closed and Damian's go, I released order requests: the migration, the Pillow deploy, develop into main (both sites rebuilt) and the print-bridge stock check sound. Production had no drafts in the old stages. Pillow is on in order-page mode, so new app orders go through Order requests from now on. Damian still has to pull and restart the print bridge on the shop laptop, brief staff and admins, and regroup the delivery places into buildings.
