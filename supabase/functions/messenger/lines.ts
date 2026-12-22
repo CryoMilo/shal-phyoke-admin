@@ -44,6 +44,7 @@ const my = {
 	kpayPage: "KPay နဲ့ ဆက်လုပ်ပေးပါမယ်ရှင့် admin က ဒီမှာ ပြန်ဖြေပေးပါမယ်ရှင့်", // draft
 	pageTimeout: "ခဏစောင့်ပေးပါရှင့် admin က ဒီမှာ ဆက်ကူညီပေးပါမယ်ရှင့်", // draft
 	approved: "Order အတည်ပြုပြီးပါပြီ၊ App မှာ ငွေလွှဲ slip လေးတင်ပေးပါ", // Damian, 2026-12-23
+	payRemind: "Order လေး ငွေလွှဲဖို့ စောင့်နေပါတယ်၊ App မှာ slip လေးတင်ပေးပါ", // draft: the shop's Remind on Order requests
 	notServing: "အခု order လက်မခံနိုင်လို့ တောင်းပန်ပါတယ်", // draft (approved mockup)
 	payExpired: "မိနစ် ၃၀ အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီ", // draft
 };
@@ -85,6 +86,7 @@ const en: typeof my = {
 	kpayPage: "We'll go on with KPay, an admin will reply here",
 	pageTimeout: "Please wait a moment, an admin will help you here",
 	approved: "Your order is approved, please pay on the page",
+	payRemind: "Your order is waiting for payment, please send the slip on the page",
 	notServing: "Sorry we are not able to serve now",
 	payExpired: "The order expired because payment didn't arrive in 30 minutes",
 };

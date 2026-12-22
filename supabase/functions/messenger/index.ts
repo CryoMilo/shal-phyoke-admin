@@ -1141,7 +1141,7 @@ async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
 }
 
 // ---- the POS (Order requests page, staff Stock Check Request): /messenger/pos/<route> with the user's session.
-const POS_ROUTES = ["count", "fee", "discount", "approve", "paid", "cancel"];
+const POS_ROUTES = ["count", "fee", "discount", "approve", "remind", "paid", "cancel"];
 async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: string } | null> {
 	const jwt = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
 	if (!jwt) return null;
@@ -1194,6 +1194,13 @@ async function onPos(req: Request, route: string) {
 			await say(db, d.psid, SAY.my.approved);
 			await notice(`👍 Approved (${user.by}) · ${who(d)}${money(await totalOf(db, d))}`);
 			await logEvent(db, d.psid, "approved", { draft_id: d.id });
+		}
+		// Remind on a paying order's card: one message per approval (pay_wait's clock never reads nudged_at).
+		if (route === "remind") {
+			need("pay_wait");
+			if (d.nudged_at) throw new Http(409, { code: "reminded" });
+			await guarded(db, d, { nudged_at: new Date().toISOString() } as Partial<PageRow>);
+			await say(db, d.psid, SAY.my.payRemind);
 		}
 		if (route === "paid") {
 			need("slip_wait");
