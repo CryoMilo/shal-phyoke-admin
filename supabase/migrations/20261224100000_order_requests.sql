@@ -16,7 +16,8 @@ alter table public.bot_orders
   add column nudged_at timestamptz,                                        -- last admin reminder in this stage
   add column extended boolean not null default false,                      -- the customer chose to wait 5 more minutes
   add column ask_cancel boolean not null default false,                    -- the customer was asked whether to cancel
-  add column approved_by text;
+  add column approved_by text,
+  add column cancelled_by text;                                            -- an admin's name, 'customer' or 'Pillow'
 
 alter table public.bot_events drop constraint bot_events_kind_check;
 alter table public.bot_events add constraint bot_events_kind_check
@@ -57,7 +58,7 @@ begin
       'fee_needed', d.fulfilment = 'delivery' and d.fee_done is not true, 'stock_done', d.stock_done,
       'asks', d.asks, 'count_with', d.count_with, 'count_at', d.count_at, 'stage_at', d.stage_at,
       'reminded_at', d.reminded_at, 'ask_cancel', d.ask_cancel, 'extended', d.extended, 'pay', d.pay,
-      'slip_url', d.slip_url, 'coupon', d.coupon, 'notes', d.notes, 'cancel_reason', d.cancel_reason,
+      'slip_url', d.slip_url, 'coupon', d.coupon, 'notes', d.notes, 'cancel_reason', d.cancel_reason, 'cancelled_by', d.cancelled_by,
       'approved_by', d.approved_by, 'quote', public.draft_quote(d.id), 'updated_at', d.updated_at)
       order by d.created_at desc)
     from public.bot_orders d
@@ -244,7 +245,7 @@ begin
       'id', d.id, 'status', d.status, 'source', d.source, 'items', d.items, 'sold_out', d.sold_out,
       'fulfilment', d.fulfilment, 'address', d.address, 'phone', d.phone, 'fee', d.fee, 'pay', d.pay, 'coupon', d.coupon,
       'stock_done', d.stock_done, 'fee_done', d.fee_done, 'wait_started_at', d.wait_started_at, 'slip_at', d.slip_at, 'reminded_at', d.reminded_at, 'notes', d.notes,
-      'stage_at', d.stage_at, 'ask_cancel', d.ask_cancel, 'extended', d.extended,
+      'stage_at', d.stage_at, 'ask_cancel', d.ask_cancel, 'extended', d.extended, 'cancel_reason', d.cancel_reason, 'cancelled_by', d.cancelled_by,
       'slip', d.slip_url is not null, 'created_at', d.created_at,
       'hold_until', (select max(h.until) from public.stock_holds h where h.draft_id = d.id and h.until > now()),
       'held', (select coalesce(jsonb_agg(jsonb_build_object('name', coalesce(s.name_burmese, m.name_burmese), 'qty', h.qty, 'until', h.until)), '[]')

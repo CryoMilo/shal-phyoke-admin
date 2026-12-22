@@ -43,6 +43,9 @@ const my = {
 	pageButton: "မီနူးကြည့်ပြီး မှာမယ်", // draft, Messenger cuts button titles at 20
 	kpayPage: "KPay နဲ့ ဆက်လုပ်ပေးပါမယ်ရှင့် admin က ဒီမှာ ပြန်ဖြေပေးပါမယ်ရှင့်", // draft
 	pageTimeout: "ခဏစောင့်ပေးပါရှင့် admin က ဒီမှာ ဆက်ကူညီပေးပါမယ်ရှင့်", // draft
+	approved: "Order လေးကို လက်ခံပါပြီ page မှာ ငွေလွှဲပေးပါ", // draft
+	notServing: "ဆောရီးပါ အခု order လက်ခံပေးလို့ မရနိုင်သေးပါဘူး", // draft
+	payExpired: "မိနစ် ၃၀ အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီ", // draft
 };
 
 const en: typeof my = {
@@ -81,6 +84,9 @@ const en: typeof my = {
 	pageButton: "See the menu",
 	kpayPage: "We'll go on with KPay, an admin will reply here",
 	pageTimeout: "Please wait a moment, an admin will help you here",
+	approved: "Your order is approved, please pay on the page",
+	notServing: "Sorry we are not able to serve now",
+	payExpired: "The order expired because payment didn't arrive in 30 minutes",
 };
 
 export const SAY = { my, en };
