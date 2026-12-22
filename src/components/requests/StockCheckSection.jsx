@@ -30,10 +30,8 @@ export function StockCheckSection() {
 		setBusy(c.id);
 		try {
 			for (const b of rows) await posAct("count", { draft: c.id, ...b });
-			showToast.success("Count sent");
 		} catch (e) {
 			if (e.code !== "not_yours" && e.code !== "no_longer") return showToast.error(e.message);
-			showToast.success("Stock check answered on another phone");
 		} finally {
 			setBusy(null);
 			client.invalidateQueries({ queryKey: ["requests"] });

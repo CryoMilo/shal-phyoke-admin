@@ -136,11 +136,10 @@ export function RequestSheet({ r, onClose }) {
 
 	if (!r) return <Sheet open={false} onOpenChange={onClose} title="" />;
 
-	const act = async (route, body, done) => {
+	const act = async (route, body) => {
 		setBusy(route);
 		try {
 			for (const b of Array.isArray(body) ? body : [body]) await posAct(route, { draft: r.id, ...b });
-			if (done) showToast.success(done);
 			if (route !== "fee" && route !== "count") onClose();
 		} catch (e) {
 			if (e.code === "no_longer" || e.code === "not_yours") {
@@ -166,10 +165,10 @@ export function RequestSheet({ r, onClose }) {
 				description="The customer gets this in Messenger."
 				footer={
 					<>
-						<Button variant="secondary" loading={busy === "cancel" && !reason.trim()} disabled={!!busy} onClick={() => act("cancel", {}, "Order cancelled")}>
+						<Button variant="secondary" loading={busy === "cancel" && !reason.trim()} disabled={!!busy} onClick={() => act("cancel", {})}>
 							No reason
 						</Button>
-						<Button variant="danger" className="flex-[1.6]" loading={busy === "cancel" && !!reason.trim()} disabled={!!busy || !reason.trim()} onClick={() => act("cancel", { reason }, "Order cancelled")}>
+						<Button variant="danger" className="flex-[1.6]" loading={busy === "cancel" && !!reason.trim()} disabled={!!busy || !reason.trim()} onClick={() => act("cancel", { reason })}>
 							Cancel order
 						</Button>
 					</>
@@ -210,14 +209,14 @@ export function RequestSheet({ r, onClose }) {
 				done ? null : r.status === "approval_wait" ? (
 					<>
 						{cancelBtn}
-						<Button className="flex-[1.6]" disabled={!approvable || !!busy} loading={busy === "approve"} onClick={() => act("approve", {}, "Approved: the customer can pay now")}>
+						<Button className="flex-[1.6]" disabled={!approvable || !!busy} loading={busy === "approve"} onClick={() => act("approve", {})}>
 							Approve
 						</Button>
 					</>
 				) : r.status === "slip_wait" ? (
 					<>
 						{cancelBtn}
-						<Button className="flex-[1.6]" disabled={!!busy} loading={busy === "paid"} onClick={() => act("paid", {}, "Payment confirmed: order sent to Active orders")}>
+						<Button className="flex-[1.6]" disabled={!!busy} loading={busy === "paid"} onClick={() => act("paid", {})}>
 							<Check className="size-4" aria-hidden />
 							Confirm payment
 						</Button>
@@ -271,7 +270,7 @@ export function RequestSheet({ r, onClose }) {
 									title="Stock check"
 									clock={r.count_at ? clock(now - Date.parse(r.count_at)) : null}
 									busy={busy === "count"}
-									onSend={(rows) => act("count", rows, "Count sent")}
+									onSend={(rows) => act("count", rows)}
 								/>
 							)}
 						</>

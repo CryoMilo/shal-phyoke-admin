@@ -1,3 +1,4 @@
+import { MessengerTag } from "../ui/MessengerTag";
 import { lastOrderLabel } from "./customerFilters";
 
 // Desktop: one line per customer, in columns. The header and rows share this template.
@@ -22,7 +23,10 @@ export const CustomerRow = ({ customer: c, onOpen, table = false }) =>
 			type="button"
 			onClick={() => onOpen(c)}
 			className={`${TABLE_COLS} press w-full border-b border-base-200 py-2.5 text-left text-sm last:border-0 hover:bg-base-200/40`}>
-			<span className="truncate text-[15px] font-semibold">{c.name}</span>
+			<span className="flex min-w-0 items-center gap-1.5">
+				<span className="truncate text-[15px] font-semibold">{c.name}</span>
+				{c.messenger_psid && <MessengerTag />}
+			</span>
 			<span className="truncate text-base-content/75">{c.building_info || "–"}</span>
 			<span className="truncate text-muted tabular-nums">{c.phone || "–"}</span>
 			<span className="text-right tabular-nums">{c.total_orders ?? 0}</span>
@@ -34,8 +38,11 @@ export const CustomerRow = ({ customer: c, onOpen, table = false }) =>
 			type="button"
 			onClick={() => onOpen(c)}
 			className="press flex w-full flex-col border-b border-base-200 px-3 py-3 text-left last:border-0 hover:bg-base-200/40 md:px-4">
-			<span className="flex items-baseline justify-between gap-2">
-				<span className="truncate text-[15px] font-semibold">{c.name}</span>
+			<span className="flex items-center justify-between gap-2">
+				<span className="flex min-w-0 items-center gap-1.5">
+					<span className="truncate text-[15px] font-semibold">{c.name}</span>
+					{c.messenger_psid && <MessengerTag />}
+				</span>
 				<span className="shrink-0 text-sm tabular-nums">{fee(c)}</span>
 			</span>
 			<span className="mt-0.5 truncate text-xs text-muted">

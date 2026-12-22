@@ -480,10 +480,12 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 				</div>
 			)}
 			{w?.qr_url && (
-				<div className="qr">
-					<img src={w.qr_url} alt={`${label[w.method] ?? w.method} QR`} />
-					{(w.bank || w.name) && <div className="who mm">{[w.bank, w.name].filter(Boolean).join(" · ")}</div>}
-				</div>
+				<>
+					<div className="qr">
+						<img src={w.qr_url} alt={`${label[w.method] ?? w.method} QR`} />
+					</div>
+					{(w.bank || w.name) && <div className="who qrwho mm">{[w.bank, w.name].filter(Boolean).join(" · ")}</div>}
+				</>
 			)}
 			{acct?.number && (
 				<div className="acct">

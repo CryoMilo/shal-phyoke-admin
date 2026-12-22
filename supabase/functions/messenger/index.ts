@@ -967,7 +967,8 @@ async function placeDraft(db: Db, d: Row, by: string) {
 	// deno-lint-ignore no-explicit-any
 	for (const f of (early ?? []) as any[]) if (f.orders?.order_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: `${addonNote(res.order_number)} (order ${f.orders.order_number})` });
 	if ((d as PageRow).source === "page") await notice(`✅ Paid, order ${res.order_number} (${by}) · ${who(d)}`);
-	await say(db, d.psid, placed("my", `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`));
+	await say(db, d.psid, placed("my"));
+	await say(db, d.psid, `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`);
 	return res as { order_number: string };
 }
 
