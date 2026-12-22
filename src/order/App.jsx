@@ -243,24 +243,7 @@ export default function App({ token }) {
 		);
 	else if (screen === "place") body = <Place t={t} state={state} menu={menu} food={food} busy={busy} onPlace={place} />;
 	else if (screen === "waiting")
-		body = (
-			<Waiting
-				t={t}
-				lang={lang}
-				state={state}
-				now={now}
-				busy={busy}
-				onBrowse={browseWhile}
-				onChange={() =>
-					run(async () => {
-						const s = await act("withdraw", token);
-						setState(s);
-						// The request's own lines are the cart again (a second cart filled meanwhile gives way).
-						go("cart", { browse: false, second: false, draftId: s.draft?.id ?? null, cart: s.draft?.items ? cartOf(s) : local.cart, gone: [], over: {} });
-					})
-				}
-			/>
-		);
+		body = <Waiting t={t} lang={lang} state={state} now={now} requestSent={local.requestSent || !!state?.draft?.notes} onBrowse={browseWhile} onRequest={() => go("request")} />;
 	else if (screen === "confirming")
 		body = (
 			<Confirming
@@ -306,6 +289,7 @@ export default function App({ token }) {
 				lang={lang}
 				state={state}
 				busy={busy}
+				sendLabel={state?.draft?.status === "approval_wait" ? t("send_request") : undefined}
 				onSend={(notes) =>
 					run(async () => {
 						// Already placed before the note came: the order goes ahead, the note just can't join it.

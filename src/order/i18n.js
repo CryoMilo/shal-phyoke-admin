@@ -101,7 +101,9 @@ const my = {
 	cancel_none: "ဆောရီးပါ ဒီ order ကို အခုလက်ခံပေးလို့ မရသေးပါဘူး",
 	back_menu: "မီနူးကို ပြန်သွားမယ်",
 	request_order: "Order တင်မယ်", // draft
-	change_order: "Order ပြင်မယ်", // draft
+	add_request: "အထူးမှာချင်တာ ရေးမယ်", // draft
+	send_request: "ပို့မယ်", // draft
+	request_sent: "အထူးမှာထားတာ", // draft
 	wait_menu: "Menu ကြည့်မယ်",
 	waiting_bar: "Order အတည်ပြုပေးနေပါတယ် · ပြန်ကြည့်မယ်", // draft
 	cancel_order: "Cancel", // Damian, 2026-12-22
@@ -225,7 +227,9 @@ const en = {
 	cancel_none: "Sorry we are unable to accept this order at the moment",
 	back_menu: "Back to menu",
 	request_order: "Request order",
-	change_order: "Change order",
+	add_request: "Add a special request",
+	send_request: "Send",
+	request_sent: "Your special request",
 	wait_menu: "Browse the menu",
 	waiting_bar: "Waiting for the shop to approve · tap to see",
 	cancel_order: "Cancel",

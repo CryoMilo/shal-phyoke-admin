@@ -13,9 +13,12 @@ export function screenFor(state, menu, local, now = new Date()) {
 	const d = state?.draft?.source === "page" ? state.draft : null;
 	if (d && OPEN_STEPS.includes(d.status)) {
 		// After the request the customer may step out to the menu and fill a second cart while the shop checks the slip.
-		if (d.status === "slip_wait") return !local.requestSent ? "request" : local.browse && BROWSE.includes(local.screen) ? local.screen : "confirming";
-		// One wait for the shop's approval; Change order withdraws it (2026-12-22).
-		if (d.status === "approval_wait") return local.browse && BROWSE.includes(local.screen) ? local.screen : "waiting";
+		if (d.status === "slip_wait") return !local.requestSent && !d.notes ? "request" : local.browse && BROWSE.includes(local.screen) ? local.screen : "confirming";
+		// One wait for the shop's approval. The order is locked; only a special request can be added, once (Damian, 2026-12-22).
+		if (d.status === "approval_wait") {
+			if (local.screen === "request" && !local.requestSent) return "request";
+			return local.browse && BROWSE.includes(local.screen) ? local.screen : "waiting";
+		}
 		// Approved: locked, pay or cancel.
 		if (d.status === "pay_wait") return "pay";
 		if ((d.status === "stock_wait" || d.status === "fee_wait") && d.fulfilment) return "waiting";

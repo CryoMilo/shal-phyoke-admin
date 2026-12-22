@@ -276,7 +276,7 @@ const Check = ({ done, text }) => (
 	</div>
 );
 
-export function Waiting({ t, lang, state, now, busy, onChange, onBrowse }) {
+export function Waiting({ t, lang, state, now, requestSent, onRequest, onBrowse }) {
 	const d = state.draft;
 	const hold = holdLine(state, now, lang);
 	return (
@@ -295,12 +295,21 @@ export function Waiting({ t, lang, state, now, busy, onChange, onBrowse }) {
 					{hold}
 				</div>
 			)}
-			{/* Change order withdraws the request and opens the cart again (2026-12-22). */}
-			<div className="grp">
-				<button className="ghost mm" disabled={busy} onClick={onChange}>
-					<Icon name="pen" />
-					{t("change_order")}
-				</button>
+			{d.notes && (
+				<div className="card waitnote mm">
+					{t("request_sent")}
+					{"\n"}
+					{d.notes}
+				</div>
+			)}
+			{/* The order is locked once sent; a special request can still be added, once (Damian, 2026-12-22). */}
+			<div className="rgrp">
+				{!requestSent && (
+					<button className="ghost mm" onClick={onRequest}>
+						<Icon name="pen" />
+						{t("add_request")}
+					</button>
+				)}
 				<button className="ghost mm" onClick={onBrowse}>
 					{t("wait_menu")}
 				</button>
@@ -320,7 +329,7 @@ export function AskCancel({ t, busy, onCancel, onWait }) {
 					{t("ask_cancel")}
 				</h2>
 				<p className="mm">{t("ask_cancel_sub")}</p>
-				<div className="grp">
+				<div className="rgrp">
 					<button className="ghost no mm" disabled={busy} onClick={onCancel}>
 						{t("cancel_order")}
 					</button>
@@ -345,7 +354,7 @@ export function Lapsed({ t, onMenu }) {
 			<h1 className="h" style={{ marginTop: 8 }}>
 				{t("lapsed")}
 			</h1>
-			<div className="grp" style={{ justifyContent: "center" }}>
+			<div className="rgrp" style={{ justifyContent: "center" }}>
 				<button className="cta mm" style={{ flex: "none", padding: "0 28px", justifyContent: "center" }} onClick={onMenu}>
 					{t("lapsed_menu")}
 				</button>
@@ -452,7 +461,7 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 					<Icon name="right" style={{ marginLeft: "auto" }} />
 				</button>
 			)}
-			<div className="grp" style={{ marginTop: 8 }}>
+			<div className="rgrp" style={{ marginTop: 8 }}>
 				<button className="ghost no mm" disabled={busy} onClick={onCancel}>
 					{t("cancel_order")}
 				</button>
@@ -467,7 +476,7 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 	);
 }
 
-export function Request({ t, lang, state, busy, onSend }) {
+export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 	const ticks = state?.ticks ?? [];
 	const usual = state?.usual_notes ?? [];
 	const [on, setOn] = useState([]);
@@ -505,7 +514,7 @@ export function Request({ t, lang, state, busy, onSend }) {
 			<textarea className="input" value={text} maxLength={200} placeholder={t("note_ph")} onChange={(e) => setText(e.target.value)} aria-label={t("anything")} />
 			<div className="btmcta">
 				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend({ ticks: on, usual: chips, text })}>
-					<span className="mm">{t("send")}</span>
+					<span className="mm">{sendLabel ?? t("send")}</span>
 					<Icon name="right" />
 				</button>
 			</div>

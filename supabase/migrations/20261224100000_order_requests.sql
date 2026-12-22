@@ -59,7 +59,18 @@ begin
       'asks', d.asks, 'count_with', d.count_with, 'count_at', d.count_at, 'stage_at', d.stage_at,
       'reminded_at', d.reminded_at, 'ask_cancel', d.ask_cancel, 'extended', d.extended, 'pay', d.pay,
       'slip_url', d.slip_url, 'coupon', d.coupon, 'notes', d.notes, 'cancel_reason', d.cancel_reason, 'cancelled_by', d.cancelled_by,
-      'approved_by', d.approved_by, 'quote', public.draft_quote(d.id), 'updated_at', d.updated_at)
+      'approved_by', d.approved_by, 'quote', public.draft_quote(d.id), 'updated_at', d.updated_at,
+      -- Each line as an order card shows it: extras and set choices by name, the line's note and total.
+      'lines', (select coalesce(jsonb_agg(jsonb_build_object(
+          'quantity', (it ->> 'quantity')::int, 'name', it ->> 'name', 'note', it ->> 'note',
+          'total', (it ->> 'price')::numeric * (it ->> 'quantity')::int,
+          'extras', coalesce((select jsonb_agg(m.name_burmese || case when (e.value ->> 'quantity')::int > 1 then ' x' || (e.value ->> 'quantity') else '' end order by e.ordinality)
+            from jsonb_array_elements(coalesce(it -> 'extras', '[]')) with ordinality e join public.menu_items m on m.id = (e.value ->> 'menu_item_id')::uuid), '[]'),
+          'members', coalesce((select jsonb_agg(m.name_burmese order by c.ordinality)
+            from jsonb_array_elements(coalesce(it -> 'choices', '[]')) with ordinality c join public.menu_items m on m.id = (c.value ->> 'menu_item_id')::uuid), '[]'))
+          order by i.ordinality), '[]')
+        from jsonb_array_elements(d.items) with ordinality i(it, ordinality)
+        where not d.sold_out @> to_jsonb(i.ordinality - 1)))
       order by d.created_at desc)
     from public.bot_orders d
     where d.source = 'page'

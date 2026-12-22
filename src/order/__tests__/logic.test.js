@@ -170,7 +170,14 @@ describe("screenFor: one request (2026-12-22)", () => {
 	const st = (status, extra = {}) => ({ draft: { id: "d1", source: "page", status, ...extra } });
 	it("a sent request waits once; the customer may browse and fill a second cart", () => {
 		expect(screenFor(st("approval_wait"), menu, { screen: "place", draftId: "d1" }, noon)).toBe("waiting");
+		expect(screenFor(st("slip_wait", { notes: "No chilli" }), menu, { screen: "pay", draftId: "d1" }, noon)).toBe("confirming");
 		expect(screenFor(st("approval_wait"), menu, { screen: "cart", browse: true, draftId: "d1" }, noon)).toBe("cart");
+	});
+	it("a placed request is locked: the waiting screen only offers a special request, sent once (Damian, 2026-12-22)", () => {
+		expect(screenFor(st("approval_wait"), menu, { screen: "request", draftId: "d1" }, noon)).toBe("request");
+		expect(screenFor(st("approval_wait"), menu, { screen: "request", draftId: "d1", requestSent: true }, noon)).toBe("waiting");
+		expect(screenFor(st("approval_wait"), menu, { screen: "place", draftId: "d1" }, noon)).toBe("waiting");
+		expect(screenFor(st("slip_wait", { notes: "No chilli" }), menu, { screen: "pay", draftId: "d1" }, noon)).toBe("confirming");
 	});
 	it("the visit's own expired order shows the lapsed screen", () => {
 		expect(screenFor(st("expired"), menu, { screen: "pay", draftId: "d1" }, noon)).toBe("lapsed");

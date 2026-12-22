@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Bike, Check, Hand, Hourglass } from "lucide-react";
+import { Bell, Bike, Check, Hand, Hourglass, MapPin, Phone } from "lucide-react";
+import CopyableText from "../common/CopyableText";
+import ComboMembers from "../orders/ComboMembers";
+import { GeneralNotes } from "../orders/GeneralNotes";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { posAct } from "../../api/requests";
@@ -41,44 +44,74 @@ const Chk = ({ icon, tone, title, sub, right, className = "" }) => (
 		{right}
 	</div>
 );
-const Spin = () => <span className="size-3 rounded-full border-2 border-base-content border-r-transparent" />;
+const Spin = () => <span className="size-3 animate-spin rounded-full border-2 border-base-content border-r-transparent" />;
 const OK = "bg-success/25 text-success-content";
 
-const Lines = ({ r }) => {
-	const q = r.quote ?? {};
+// What the shop reads, as on an Active order card: phone and address (tap to copy), special request, lines, totals.
+const Order = ({ r }) => {
+	const q = r.quote && !r.quote.error ? r.quote : null;
+	const lines = r.lines ?? [];
+	const total = q ? q.total : lines.reduce((s, l) => s + Number(l.total), 0) + Number(r.fee ?? 0);
 	return (
-		<div className="mt-1 border-y border-base-300 py-2">
-			{(q.lines ?? []).map((l, i) => (
-				<div key={i}>
-					<div className="flex items-baseline gap-2 py-0.5 text-sm">
-						<span className="w-[18px] font-extrabold">{l.quantity}</span>
-						<span className="flex-1">{l.name_burmese || l.name_english}</span>
-						<span className="tabular-nums text-base-content/75">{formatBaht(l.line_total)}</span>
+		<>
+			{r.fulfilment === "delivery" && (r.phone || r.address) && (
+				<div className="mb-3 space-y-1.5 rounded-xl bg-base-200/60 p-3 text-sm">
+					{r.phone && (
+						<CopyableText text={r.phone} label="phone number" className="flex w-fit" data-line>
+							<span className="flex items-center gap-2 font-mono">
+								<Phone className="size-3.5 text-muted" aria-hidden />
+								{r.phone}
+							</span>
+						</CopyableText>
+					)}
+					{r.address && (
+						<CopyableText text={r.address} label="delivery address" className="flex w-fit" data-line>
+							<span className="flex items-center gap-2">
+								<MapPin className="size-3.5 shrink-0 text-muted" aria-hidden />
+								<span>{r.address}</span>
+							</span>
+						</CopyableText>
+					)}
+				</div>
+			)}
+			{r.notes?.trim() && (
+				<div className="mb-3">
+					<GeneralNotes notes={r.notes} />
+				</div>
+			)}
+			<ul>
+				{lines.map((l, i) => (
+					<li key={i} className="flex justify-between gap-3 border-b border-base-200 py-2 text-[15px]">
+						<span>
+							<span>
+								{l.quantity}x {l.name}
+							</span>
+							{(l.extras.length > 0 || l.note) && <span className="block text-xs italic text-muted">{[...l.extras, ...(l.note ? [l.note] : [])].join(", ")}</span>}
+							<ComboMembers members={l.members.map((name, k) => ({ id: k, name_burmese: name, quantity: 1 }))} className="mt-0.5" />
+						</span>
+						<span className="tabular-nums">{formatBaht(l.total)}</span>
+					</li>
+				))}
+			</ul>
+			<div className="space-y-1 py-3 text-sm">
+				{Number(q?.discount) > 0 && (
+					<div className="flex justify-between text-muted">
+						<span>Coupon</span>
+						<span>-{formatBaht(q.discount)}</span>
 					</div>
-					{l.note && <div className="pl-[26px] text-[13px] text-note">"{l.note}"</div>}
+				)}
+				{Number(r.fee) > 0 && (
+					<div className="flex justify-between text-muted">
+						<span>Delivery fee</span>
+						<span>{formatBaht(r.fee)}</span>
+					</div>
+				)}
+				<div className="flex items-center justify-between pt-1 text-xl font-bold">
+					<span>Total</span>
+					<span className="tabular-nums">{formatBaht(total)}</span>
 				</div>
-			))}
-			{r.notes?.text && <div className="pl-[26px] text-[13px] text-base-content/70">"{r.notes.text}"</div>}
-			{Number(q.delivery_fee) > 0 && (
-				<div className="flex gap-2 py-0.5 text-[13px] text-base-content/70">
-					<span className="w-[18px]" />
-					<span className="flex-1">Delivery</span>
-					<span className="tabular-nums">{formatBaht(q.delivery_fee)}</span>
-				</div>
-			)}
-			{Number(q.discount) > 0 && (
-				<div className="flex gap-2 py-0.5 text-[13px] text-base-content/70">
-					<span className="w-[18px]" />
-					<span className="flex-1">Coupon</span>
-					<span className="tabular-nums">−{formatBaht(q.discount)}</span>
-				</div>
-			)}
-			<div className="flex gap-2 pt-1.5 text-[15px] font-extrabold">
-				<span className="w-[18px]" />
-				<span className="flex-1">Total</span>
-				<span className="tabular-nums">{formatBaht(q.total ?? 0)}</span>
 			</div>
-		</div>
+		</>
 	);
 };
 
@@ -122,7 +155,7 @@ export function RequestSheet({ r, onClose }) {
 
 	const t = tileOf(r, new Date(now));
 	const name = r.messenger_name ?? "Customer";
-	const sub = [r.fulfilment === "pickup" ? "Pickup" : "Delivery", r.fulfilment === "pickup" ? null : r.address, r.phone].filter(Boolean).join(" · ");
+	const sub = r.fulfilment === "pickup" ? "Pickup" : "Delivery";
 
 	if (cancelling)
 		return (
@@ -218,7 +251,7 @@ export function RequestSheet({ r, onClose }) {
 			)}
 
 			<div className={r.status === "approval_wait" && !t.reminded ? "" : "mt-3"}>
-				<Lines r={r} />
+				<Order r={r} />
 			</div>
 
 			{done && <p className="mt-3 text-sm text-muted">{r.status === "expired" ? "No slip arrived in 30 minutes." : r.cancel_reason || "Cancelled with no reason."}</p>}
