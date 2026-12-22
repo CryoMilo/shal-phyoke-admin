@@ -1,7 +1,7 @@
 -- App home: the order page menu carries the banners and cards; only admins upload their pictures.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(6);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000003', 'role', 'authenticated', 'email', 'boss@example.test',
@@ -10,11 +10,15 @@ $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 insert into public.order_page_links (token, psid, expires_at) values ('tokhome0000000000000000000000001', 'psid-home', now() + interval '1 hour');
-insert into public.app_settings (key, value) values ('order_page', '{"home": {"banners": [{"id": "b1", "path": "home/b1.jpg", "on": true}]}}')
+insert into public.app_settings (key, value) values ('order_page', '{"home": {"banners": [
+  {"id": "b1", "name": "Secret promo", "path": "home/b1.jpg", "on": true},
+  {"id": "b2", "name": "Off one", "path": "home/b2.jpg", "on": false}]}}')
 on conflict (key) do update set value = public.app_settings.value || excluded.value;
 
 set local role anon;
 select is(public.order_page_menu('tokhome0000000000000000000000001') #>> '{home,banners,0,path}', 'home/b1.jpg', 'the page gets the banners');
+select is(jsonb_array_length(public.order_page_menu('tokhome0000000000000000000000001') #> '{home,banners}'), 1, 'but not the ones turned off');
+select is(public.order_page_menu('tokhome0000000000000000000000001') #> '{home,banners,0}', '{"id": "b1", "path": "home/b1.jpg"}', 'and never their names');
 
 set local role authenticated;
 select pg_temp.as_app('{"role": "staff"}');

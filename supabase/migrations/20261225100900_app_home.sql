@@ -36,8 +36,16 @@ begin
       'places', coalesce((select value -> 'places' from public.app_settings where key = 'order_page'), '[]'),
       -- Pause app orders (Settings › Pillow): {"until": iso or null}, or none.
       'pause', (select value -> 'pause' from public.app_settings where key = 'order_page'),
-      -- App home: banners and category cards (Order requests › App home), or none for the built-in cards.
-      'home', (select value -> 'home' from public.app_settings where key = 'order_page'),
+      -- App home: only what the page draws. Banners that are on, with a picture, as id and path (their names are for admins only);
+      -- cards as cat, on, titles, colour and picture. None set: the page shows the built-in cards.
+      'home', (select jsonb_build_object(
+          'banners', coalesce((select jsonb_agg(jsonb_build_object('id', b ->> 'id', 'path', b ->> 'path') order by n)
+                               from jsonb_array_elements(coalesce(s.value #> '{home,banners}', '[]')) with ordinality as x(b, n)
+                               where coalesce((b ->> 'on')::boolean, true) and coalesce(b ->> 'path', '') <> ''), '[]'),
+          'cards', coalesce((select jsonb_agg(jsonb_build_object('cat', c ->> 'cat', 'on', coalesce((c ->> 'on')::boolean, true),
+                                 'my', c ->> 'my', 'en', c ->> 'en', 'color', c ->> 'color', 'path', c ->> 'path') order by n)
+                             from jsonb_array_elements(coalesce(s.value #> '{home,cards}', '[]')) with ordinality as x(c, n)), '[]'))
+        from public.app_settings s where s.key = 'order_page'),
       'popular', coalesce((select jsonb_agg(menu_item_id) from popular), '[]'),
       'items', coalesce((select jsonb_agg(jsonb_build_object(
           'id', m.id, 'category', m.category, 'name_burmese', m.name_burmese, 'name_english', m.name_english, 'group_name', m.group_name,

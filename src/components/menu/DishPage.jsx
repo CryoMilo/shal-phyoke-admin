@@ -17,7 +17,6 @@ import { categoryLabel, tagLabel } from "./menuFilters";
 import MenuTrail from "./MenuTrail";
 import ExtrasSheet from "./ExtrasSheet";
 import DishUsesSheet from "./DishUsesSheet";
-import DishSuggestSheet from "./DishSuggestSheet";
 import { OutTag } from "./SharedItemsCard";
 import ItemActions from "./ItemActions";
 import LeftTodaySheet from "./LeftTodaySheet";
@@ -91,10 +90,8 @@ const DishPage = () => {
 	const { notes } = useQuickNotes();
 	const [extrasOpen, setExtrasOpen] = useState(false);
 	const [usesOpen, setUsesOpen] = useState(false);
-	const [suggestOpen, setSuggestOpen] = useState(false);
 	const [leftOpen, setLeftOpen] = useState(false);
 	const { items: menu, shared } = useMenuItems();
-	const suggest = menu?.find((i) => i.id === watch("suggest_id"));
 	const uses = shared.filter((s) => item?.shared_ids?.includes(s.id));
 	const outBy = item?.out_by ?? [];
 
@@ -202,11 +199,6 @@ const DishPage = () => {
 						{!isNew && item?.requires_stock_check && !item.shared_ids?.length && (
 							<ListRow title="Left today" value={item.left ?? "Not counted"} onClick={() => setLeftOpen(true)} />
 						)}
-						<ListRow
-							title="If out, suggest"
-							subtitle={suggest ? [suggest.name_burmese, suggest.name_english].filter(Boolean).join(" · ") : "None"}
-							onClick={() => setSuggestOpen(true)}
-						/>
 						<ListRow title="More details" subtitle="Thai name, description, search words" onClick={() => open("details")} />
 					</div>
 				</div>
@@ -216,17 +208,6 @@ const DishPage = () => {
 			<ItemActions />
 
 			{!isNew && <ExtrasSheet open={extrasOpen} onOpenChange={setExtrasOpen} menuItemId={itemId} />}
-			{suggestOpen && (
-				<DishSuggestSheet
-					open
-					onOpenChange={setSuggestOpen}
-					dishId={itemId}
-					onPick={(id) => {
-						setValue("suggest_id", id, { shouldDirty: true });
-						setSuggestOpen(false);
-					}}
-				/>
-			)}
 			{leftOpen && <LeftTodaySheet dish={item} onClose={() => setLeftOpen(false)} />}
 			{usesOpen && <DishUsesSheet open onOpenChange={setUsesOpen} menuItemId={itemId} sharedIds={item?.shared_ids ?? []} />}
 

@@ -35,7 +35,6 @@ vi.mock("../../../queries/menu", () => ({
 		],
 	}),
 }));
-vi.mock("../DishSuggestSheet", () => ({ default: ({ open, onPick }) => (open ? <button onClick={() => onPick("m2")}>pick m2</button> : null) }));
 vi.mock("../DishUsesSheet", () => ({ default: ({ open }) => (open ? <div>uses sheet</div> : null) }));
 vi.mock("../../../queries/quickNotes", () => ({ useQuickNotes: () => ({ notes: [] }), notesByIds: () => [] }));
 vi.mock("../ExtrasSheet", () => ({ default: ({ open }) => (open ? <div>extras sheet</div> : null) }));
@@ -72,13 +71,9 @@ describe("DishPage", () => {
 		expect(screen.getByText("uses sheet")).toBeTruthy();
 	});
 
-	it("If out, suggest: picks another dish for Pillow to offer", () => {
+	it("no If out, suggest row: Pillow no longer offers swaps (2026-12-23)", () => {
 		render(<Harness item={DISH} />);
-		const row = screen.getByRole("button", { name: /If out, suggest/ });
-		expect(row.textContent).toMatch("None");
-		fireEvent.click(row);
-		fireEvent.click(screen.getByText("pick m2"));
-		expect(screen.getByRole("button", { name: /If out, suggest/ }).textContent).toMatch("ဖက်တီး (ကြက်ပေါင် 2တုံး)");
+		expect(screen.queryByRole("button", { name: /If out, suggest/ })).toBeNull();
 	});
 
 	it("the Available card says when a shared item holds the dish out", () => {

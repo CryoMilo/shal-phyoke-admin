@@ -91,6 +91,7 @@ const LinkInput = ({ label, value, onSave }) => {
 // Settings › Pillow: the Messenger bot's switch, the menu links it sends, and one day's numbers.
 const PillowPage = () => {
 	const { data: settings, isPending } = usePillow();
+	const gemini = (settings?.mode ?? "gemini") === "gemini";
 	const save = useSavePillow();
 	const today = toBangkokDateString();
 	const [day, setDay] = useState(today);
@@ -222,6 +223,9 @@ const PillowPage = () => {
 				</Group>
 
 				<Group title="Setup" help="Changes reach Pillow with the next message she answers.">
+					{/* Gemini-only rows show only while Gemini reads orders: switching back is the rollback (2026-12-23). */}
+					{gemini && (
+						<>
 					<Row
 						lead={<IconTile icon={KeyRound} />}
 						title="Gemini key"
@@ -244,6 +248,8 @@ const PillowPage = () => {
 						}
 						onClick={() => setSheet("shopNotes")}
 					/>
+						</>
+					)}
 					<Row
 						lead={<IconTile icon={Building2} />}
 						title="Delivery places"
@@ -333,11 +339,13 @@ const PillowPage = () => {
 					<Row lead={<IconTile icon={ThumbsDown} />} title="Not smooth" value={num(n?.feedback_down)} />
 				</Group>
 
+				{gemini && (
 				<Group title="Gemini use" help={`Estimated at $${PRICE_IN.toFixed(2)} per million tokens in and $${PRICE_OUT.toFixed(2)} per million out.`}>
 					<Row title="Tokens in" value={num(n?.tokens_in)} />
 					<Row title="Tokens out" value={num(n?.tokens_out)} />
 					<Row title="Cost" value={n ? `≈ $${cost.toFixed(2)}` : "–"} />
 				</Group>
+				)}
 			</div>
 			<PlacesSheet open={sheet === "places"} onClose={() => setSheet(null)} />
 			<PauseSheet open={sheet === "pause"} onClose={() => setSheet(null)} />
