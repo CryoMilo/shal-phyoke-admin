@@ -99,5 +99,5 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Merged into develop (#73, #74, #66, #69). Then #75 (review + order-page fixes) and #76 (Impeccable 4.13.16), 2026-12-22. Nothing open into develop.
 - Order page: places have buildings (admin sheet, comma list; page shows them after a place is tapped; no room; address "Place, Building"), pay screen amount-first, plain order card on the last screen. Cart unchanged (Damian). Live places must be regrouped by an admin after release (old "Lumpini A" entries still work as plain places).
 - KPay stays a hand-over: the card leaves Order requests and an admin finishes it in Messenger and the POS (Damian, 2026-12-22).
-- Open PR (fix/order-page-notices): Remind + Cancel on the approval wait; no Telegram for the 10-min question, stock short, or after-Paid request (goes to POS order notes).
+- Merged #77 (2026-12-22): Remind + Cancel on the approval wait; no Telegram for the 10-min question, stock short, or after-Paid request (goes to POS order notes).
 - Next: production per `release-runbook.md` › Order requests, after 22:00 with his go.

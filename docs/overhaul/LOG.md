@@ -1020,3 +1020,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-22: Merged PR #75 (order-requests review fixes + order-page fixes) and PR #76 (Impeccable 4.13.16) into develop on Damian's word. Nothing open into develop. Production still waits for after 22:00 and his go.
 - 2026-12-22: Branch fix/order-page-notices: Remind the shop + Cancel side by side on the approval wait (remindIn now counts from stage_at like Pillow's remindDue; it never showed before Approve). Telegram notices dropped: 10-minute cancel question, stock short back to cart, special request after Paid (now appended to the POS order's notes). vitest order 48, Pillow 254, rehearsal 30/30.
 - 2026-12-22: Security review follow-up on PR #77: after Paid the page may add one special request (claimed on bot_orders.notes with a conditional update), none after delivery. Rehearsal 32/32.
+- 2026-12-22: Merged PR #77 into develop (Damian).
