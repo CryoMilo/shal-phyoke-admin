@@ -4,10 +4,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 
 const q = vi.hoisted(() => ({
 	mutateAsync: vi.fn(() => Promise.resolve()),
+	error: null,
 	page: { fees: [20], home: { banners: [{ id: "b1", name: "Set C promo", path: "home/b1.jpg", on: true }] } },
 }));
 vi.mock("../../../queries/pillow", () => ({
-	useOrderPage: () => ({ data: q.page }),
+	useOrderPage: () => (q.error ? { error: q.error, refetch: () => {} } : { data: q.page }),
 	useSaveOrderPage: () => ({ mutateAsync: q.mutateAsync, isPending: false }),
 }));
 vi.mock("../../../queries/menu", () => ({
@@ -55,6 +56,13 @@ describe("Order requests › App home", () => {
 		fireEvent.click(within(sheet).getByRole("radio", { name: "#e0584a" }));
 		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(q.mutateAsync.mock.calls[0][0].home.cards[0]).toEqual({ cat: "Rice", on: true, my: "", en: "Rice bowls", color: "#e0584a" }));
+	});
+	it("a failed read shows an error, not an editable page that would save over the other settings", () => {
+		q.error = new Error("offline");
+		render(<AppHomePage />);
+		expect(screen.queryByRole("switch")).toBeNull();
+		expect(screen.getByText(/offline/)).toBeTruthy();
+		q.error = null;
 	});
 	it("a new banner can't be saved without a picture, and says Cancel", () => {
 		render(<AppHomePage />);

@@ -5,6 +5,7 @@ import { useOrderPage, useSaveOrderPage } from "../../queries/pillow";
 import { useMenuItems } from "../../queries/menu";
 import { homePictureUrl } from "../../api/pillow";
 import { useShellHeader } from "../../components/shell/useShellHeader";
+import { ErrorState } from "../../components/ui/ErrorState";
 import { Group, Switch } from "../../components/settings/parts";
 import { BannerSheet, CardPreview, CardSheet } from "../../components/settings/AppHomeSheets";
 import { cardRows, moveItem } from "../../components/settings/appHome";
@@ -58,7 +59,7 @@ const SortRows = ({ items, keyOf, label, onMove, children }) => {
 // Order requests › App home (approved mockup H1, 2026-12-23): the order page's banners and category cards.
 const AppHomePage = () => {
 	useShellHeader({ backTo: "/order-requests", backLabel: "Requests", title: "App home" });
-	const { data: page = {}, isLoading } = useOrderPage();
+	const { data: page = {}, isLoading, error, refetch } = useOrderPage();
 	const save = useSaveOrderPage();
 	const { items = [] } = useMenuItems();
 	const [banner, setBanner] = useState(null);
@@ -72,6 +73,8 @@ const AppHomePage = () => {
 	const put = (patch) => save.mutateAsync({ ...page, home: { ...home, ...patch } });
 	const fallbackOf = (cat) => ({ my: catTitle(cat, "my", true), en: catTitle(cat, "en"), colour: categoryColour(cards.findIndex((c) => c.cat === cat)) });
 
+	// Saving writes the whole order page setting: never from a failed read, or it would wipe the other keys.
+	if (error) return <ErrorState message={error.message} onRetry={refetch} />;
 	if (isLoading) return <div className="skeleton mx-auto mt-4 h-64 max-w-xl rounded-xl" />;
 	return (
 		<div className="mx-auto max-w-xl pb-10">
