@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Order requests revamp, stock check, app home cards: mockups</title>
+<title>Order requests (macOS variants), stock check, app home: mockups v2</title>
 
 <style>
 /* POS tokens, from src/index.css (bumblebee). */
@@ -229,7 +229,6 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 .calls h2{font-size:16px;margin:0 0 8px}
 .calls h2+ul{margin-bottom:14px}
 .calls li{margin-left:18px}
-
 /* ---- new for 2026-12-23 ---- */
 .mtag{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:5px;background:#0a7cff;color:#fff;flex:none}
 .mtag svg{width:10px;height:10px;stroke:none;fill:#fff}
@@ -332,9 +331,147 @@ h1.page{font-size:24px;letter-spacing:-.01em}
 .callist{max-width:880px;font-size:13.5px;line-height:1.55;color:#333;margin-top:8px}
 .callist li{margin:4px 0 4px 18px}
 .opttag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--text);color:#fff;margin-right:6px}
+
+/* ---- v2 ---- */
+.mac{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;font-size:13px}
+.mtb{position:relative;z-index:2;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:rgba(246,246,246,.78);backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid rgba(0,0,0,.12)}
+.mtb .tl{width:34px;height:30px;border-radius:7px;display:grid;place-items:center;color:#555}
+.mtb .tl:hover{background:rgba(0,0,0,.05)}
+.mtb b{flex:1;font-size:14px;font-weight:700;text-align:center}
+.mlg{padding:12px 16px 6px}
+.mlg h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.mlg .s{color:#86868b;font-size:12.5px;margin-top:1px;display:flex;align-items:center;gap:6px}
+.mlg .s i{width:7px;height:7px;border-radius:50%;background:#30d158;display:inline-block}
+.srch{margin:8px 16px 0;height:32px;border-radius:9px;background:rgba(118,118,128,.12);display:flex;align-items:center;gap:6px;padding:0 9px;color:#8e8e93;font-size:13.5px}
+.srch svg{width:14px;height:14px}
+.segc{margin:10px 16px 4px;display:flex;background:rgba(118,118,128,.12);border-radius:9px;padding:2px}
+.segc span{flex:1;text-align:center;font-size:12px;font-weight:600;padding:5px 0;border-radius:7px;color:#333;white-space:nowrap}
+.segc span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.segc span em{font-style:normal;color:#8e8e93;font-weight:600;margin-left:3px}
+.ghd{display:flex;align-items:center;justify-content:space-between;margin:16px 20px 6px;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:#86868b;text-transform:uppercase}
+.ghd a{text-transform:none;letter-spacing:0;color:var(--secondary-c);font-weight:600}
+.inset{margin:0 16px;background:#fff;border-radius:11px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.06)}
+.mrow{display:flex;gap:10px;padding:10px 12px 10px 10px;position:relative}
+.mrow+.mrow::before{content:"";position:absolute;top:0;left:58px;right:0;border-top:.5px solid rgba(0,0,0,.12)}
+.mrow .dot{width:8px;flex:none;display:flex;align-items:flex-start;padding-top:15px}
+.mrow .dot i{width:8px;height:8px;border-radius:50%;display:block}
+.av2{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(180deg,#a1a1a6,#8e8e93)}
+.av2.d{background:linear-gradient(180deg,#ffb14a,#f39c12)}.av2.p{background:linear-gradient(180deg,#c39bf0,#9b6ad6)}.av2.b{background:linear-gradient(180deg,#6cc0f5,#2f97dd)}
+.mrow .m{flex:1;min-width:0}
+.mrow .l1{display:flex;align-items:center;gap:5px}
+.mrow .l1 b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .l1 .tm{margin-left:auto;color:#86868b;font-size:12px;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.mrow .l1 .tm svg{width:12px;height:12px}
+.mrow .l2{font-size:13px;font-weight:600;margin-top:1px}
+.mrow .l3{font-size:12.5px;color:#86868b;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .ch{align-self:center;color:#c7c7cc}
+.st-a{color:var(--secondary-c)}.st-s{color:var(--slip-c)}.st-w{color:var(--info-c)}
+.pil{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#636366;margin-right:8px}
+.pil svg{width:11px;height:11px}.pil.ok{color:var(--success-c)}.pil.need{color:var(--warning-c)}
+/* B: notification center */
+.ncbg{position:absolute;inset:0;background:radial-gradient(120% 60% at 20% 10%,#f7dcae 0,transparent 60%),radial-gradient(100% 70% at 90% 60%,#d9c8f0 0,transparent 55%),radial-gradient(90% 60% at 10% 95%,#bfe0f3 0,transparent 60%),#efe9e1}
+.nc{position:relative}
+.nchd{display:flex;align-items:center;justify-content:space-between;margin:14px 18px 6px;font-size:13px;font-weight:700;color:rgba(0,0,0,.72)}
+.nchd span{font-size:11.5px;font-weight:600;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);border-radius:99px;padding:3px 9px;color:#444}
+.ntf{margin:0 12px 8px;border-radius:16px;background:rgba(255,255,255,.72);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.08);padding:10px 12px 10px}
+.ntf .h{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#6e6e73;font-weight:600}
+.ntf .h .ic{width:20px;height:20px;border-radius:5px;background:#ffc21a;display:grid;place-items:center;font-size:11px;font-weight:900;color:#1c1a17}
+.ntf .h .t2{margin-left:auto;font-weight:500}
+.ntf .tt{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;font-weight:700}
+.ntf .bd2{font-size:13px;color:#333;margin-top:2px;line-height:1.4}
+.ntf .meta{margin-top:6px}
+.ntf .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.ntf .acts span{height:30px;border-radius:8px;background:rgba(0,0,0,.06);display:grid;place-items:center;font-size:12.5px;font-weight:600}
+.ntf .acts span.pr{background:var(--primary);color:var(--primary-c)}
+.ntf .acts span.off{opacity:.45}
+.stack{position:relative;margin-bottom:14px}
+.stack::after{content:"";position:absolute;left:22px;right:22px;bottom:-6px;height:12px;border-radius:0 0 14px 14px;background:rgba(255,255,255,.5);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
+/* C: table */
+.tblw{margin:10px 12px 0;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.1)}
+.th,.tr{display:grid;grid-template-columns:1.55fr 1fr .78fr .7fr;align-items:center;gap:6px;padding:0 10px}
+.th{height:26px;font-size:11px;font-weight:600;color:#6e6e73;border-bottom:.5px solid rgba(0,0,0,.12);background:#fafafa}
+.th span:last-child,.tr>span:last-child{text-align:right}
+.tr{min-height:48px}
+.tr:nth-child(even){background:#f4f5f5}
+.tr .nm3{min-width:0}
+.tr .nm3 b{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.tr .nm3 small{display:block;color:#86868b;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.cap i{width:6px;height:6px;border-radius:50%}
+.cap.a{background:color-mix(in oklch,var(--secondary) 20%,white);color:var(--secondary-c)}.cap.a i{background:var(--secondary)}
+.cap.s{background:color-mix(in oklch,var(--slip) 16%,white);color:var(--slip-c)}.cap.s i{background:var(--slip)}
+.cap.w{background:color-mix(in oklch,var(--info) 18%,white);color:var(--info-c)}.cap.w i{background:var(--info)}
+.cap.d{background:#ececec;color:#666}.cap.d i{background:#aaa}
+.icx{display:flex;gap:5px}
+.icx span{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:#f0f0f0;color:#999}
+.icx span svg{width:12px;height:12px}
+.icx span.ok{background:color-mix(in oklch,var(--success) 22%,white);color:var(--success-c)}
+.icx span.need{background:color-mix(in oklch,var(--warning) 35%,white);color:var(--warning-c)}
+.icx span.go{background:#f0f0f0;color:#666}
+.tr .am{font-weight:700;font-size:13px}
+.tr.sel{background:color-mix(in oklch,var(--primary) 22%,white)!important}
+.insp{margin:10px 12px 0;background:#fff;border-radius:10px;box-shadow:0 0 0 .5px rgba(0,0,0,.1);padding:10px 12px}
+.insp .r4{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0}
+.insp .r4 span{color:#86868b}
+.insp .bt2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}
+.insp .bt2 span{height:32px;border-radius:8px;display:grid;place-items:center;font-weight:600;font-size:13px;background:rgba(0,0,0,.06)}
+.insp .bt2 span.pr{background:var(--primary);color:var(--primary-c)}
+.insp .bt2 span.x{color:var(--error-c)}
+.foot{display:flex;justify-content:space-between;margin:8px 16px 0;font-size:11.5px;color:#86868b}
+/* stock v2 */
+.sl{margin-top:10px;display:flex;align-items:center;gap:10px}
+.sl .strk{position:relative;flex:1;height:34px}
+.sl .srail{position:absolute;left:0;right:0;top:15px;height:4px;border-radius:2px;background:var(--b300)}
+.sl .sfill{position:absolute;left:0;top:15px;height:4px;border-radius:2px;background:var(--text)}
+.sl .stk{position:absolute;top:22px;width:1px;height:5px;background:#bbb}
+.sl .stk.big{height:7px;background:#888}
+.sl .slb{position:absolute;top:28px;font-size:9.5px;color:#888;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.sl .th2{position:absolute;top:6px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.1)}
+.sl.idle .th2{background:#f2f2f2}
+.sl .sneed{position:absolute;top:0;transform:translateX(-50%);font-size:9.5px;font-weight:800;color:var(--secondary-c);white-space:nowrap}
+.sl .sneed::after{content:"";display:block;width:2px;height:6px;background:var(--secondary);margin:1px auto 0}
+.nf{width:56px;height:44px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:#bbb;flex:none;position:relative}
+.nf.v{border-color:var(--primary);color:var(--text)}
+.nf.fo{border-color:var(--text);box-shadow:0 0 0 3px color-mix(in oklch,var(--primary) 45%,white)}
+.nf.fo::after{content:"";position:absolute;right:13px;top:11px;width:1.5px;height:21px;background:var(--text)}
+.capn{font-size:11px;color:#888;margin-top:4px;text-align:right}
+.kb{position:absolute;left:0;right:0;bottom:0;height:226px;background:#d1d3d9;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 6px 34px}
+.kb span{background:#fff;border-radius:6px;display:grid;place-items:center;font-size:22px;box-shadow:0 1px 0 #898a8d}
+.kb span.e{background:transparent;box-shadow:none}
+/* app home */
+.oa{background:#ece4d6;font-family:var(--f)}
+.onav{height:56px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fffaf0;border-bottom:1px solid #eee3cf;font-weight:800;font-size:15px;position:relative}
+.onav .lg{width:30px;height:30px;border-radius:50%;background:#ffc21a;display:grid;place-items:center;font-size:12px;font-weight:900}
+.onav .nb{position:absolute;width:38px;height:38px;border-radius:12px;background:#ece4d6;top:9px}
+.bnr{position:relative;height:200px;overflow:hidden}
+.bnr .sl2{position:absolute;inset:0}
+.bnr .dots2{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.bnr .dots2 i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.6)}
+.bnr .dots2 i.on{width:18px;background:#fff}
+.bnr .peek{position:absolute;right:-1px;top:0;bottom:0;width:0}
+.ohome{padding:12px 16px 0}
+.ost{display:flex;justify-content:center;font-size:11.5px;font-weight:700;color:#4a4237;gap:6px;align-items:center}
+.ost i{width:7px;height:7px;border-radius:50%;background:#3f9d52}
+.ostamp{display:flex;align-items:center;gap:10px;background:#fffaf0;border-radius:14px;padding:10px 12px;box-shadow:0 4px 12px rgba(60,40,10,.08);margin-top:10px;font-size:12.5px;font-weight:700}
+.ostamp .dd{display:flex;gap:4px;flex-wrap:wrap;max-width:94px}.ostamp .dd i{width:14px;height:14px;border-radius:50%;border:1.5px solid #c9b48e}.ostamp .dd i.on{background:#f39c12;border-color:#f39c12}
+.ostamp small{display:block;font-weight:500;color:#6d6252;font-size:11px}
+.ccard{position:relative;display:flex;align-items:center;height:118px;border-radius:18px;overflow:hidden;margin-top:12px;padding:0 18px;box-shadow:0 6px 14px rgba(60,40,10,.10)}
+.ccard .im{position:absolute;right:0;top:0;bottom:0;width:62%;background-size:cover;background-position:center;-webkit-mask:linear-gradient(to right,transparent 0,#000 42%);mask:linear-gradient(to right,transparent 0,#000 42%)}
+.ccard .tx{position:relative}
+.ccard .tx b{display:block;font-weight:900;font-size:22px;line-height:1.45}
+.ccard .tx em{font-style:normal;font-size:12px;font-weight:600;color:rgba(28,26,23,.75)}
+.ccard.sm{height:44px;width:74px;border-radius:9px;padding:0;margin:0;box-shadow:none;flex:none}
+.ccard.sm .im{width:64%}
+.annot{position:absolute;font-size:10.5px;font-weight:700;color:#fff;background:#1c1a17;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.cmp{display:flex;gap:12px;margin-top:10px}
+.cmp>div{flex:1}.cmp p{font-size:11.5px;font-weight:700;margin-bottom:4px}
+.bnrow{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.bnrow .bt{width:96px;height:54px;border-radius:8px;flex:none;background-size:cover;background-position:center}
+.addb{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;font-weight:700;font-size:13.5px;color:var(--secondary-c);border-top:1px solid var(--b300)}
+.sech{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#555;margin:16px 2px 8px;display:flex;justify-content:space-between}
+.sech span{text-transform:none;letter-spacing:0;font-weight:600;color:var(--muted)}
 </style>
-</head>
-<body>
+</head><body>
 <svg width="0" height="0" style="position:absolute">
   <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
@@ -361,47 +498,59 @@ h1.page{font-size:24px;letter-spacing:-.01em}
   <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="slip" viewBox="0 0 24 24"><path d="M6 2h9l3 3v17H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></symbol>
 </svg>
-<h1 class="page">Order requests revamp, stock check, app home cards</h1>
-<p class="lede">Mockups for four logged items (2026-12-23). The POS look is unchanged: same colours, fonts and sheets as the rest of the admin panel. Stage colours stay: orange your move, violet slip, blue with the customer, grey done.</p>
+<h1 class="page">Order requests (macOS variants), stock check, app home · v2</h1>
+<p class="lede">Second round after Damian's notes (2026-12-23). Three macOS-style takes on the Order requests list; R2 (empty) stays as approved. Stock check keeps Enough / Fewer / None left and adds a slider. App home cards get the corrected blend and a banner carousel.</p>
 
-<h2 class="part">1 · Order requests page</h2>
-<p class="partsub">A page header like the other admin pages: title, a live dot, a gear for the app home cards (part 4), three counts and filter chips. Requests are grouped by whose move it is instead of one grid.</p>
+<h2 class="part">1 · Order requests list, three macOS-style variants</h2>
+<p class="partsub">All three share a translucent toolbar (gear opens App home), a large title with the live dot, and a macOS segmented control with counts. Stage colours stay: orange your move, violet slip, blue with the customer. Tapping a request opens the same sheet as today.</p>
 <div class="row">
-  <div class="step"><h3>R1 · With requests</h3><p class="c">Counts at the top double as a glance; filter chips narrow the list. "Your move" first, then "With the customer"; done ones live under the Done chip until midnight.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
-      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b></b></div>
-      <div class="ph"><div class="tt"><h1>Order requests</h1><span class="live"><i></i>Live</span><span class="gear" title="App home cards"><svg class="i"><use href="#gear"/></svg></span></div>
-        <div class="sub">App orders from Pillow · today</div>
-        <div class="stats"><div class="stat a"><b class="num">2</b><span>To approve</span></div><div class="stat s"><b class="num">1</b><span>Slips to check</span></div><div class="stat w"><b class="num">1</b><span>With customer</span></div></div>
-        <div class="segs2"><span class="on">All</span><span class="">To approve</span><span class="">Slips</span><span class="">With customer</span><span class="">Done</span></div></div>
-      <div class="content" style="padding-top:4px">
-        <div class="grp-h">Your move <span class="n">3</span></div>
-        <div class="rc act"><span class="bar"></span><div class="in">
-          <div class="r1"><b>Ko Zaw</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="t hot"><svg class="i"><use href="#clock"/></svg>4m</span></div>
-          <div class="r2"><svg class="i"><use href="#bike"/></svg>Lumpini B · ฿20</div>
-          <div class="items">2× ကြက်သားဟင်း ထမင်း, Set B, လက်ဖက်ရည် · <b class='tot'>฿335</b></div>
-          <div class="r3"><span class="ck go"><svg class="i"><use href="#clip"/></svg>Staff counting</span><span class="ck ok"><svg class="i"><use href="#bike"/></svg>Fee</span><span class="next">Approve<svg class="i"><use href="#right"/></svg></span></div>
-        </div></div>
-        <div class="rc act"><span class="bar"></span><div class="in">
-          <div class="r1"><b>Ma Thida</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="t"><svg class="i"><use href="#clock"/></svg>1m</span></div>
-          <div class="r2"><svg class="i"><use href="#bike"/></svg>Supalai Loft, Tower 2</div>
-          <div class="items">1× ဇလုံ(ချဉ်ပေါင်) +2 · <b class='tot'>฿89</b></div>
-          <div class="r3"><span class="ck ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="ck need"><svg class="i"><use href="#bike"/></svg>Fee needed</span><span class="next">Set fee<svg class="i"><use href="#right"/></svg></span></div>
-        </div></div>
-        <div class="rc sl"><span class="bar"></span><div class="in">
-          <div class="r1"><b>Ei Phyu</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="t"><svg class="i"><use href="#clock"/></svg>2m</span></div>
-          <div class="r2"><svg class="i"><use href="#bag"/></svg>Pick up</div>
-          <div class="items">3 items · <b class='tot'>฿178</b></div>
-          <div class="r3"><span class="ck ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="ck ok"><svg class="i"><use href="#slip"/></svg>Slip in</span><span class="next">Check slip<svg class="i"><use href="#right"/></svg></span></div>
-        </div></div>
-        <div class="grp-h">With the customer <span class="n">1</span></div>
-        <div class="rc wt"><span class="bar"></span><div class="in">
-          <div class="r1"><b>Thura</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="t"><svg class="i"><use href="#clock"/></svg>3m</span></div>
-          <div class="r2"><svg class="i"><use href="#bike"/></svg>Rich Park · ฿20</div>
-          <div class="items">2 items · <b class='tot'>฿158</b></div>
-          <div class="r3"><span class="ck go"><svg class="i"><use href="#cash"/></svg>Paying · 27m left</span><span class="next">Open<svg class="i"><use href="#right"/></svg></span></div>
-        </div></div>
-      </div></div></div>
-  <div class="step"><h3>R2 · Empty</h3><p class="c">The page explains itself when nothing is waiting, instead of one grey line.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+  <div class="step"><h3><span class="opttag">A</span>Mail list</h3><p class="c">Like Mail or Messages: an inset grouped list, a stage dot, the avatar, the stage and total on line two, place and dishes on line three, check chips last. Quiet and dense; reads fastest when there are many.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div style="overflow:hidden;height:696px;background:#f2f2f7"><div class="mlg"><h1>Order requests</h1><div class="s"><i></i>Live · app orders from Pillow</div></div>
+  <div class="srch"><svg class="i"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search name or place</div><div class="segc"><span class="on">All<em>4</em></span><span class="">Your move<em>3</em></span><span class="">Customer<em>1</em></span><span class="">Done<em>2</em></span></div>
+  <div class="ghd">Your move<a>3</a></div><div class="inset">
+  <div class="mrow"><span class="dot"><i style="background:var(--secondary)"></i></span><span class="av2 d">KZ</span><div class="m">
+      <div class="l1"><b>Ko Zaw</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="tm"><svg class="i"><use href="#bell"/></svg>4m</span></div>
+      <div class="l2 st-a">To approve · ฿335</div><div class="l3">Lumpini B · 2× ကြက်သားဟင်း ထမင်း, Set B…</div><div style="margin-top:4px"><span class="pil "><svg class="i"><use href="#clip"/></svg>Staff counting</span><span class="pil ok"><svg class="i"><use href="#bike"/></svg>Fee ฿20</span></div></div><span class="ch"><svg class="i"><use href="#right"/></svg></span></div>
+  <div class="mrow"><span class="dot"><i style="background:var(--secondary)"></i></span><span class="av2 d">MT</span><div class="m">
+      <div class="l1"><b>Ma Thida</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="tm">1m</span></div>
+      <div class="l2 st-a">To approve · ฿89</div><div class="l3">Supalai Loft, Tower 2 · ဇလုံ(ချဉ်ပေါင်)</div><div style="margin-top:4px"><span class="pil ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="pil need"><svg class="i"><use href="#bike"/></svg>Fee needed</span></div></div><span class="ch"><svg class="i"><use href="#right"/></svg></span></div>
+  <div class="mrow"><span class="dot"><i style="background:var(--slip)"></i></span><span class="av2 p">EP</span><div class="m">
+      <div class="l1"><b>Ei Phyu</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="tm">2m</span></div>
+      <div class="l2 st-s">Slip to check · ฿178</div><div class="l3">Pick up · 3 items</div><div style="margin-top:4px"><span class="pil ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="pil ok"><svg class="i"><use href="#slip"/></svg>Slip in</span></div></div><span class="ch"><svg class="i"><use href="#right"/></svg></span></div>
+  </div><div class="ghd">With the customer<a>1</a></div><div class="inset">
+  <div class="mrow"><span class="dot"><i style="background:var(--info)"></i></span><span class="av2 b">TH</span><div class="m">
+      <div class="l1"><b>Thura</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="tm">3m</span></div>
+      <div class="l2 st-w">Paying · 27m left</div><div class="l3">Rich Park · 2 items · ฿158</div><div style="margin-top:4px"></div></div><span class="ch"><svg class="i"><use href="#right"/></svg></span></div>
+  </div></div></div></div>
+  <div class="step"><h3><span class="opttag">B</span>Notification cards</h3><p class="c">Like Notification Center: frosted cards on a soft background, each with its next move as a button (Set fee, Paid). Approve is greyed while staff count. Most "do it from the list"; takes more room per request.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div style="position:relative;overflow:hidden;height:696px"><div class="ncbg"></div><div class="nc">
+  <div class="nchd">Your move<span>3</span></div>
+  <div class="ntf"><div class="h"><span class="ic">P</span>PILLOW · ORDER REQUEST<span class="t2">4m ago · reminded</span></div>
+      <div class="tt">Ko Zaw<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="st-a" style="font-size:12.5px;margin-left:auto">To approve</span></div><div class="bd2">2× ကြက်သားဟင်း ထမင်း, Set B, လက်ဖက်ရည် · <b>฿335</b><br>Lumpini B</div><div class="meta"><span class="pil "><svg class="i"><use href="#clip"/></svg>Staff counting 0:41</span><span class="pil ok"><svg class="i"><use href="#bike"/></svg>Fee ฿20</span></div>
+      <div class="acts"><span>Open</span><span class="pr off">Approve</span></div></div>
+  <div class="ntf"><div class="h"><span class="ic">P</span>PILLOW · ORDER REQUEST<span class="t2">1m ago</span></div>
+      <div class="tt">Ma Thida<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="st-a" style="font-size:12.5px;margin-left:auto">To approve</span></div><div class="bd2">ဇလုံ(ချဉ်ပေါင်) +2 · <b>฿89</b><br>Supalai Loft, Tower 2</div><div class="meta"><span class="pil ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="pil need"><svg class="i"><use href="#bike"/></svg>Fee needed</span></div>
+      <div class="acts"><span>Open</span><span class="pr">Set fee</span></div></div>
+  <div class="ntf"><div class="h"><span class="ic">P</span>PILLOW · ORDER REQUEST<span class="t2">2m ago</span></div>
+      <div class="tt">Ei Phyu<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="st-s" style="font-size:12.5px;margin-left:auto">Slip to check</span></div><div class="bd2">3 items · <b>฿178</b> · Pick up</div><div class="meta"><span class="pil ok"><svg class="i"><use href="#slip"/></svg>PromptPay slip in</span></div>
+      <div class="acts"><span>View slip</span><span class="pr">Paid</span></div></div>
+  <div class="nchd">With the customer<span>1</span></div>
+  <div class="stack"><div class="ntf"><div class="h"><span class="ic">P</span>PILLOW · ORDER REQUEST<span class="t2">3m ago</span></div>
+      <div class="tt">Thura<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="st-w" style="font-size:12.5px;margin-left:auto">Paying · 27m</span></div><div class="bd2">2 items · <b>฿158</b> · Rich Park</div>
+      <div class="acts"><span>Open</span><span>Remind</span></div></div></div>
+  </div></div></div></div>
+  <div class="step"><h3><span class="opttag">C</span>Table + inspector</h3><p class="c">Like Finder's list view: columns for customer, stage, checks (stock, fee or slip icons) and total, striped rows. Tap a row to select it; the inspector below shows its details and buttons. Best on the laptop; tight on a phone.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div style="overflow:hidden;height:696px;background:#ececec"><div class="mlg"><h1>Order requests</h1><div class="s"><i></i>Live · app orders from Pillow</div></div><div class="segc"><span class="on">All<em>4</em></span><span class="">Your move<em>3</em></span><span class="">Customer<em>1</em></span><span class="">Done<em>2</em></span></div>
+  <div class="tblw"><div class="th"><span>Customer</span><span>Stage</span><span>Checks</span><span>Total</span></div>
+  <div class="tr sel"><div class="nm3"><b>Ko Zaw<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span></b><small>Lumpini B · 4m</small></div><span><span class="cap a"><i></i>Approve</span></span><div class="icx"><span class="go"><svg class="i"><use href="#clip"/></svg></span><span class="ok"><svg class="i"><use href="#bike"/></svg></span></div><span class="am">฿335</span></div>
+  <div class="tr"><div class="nm3"><b>Ma Thida<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span></b><small>Supalai Loft · 1m</small></div><span><span class="cap a"><i></i>Approve</span></span><div class="icx"><span class="ok"><svg class="i"><use href="#clip"/></svg></span><span class="need"><svg class="i"><use href="#bike"/></svg></span></div><span class="am">฿89</span></div>
+  <div class="tr"><div class="nm3"><b>Ei Phyu<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span></b><small>Pick up · 2m</small></div><span><span class="cap s"><i></i>Slip</span></span><div class="icx"><span class="ok"><svg class="i"><use href="#clip"/></svg></span><span class="ok"><svg class="i"><use href="#slip"/></svg></span></div><span class="am">฿178</span></div>
+  <div class="tr"><div class="nm3"><b>Thura<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span></b><small>Rich Park · 3m</small></div><span><span class="cap w"><i></i>Paying</span></span><div class="icx"><span class="ok"><svg class="i"><use href="#clip"/></svg></span><span class="ok"><svg class="i"><use href="#bike"/></svg></span></div><span class="am">฿158</span></div>
+  </div>
+  <div class="insp"><div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px">Ko Zaw<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span style="margin-left:auto;font-size:12px;color:#86868b;font-weight:500">selected</span></div>
+   <div class="r4"><span>Dishes</span>2× ကြက်သားဟင်း ထမင်း, Set B, လက်ဖက်ရည်</div>
+   <div class="r4"><span>Stock</span>Staff counting · 0:41</div><div class="r4"><span>Delivery</span>Lumpini B · ฿20</div>
+   <div class="bt2"><span class="x">Cancel</span><span class="pr" style="opacity:.45">Approve</span></div></div>
+  <div class="foot"><span>4 requests · 2 done today</span><span>Updated live</span></div>
+  </div></div></div>
+  <div class="step"><h3>R2 · Empty (approved)</h3><p class="c">Unchanged.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
       <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b></b></div>
       <div class="ph"><div class="tt"><h1>Order requests</h1><span class="live"><i></i>Live</span><span class="gear" title="App home cards"><svg class="i"><use href="#gear"/></svg></span></div>
         <div class="sub">App orders from Pillow · today</div>
@@ -411,87 +560,80 @@ h1.page{font-size:24px;letter-spacing:-.01em}
       </div></div>
 </div>
 
-<h2 class="part">2 · Order request card</h2>
-<p class="partsub">Shown inside R1. A row card replaces the round-avatar tile: a stage colour bar on the left; name with the Messenger tag and time in stage; place and fee; the dishes in one line with the total; then the checks (stock, fee, slip) as small chips and the next move on the right ("Approve", "Set fee", "Check slip"). The whole card still opens the sheet. A reminded request keeps its bell (shown as the orange time).</p>
-
-<h2 class="part">3 · Stock check (staff, top of Active orders)</h2>
-<p class="partsub">Today a set's row only names the counted thing (e.g. Giant ကြက်ကြော်), not which dish in the order uses it, and "Enough" is not saved, so the next order asks again. Each row now says what uses it and how many this order needs, and the answers say what they do. Two ways to handle "Enough"; pick one.</p>
+<h2 class="part">2 · Stock check: Enough / Fewer / None left + slider</h2>
+<p class="partsub">Every row has a snapping slider, 0 to 20, with a mark at what this order needs, and a number field beside it. Moving the slider picks <b>Fewer</b> and puts the number in the field. Tapping the field opens the number pad (also capped at 20). <b>Enough</b> saves nothing, so the next order asks again, as today.</p>
 <div class="row">
-  <div class="step"><h3><span class="opttag">A</span>Enough for this order</h3><p class="c">Answers are about this order only: "N or more" (enough now, ask again next time), "Fewer" (type the number, saved), "None left" (sold out). Closest to today; staff may get the same question several times a day.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
-      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Active orders</b></div>
-      <div class="content">
-        <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
-        <div class="sk"><div class="hd"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span>0:41</span></div>
-          <div class="for">For <b>Ko Zaw</b> · app order · 3 dishes</div>
-          <div class="it"><div class="nm">Giant ကြက်ကြော်</div>
-            <div class="use">Used by:<div class="via"><i>SET B</i>1 piece in its "ကြက်ကြော်" part</div><div class="via"><i>ADD-ON</i>on ဇလုံ(ချဉ်ပေါင်) ×1</div></div>
-            <span class="need">This order needs 2</span>
-            <div class="ans ans3"><div class="o on">2 or more<small>enough now</small></div><div class="o">Fewer<small>type how many</small></div><div class="o no">None left<small>sold out</small></div></div>
-          </div>
-          <div class="it"><div class="nm">အီကြာကွေး</div>
-            <div class="use">Used by:<div class="via"><i>DISH</i>အီကြာကွေး ×3</div></div>
-            <span class="need">This order needs 3</span>
-            <div class="ans ans3"><div class="o">3 or more<small>enough now</small></div><div class="o on">Fewer<small>type how many</small></div><div class="o no">None left<small>sold out</small></div></div>
-            <div class="cnt"><span class="bx v">2</span>left now · the customer will be asked to change the order</div>
-          </div>
-          <div class="ft"><div class="send"><svg class="i"><use href="#send"/></svg>Send count</div></div>
-        </div>
-      </div></div></div>
-  <div class="step"><h3><span class="opttag">B</span>Plenty today (my pick)</h3><p class="c">"Plenty" stops the questions for that item until the shop closes or someone types a number. "Count them" saves the number and later orders count down from it. Fewer pop-ups; the risk is selling out without being asked, which a later count or "sold out" in the menu fixes.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
-      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Active orders</b></div>
-      <div class="content">
-        <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
-        <div class="sk"><div class="hd"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span>0:12</span></div>
-          <div class="for">For <b>Ma Thida</b> · app order</div>
-          <div class="it"><div class="nm">Giant ကြက်ကြော်</div>
-            <div class="use">Used by:<div class="via"><i>SET B</i>1 piece</div></div>
-            <span class="need">This order needs 1</span>
-            <div class="ans"><div class="o on">Plenty<small>don't ask again today</small></div><div class="o">Count them<small>type how many</small></div></div>
-          </div>
-          <div class="ft"><div class="send"><svg class="i"><use href="#send"/></svg>Send count</div></div>
-        </div>
-        <div class="kept"><svg class="i"><use href="#alert"/></svg><span><b>Plenty</b> stops the questions for Giant ကြက်ကြော် until the shop closes, or until someone types a number. <b>Count them</b> saves the number, and later orders count down from it without asking.</span></div>
-      </div></div></div>
+  <div class="step"><h3>K1 · A set and a dish</h3><p class="c">Giant ကြက်ကြော် is answered Enough (slider resting). For အီကြာကွေး the slider was dragged to 2, which picked Fewer and filled the field.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Active orders</b></div><div class="content">
+  <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
+  <div class="sk"><div class="hd"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span>0:41</span></div><div class="for">For <b>Ko Zaw</b> · app order</div>
+  <div class="it"><div class="nm">Giant ကြက်ကြော်</div><div class="use">Used by:<div class="via"><i>SET B</i>1 piece in its ကြက်ကြော် part</div><div class="via"><i>ADD-ON</i>on ဇလုံ(ချဉ်ပေါင်) ×1</div></div>
+      <div class="ans ans3"><div class="o on">Enough<small>2 or more</small></div><div class="o">Fewer<small>fewer left</small></div><div class="o no">None left<small>sold out</small></div></div>
+      <div class="sl idle"><div class="strk"><span class="srail"></span><span class="stk big" style="left:0.0%"></span><span class="stk" style="left:5.0%"></span><span class="stk" style="left:10.0%"></span><span class="stk" style="left:15.0%"></span><span class="stk" style="left:20.0%"></span><span class="stk big" style="left:25.0%"></span><span class="stk" style="left:30.0%"></span><span class="stk" style="left:35.0%"></span><span class="stk" style="left:40.0%"></span><span class="stk" style="left:45.0%"></span><span class="stk big" style="left:50.0%"></span><span class="stk" style="left:55.00000000000001%"></span><span class="stk" style="left:60.0%"></span><span class="stk" style="left:65.0%"></span><span class="stk" style="left:70.0%"></span><span class="stk big" style="left:75.0%"></span><span class="stk" style="left:80.0%"></span><span class="stk" style="left:85.0%"></span><span class="stk" style="left:90.0%"></span><span class="stk" style="left:95.0%"></span><span class="stk big" style="left:100.0%"></span><span class="slb" style="left:0.0%">0</span><span class="slb" style="left:25.0%">5</span><span class="slb" style="left:50.0%">10</span><span class="slb" style="left:75.0%">15</span><span class="slb" style="left:100.0%">20</span><span class="sneed" style="left:10.0%">needs 2</span><span class="th2" style="left:0.0%"></span></div><span class="nf ">–</span></div></div>
+  <div class="it"><div class="nm">အီကြာကွေး</div><div class="use">Used by:<div class="via"><i>DISH</i>အီကြာကွေး ×3</div></div>
+      <div class="ans ans3"><div class="o">Enough<small>3 or more</small></div><div class="o on">Fewer<small>fewer left</small></div><div class="o no">None left<small>sold out</small></div></div>
+      <div class="sl"><div class="strk"><span class="srail"></span><span class="sfill" style="width:10.0%"></span><span class="stk big" style="left:0.0%"></span><span class="stk" style="left:5.0%"></span><span class="stk" style="left:10.0%"></span><span class="stk" style="left:15.0%"></span><span class="stk" style="left:20.0%"></span><span class="stk big" style="left:25.0%"></span><span class="stk" style="left:30.0%"></span><span class="stk" style="left:35.0%"></span><span class="stk" style="left:40.0%"></span><span class="stk" style="left:45.0%"></span><span class="stk big" style="left:50.0%"></span><span class="stk" style="left:55.00000000000001%"></span><span class="stk" style="left:60.0%"></span><span class="stk" style="left:65.0%"></span><span class="stk" style="left:70.0%"></span><span class="stk big" style="left:75.0%"></span><span class="stk" style="left:80.0%"></span><span class="stk" style="left:85.0%"></span><span class="stk" style="left:90.0%"></span><span class="stk" style="left:95.0%"></span><span class="stk big" style="left:100.0%"></span><span class="slb" style="left:0.0%">0</span><span class="slb" style="left:25.0%">5</span><span class="slb" style="left:50.0%">10</span><span class="slb" style="left:75.0%">15</span><span class="slb" style="left:100.0%">20</span><span class="sneed" style="left:15.0%">needs 3</span><span class="th2" style="left:10.0%"></span></div><span class="nf v">2</span></div></div>
+  <div class="ft"><div class="send"><svg class="i"><use href="#send"/></svg>Send count</div></div></div></div></div></div>
+  <div class="step"><h3>K2 · Typing a number</h3><p class="c">မုန့်ဟင်းခါး was set to None left (slider at 0). Giant ကြက်ကြော် is being typed in the field: 12, capped at 20.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Active orders</b></div><div class="content">
+  <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
+  <div class="sk"><div class="hd"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span>1:05</span></div><div class="for">For <b>Ma Thida</b> · app order</div>
+  <div class="it"><div class="nm">မုန့်ဟင်းခါး</div><div class="use">Used by:<div class="via"><i>SET A</i>1 bowl</div></div>
+      <div class="ans ans3"><div class="o">Enough<small>1 or more</small></div><div class="o">Fewer<small>fewer left</small></div><div class="o on">None left<small>sold out</small></div></div>
+      <div class="sl"><div class="strk"><span class="srail"></span><span class="sfill" style="width:0.0%"></span><span class="stk big" style="left:0.0%"></span><span class="stk" style="left:5.0%"></span><span class="stk" style="left:10.0%"></span><span class="stk" style="left:15.0%"></span><span class="stk" style="left:20.0%"></span><span class="stk big" style="left:25.0%"></span><span class="stk" style="left:30.0%"></span><span class="stk" style="left:35.0%"></span><span class="stk" style="left:40.0%"></span><span class="stk" style="left:45.0%"></span><span class="stk big" style="left:50.0%"></span><span class="stk" style="left:55.00000000000001%"></span><span class="stk" style="left:60.0%"></span><span class="stk" style="left:65.0%"></span><span class="stk" style="left:70.0%"></span><span class="stk big" style="left:75.0%"></span><span class="stk" style="left:80.0%"></span><span class="stk" style="left:85.0%"></span><span class="stk" style="left:90.0%"></span><span class="stk" style="left:95.0%"></span><span class="stk big" style="left:100.0%"></span><span class="slb" style="left:0.0%">0</span><span class="slb" style="left:25.0%">5</span><span class="slb" style="left:50.0%">10</span><span class="slb" style="left:75.0%">15</span><span class="slb" style="left:100.0%">20</span><span class="sneed" style="left:5.0%">needs 1</span><span class="th2" style="left:0.0%"></span></div><span class="nf v">0</span></div></div>
+  <div class="it"><div class="nm">Giant ကြက်ကြော်</div><div class="use">Used by:<div class="via"><i>SET B</i>1 piece</div><div class="via"><i>DISH</i>ကြက်ကြော် ×4</div></div>
+      <div class="ans ans3"><div class="o">Enough<small>5 or more</small></div><div class="o on">Fewer<small>fewer left</small></div><div class="o no">None left<small>sold out</small></div></div>
+      <div class="sl"><div class="strk"><span class="srail"></span><span class="sfill" style="width:60.0%"></span><span class="stk big" style="left:0.0%"></span><span class="stk" style="left:5.0%"></span><span class="stk" style="left:10.0%"></span><span class="stk" style="left:15.0%"></span><span class="stk" style="left:20.0%"></span><span class="stk big" style="left:25.0%"></span><span class="stk" style="left:30.0%"></span><span class="stk" style="left:35.0%"></span><span class="stk" style="left:40.0%"></span><span class="stk" style="left:45.0%"></span><span class="stk big" style="left:50.0%"></span><span class="stk" style="left:55.00000000000001%"></span><span class="stk" style="left:60.0%"></span><span class="stk" style="left:65.0%"></span><span class="stk" style="left:70.0%"></span><span class="stk big" style="left:75.0%"></span><span class="stk" style="left:80.0%"></span><span class="stk" style="left:85.0%"></span><span class="stk" style="left:90.0%"></span><span class="stk" style="left:95.0%"></span><span class="stk big" style="left:100.0%"></span><span class="slb" style="left:0.0%">0</span><span class="slb" style="left:25.0%">5</span><span class="slb" style="left:50.0%">10</span><span class="slb" style="left:75.0%">15</span><span class="slb" style="left:100.0%">20</span><span class="sneed" style="left:25.0%">needs 5</span><span class="th2" style="left:60.0%"></span></div><span class="nf fo">12</span></div><div class="capn">Up to 20</div></div>
+  </div></div><div class="kb"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="e"></span><span>0</span><span class="e">⌫</span></div></div></div>
 </div>
 
-<h2 class="part">4 · App home cards (gear on Order requests)</h2>
-<p class="partsub">Admins manage the order app's first-screen cards: order, show/hide, titles, picture and colour. Pictures are made smaller in the browser before upload (like order photos) and are kept, with no clean-up job.</p>
+<h2 class="part">3 · App home: banners and category cards</h2>
+<p class="partsub">Cards fixed: the colour sits behind the text, the picture sits on the right untouched, and a soft blend between them joins the two (no colour wash over the picture). New: banners, full-width pictures at the very top of Home with no card around them; they slide by themselves and can't be tapped.</p>
 <div class="row">
-  <div class="step"><h3>H1 · The list</h3><p class="c">One row per category in the menu, with a small preview. New categories appear at the end, shown.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
-      <div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>App home cards</b></div>
-      <div class="content">
-        <p style="font-size:12.5px;color:#555;line-height:1.5;margin-bottom:10px">The cards on the order app's first screen. Drag to reorder, switch off to hide. A hidden category's dishes stay findable in the menu tabs.</p>
-        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#ffc21a 0%,color-mix(in srgb,#ffc21a 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>Set Menu များ</b><span>Combos · 4 dishes</span></span><span class="tg"></span></div></div>
-        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#f39c12 0%,color-mix(in srgb,#f39c12 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>ထမင်း Menu များ</b><span>Rice · 18 dishes</span></span><span class="tg"></span></div></div>
-        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#9cc46b 0%,color-mix(in srgb,#9cc46b 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>ခေါက်ဆွဲ Menu များ</b><span>Noodles · 9 dishes</span></span><span class="tg"></span></div></div>
-        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#e8a77a 0%,color-mix(in srgb,#e8a77a 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>အသုပ် Menu များ</b><span>Salad · 6 dishes</span></span><span class="tg"></span></div></div>
-        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#ffc21a 0%,color-mix(in srgb,#ffc21a 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>အဆာပြေ Menu များ</b><span>Snack · 7 dishes</span></span><span class="tg"></span></div></div>
-        <div class="cs off"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#f39c12 0%,color-mix(in srgb,#f39c12 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>အပိုဟင်းလျာ Menu များ</b><span>Extra · 11 dishes</span></span><span class="tg off"></span></div></div>
-        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#9cc46b 0%,color-mix(in srgb,#9cc46b 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>အချိုရည် Menu များ</b><span>Drink · 8 dishes</span></span><span class="tg"></span></div></div>
-      </div></div></div>
-  <div class="step"><h3>H2 · Edit a card</h3><p class="c">Live preview at the top, exactly as the app draws it. Six colours that suit the app plus a custom one.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
-      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>App home cards</b></div>
-      <div class="scrim"></div>
-      <div class="sheet" style="max-height:88%">
-        <div class="grab"></div>
-        <div class="sh"><div class="t"><b>Rice card</b><div class="sub">Shown 2nd on the app's first screen</div></div></div>
-        <div class="body">
-          <div class="prev" style="margin-top:12px"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#e0584a 0%,color-mix(in srgb,#e0584a 55%,transparent) 38%,transparent 72%)"></span><div class="tt"><b>ထမင်း Menu များ</b><em>ဟင်း ၁၈ မျိုး</em></div></div>
-          <div class="fld two"><div><span style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px">Burmese title</span><div class="inp">ထမင်း Menu များ</div></div><div><span style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px">English title</span><div class="inp">Rice</div></div></div>
-          <div class="fld"><span>Picture</span><div class="up"><span class="th"></span><span>Replace picture<small>Made smaller before upload, like order photos</small></span></div></div>
-          <div class="fld"><span>Card colour</span><div class="sw2"><i style="background:#ffc21a"></i><i style="background:#f39c12"></i><i style="background:#9cc46b"></i><i style="background:#e8a77a"></i><i class="on" style="background:#e0584a"></i><i style="background:#6bb7c4"></i><i class="cu">+</i></div></div>
-        </div>
-        <div class="btns"><span class="btn x" style="background:var(--b200);color:#333">Close</span><span class="btn p">Save</span></div>
-      </div></div></div>
+  <div class="step"><h3>O1 · Order App Home</h3><p class="c">Banner carousel first (edge to edge, dots), then open status, stamps and the category cards with the new blend.</p><div class="phone oa"><div class="sb" style="background:#fffaf0"><span>14:12</span><span>●●● ▮</span></div>
+  <div class="onav"><span class="nb" style="left:12px"></span><span class="lg">SP</span>Shal Phyoke<span class="nb" style="right:12px"></span></div>
+  <div style="height:690px;overflow:hidden"><div class="bnr"><div class="sl2" style="background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='%231c1a17'/><stop offset='1' stop-color='%23553311'/></linearGradient></defs><rect width='390' height='200' fill='url(%23g)'/><circle cx='300' cy='105' r='82' fill='%23f6ead3'/><circle cx='300' cy='105' r='62' fill='%23e0a83f'/><circle cx='285' cy='92' r='12' fill='%23a5491c'/><circle cx='318' cy='118' r='13' fill='%23a5491c'/><text x='22' y='78' font-family='-apple-system,sans-serif' font-size='15' font-weight='700' fill='%23ffc21a'>NEW THIS WEEK</text><text x='22' y='112' font-family='-apple-system,sans-serif' font-size='30' font-weight='900' fill='white'>Set C · ฿99</text><text x='22' y='140' font-family='-apple-system,sans-serif' font-size='13' fill='%23e8dcc6'>Rice + curry + drink</text></svg>&quot;) center/cover"></div><div class="dots2"><i class="on"></i><i></i></div></div>
+  <div class="ohome"><div class="ost"><i></i>ဆိုင်ဖွင့်ထားပါတယ်</div>
+   <div class="ostamp"><span class="dd"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Stamp 4 / 10<small>฿100 တိုင်း stamp ၁ ခု</small></span></div>
+   <div class="ccard" style="background:#ffc21a"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%237a4b2a'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23d99a3a'/><circle cx='88' cy='44' r='7' fill='%237b2f12'/><circle cx='108' cy='60' r='8' fill='%237b2f12'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span><div class="tx"><b>Set Menu များ</b><em>ဟင်း ၄ မျိုး</em></div></div>
+   <div class="ccard" style="background:#f39c12"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span><div class="tx"><b>ထမင်း Menu များ</b><em>ဟင်း ၁၈ မျိုး</em></div></div>
+   <div class="ccard" style="background:#9cc46b"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%235c4630'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23f0c56a'/><circle cx='88' cy='44' r='7' fill='%23c0602a'/><circle cx='108' cy='60' r='8' fill='%23c0602a'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span><div class="tx"><b>ခေါက်ဆွဲ Menu များ</b><em>ဟင်း ၉ မျိုး</em></div></div>
+  </div></div></div></div>
+  <div class="step"><h3>H1 · Settings: App home</h3><p class="c">From the gear on Order requests. Two lists: Banners (reorder, on/off, add) and Category cards (reorder, on/off, tap to edit).</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>App home</b></div><div class="content" style="padding-top:4px">
+  <div class="sech">Banners<span>top of Home · swipes by itself</span></div>
+  <div class="cs"><div class="bnrow"><svg class="i gr"><use href="#grip"/></svg><span class="bt" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='%231c1a17'/><stop offset='1' stop-color='%23553311'/></linearGradient></defs><rect width='390' height='200' fill='url(%23g)'/><circle cx='300' cy='105' r='82' fill='%23f6ead3'/><circle cx='300' cy='105' r='62' fill='%23e0a83f'/><circle cx='285' cy='92' r='12' fill='%23a5491c'/><circle cx='318' cy='118' r='13' fill='%23a5491c'/><text x='22' y='78' font-family='-apple-system,sans-serif' font-size='15' font-weight='700' fill='%23ffc21a'>NEW THIS WEEK</text><text x='22' y='112' font-family='-apple-system,sans-serif' font-size='30' font-weight='900' fill='white'>Set C · ฿99</text><text x='22' y='140' font-family='-apple-system,sans-serif' font-size='13' fill='%23e8dcc6'>Rice + curry + drink</text></svg>&quot;)"></span><span class="t" style="flex:1"><b style="font-size:14px">Set C promo</b><span style="font-size:12px;color:var(--muted);display:block">Picture only</span></span><span class="tg"></span></div>
+   <div class="bnrow" style="border-top:1px solid var(--b300)"><svg class="i gr"><use href="#grip"/></svg><span class="bt" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><rect width='390' height='200' fill='%23ffc21a'/><text x='22' y='92' font-family='-apple-system,sans-serif' font-size='28' font-weight='900' fill='%231c1a17'>10 stamps =</text><text x='22' y='128' font-family='-apple-system,sans-serif' font-size='28' font-weight='900' fill='%231c1a17'>฿69 off</text><circle cx='310' cy='100' r='56' fill='%231c1a17'/><text x='310' y='112' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='34' font-weight='900' fill='%23ffc21a'>★</text></svg>&quot;)"></span><span class="t" style="flex:1"><b style="font-size:14px">Stamp card</b><span style="font-size:12px;color:var(--muted);display:block">Picture only</span></span><span class="tg"></span></div>
+   <div class="addb">+ Add banner</div></div>
+  <div class="sech">Category cards<span>drag to reorder</span></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#ffc21a"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%237a4b2a'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23d99a3a'/><circle cx='88' cy='44' r='7' fill='%237b2f12'/><circle cx='108' cy='60' r='8' fill='%237b2f12'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>Set Menu များ</b><span>Combos · 4 dishes</span></span><span class="tg"></span></div></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#f39c12"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>ထမင်း Menu များ</b><span>Rice · 18 dishes</span></span><span class="tg"></span></div></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#9cc46b"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%235c4630'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23f0c56a'/><circle cx='88' cy='44' r='7' fill='%23c0602a'/><circle cx='108' cy='60' r='8' fill='%23c0602a'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>ခေါက်ဆွဲ Menu များ</b><span>Noodles · 9 dishes</span></span><span class="tg"></span></div></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#e8a77a"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%234d5e2c'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23b7cf6b'/><circle cx='88' cy='44' r='7' fill='%23d4472b'/><circle cx='108' cy='60' r='8' fill='%23d4472b'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>အသုပ် Menu များ</b><span>Salad · 6 dishes</span></span><span class="tg"></span></div></div>
+  <div class="cs off"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#f39c12"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>အပိုဟင်းလျာ Menu များ</b><span>Extra · 11 dishes</span></span><span class="tg off"></span></div></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#9cc46b"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%236a4c3b'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23c98b4c'/><circle cx='88' cy='44' r='7' fill='%23f3e1c0'/><circle cx='108' cy='60' r='8' fill='%23f3e1c0'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>အချိုရည် Menu များ</b><span>Drink · 8 dishes</span></span><span class="tg"></span></div></div>
+  </div></div></div>
+  <div class="step"><h3>H2 · Edit a category card</h3><p class="c">Live preview: colour, blend, picture. Titles, picture, colour.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>App home</b></div><div class="scrim"></div>
+  <div class="sheet" style="max-height:90%"><div class="grab"></div><div class="sh"><div class="t"><b>Rice card</b><div class="sub">Shown 2nd on the app's Home</div></div></div>
+  <div class="body"><div style="position:relative"><div class="ccard" style="background:#e0584a"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span><div class="tx"><b>ထမင်း Menu များ</b><em>ဟင်း ၁၈ မျိုး</em></div></div>
+   <span class="annot" style="left:8px;bottom:-9px">colour</span><span class="annot" style="left:42%;bottom:-9px">blend</span><span class="annot" style="right:8px;bottom:-9px">picture, untouched</span></div>
+   <div class="fld two" style="margin-top:18px"><div><span style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px">Burmese title</span><div class="inp">ထမင်း Menu များ</div></div><div><span style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px">English title</span><div class="inp">Rice</div></div></div>
+   <div class="fld"><span>Picture</span><div class="up"><span class="th" style="background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;) center/cover"></span><span>Replace picture<small>Made smaller before upload</small></span></div></div>
+   <div class="fld"><span>Card colour</span><div class="sw2"><i style="background:#ffc21a"></i><i style="background:#f39c12"></i><i style="background:#9cc46b"></i><i style="background:#e8a77a"></i><i class="on" style="background:#e0584a"></i><i style="background:#6bb7c4"></i><i class="cu">+</i></div></div></div>
+  <div class="btns"><span class="btn x" style="background:var(--b200);color:#333">Close</span><span class="btn p">Save</span></div></div></div></div>
+  <div class="step"><h3>H3 · Add a banner</h3><p class="c">Picture only, shown as the app draws it. Pictures are made smaller before upload and are never wiped.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>App home</b></div><div class="scrim"></div>
+  <div class="sheet" style="max-height:70%"><div class="grab"></div><div class="sh"><div class="t"><b>New banner</b><div class="sub">Full width at the top of Home, can't be tapped</div></div></div>
+  <div class="body"><div style="margin:12px -18px 0;height:200px;background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='%231c1a17'/><stop offset='1' stop-color='%23553311'/></linearGradient></defs><rect width='390' height='200' fill='url(%23g)'/><circle cx='300' cy='105' r='82' fill='%23f6ead3'/><circle cx='300' cy='105' r='62' fill='%23e0a83f'/><circle cx='285' cy='92' r='12' fill='%23a5491c'/><circle cx='318' cy='118' r='13' fill='%23a5491c'/><text x='22' y='78' font-family='-apple-system,sans-serif' font-size='15' font-weight='700' fill='%23ffc21a'>NEW THIS WEEK</text><text x='22' y='112' font-family='-apple-system,sans-serif' font-size='30' font-weight='900' fill='white'>Set C · ฿99</text><text x='22' y='140' font-family='-apple-system,sans-serif' font-size='13' fill='%23e8dcc6'>Rice + curry + drink</text></svg>&quot;) center/cover"></div>
+   <div class="fld"><span>Name (only you see it)</span><div class="inp">Set C promo</div></div>
+   <div class="fld"><span>Picture</span><div class="up"><span class="th" style="background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='%231c1a17'/><stop offset='1' stop-color='%23553311'/></linearGradient></defs><rect width='390' height='200' fill='url(%23g)'/><circle cx='300' cy='105' r='82' fill='%23f6ead3'/><circle cx='300' cy='105' r='62' fill='%23e0a83f'/><circle cx='285' cy='92' r='12' fill='%23a5491c'/><circle cx='318' cy='118' r='13' fill='%23a5491c'/><text x='22' y='78' font-family='-apple-system,sans-serif' font-size='15' font-weight='700' fill='%23ffc21a'>NEW THIS WEEK</text><text x='22' y='112' font-family='-apple-system,sans-serif' font-size='30' font-weight='900' fill='white'>Set C · ฿99</text><text x='22' y='140' font-family='-apple-system,sans-serif' font-size='13' fill='%23e8dcc6'>Rice + curry + drink</text></svg>&quot;) center/cover"></span><span>Replace picture<small>Wide picture, about 2:1. Made smaller before upload</small></span></div></div></div>
+  <div class="btns"><span class="btn x">Delete</span><span class="btn p">Save</span></div></div></div></div>
 </div>
 
 <h2 class="part">Calls I made (yours to change)</h2>
 <ul class="callist">
-<li>Done requests leave "Your move" at once and sit under the Done chip until midnight (today: grey for 2 minutes, then gone).</li>
-<li>The card shows dishes in one line, cut with "…" when long; the sheet still has the full list.</li>
-<li>Stock check option B resets "Plenty" when the shop closes for the day.</li>
-<li>Card colours: the four the app uses today plus red and teal; the "+" opens a colour picker.</li>
-<li>Titles default to today's words (e.g. "ထမင်း Menu များ"); clearing a title falls back to the default.</li>
+<li>Stock slider: moving it to 0 picks <b>None left</b>, not Fewer. A number at or above what the order needs is saved as a count and the order goes ahead.</li>
+<li>Typing more than 20 turns into 20.</li>
+<li>Banners slide every 4 seconds and stop while a finger is on them; with one banner there are no dots; with none, Home starts at the open status.</li>
+<li>Banner pictures: wide, about 2:1, cropped to fill.</li>
+<li>The blend covers the left 40% of the picture; it isn't a setting.</li>
+<li>Variant B's quick buttons: Set fee opens the sheet at the fee; Paid and Approve act straight from the card.</li>
 </ul>
 </body>
 </html>

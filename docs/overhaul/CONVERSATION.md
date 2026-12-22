@@ -1162,3 +1162,5 @@ Damian set the menu row control: "− ฿price +" on each Order App menu row. He
 Damian noticed Dashboard sales went from 128 to -128 after a refund. He is right: the refund was subtracted twice. I explained and asked for the go to fix.
 
 Damian logged seven more items (QR card fill, no request toasts + mobile toast style, stock check redesign, category card settings, Messenger tag in Customers, request card revamp) and asked whether customers store stamps. I answered (they are worked out from page orders, not stored) and made mockups for the four that need one.
+
+Damian said yes to fee quick buttons/clock times, the customer Cancel confirm, and dropping the AI-era settings plus "If out, suggest". He asked where stamps live: they are counted from the chat's orders by Messenger ID, so an expired link loses nothing. He chose Enough/Fewer/None left with a 0-20 slider for stock checks, asked for macOS-style variants of the requests list, and corrected the home card blend plus added banners. I redid the mockup (v2).
