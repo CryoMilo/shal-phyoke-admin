@@ -91,7 +91,7 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Next: Damian checks it by hand, then the final whole-branch review, then PR into develop; production per `release-runbook.md` › Order page, after 22:00 with his go. All page copy is draft Burmese.
 - Remind Damian: check the `menu_items` bucket accepts image/webp; upload `popular.webp` / `cat-<category>.webp` to the `order-page` bucket.
 
-## Order requests in the POS (develop, not in production yet, 2026-12-22)
+## Order requests in the POS (LIVE in production since 2026-12-23 00:50)
 - Design/plan `docs/overhaul/2026-12-22-order-requests-{design,plan}.md`; mockups `docs/overhaul/mockups/2026-12-22-order-requests.html` (approved 2026-12-22). Built Tasks 2–10 Native; ledger + rulings `.superpowers/sdd/2026-12-22-order-requests-plan/progress.md`.
 - App orders become one request (`approval_wait`). Staff count in "Stock Check Request" (top of Active orders, staff only); count moves to admins after 2 min (Settings › Pillow switch `stock_handover`, default on). Admins use Order requests (`/order-requests`, admin-only, menu count = to approve + slips): fee quick buttons ฿20/฿29 + Other, Approve, Confirm payment (only then the POS order exists and prints), Cancel with reason. Telegram: notices only. Clocks: reminders every 2 min, customer asked at 10 (cancel / wait 5 more, once), auto-cancel at 15, 30 min to pay after approval. No COD from the app.
 - Order page: Request order → one wait with Change order (withdraws) → Pay (QR, "Order cancels in N min", Cancel) → slip; expired screen. ရှင့် removed from the page (PR #73); Pillow's bot lines keep it (Damian).
@@ -101,4 +101,5 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - KPay stays a hand-over: the card leaves Order requests and an admin finishes it in Messenger and the POS (Damian, 2026-12-22).
 - Merged #77 (2026-12-22): Remind + Cancel on the approval wait; no Telegram for the 10-min question, stock short, or after-Paid request (goes to POS order notes).
 - To build (approved 2026-12-22): compress app slips + delete 30 days after the order ends; link an old customer to the Messenger ID on Order requests; staff discounts reopened, no cap. Brainstorming: menu grouping (one entry for several items, pick one in the pop-up), replacing the stepped type idea. Ideas: settings (pause app orders, stamps/coupon, ticks) and dropping AI-era settings after the AI cleanup.
-- Next: production per `release-runbook.md` › Order requests, after 22:00 with his go.
+- Released 2026-12-23 (PR #78, migration 20261224100000, messenger, print-bridge #3). Damian to do: shop laptop print-bridge `git pull` + `pm2 restart all`, brief staff/admins (runbook step 6), regroup delivery places into buildings. Rollback: Orders by → Gemini, or Pillow off.
+- Fix #79 on develop (not live yet): logout was global, so switching one device to Staff logged the admin out on every phone and Pillow's POS routes refused (401). Now local only. Mockups for grouping/settings/customer link approved (2026-12-23-grouping-and-settings.html), to build later.

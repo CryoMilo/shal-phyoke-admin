@@ -23,5 +23,6 @@ export const signInWithPin = async (username, pin) => {
 	return setSession(data);
 };
 
-export const signOut = () => run(supabase.auth.signOut());
+// Local only: the default (global) logs the same account out on every other phone, and Pillow's POS routes refuse those.
+export const signOut = () => run(supabase.auth.signOut({ scope: "local" }));
 

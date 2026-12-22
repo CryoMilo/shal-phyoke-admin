@@ -8,7 +8,7 @@ vi.mock("../../services/supabase", () => ({
 }));
 
 import { supabase } from "../../services/supabase";
-import { signInWithPin } from "../auth";
+import { signInWithPin, signOut } from "../auth";
 import { ApiError } from "../client";
 
 describe("api/auth", () => {
@@ -33,4 +33,10 @@ describe("api/auth", () => {
 		expect(err.message).toBe("Wrong username or PIN");
 	});
 
+
+	it("signOut ends only this device's session, so other phones on the same account stay logged in", async () => {
+		supabase.auth.signOut.mockResolvedValue({ error: null });
+		await signOut();
+		expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+	});
 });
