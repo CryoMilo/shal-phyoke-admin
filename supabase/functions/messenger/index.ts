@@ -1047,7 +1047,13 @@ async function pageNotes(db: Db, psid: string, body: Record<string, unknown>) {
 		const { data: o } = await db.from("orders").select("id, notes").eq("id", d.order_id ?? "").maybeSingle();
 		if (notes && o) await db.from("orders").update({ notes: [o.notes, notes].filter(Boolean).join(" · ") }).eq("id", o.id);
 	};
-	if (d.status === "placed" || d.status === "delivered") return toAdmins();
+	// After Paid: once only, never after delivery, and claimed on the draft first so a replay can't append again.
+	if (d.status === "placed") {
+		if (!notes || d.notes) throw new Http(409, { code: "step" });
+		const { data: kept } = await db.from("bot_orders").update({ notes }).eq("id", d.id).eq("status", "placed").is("notes", null).select("id");
+		if (!kept?.length) throw new Http(409, { code: "step" });
+		return toAdmins();
+	}
 	// A sent order is locked: one special request, before Paid, never rewritten (Damian, 2026-12-22).
 	if (!["approval_wait", "pay_wait", "slip_wait"].includes(d.status) || d.notes) throw new Http(409, { code: "step" });
 	if (notes) {
