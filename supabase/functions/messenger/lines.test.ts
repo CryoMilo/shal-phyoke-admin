@@ -26,6 +26,10 @@ describe("lines", () => {
 			expect(t).not.toMatch(/။|အမ|ညီမ|အကို/);
 		}
 	});
+	it("order request lines (2026-12-22): the default cancel reason, and no ရှင့် or ။ in new lines", () => {
+		expect(SAY.en.notServing).toBe("Sorry we are not able to serve now");
+		for (const k of ["approved", "notServing", "payExpired"] as const) expect(SAY.my[k]).not.toMatch(/ရှင့်|။/);
+	});
 	it("has an English line for every Burmese one", () => {
 		expect(Object.keys(SAY.en).sort()).toEqual(Object.keys(SAY.my).sort());
 	});

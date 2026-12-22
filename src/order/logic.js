@@ -2,7 +2,9 @@
 // Prices here are for showing only: the database quote (quote_lines) is what the customer pays.
 import { hoursOf, isAnswering } from "../utils/pillowHours.js";
 
-const OPEN_STEPS = ["collecting", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+// stock_wait / fee_wait: page drafts sent before order requests (2026-12-22).
+const OPEN_STEPS = ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
+const BROWSE = ["home", "category", "coupons", "cart"];
 
 // Which screen to show. `local` is what this visit knows: its screen, the draft it made, browse mode, a 409.
 export function screenFor(state, menu, local, now = new Date()) {
@@ -11,16 +13,22 @@ export function screenFor(state, menu, local, now = new Date()) {
 	const d = state?.draft?.source === "page" ? state.draft : null;
 	if (d && OPEN_STEPS.includes(d.status)) {
 		// After the request the customer may step out to the menu and fill a second cart while the shop checks the slip.
-		if (d.status === "slip_wait") return !local.requestSent ? "request" : local.browse && ["home", "category", "coupons", "cart"].includes(local.screen) ? local.screen : "confirming";
-		// Back from Pay (local.edit): the cart (with the menu) and the place can still change until the slip is in.
-		if (d.status === "pay_wait") return local.edit && ["home", "category", "cart", "place"].includes(local.screen) ? local.screen : "pay";
+		if (d.status === "slip_wait") return !local.requestSent && !d.notes ? "request" : local.browse && BROWSE.includes(local.screen) ? local.screen : "confirming";
+		// One wait for the shop's approval. The order is locked; only a special request can be added, once (Damian, 2026-12-22).
+		if (d.status === "approval_wait") {
+			if (local.screen === "request" && !local.requestSent) return "request";
+			return local.browse && BROWSE.includes(local.screen) ? local.screen : "waiting";
+		}
+		// Approved: locked, pay or cancel.
+		if (d.status === "pay_wait") return "pay";
 		if ((d.status === "stock_wait" || d.status === "fee_wait") && d.fulfilment) return "waiting";
 		return local.screen;
 	}
 	if (d && d.id === local.draftId) {
 		if (d.status === "placed" || d.status === "delivered") return local.requestSent ? "placed" : "request";
 		if (d.status === "handover") return "in_chat";
-		if (d.status === "cancelled") return "cancelled";
+		if (d.status === "cancelled" && d.cancelled_by !== "customer") return "cancelled";
+		if (d.status === "expired") return "lapsed";
 	}
 	if (!isOpen(menu, now) && !local.browse) return "closed";
 	return local.screen;
@@ -28,9 +36,26 @@ export function screenFor(state, menu, local, now = new Date()) {
 
 // Read the state again every few seconds: while the shop is answering, or while the cart waits on the 2-order cap.
 // A remove or quantity change clears a line's mark to undefined; only a real count locks the cart.
+// A visit fills its cart from the saved order only once: a cart the customer emptied stays empty (Damian, 2026-12-22).
+export const restoresCart = (d, local) =>
+	!!d && !local.cart.length && local.draftId !== d.id && ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait"].includes(d.status);
+
+// The shop's sold-out answer marks cart lines once per answer, so a later removal can't shift the mark onto another line.
+export function soldOutMarks(d, local) {
+	if (d?.status !== "collecting" || d.stock_done !== false) return null;
+	const goneSig = JSON.stringify([d.id, d.items, d.sold_out]);
+	if (goneSig === local.goneSig) return null;
+	return { gone: d.sold_out.map((i) => local.cart[i]?.key).filter(Boolean), goneSig };
+}
+
 export const overStock = (over) => Object.values(over ?? {}).some((v) => v != null);
 
-export const watches = (screen, state) => ["waiting", "confirming", "place"].includes(screen) || state?.draft?.status === "slip_wait" || !!state?.block;
+export const watches = (screen, state) =>
+	["waiting", "confirming", "place", "pay"].includes(screen) || ["approval_wait", "pay_wait", "slip_wait"].includes(state?.draft?.status) || !!state?.block;
+
+// Minutes left to pay: 30 from approval (Damian, 2026-12-22).
+export const payLeft = (draft, now = new Date()) =>
+	draft?.stage_at ? Math.max(0, Math.ceil((Date.parse(draft.stage_at) + 30 * 60_000 - now.getTime()) / 60_000)) : null;
 
 export const isOpen = (menu, now = new Date()) => menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
 
@@ -120,7 +145,7 @@ const n = (v) => Number(v).toLocaleString("en-US");
 export function ticketRows({ quote, draft }) {
 	const table = draft.fulfilment === "delivery" ? "Delivery" : "Takeaway";
 	return {
-		head: [["Order No:", "after payment"], ["Table:", table], ...(draft.phone ? [["Phone:", draft.phone]] : [])],
+		head: [["Order No:", draft.order_number ?? "after payment"], ["Table:", table], ...(draft.phone ? [["Phone:", draft.phone]] : [])],
 		address: draft.fulfilment === "delivery" && draft.address ? `Address: ${draft.address}` : null,
 		items: quote.lines.map((l) => ({
 			qty: l.quantity,
@@ -158,7 +183,19 @@ export const newStamps = (stamps, food, per = 100) => Math.min(Math.floor(Number
 
 // Seconds until the customer may ask the shop to check the payment (same rule as Pillow's remindDue): 0 = now.
 export const remindIn = (draft, now = new Date()) => {
-	if (!draft?.slip_at) return null;
-	const from = Math.max(Date.parse(draft.slip_at), draft.reminded_at ? Date.parse(draft.reminded_at) : 0);
+	// From the start of the current wait, like Pillow's remindDue; slip_at for older drafts without stage_at.
+	const start = draft?.stage_at ?? draft?.slip_at;
+	if (!start) return null;
+	const from = Math.max(Date.parse(start), draft.reminded_at ? Date.parse(draft.reminded_at) : 0);
 	return Math.max(0, Math.ceil((from + 180_000 - now.getTime()) / 1000));
+};
+
+// A saved address that is one of our places ("Lumpini, B" or "Rich Park"), so it keeps the set fee.
+export const savedNear = (places, address) => {
+	for (const p of places) {
+		if (!p.buildings?.length && p.place === address) return { place: p, building: null };
+		const b = (p.buildings ?? []).find((x) => `${p.place}, ${x}` === address);
+		if (b) return { place: p, building: b };
+	}
+	return null;
 };

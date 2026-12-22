@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
-import { addCap, dishName, overStock, holdLine, newStamps } from "../logic";
+import { addCap, dishName, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
 
 const Progress = ({ at }) => (
 	<div className="progress" aria-hidden="true">
@@ -128,42 +128,54 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 	);
 }
 
+// Deliver or pick up; then a saved place, our places (tap one to see its buildings) or somewhere else.
+// No room number: we deliver to the building (Damian, 2026-12-22).
 export function Place({ t, state, menu, food, busy, onPlace }) {
 	const d = state?.draft ?? {};
 	const saved = state?.saved_place?.address ? state.saved_place : null;
 	const places = menu.places ?? [];
+	const savedHit = saved ? savedNear(places, saved.address) : null;
 	const [mode, setMode] = useState(d.fulfilment ?? "delivery");
-	const [where, setWhere] = useState(saved ? "saved" : places.length ? `near:${places[0].place}` : "new");
-	const [room, setRoom] = useState("");
+	const [where, setWhere] = useState(saved ? "saved" : "");
+	const [building, setBuilding] = useState(null);
 	const [address, setAddress] = useState("");
 	const [phone, setPhone] = useState(saved?.phone ?? d.phone ?? "");
 	const [tried, setTried] = useState(false);
-	const near = where.startsWith("near:") ? places.find((p) => `near:${p.place}` === where) : saved && where === "saved" ? places.find((p) => p.place === saved.address) : null;
-	const needPhone = mode === "delivery" && !near;
+	const open = where.startsWith("near:") ? places.find((p) => `near:${p.place}` === where) : null;
+	const near = open ?? (where === "saved" ? savedHit?.place : null);
+	const needPhone = mode === "delivery" && where !== "" && !near;
 	const phoneOk = /^[+\d][\d\s-]{7,18}$/.test(phone.trim());
 	const fee = mode === "pickup" ? 0 : near ? Number(near.fee) : null;
-	const ready = mode === "pickup" || ((where !== "new" || address.trim()) && (!needPhone || phoneOk));
+	const needBuilding = !!open?.buildings?.length && !building;
+	const ready = mode === "pickup" || (where !== "" && !needBuilding && (where !== "new" || address.trim()) && (!needPhone || phoneOk));
+	const pickPlace = (p) => {
+		setWhere(`near:${p.place}`);
+		setBuilding(null);
+	};
 	const go = () => {
 		setTried(true);
 		if (!ready) return;
 		if (mode === "pickup") return onPlace({ fulfilment: "pickup" });
-		if (near) return onPlace({ fulfilment: "delivery", nearby: near.place, room: where === "saved" ? "" : room, phone: phone.trim() || null });
+		if (open) return onPlace({ fulfilment: "delivery", nearby: open.place, building, phone: phone.trim() || null });
+		if (where === "saved" && savedHit) return onPlace({ fulfilment: "delivery", nearby: savedHit.place.place, building: savedHit.building, phone: phone.trim() || null });
 		onPlace({ fulfilment: "delivery", address: where === "saved" ? saved.address : address, phone: phone.trim() });
 	};
 	return (
 		<main className="page">
 			<Progress at={2} />
 			<h1 className="h">{t("where")}</h1>
-			<div className="seg" role="radiogroup">
+			<div className="seg dark" role="radiogroup">
 				<button role="radio" aria-checked={mode === "delivery"} className="mm" onClick={() => setMode("delivery")}>
+					<Icon name="bag" />
 					{t("deliver")}
 				</button>
 				<button role="radio" aria-checked={mode === "pickup"} className="mm" onClick={() => setMode("pickup")}>
+					<Icon name="store" />
 					{t("pickup")}
 				</button>
 			</div>
 			{mode === "pickup" ? (
-				<div className="place" style={{ marginTop: 16 }}>
+				<div className="place" style={{ marginTop: 12 }}>
 					<span className="ic">
 						<Icon name="store" />
 					</span>
@@ -185,33 +197,41 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 									<div className="mmn">{saved.address}</div>
 									{saved.phone && <div className="sub num">{saved.phone}</div>}
 								</div>
-								<span className="fee mm">{places.find((p) => p.place === saved.address) ? `฿${places.find((p) => p.place === saved.address).fee}` : t("admin_fee")}</span>
+								<span className="fee mm num">{savedHit ? `฿${savedHit.place.fee}` : t("admin_fee")}</span>
 							</button>
 						</>
 					)}
-					{places.length > 0 && (
-						<>
-							<div className="lbl">{t("nearby")}</div>
-							<div className="presets">
-								{places.map((p) => (
-									<button key={p.place} role="radio" aria-checked={where === `near:${p.place}`} onClick={() => setWhere(`near:${p.place}`)}>
-										{p.place}
-										<b className="num">฿{p.fee}</b>
-									</button>
-								))}
+					{places.length > 0 && <div className="lbl">{t("nearby")}</div>}
+					{places.map((p) => {
+						const on = where === `near:${p.place}`;
+						return (
+							<div key={p.place} className={`pgrp${on ? " on" : ""}`}>
+								<button className="pg-h" role="radio" aria-checked={on} aria-expanded={p.buildings?.length ? on : undefined} onClick={() => pickPlace(p)}>
+									<span className="mmn">{p.place}</span>
+									<span className="num">฿{p.fee}</span>
+								</button>
+								{on && p.buildings?.length > 0 && (
+									<>
+										<div className="sub mm">{t("which_building")}</div>
+										<div className="bchips" role="radiogroup" aria-label={t("which_building")}>
+											{p.buildings.map((b) => (
+												<button key={b} role="radio" aria-checked={building === b} onClick={() => setBuilding(b)}>
+													{b}
+												</button>
+											))}
+										</div>
+										{tried && !building && <p className="err mm">{t("building_need")}</p>}
+									</>
+								)}
 							</div>
-							{where.startsWith("near:") && <input className="input" value={room} maxLength={60} placeholder={t("room_ph")} onChange={(e) => setRoom(e.target.value)} aria-label={t("room_ph")} />}
-						</>
-					)}
-					<div className="lbl">{t("new_place")}</div>
-					<button className="place" role="radio" aria-checked={where === "new"} onClick={() => setWhere("new")}>
-						<span className="ic">
-							<Icon name="pin" />
+						);
+					})}
+					<button className="else" role="radio" aria-checked={where === "new"} onClick={() => setWhere("new")}>
+						<Icon name="pin" />
+						<span>
+							<span className="mmn mm">{t("new_place")}</span>
+							<small className="mm">{t("admin_fee")}</small>
 						</span>
-						<div>
-							<div className="mmn mm">{t("new_place")}</div>
-							<div className="sub mm">{t("admin_fee")}</div>
-						</div>
 					</button>
 					{where === "new" && (
 						<textarea
@@ -239,11 +259,12 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 							{tried && !phoneOk && <p className="err mm">{t("phone_need")}</p>}
 						</>
 					)}
+					{tried && where === "" && <p className="err mm">{t("place_need")}</p>}
 				</div>
 			)}
 			<div className="btmcta">
 				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={go}>
-					<span className="mm">{t("continue")}</span>
+					<span className="mm">{t("request_order")}</span>
 					<span className="num">
 						{fee == null ? `฿${food}+` : `฿${food + fee}`} <Icon name="right" style={{ verticalAlign: -5 }} />
 					</span>
@@ -276,7 +297,7 @@ const Check = ({ done, text }) => (
 	</div>
 );
 
-export function Waiting({ t, lang, state, now }) {
+export function Waiting({ t, lang, state, now, busy, requestSent, canRemind, onRemind, onCancel, onRequest, onBrowse }) {
 	const d = state.draft;
 	const hold = holdLine(state, now, lang);
 	return (
@@ -295,6 +316,80 @@ export function Waiting({ t, lang, state, now }) {
 					{hold}
 				</div>
 			)}
+			{d.notes && (
+				<div className="card waitnote mm">
+					{t("request_sent")}
+					{"\n"}
+					{d.notes}
+				</div>
+			)}
+			{/* Remind the shop (3 min into the wait, then every 3 min) and Cancel, side by side (Damian, 2026-12-22). */}
+			<div className="rgrp">
+				<button className="remind mm" disabled={busy || !canRemind} onClick={onRemind}>
+					<Icon name="alert" />
+					{t("remind_shop")}
+				</button>
+				<button className="ghost no mm" disabled={busy} onClick={onCancel}>
+					{t("cancel_order")}
+				</button>
+			</div>
+			{/* The order is locked once sent; a special request can still be added, once (Damian, 2026-12-22). */}
+			<div className="rgrp">
+				{!requestSent && (
+					<button className="ghost mm" onClick={onRequest}>
+						<Icon name="pen" />
+						{t("add_request")}
+					</button>
+				)}
+				<button className="ghost mm" onClick={onBrowse}>
+					{t("wait_menu")}
+				</button>
+			</div>
+		</main>
+	);
+}
+
+// The shop clock's 10-minute question, over the wait: cancel, or give the shop 5 more minutes (once).
+export function AskCancel({ t, busy, onCancel, onWait }) {
+	return (
+		<>
+			<div className="scrim" />
+			<div className="ask" role="dialog" aria-modal="true" aria-labelledby="ask-h">
+				<div className="grab" />
+				<h2 id="ask-h" className="mm">
+					{t("ask_cancel")}
+				</h2>
+				<p className="mm">{t("ask_cancel_sub")}</p>
+				<div className="rgrp">
+					<button className="ghost no mm" disabled={busy} onClick={onCancel}>
+						{t("cancel_order")}
+					</button>
+					<button className="cta mm" disabled={busy} onClick={onWait}>
+						{t("wait_more")}
+					</button>
+				</div>
+			</div>
+		</>
+	);
+}
+
+// No slip within 30 minutes of approval (2026-12-22).
+export function Lapsed({ t, onMenu }) {
+	return (
+		<main className="wait" aria-live="polite">
+			<div className="rip">
+				<div className="core lapsed">
+					<Icon name="hour" />
+				</div>
+			</div>
+			<h1 className="h" style={{ marginTop: 8 }}>
+				{t("lapsed")}
+			</h1>
+			<div className="rgrp" style={{ justifyContent: "center" }}>
+				<button className="cta mm" style={{ flex: "none", padding: "0 28px", justifyContent: "center" }} onClick={onMenu}>
+					{t("lapsed_menu")}
+				</button>
+			</div>
 		</main>
 	);
 }
@@ -323,7 +418,7 @@ export function Confirming({ t, canRemind, busy, onBrowse, onRemind }) {
 	);
 }
 
-export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
+export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 	const d = state.draft;
 	const ways = (state.ways ?? []).filter((w) => w.method !== "kpay");
 	const methods = [...new Set(ways.map((w) => w.method))];
@@ -332,15 +427,28 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 	const file = useRef(null);
 	const options = ways.filter((w) => w.method === method);
 	const w = options.find((x) => x.kind === "qr" && x.qr_url) ?? options.find((x) => x.is_default) ?? options[0];
+	const acct = options.find((x) => x.number) ?? null;
 	const kpay = (state.ways ?? []).some((x) => x.method === "kpay");
-	const hold = holdLine(state, now, lang);
+	const left = payLeft(d, now);
 	const label = { promptpay: "PromptPay", truemoney: "TrueMoney" };
 	return (
 		<main className="page">
 			<Progress at={3} />
-			<h1 className="h">{t("pay")}</h1>
+			{/* Amount first, the time left beside it; one solid upload button pinned below (Damian, 2026-12-22). */}
+			<div className="payhead">
+				<div>
+					<h1 className="mm">{t("pay")}</h1>
+					<b className="num">฿{Number(state.quote?.total ?? 0)}</b>
+				</div>
+				{left != null && (
+					<span className="timer mm num">
+						<Icon name="clock" />
+						{t("pay_left_short", { n: lang === "my" ? myDigits(left) : left })}
+					</span>
+				)}
+			</div>
 			{methods.length > 1 && (
-				<div className="seg" role="radiogroup">
+				<div className="ptabs" role="radiogroup">
 					{methods.map((m) => (
 						<button key={m} role="radio" aria-checked={m === method} onClick={() => setMethod(m)}>
 							{label[m] ?? m}
@@ -348,32 +456,26 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 					))}
 				</div>
 			)}
-			{w?.qr_url ? (
+			{w?.qr_url && (
 				<div className="qr">
 					<img src={w.qr_url} alt={`${label[w.method] ?? w.method} QR`} />
+					{(w.bank || w.name) && <div className="who mm">{[w.bank, w.name].filter(Boolean).join(" · ")}</div>}
 				</div>
-			) : w?.number ? (
+			)}
+			{acct?.number && (
 				<div className="acct">
-					<div className="mm" style={{ fontSize: 13, fontWeight: 600, color: "#4a4237" }}>
-						{[w.bank, w.name].filter(Boolean).join(" · ")}
+					<div>
+						{!w?.qr_url && (acct.bank || acct.name) && <div className="who mm">{[acct.bank, acct.name].filter(Boolean).join(" · ")}</div>}
+						<b className="num">{acct.number}</b>
 					</div>
-					<b className="num">{w.number}</b>
 					<button
 						onClick={() => {
-							navigator.clipboard?.writeText(w.number.replace(/[\s-]/g, ""));
+							navigator.clipboard?.writeText(acct.number.replace(/[\s-]/g, ""));
 							setCopied(true);
 						}}>
+						<Icon name="copy" />
 						{copied ? t("copied") : t("copy")}
 					</button>
-				</div>
-			) : null}
-			<div className="amt">
-				<b className="num">฿{Number(state.quote?.total ?? 0)}</b>
-			</div>
-			{hold && (
-				<div className="hold mm">
-					<Icon name="clock" />
-					{hold}
 				</div>
 			)}
 			<input
@@ -383,17 +485,6 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 				hidden
 				onChange={(e) => e.target.files?.[0] && onSlip(e.target.files[0], method)}
 			/>
-			<button className="upload" disabled={busy} onClick={() => file.current?.click()}>
-				<Icon name="up" style={{ width: 28, height: 28 }} />
-				<span className="mm">{busy ? t("uploading") : t("upload")}</span>
-			</button>
-			{d.fulfilment === "pickup" && (
-				<button className="alt" disabled={busy} onClick={onCod}>
-					<Icon name="store" />
-					<span className="mm">{t("cod")}</span>
-					<Icon name="right" style={{ marginLeft: "auto" }} />
-				</button>
-			)}
 			{kpay && (
 				<button className="alt" disabled={busy} onClick={onKpay}>
 					<Icon name="chat" />
@@ -404,6 +495,15 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 					<Icon name="right" style={{ marginLeft: "auto" }} />
 				</button>
 			)}
+			<button className="ghost no wide mm" disabled={busy} onClick={onCancel}>
+				{t("cancel_order")}
+			</button>
+			<div className="btmcta">
+				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => file.current?.click()}>
+					<span className="mm">{busy ? t("uploading") : t("upload")}</span>
+					<Icon name="up" />
+				</button>
+			</div>
 			{/* Damian: a clear warning between paying and the ticket. */}
 			<div className="warn mm" role="note">
 				<Icon name="alert" />
@@ -414,7 +514,7 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCod }) {
 	);
 }
 
-export function Request({ t, lang, state, busy, onSend }) {
+export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 	const ticks = state?.ticks ?? [];
 	const usual = state?.usual_notes ?? [];
 	const [on, setOn] = useState([]);
@@ -452,7 +552,7 @@ export function Request({ t, lang, state, busy, onSend }) {
 			<textarea className="input" value={text} maxLength={200} placeholder={t("note_ph")} onChange={(e) => setText(e.target.value)} aria-label={t("anything")} />
 			<div className="btmcta">
 				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend({ ticks: on, usual: chips, text })}>
-					<span className="mm">{t("send")}</span>
+					<span className="mm">{sendLabel ?? t("send")}</span>
 					<Icon name="right" />
 				</button>
 			</div>
@@ -460,7 +560,7 @@ export function Request({ t, lang, state, busy, onSend }) {
 	);
 }
 
-export function Placed({ t, state, trackUrl, onMenu }) {
+export function Placed({ t, lang, state, trackUrl, onMenu }) {
 	const d = state.draft;
 	const q = state.quote ?? {};
 	return (
@@ -469,15 +569,52 @@ export function Placed({ t, state, trackUrl, onMenu }) {
 				<Icon name="check" />
 			</div>
 			<h1 className="h">{t("placed")}</h1>
-			<div className="sub mm">{t("placed_sub")}</div>
 			<StampCard t={t} stamps={state.stamps} fresh={newStamps(state.stamps ?? { card: 0 }, q.subtotal ?? 0)} live />
-			<div className="card">
-				<div className="line">
-					<span className="q">#</span>
-					<div>
-						<div className="mmn num">{t("order_line", { no: d.order_number ?? "" })}</div>
-						<div className="sub num mm">{t("order_sub", { n: (q.lines ?? []).reduce((s, l) => s + l.quantity, 0), t: Number(q.total ?? 0) })}</div>
+			{/* The whole order in one plain card, no paper ticket (Damian, 2026-12-22). */}
+			<div className="card ocard">
+				<div className="ohead">
+					<b className="num">{d.order_number}</b>
+					<span className="mm">{d.fulfilment === "delivery" ? t("deliver") : t("pickup")}</span>
+				</div>
+				{d.fulfilment === "delivery" && d.address && (
+					<div className="owhere mm">
+						<Icon name="pin" />
+						<span>
+							{d.address}
+							{d.phone && <span className="num"> · {d.phone}</span>}
+						</span>
 					</div>
+				)}
+				{(q.lines ?? []).map((l, i) => (
+					<div className="line" key={i}>
+						<span className="q num">{l.quantity}</span>
+						<div>
+							<div className="mmn">{dishName(l, lang)}</div>
+							{l.extras?.length > 0 && <div className="sub">+ {l.extras.map((x) => dishName(x, lang)).join(", ")}</div>}
+							{l.note && <div className="sub">“{l.note}”</div>}
+						</div>
+						<span className="p num">฿{Number(l.line_total)}</span>
+					</div>
+				))}
+				<div className="tot">
+					<span className="mm">{t("food")}</span>
+					<span className="num">฿{Number(q.subtotal ?? 0)}</span>
+				</div>
+				{Number(q.discount) > 0 && (
+					<div className="tot">
+						<span className="mm">{t("discount")}</span>
+						<span className="num">−฿{Number(q.discount)}</span>
+					</div>
+				)}
+				{d.fulfilment === "delivery" && (
+					<div className="tot">
+						<span className="mm">{t("delivery")}</span>
+						<span className="num">฿{Number(q.delivery_fee ?? 0)}</span>
+					</div>
+				)}
+				<div className="tot big">
+					<span className="mm">{t("total")}</span>
+					<span className="num">฿{Number(q.total ?? 0)}</span>
 				</div>
 			</div>
 			{d.track_token && (
@@ -526,14 +663,14 @@ export function Coupons({ t, stamps }) {
 }
 
 // The shop cancelled this order (Damian, 2026-12-21): its reason, or the no-reason line, then back to the menu.
-export function Cancelled({ t, reason, onMenu }) {
+export function Cancelled({ t, reason, byClock, onMenu }) {
 	return (
 		<main className="notice" aria-live="polite">
 			<div className="moon">
 				<Icon name="alert" />
 			</div>
 			<h1 className="h">{t("cancelled")}</h1>
-			<p className="mm">{reason || t("cancel_none")}</p>
+			<p className="mm">{byClock ? t("not_serving") : reason || t("cancel_none")}</p>
 			<button className="ghost mm" onClick={onMenu}>
 				{t("back_menu")} <Icon name="right" />
 			</button>

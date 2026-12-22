@@ -31,6 +31,7 @@ let unpaidOverheads = 0;
 let cashStep = { next: "done", closes: 2 };
 vi.mock("../../../queries/cash", () => ({ useCashNextStep: () => ({ data: cashStep }) }));
 vi.mock("../../../queries/overheads", () => ({ useUnpaidOverheads: () => ({ data: unpaidOverheads }) }));
+vi.mock("../../../queries/requests", () => ({ useOrderRequests: () => ({ data: [] }) }));
 vi.mock("../../accounts/ChangePinModal", () => ({
 	default: ({ forced }) => <div>change pin forced={String(forced)}</div>,
 }));

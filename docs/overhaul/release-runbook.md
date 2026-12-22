@@ -80,3 +80,15 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
 7. Rollback: flip the mode back to `gemini`; the page and its tables can stay.
 8. Tell the admins: two customers can both pay for the last of a counted item (only unknown counts get a hold). The second slip in Telegram then carries an "Over stock" line: read it before tapping Paid.
 9. Tell the admins: slips now have only ✅ Paid and ❌ Cancel. Cancel asks "Why is this order cancelled?": reply to that message (only the admin who tapped Cancel), then Yes / No / No Reason. The customer gets the reason. A customer can have 2 unfinished page orders; a second waits until the first is Paid or cancelled.
+
+## Order requests (feat/order-requests)
+
+Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only. Needs PR #73 (sold-out cart) merged first; this branch already contains it.
+
+1. Before the push (read-only): `select count(*) from bot_orders where source = 'page' and status in ('stock_wait', 'fee_wait');` must be 0. If not, cancel those drafts by hand with Damian's OK (the status check still allows the old values, so the push itself can't fail on them).
+2. Push `20261224100000_order_requests.sql` (it also starts the clock for page orders already in pay_wait / slip_wait; rehearsed locally: 695 database tests pass; `requests.sh` covers place → count → hand-over → fee → approve → slip → Confirm payment / cancel / 10-min ask / 15-min auto-cancel / 30-min expiry).
+3. Deploy `messenger` (POS routes `/pos/*`, request clock, Telegram notices only).
+4. Merge to main: both Netlify sites rebuild (admin: Order requests page, Stock Check section, Pillow switch; order site: one wait, the order locked once sent with one special request, Cancel, no COD).
+5. print-bridge: merge `feat/stock-check-sound` (placeholder sound = the phone clip), then on the shop laptop `git pull` and `pm2 restart all`.
+6. Tell staff: a black "Stock Check Request" box at the top of Active orders means count the listed dishes and Send; the first phone wins. Tell admins: app orders now live in Order requests (orange = approve, violet = slip to check, blue = waiting for the customer); Telegram only sends notices, with no buttons.
+7. Rollback: Settings › Pillow › Orders by back to "Gemini reads orders", or switch Pillow off. The tables and page can stay.

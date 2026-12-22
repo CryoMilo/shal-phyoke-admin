@@ -182,7 +182,8 @@ export function parseCallback(data: string) {
 export const countQuestion = (a: { name: string; need: number; parts: string }, customer: string | null) =>
 	`Stock check (order page)\n${a.name}: ${a.need} needed (${a.parts})\nFor ${customer || "a Messenger customer"}. Enough, none, or how many are left?`;
 // A count answer only moves a page draft that is still waiting on its checks.
-export const countApplies = (d: { status: string; source?: string | null }) => d.source === "page" && ["stock_wait", "fee_wait"].includes(d.status);
+// A count lands while a request waits for approval (stock_wait / fee_wait: page drafts sent before 2026-12-22).
+export const countApplies = (d: { status: string; source?: string | null }) => d.source === "page" && ["approval_wait", "stock_wait", "fee_wait"].includes(d.status);
 // How many is a typed answer to "how many are left": a whole number, or "-" for unknown again.
 export const parseCount = (text: string): number | null | undefined => {
 	const t = (text ?? "").trim();

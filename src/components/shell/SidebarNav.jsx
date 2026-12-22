@@ -9,12 +9,14 @@ import { visibleNav } from "./nav";
 import { useUnpaidOverheads } from "../../queries/overheads";
 import { useCashNextStep } from "../../queries/cash";
 import { reminderDue } from "../../utils/cashLogic";
+import { useOrderRequests } from "../../queries/requests";
+import { needsAdmin } from "../requests/requestLogic";
 
 const row = "press flex w-full items-center gap-3 rounded-field px-3 h-11 text-[15px] text-left transition-colors";
 const idle = "hover:bg-base-200";
 const current = "bg-primary text-primary-content font-semibold";
 
-const NavLink = ({ item, active, onNavigate, dot = false }) => {
+const NavLink = ({ item, active, onNavigate, dot = false, count = 0 }) => {
 	const Icon = item.icon;
 	return (
 		<Link
@@ -25,6 +27,11 @@ const NavLink = ({ item, active, onNavigate, dot = false }) => {
 			<Icon className="size-5 shrink-0" aria-hidden />
 			<span>{item.name}</span>
 			{dot && <span className="ml-auto size-2 rounded-full bg-error" role="img" aria-label="needs attention" />}
+			{count > 0 && (
+				<span className={`ml-auto min-w-6 rounded-md px-1.5 text-center text-xs font-extrabold leading-6 ${active ? "bg-primary-content text-primary" : "bg-secondary text-secondary-content"}`} aria-label={`${count} waiting`}>
+					{count}
+				</span>
+			)}
 		</Link>
 	);
 };
@@ -62,6 +69,8 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 	// And on Count cash when the opening count is missing or a close is late.
 	const counts = groups.some((g) => g.items.some((i) => i.path === "/count-cash"));
 	const countDue = reminderDue(useCashNextStep(counts).data);
+	// Order requests: how many wait on an admin (to approve, slips to check).
+	const waiting = needsAdmin(useOrderRequests(paths.includes("/order-requests")).data ?? []);
 	const dotFor = (path) => (path === "/employees" && docsDue) || (path === "/monthly-overheads" && unpaid) || (path === "/count-cash" && countDue);
 
 	return (
@@ -86,7 +95,7 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 						<ul className="space-y-0.5">
 							{g.items.map((item) => (
 								<li key={item.path}>
-									<NavLink item={item} active={pathname === item.path || pathname.startsWith(`${item.path}/`)} onNavigate={onNavigate} dot={dotFor(item.path)} />
+									<NavLink item={item} active={pathname === item.path || pathname.startsWith(`${item.path}/`)} onNavigate={onNavigate} dot={dotFor(item.path)} count={item.path === "/order-requests" ? waiting : 0} />
 								</li>
 							))}
 						</ul>

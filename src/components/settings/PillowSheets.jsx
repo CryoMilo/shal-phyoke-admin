@@ -381,27 +381,28 @@ const WaySheet = ({ open, onClose, onBack, method, kind, way, hasDefault }) => {
 };
 
 // ---- Delivery places: the order page's presets. Picking one needs no phone number and has a set fee.
+// Each place has its buildings (none is fine); the customer picks one, we don't deliver to a room (Damian, 2026-12-22).
 // Pillow's typed orders still use their own fee list (FEES in shop.ts).
 export const PlacesSheet = ({ open, onClose }) => {
 	const { data: page = {} } = useOrderPage();
 	const save = useSaveOrderPage();
 	const [rows, setRows] = useState([]);
 	useEffect(() => {
-		if (open) setRows((page.places ?? []).map((p) => ({ place: p.place, fee: String(p.fee) })));
+		if (open) setRows((page.places ?? []).map((p) => ({ place: p.place, fee: String(p.fee), buildings: (p.buildings ?? []).join(", ") })));
 	}, [open, page.places]);
 	const set = (i, patch) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 	const clean = rows.filter((r) => r.place.trim());
 	const ok = clean.every((r) => /^\d{1,4}$/.test(r.fee));
 	const onSave = () =>
 		save
-			.mutateAsync({ ...page, places: clean.map((r) => ({ place: r.place.trim(), fee: Number(r.fee) })) })
+			.mutateAsync({ ...page, places: clean.map((r) => ({ place: r.place.trim(), fee: Number(r.fee), buildings: (r.buildings ?? "").split(",").map((b) => b.trim()).filter(Boolean) })) })
 			.then(onClose, () => {});
 	return (
 		<Sheet
 			open={open}
 			onOpenChange={(o) => !o && onClose()}
 			title="Delivery places"
-			description="Buildings nearby with a set fee. On the order page, picking one needs no phone number."
+			description="Places nearby with a set fee, and their buildings (comma between them, or none). On the order page, picking one needs no phone number."
 			footer={
 				<Button className="w-full" onClick={onSave} disabled={!ok} loading={save.isPending}>
 					Save places
@@ -411,14 +412,15 @@ export const PlacesSheet = ({ open, onClose }) => {
 				{rows.map((r, i) => {
 					const name = r.place.trim() || `Place ${i + 1}`;
 					return (
-						<li key={i} className="flex items-center gap-2">
+						<li key={i} className="flex flex-col gap-1.5 border-b border-base-200 pb-2 last:border-0">
+							<div className="flex items-center gap-2">
 							{/* fieldBox is w-full, so each box gets its width from a wrapper */}
 							<div className="min-w-0 flex-1">
 								<input
 									aria-label={`Place ${i + 1}`}
 									className={fieldBox(false)}
 									value={r.place}
-									placeholder="Building name"
+									placeholder="Place name"
 									onChange={(e) => set(i, { place: e.target.value })}
 								/>
 							</div>
@@ -439,13 +441,21 @@ export const PlacesSheet = ({ open, onClose }) => {
 								className="press grid size-11 place-items-center text-muted">
 								<Trash2 className="size-4" aria-hidden />
 							</button>
+							</div>
+							<input
+								aria-label={`Buildings: ${name}`}
+								className={fieldBox(false)}
+								value={r.buildings ?? ""}
+								placeholder="Buildings, e.g. A, B, Huamak (optional)"
+								onChange={(e) => set(i, { buildings: e.target.value })}
+							/>
 						</li>
 					);
 				})}
 			</ul>
 			<button
 				type="button"
-				onClick={() => setRows((r) => [...r, { place: "", fee: "" }])}
+				onClick={() => setRows((r) => [...r, { place: "", fee: "", buildings: "" }])}
 				className="press mt-2 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-base-300 text-[14.5px] text-muted">
 				<Plus className="size-4" aria-hidden />
 				Add a place

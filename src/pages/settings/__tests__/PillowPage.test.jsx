@@ -7,6 +7,8 @@ const setKey = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const saveWay = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const toggleWay = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const day = vi.hoisted(() => ({ current: null }));
+const BASE = { enabled: true, menuLinks: { day: "https://canva.com/day", night: "" } };
+const pillow = vi.hoisted(() => ({ current: null }));
 const saveOrderPage = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const ORDER_PAGE = vi.hoisted(() => ({ places: [{ place: "Rich Park", fee: 20 }, { place: "Rye A", fee: 10 }], coupon_value: 69 }));
 const WAYS = vi.hoisted(() => [
@@ -37,7 +39,7 @@ const WAYS = vi.hoisted(() => [
 ]);
 const mut = (fn) => ({ mutateAsync: fn, mutate: fn, isPending: false, reset: () => {} });
 vi.mock("../../../queries/pillow", () => ({
-	usePillow: () => ({ data: { enabled: true, menuLinks: { day: "https://canva.com/day", night: "" } }, isPending: false }),
+	usePillow: () => ({ data: pillow.current ?? { enabled: true, menuLinks: { day: "https://canva.com/day", night: "" } }, isPending: false }),
 	useSavePillow: () => mut(save),
 	usePillowDay: () => ({ data: day.current }),
 	usePillowKey: () => ({ data: { last4: "a3F9", at: "2026-12-20T07:05:00Z", by: "Damian" } }),
@@ -91,6 +93,16 @@ describe("PillowPage", () => {
 		render(<PillowPage />);
 		fireEvent.click(screen.getByRole("radio", { name: "Order page button" }));
 		expect(save).toHaveBeenCalledWith({ enabled: true, menuLinks: { day: "https://canva.com/day", night: "" }, mode: "page" });
+	});
+
+	it("on the order page, stock checks go to admins after 2 min unless switched off", () => {
+		pillow.current = { ...BASE, mode: "page" };
+		render(<PillowPage />);
+		const sw = screen.getByRole("switch", { name: "Hand stock checks to admins after 2 min" });
+		expect(sw.getAttribute("aria-checked")).toBe("true");
+		fireEvent.click(sw);
+		expect(save).toHaveBeenCalledWith({ ...BASE, mode: "page", stock_handover: false });
+		pillow.current = null;
 	});
 
 	it("shows the day's numbers, hands-free out of placed", () => {
@@ -216,7 +228,20 @@ describe("PillowPage hours", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Save places" }));
 		await waitFor(() =>
 			expect(saveOrderPage).toHaveBeenCalledWith({
-				places: [{ place: "Rich Park", fee: 20 }, { place: "Rye A", fee: 15 }, { place: "Blitz D", fee: 20 }],
+				places: [{ place: "Rich Park", fee: 20, buildings: [] }, { place: "Rye A", fee: 15, buildings: [] }, { place: "Blitz D", fee: 20, buildings: [] }],
+				coupon_value: 69,
+			})
+		);
+	});
+
+	it("Delivery places: buildings are typed with commas and saved as a list (Damian, 2026-12-22)", async () => {
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("button", { name: /Delivery places/ }));
+		fireEvent.change(screen.getByLabelText("Buildings: Rich Park"), { target: { value: "A, B , ,Huamak" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save places" }));
+		await waitFor(() =>
+			expect(saveOrderPage).toHaveBeenCalledWith({
+				places: [{ place: "Rich Park", fee: 20, buildings: ["A", "B", "Huamak"] }, { place: "Rye A", fee: 10, buildings: [] }],
 				coupon_value: 69,
 			})
 		);

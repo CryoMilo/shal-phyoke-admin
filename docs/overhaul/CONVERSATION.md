@@ -1082,3 +1082,63 @@ Damian got the order page from Pillow and built a cart, but Continue stayed grey
 ## 2026-12-22: order page polish
 
 Damian asked for "Set Menu များ" as the combos name, the admin app's fonts in Burmese and English, no item count under the cart bar's total (the big number already says it), and the cart lines aligned. The admin app uses the phone's own fonts, so the order page dropped its web fonts; only the stamp card's decorative serif stays. Damian is merging this one into develop himself.
+
+## 2026-12-22 · Order requests mockups
+
+Damian approved the plan and said to start the mockups. I ran impeccable (shape) inside the existing POS look and drew 14 phone screens: the admin Order requests page with tiles coloured by whose move it is (orange shop, blue customer, grey done), the request sheet through each stage (staff counting, count handed to admins, ready, waiting for payment, slip to check, cancel with reason), the staff Stock Check Request count bar at the top of Active orders, the new Settings › Pillow switch, and the customer's approval wait, 10-minute cancel-or-wait prompt, locked pay screen and expired screen. Burmese lines I wrote are marked draft. I listed my calls on the page for him to accept or change, chiefly ฿20/฿29 quick fees (not the listed places' ฿10/฿20). Building waits for his approval.
+
+Damian corrected the mockups: customers aren't hurried to pay. They get 30 minutes after approval; the 10 minutes he meant is the shop's time to check a slip, since a request only becomes a real, printed order when an admin taps Paid. App orders have no COD at all (COD is ordered in the Messenger chat). The pay screen offers PromptPay QR or TrueMoney QR. Cancel buttons say "Cancel" rather than ဖျက်မယ်, all in soft red. I updated the design, the plan and the mockup to match.
+
+He also reported a live bug: a one-item cart whose item went sold out couldn't be emptied. The page refilled any empty cart from the saved order, so the removed line came straight back. I fixed it test-first (restore the cart once per order, and mark sold-out lines once per shop answer so a removal can't move the mark) in PR #73 into develop.
+
+Third round on the mockups. Damian doesn't want ရှင့် in any text, so I removed it everywhere in the mockup and changed the copy rule. The pay screen keeps today's look with the ticket and warning; its timer line now reads "Order cancels in {time}". The slip in the admin sheet is full width and large with nothing beside it, the button reads Confirm payment, and Slip to check got its own colour (violet). He restated the fast path: with no requires-stock-check dish and a nearby preset place there's nothing to check, so the admin approves, waits for the slip, checks it and confirms payment. A4 now shows that case.
+
+## 2026-12-22 · Order requests built locally
+Damian approved the mockups ("Design is Approved") and asked to strip ရှင့် only in the app; that went to PR #73. I then built the rest of the plan in one batch without questions. Customers now send one request and wait once (Change order takes it back to the cart), get asked at 10 minutes whether to cancel or wait 5 more, pay within 30 minutes of approval with a countdown and a soft red Cancel, and see an expired screen if they don't. Admins get an Order requests page with tiles coloured by whose move it is, a sheet per stage (count when handed over, ฿20/฿29/Other fee, Approve, a big slip with Confirm payment, Cancel with or without a reason) and a menu count. Staff get a black Stock Check Request box at the top of Active orders. A Pillow setting turns the 2-minute hand-over off. The print bridge got a placeholder "stock check" sound on its own branch. An automatic security review caught that customers could see the admin's name on a cancelled order; the page now only says shop, customer or Pillow. All checks pass locally; nothing is on production. Next is Damian's hand check, then the final review.
+
+## 2026-12-22 · First hand check of order requests
+Damian found the Set C choice sheet broken, the wait list text misaligned, no order items or clear customer details on the admin sheet, the staff count timer restarting when the customer changed the order, and two cards for one order. Causes: my new style name clashed with the set sheet's; the wait list had been caught by last week's cart line restyle; and the second card was a leftover from my rehearsal script. On his call the customer can no longer change a sent order (so the count clock no longer restarts); the waiting screen offers a special request instead. The admin sheet now reads like an Active order card: phone and address to copy, the special request, each line with its extras, set choices and note, and the totals.
+
+The automatic security review pointed out that only the page enforced the lock, so the server now refuses a take-back and a second special request too. While proving it, I found my rehearsal script had been silently mangling some request bodies (a bash quirk); fixed, and all 28 checks pass for real.
+## 2026-12-21 (late): released
+
+Damian hand-checked the cap and cancel and said to run the final review and push to production. He isn't adding Pillow to the Staff group yet; production has no Pillow Staff group set, so the count questions already go to Admins. The review found nothing critical; two page bugs (a second order stuck on its cart while being edited, and the cart's wait line never clearing by itself) were fixed test-first. After 22:00 I pushed the three migrations, deployed Pillow with the new order site's address, and merged #64 into develop and #65 into main. Damian created the Netlify site "shal-phyoke-customer-portal"; it builds the order page but still applies the admin site's address rules, so its Package directory needs setting to order-site. Pillow stays switched off and in its old mode until he switches it.
+## 2026-12-22 (just after midnight): order site fixed
+
+Damian set Netlify's Base/Package directory, but the deploy log showed Netlify still reading the root netlify.toml, so the order site served the admin app. Instead of fighting the settings, the build now writes the order site's redirects itself when Netlify's SITE_NAME is shal-phyoke-customer-portal, and the order-site folder is gone. Damian confirmed it on the develop preview; it's merged to main and live. His Messenger test got no reply because he opened Monday's hours after midnight, when it was already Tuesday.
+
+Damian said to publish; it was 16:16, so the branch went to develop (all four open PRs merged) and production waits for after 22:00. The final review found nothing critical. It caught two real problems, which are now fixed: the admin sheet's quote failed through the API (so a coupon would have been missing from the admin's total), and page orders already waiting to pay in production would never have expired. Five small issues are noted for later.
+
+Damian asked for the app order flow and then the full architecture as diagrams (he dropped the animated web app idea). He confirmed the flow is right. He also had Impeccable updated to v4.13.16; those skill file changes aren't committed yet.
+
+## 2026-12-22: six order-page fixes before merging
+
+Damian sent six fixes to make before merging PRs #75 and #76. Locally the set sheet had no choice buttons because every local set step had only one option; his screenshot came from production data. I added a test option locally, then rebuilt the sheet to match the POS combo sheet: every part in order, its name small, the fixed dish under it, and choice parts as buttons. The confirming bar no longer shows on the waiting screen itself. The last screen now shows the full order as the shop ticket, with the real order number and no "about 30 minutes" line. For the cart, address and payment screens he asked for new mockups. I made two options each, all with solid dark choices instead of the faint yellow fills, and created an artifact for his pick. These get built once he approves.
+
+## 2026-12-22: address, payment, last screen, and KPay
+
+Damian dropped the cart redesign. For the address screen he explained that we deliver to a building, never a room, and that an admin preset has a place name, its buildings (possibly none) and a fee. He liked the grouped-by-building option but wanted the buildings to appear only after the place is tapped. I added buildings to the admin places sheet and made Pillow require one of the place's buildings, saving the address as "Place, Building". The order page now lists places, opens the building buttons on tap, and has no room field. For payment he picked option A. On the last screen he asked for normal order details in one card instead of the paper ticket.
+
+He also asked how a KPay order shows in Order requests. Today it doesn't: KPay hands the order to a person, frees the kept dishes, sends a Telegram note, and the card disappears. I proposed keeping it on the board as a KPay card with its dishes still kept and the same Confirm payment and Cancel buttons. That waits for his answer.
+
+Damian decided to keep KPay as it is: the order is handed to a person and leaves Order requests. The KPay card proposal is dropped.
+
+Damian asked to merge everything into develop, so PRs #75 and #76 went in. Production is the next step, after 22:00 and only with his go.
+
+## 2026-12-22: fewer Telegram notices, Remind on the wait
+
+Damian went through the list of Telegram messages and dropped three: the 10-minute cancel question, a short count sending the request back to the cart, and the special request after Paid. Dropping the last one outright would lose a request that lands just as the order is paid, so it now goes into the POS order's notes. He noticed the remind button never appeared: the page counted 3 minutes from the slip, so it never showed before Approve. It now counts from the start of the wait, like Pillow, and sits beside a Cancel button on the waiting screen. I also listed every Messenger line Pillow sends the customer during an app order.
+
+## 2026-12-22: settings, and four more questions
+
+Damian asked which admin settings the app needs and which to drop once it runs. I suggested adding a pause for app orders, a stamps and coupon editor and a special-request ticks editor, keeping the clock times fixed until there is real data. The AI-era settings (Gemini key, personality, shop notes, menu links, Orders by, Gemini numbers) go once the app is the only way to order.
+
+He then asked four things. App slips are stored as uploaded, up to 8 MB, and never deleted. He sees Zalone and Fatty Rice shown differently in the POS and the app and wants a stepped menu type for both; the set-menu tables already store choices as child order lines, so the work is mostly the editor and how items are grouped. He wants to link an old customer to their Messenger ID right on the order request, because today an unknown Messenger ID creates a new customer at Paid. And he wants staff to be able to give discounts again, which means removing the admin-only discount trigger and the POS gate.
+
+Damian accepted the slip proposal (compress, delete after 30 days) and linking an old customer on the order request, and asked to reopen staff discounts with no cap. All three are logged to build. We moved on to brainstorming the stepped menu.
+
+## 2026-12-23: menu grouping instead of a stepped type
+
+Damian proposed grouping instead of a new stepped type: the two Zalone items stay as they are but show as one "Zalone" entry, and tapping it opens a pop-up to pick the flavour and then its add-ons. I agreed it needs far less change. The real item is still what gets ordered, so order lines, stock checks, tickets and reports stay the same, and Fatty Rice works the same way. I proposed a group name field on the menu item and asked whether the pop-up should start with no flavour picked.
+
+Damian settled the grouping rules: nothing picked when the pop-up opens, groups only within one category, and the pop-up reuses the add-on choice sheet in both the POS and the Order App. I wrote the short design. He asked for a subagent to mock up the grouping sheets and the other logged ideas, and gave the go to release develop to production.
