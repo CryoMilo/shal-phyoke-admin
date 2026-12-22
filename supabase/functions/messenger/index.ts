@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { nearbyAddress, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { customerName, nearbyAddress, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -879,6 +879,9 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const fulfilment = body.fulfilment === "pickup" ? "pickup" : body.fulfilment === "delivery" ? "delivery" : null;
 	if (!fulfilment) throw new Http(422, { code: "fulfilment" });
 	const phone = String(body.phone ?? "").trim().slice(0, 20) || null;
+	// A page opened before the name field keeps the name we already have.
+	const name = customerName(body.name) ?? d.messenger_name;
+	if (!name) throw new Http(422, { code: "name" });
 	const { data: s } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
 	const places = (s?.value?.places ?? []) as Place[];
 	const picked = fulfilment === "delivery" && body.nearby != null ? nearbyAddress(places, body.nearby, body.building) : null;
@@ -902,13 +905,13 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const now = new Date().toISOString();
 	const counting = list.length > 0;
 	await guarded(db, d, {
-		fulfilment, address, phone, fee, fee_done, asks: list, stock_done: counting ? null : true,
+		messenger_name: name, fulfilment, address, phone, fee, fee_done, asks: list, stock_done: counting ? null : true,
 		status: "approval_wait", stage_at: now, count_with: counting ? "staff" : null, count_at: counting ? now : null,
 		sounded: counting ? 1 : 0, nudged_at: null, ask_cancel: false, extended: false, reminded_at: null, cancel_reason: null, cancelled_by: null,
 	} as Partial<PageRow>);
 	if (counting) await rpc(db, "shop_sound", { p_sound: "stock_check", p_title: "Stock check" });
 	const needs = [counting ? "stock check" : null, fee_done ? null : "fee needed"].filter(Boolean).join(", ");
-	await notice(`🆕 New order request · ${who(d)}${money(await totalOf(db, d))}${needs ? ` · ${needs}` : ""}\nOpen Order requests in the POS.`);
+	await notice(`🆕 New order request · ${name}${money(await totalOf(db, d))}${needs ? ` · ${needs}` : ""}\nOpen Order requests in the POS.`);
 	if (counting) await notice(`Stock check: ${list.map((a) => `${a.name} (${a.need})`).join(", ")}`, "stock");
 	await logEvent(db, psid, "request", { draft_id: d.id });
 }
