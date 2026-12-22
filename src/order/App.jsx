@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
+import { restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -9,7 +9,7 @@ import { Cart, Confirming, Coupons, Notice, Pay, Place, Placed, Request, Waiting
 
 const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
-const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, edit: false, coupon: false, gone: [], over: {} };
+const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, edit: false, coupon: false, gone: [], goneSig: null, over: {} };
 
 // What this visit knows, kept for a reload of the Messenger window (sessionStorage, per link).
 function useLocal(token) {
@@ -94,21 +94,21 @@ export default function App({ token }) {
 	// Coming back to an order already started on the page: its lines are the cart.
 	const d = state?.draft?.source === "page" ? state.draft : null;
 	useEffect(() => {
-		if (!d || local.cart.length || !["collecting", "stock_wait", "fee_wait", "pay_wait"].includes(d.status)) return;
+		if (!restoresCart(d, { cart: local.cart, draftId: local.draftId })) return;
 		patch({
 			draftId: d.id,
 			coupon: d.coupon,
 			cart: d.items.map((i, n) => ({ key: `${i.menu_item_id}:r${n}`, menu_item_id: i.menu_item_id, quantity: i.quantity, note: i.note, extras: i.extras ?? [], choices: i.choices ?? [], unit: Number(state.quote?.lines?.[n]?.unit_price ?? i.price ?? 0) })),
 		});
-	}, [d, state?.quote, local.cart.length, patch]);
+	}, [d, state?.quote, local.cart, local.draftId, patch]);
 
 	// The shop marked lines sold out: show them on the cart, struck through.
-	const soldOut = d?.status === "collecting" && d.stock_done === false ? d.sold_out : null;
+	const marks = soldOutMarks(d, local);
 	useEffect(() => {
-		if (!soldOut) return;
-		patch((cur) => ({ screen: "cart", gone: soldOut.map((i) => cur.cart[i]?.key).filter(Boolean) }));
+		if (!marks) return;
+		patch({ screen: "cart", ...marks });
 		readMenu(token).then((m) => m && setMenu(m));
-	}, [soldOut, token, patch]);
+	}, [marks?.goneSig, token, patch]); // eslint-disable-line react-hooks/exhaustive-deps -- one run per sold-out answer
 
 	const part = partOf(bkkTime(now));
 	const items = useMemo(() => (menu ? visibleItems(menu, part) : []), [menu, part]);

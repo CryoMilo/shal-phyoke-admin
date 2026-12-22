@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -214,4 +214,24 @@ describe("combos", () => {
 		};
 		expect(startPicks(item)).toEqual({ s1: ["noodle"], s2: ["b"], s3: [] });
 	});
+});
+
+// Damian, 2026-12-22: the only line in the cart was sold out and could not be removed.
+describe("restoresCart", () => {
+	const d = { id: "d1", status: "collecting" };
+	it("a new visit fills the empty cart from the saved order", () => expect(restoresCart(d, { cart: [], draftId: null })).toBe(true));
+	it("a cart the customer emptied stays empty", () => expect(restoresCart(d, { cart: [], draftId: "d1" })).toBe(false));
+	it("never over a cart that has lines", () => expect(restoresCart(d, { cart: [{ key: "a" }], draftId: null })).toBe(false));
+	it("only while the order can still change", () => expect(restoresCart({ ...d, status: "slip_wait" }, { cart: [], draftId: null })).toBe(false));
+});
+
+describe("soldOutMarks", () => {
+	const d = { id: "d1", status: "collecting", stock_done: false, sold_out: [0], items: [{ menu_item_id: "a" }, { menu_item_id: "b" }] };
+	const cart = [{ key: "a:1" }, { key: "b:1" }];
+	it("marks the sold-out lines once", () => expect(soldOutMarks(d, { cart, goneSig: null })).toEqual({ gone: ["a:1"], goneSig: expect.any(String) }));
+	it("a removal does not shift the mark to the next line", () => {
+		const { goneSig } = soldOutMarks(d, { cart, goneSig: null });
+		expect(soldOutMarks(d, { cart: [{ key: "b:1" }], goneSig })).toBeNull();
+	});
+	it("nothing while the shop has not said", () => expect(soldOutMarks({ ...d, stock_done: null }, { cart, goneSig: null })).toBeNull());
 });
