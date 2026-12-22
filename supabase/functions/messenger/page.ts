@@ -246,6 +246,12 @@ export const remindDue = (stageAt: string | null, remindedAt: string | null, now
 
 // A nearby place and, if it has buildings, one of them; we deliver to the building, not a room (Damian, 2026-12-22).
 export type Place = { place: string; fee: number; buildings?: string[] };
+// The name typed on the order page (Meta gives no names for new customers): one line, at most 40 characters.
+export function customerName(v: unknown): string | null {
+	if (typeof v !== "string") return null;
+	return v.trim().replace(/\s+/g, " ").slice(0, 40) || null;
+}
+
 export function nearbyAddress(places: Place[], name: unknown, building: unknown): { place: Place; address: string } | null {
 	const place = places.find((p) => p.place === name);
 	if (!place) return null;

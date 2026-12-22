@@ -140,6 +140,8 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const [building, setBuilding] = useState(null);
 	const [address, setAddress] = useState("");
 	const [phone, setPhone] = useState(saved?.phone ?? d.phone ?? "");
+	const [name, setName] = useState(state?.name ?? "");
+	const nameOk = !!name.trim();
 	const [tried, setTried] = useState(false);
 	const open = where.startsWith("near:") ? places.find((p) => `near:${p.place}` === where) : null;
 	const near = open ?? (where === "saved" ? savedHit?.place : null);
@@ -147,7 +149,7 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const phoneOk = /^[+\d][\d\s-]{7,18}$/.test(phone.trim());
 	const fee = mode === "pickup" ? 0 : near ? Number(near.fee) : null;
 	const needBuilding = !!open?.buildings?.length && !building;
-	const ready = mode === "pickup" || (where !== "" && !needBuilding && (where !== "new" || address.trim()) && (!needPhone || phoneOk));
+	const ready = nameOk && (mode === "pickup" || (where !== "" && !needBuilding && (where !== "new" || address.trim()) && (!needPhone || phoneOk)));
 	const pickPlace = (p) => {
 		setWhere(`near:${p.place}`);
 		setBuilding(null);
@@ -155,11 +157,28 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const go = () => {
 		setTried(true);
 		if (!ready) return;
-		if (mode === "pickup") return onPlace({ fulfilment: "pickup" });
-		if (open) return onPlace({ fulfilment: "delivery", nearby: open.place, building, phone: phone.trim() || null });
-		if (where === "saved" && savedHit) return onPlace({ fulfilment: "delivery", nearby: savedHit.place.place, building: savedHit.building, phone: phone.trim() || null });
-		onPlace({ fulfilment: "delivery", address: where === "saved" ? saved.address : address, phone: phone.trim() });
+		const who = name.trim().replace(/\s+/g, " ");
+		if (mode === "pickup") return onPlace({ fulfilment: "pickup", name: who });
+		if (open) return onPlace({ fulfilment: "delivery", nearby: open.place, building, phone: phone.trim() || null, name: who });
+		if (where === "saved" && savedHit)
+			return onPlace({ fulfilment: "delivery", nearby: savedHit.place.place, building: savedHit.building, phone: phone.trim() || null, name: who });
+		onPlace({ fulfilment: "delivery", address: where === "saved" ? saved.address : address, phone: phone.trim(), name: who });
 	};
+	const nameBox = (
+		<>
+			<div className="lbl">{t("name")}</div>
+			<input
+				className={`input${tried && !nameOk ? " bad" : ""}`}
+				autoComplete="name"
+				maxLength={40}
+				value={name}
+				placeholder={t("name_ph")}
+				onChange={(e) => setName(e.target.value)}
+				aria-label={t("name")}
+			/>
+			{tried && !nameOk && <p className="err mm">{t("name_need")}</p>}
+		</>
+	);
 	return (
 		<main className="page">
 			<Progress at={2} />
@@ -175,15 +194,18 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 				</button>
 			</div>
 			{mode === "pickup" ? (
-				<div className="place" style={{ marginTop: 12 }}>
-					<span className="ic">
-						<Icon name="store" />
-					</span>
-					<div>
-						<div className="mmn">Shal Phyoke</div>
-						<div className="sub mm">{t("pickup_note")}</div>
+				<>
+					<div className="place" style={{ marginTop: 12 }}>
+						<span className="ic">
+							<Icon name="store" />
+						</span>
+						<div>
+							<div className="mmn">Shal Phyoke</div>
+							<div className="sub mm">{t("pickup_note")}</div>
+						</div>
 					</div>
-				</div>
+					{nameBox}
+				</>
 			) : (
 				<div role="radiogroup">
 					{saved && (
@@ -243,6 +265,7 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 							aria-label={t("address_ph")}
 						/>
 					)}
+					{nameBox}
 					{needPhone && (
 						<>
 							<div className="lbl">{t("phone")}</div>
