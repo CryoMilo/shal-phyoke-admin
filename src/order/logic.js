@@ -104,6 +104,24 @@ export const categories = (items) =>
 const COLOURS = ["#ffc21a", "#f39c12", "#9cc46b", "#e8a77a"];
 export const categoryColour = (i) => COLOURS[i % COLOURS.length];
 
+// App home (2026-12-23): cards in the order saved in Order requests › App home, then any new category; off cards hidden.
+// An empty title, colour or picture falls back to the built-in one.
+export function homeCards(cats, home, lang) {
+	const saved = (home?.cards ?? []).filter((c) => cats.includes(c.cat));
+	const rest = cats.filter((c) => !saved.some((s) => s.cat === c)).map((cat) => ({ cat, on: true }));
+	return [...saved, ...rest]
+		.map((c) => ({ ...c, i: cats.indexOf(c.cat) }))
+		.filter((c) => c.on !== false)
+		.map(({ cat, i, my, en, color, path }) => ({
+			cat,
+			title: (lang === "my" ? my : en)?.trim() || catTitle(cat, lang, true),
+			colour: color || categoryColour(i),
+			path: path || null,
+			picture: `cat-${cat.toLowerCase()}.webp`,
+		}));
+}
+export const homeBanners = (home) => (home?.banners ?? []).filter((b) => b.on !== false && b.path);
+
 export const dishName = (item, lang) => (lang === "en" && item.name_english ? item.name_english : item.name_burmese);
 
 // The pop-up opens with every fixed dish and default already picked, like the POS combo sheet: nothing to step through.

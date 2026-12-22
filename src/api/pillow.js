@@ -1,6 +1,7 @@
 import { supabase } from "../services/supabase";
 import { run } from "./client";
 import { getSetting, saveSetting } from "./settings";
+import { compressImage } from "../utils/compressImage";
 
 // Settings › Pillow: the Messenger bot's on/off switch and the Canva menu links it sends. Unset = on, no links.
 // seen: an admin has opened the page, so the Settings row drops its New tag.
@@ -56,3 +57,13 @@ export const uploadQr = async (method, file) => {
 };
 export const removeQr = (path) => run(supabase.storage.from("pillow").remove([path]));
 export const qrUrl = async (path) => (await run(supabase.storage.from("pillow").createSignedUrl(path, 3600))).signedUrl;
+
+// App home pictures (banners, category cards): made smaller first, then into the public order-page bucket under home/.
+// Returns the path the settings keep; the order page builds the URL from it.
+export const uploadHomePicture = async (file, max = 1600) => {
+	const small = await compressImage(file, max, 0.82).catch(() => file);
+	const path = `home/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+	await run(supabase.storage.from("order-page").upload(path, small, { cacheControl: "31536000", contentType: small.type || "image/jpeg" }));
+	return path;
+};
+export const homePictureUrl = (path) => supabase.storage.from("order-page").getPublicUrl(path).data.publicUrl;

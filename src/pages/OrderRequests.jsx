@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Settings } from "lucide-react";
+import { TopBarAction } from "../components/shell/TopBarAction";
 import { useOrderRequests } from "../queries/requests";
 import { RequestCard } from "../components/requests/RequestCard";
 import { RequestSheet } from "../components/requests/RequestSheet";
@@ -42,6 +45,14 @@ const OrderRequests = () => {
 		);
 	return (
 		<div className="mx-auto max-w-5xl px-3 pb-20 pt-0.5">
+			{/* The order page's Home: banners and category cards (mockup H1). In the phone top bar, else top right. */}
+			<div className="flex justify-end">
+				<TopBarAction>
+					<Link to="/order-requests/home" aria-label="App home settings" className="press grid size-11 place-items-center rounded-xl text-base-content/70 hover:bg-base-300/60">
+						<Settings className="size-5" aria-hidden />
+					</Link>
+				</TopBarAction>
+			</div>
 			{list.length ? (
 				SECTIONS.map(([key, title]) => {
 					const rows = list.filter((r) => cardOf(r, now).section === key);
