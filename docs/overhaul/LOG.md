@@ -1057,3 +1057,9 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-23: Damian approved B1/B2 (notification cards on the page background) for the Order requests page. All mockups in 2026-12-23-requests-stock-home.html are now approved; ready to build.
 - 2026-12-23: print-bridge stock check sound: production already broadcasts stock_check on shop-sound-alerts (4 sent 22 Dec); the bridge played the placeholder (phone ring + voice line copies). Replaced with Damian's clip (sounds/stock_check.mp3, one file), removed stock_check_voiceline.mp3. print-bridge branch feat/stock-check-clip, PR open into main. Shop laptop needs git pull + pm2 restart all after merge.
 - 2026-12-23: print-bridge PR #4 (stock check clip) merged into main (261c512). Shop laptop still needs git pull + pm2 restart all.
+
+2026-12-24 Overnight backlog build, all into develop: #81 spinner, #84 dashboard refunds, #85 Messenger tag, #86 stepper/cancel confirm/staff + request discount, #87 stock slider + paid discount guard, #88 request cards + link customer, #89 slips purge, #90 Settings › Pillow, #91 menu grouping, #92 App home, #93 AI-era UI hidden + If out, suggest removed + App home security fixes.
+2026-12-24 Migrations local only: 20261225100000–20261225100900. Functions not deployed: messenger, purge-proofs. Nothing in production.
+2026-12-24 Security review fixes: menu home projects banner id/path only (on, with picture); App home page blocks edits on a failed read. Earlier: paid-order discount admin-only; link guards (exact phone, no takeover).
+2026-12-24 Checks on develop dea674f: vitest 141 files / 1078 tests pass, pgTAP 50 files / 715 pass, eslint clean.
+2026-12-24 Open: staff can edit lines of paid pending orders (pre-existing); other order_page sheets save whole value (failed-read risk); suggest a confirm step for link customer.
