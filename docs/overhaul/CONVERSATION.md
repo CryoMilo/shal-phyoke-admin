@@ -1170,3 +1170,5 @@ Damian chose the notification cards for Order requests but on the normal page ba
 Damian approved B1 and B2. All of the v3 mockup is approved and ready to build.
 
 Damian sent the real stock-check clip. The database was already sending the stock-check alert; the bridge only had a placeholder sound. I swapped in his clip in print-bridge (PR into its main), touching nothing else.
+
+Merged print-bridge PR #4 on Damian's go.
