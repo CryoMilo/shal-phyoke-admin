@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order requests revamp, stock check, app home cards: mockups</title>
+
+<style>
+/* POS tokens, from src/index.css (bumblebee). */
+:root{
+  --b100:oklch(100% 0 0);--b200:oklch(97% 0 0);--b300:oklch(92% 0 0);--text:oklch(20% 0 0);--muted:oklch(55% 0 0);
+  --primary:oklch(85% .199 91.936);--primary-c:oklch(42% .095 57.708);
+  --secondary:oklch(75% .183 55.934);--secondary-c:oklch(40% .123 38.172);
+  --info:oklch(74% .16 232.661);--info-c:oklch(39% .09 240.876);
+  --success:oklch(76% .177 163.223);--success-c:oklch(37% .077 168.94);
+  --warning:oklch(82% .189 84.429);--warning-c:oklch(41% .112 45.904);
+  --slip:oklch(62% .17 300);--slip-c:oklch(36% .14 300);--error:oklch(70% .191 22.216);--error-c:oklch(39% .141 25.723);
+  --box:12px;--field:8px;
+  --card:0 1px 2px rgb(0 0 0/.04),0 2px 10px rgb(0 0 0/.04);--overlay:0 -8px 30px rgb(0 0 0/.12);
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--f);background:#e6e7e9;color:var(--text);padding:32px 32px 60px;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+h1.page{font-size:24px;letter-spacing:-.01em}
+.lede{color:#4a4a4a;max-width:880px;margin:8px 0 8px;line-height:1.55;font-size:15px}
+.part{font-size:18px;margin:44px 0 4px}
+.partsub{color:#555;font-size:14px;margin-bottom:18px;max-width:880px;line-height:1.5}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.step{width:390px}
+.step h3{font-size:15px;margin-bottom:4px}
+.step p.c{font-size:13px;color:#555;line-height:1.45;margin-bottom:12px;min-height:78px}
+.phone{width:390px;height:800px;background:var(--b200);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #1c1c1c,0 20px 40px rgba(0,0,0,.22)}
+.sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font-weight:600;font-size:15px;background:var(--b100)}
+.top{height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--b100);border-bottom:1px solid var(--b300)}
+.top b{font-size:18px;flex:1}
+.top .ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--b200)}
+.top .ib svg{width:19px;height:19px}
+.content{padding:14px 14px 40px}
+
+/* section heading, as "Takeaway & Delivery" */
+.sec{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
+.sec h2{font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:-.02em;color:var(--secondary)}
+.sec .n{background:var(--secondary);color:var(--secondary-c);font-weight:800;font-size:12px;border-radius:6px;padding:1px 7px}
+.sec.stock h2{color:var(--text)}
+.sec.stock .n{background:var(--text);color:#fff}
+.seg{display:flex;background:var(--b300);border-radius:var(--field);padding:3px;margin-bottom:18px}
+.seg div{flex:1;text-align:center;padding:7px 0;border-radius:6px;font-size:14px;font-weight:600;color:#555}
+.seg .on{background:var(--b100);color:var(--text);box-shadow:var(--card)}
+
+/* tiles: the delivery tile, coloured by stage */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{position:relative;border:2px solid;border-radius:var(--box);background:var(--b100);box-shadow:var(--card);padding:12px 8px 12px;text-align:center;min-height:168px}
+.tile.act{border-color:color-mix(in oklch,var(--secondary) 70%,white);background:color-mix(in oklch,var(--secondary) 6%,white)}
+.tile.tslip{border-color:color-mix(in oklch,var(--slip) 55%,white);background:color-mix(in oklch,var(--slip) 6%,white)}
+.tile.wait{border-color:color-mix(in oklch,var(--info) 60%,white);background:color-mix(in oklch,var(--info) 5%,white)}
+.tile.done{border-color:var(--b300);background:var(--b200);box-shadow:none}
+.tile.done .av{background:var(--b300);color:#555}
+.tile.done .nm{color:#555}
+.tile .age{position:absolute;top:8px;right:9px;font:600 11px ui-monospace,Menlo,monospace;color:var(--muted)}
+.tile.act .age{color:var(--secondary-c);opacity:.9}
+.tile .rem{position:absolute;top:7px;left:8px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--secondary);color:var(--secondary-c)}
+.tile .rem svg{width:13px;height:13px}
+.av{width:46px;height:46px;border-radius:50%;margin:6px auto 6px;display:grid;place-items:center;font-weight:900;font-size:18px;background:#000;color:#fff}
+.av.p{background:var(--secondary);color:var(--secondary-c)}
+.nm{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.bd{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;line-height:1.5}
+.bd svg{width:11px;height:11px}
+.bd.act{background:var(--secondary);color:var(--secondary-c)}
+.bd.sl{background:color-mix(in oklch,var(--slip) 22%,white);color:var(--slip-c)}
+.bd.wait{background:color-mix(in oklch,var(--info) 25%,white);color:var(--info-c)}
+.bd.done{background:var(--b300);color:#555}
+.bd.ok{background:color-mix(in oklch,var(--success) 25%,white);color:var(--success-c)}
+.bd.warn{background:color-mix(in oklch,var(--warning) 35%,white);color:var(--warning-c)}
+.bd.q{background:var(--b200);color:#555}
+.empty{margin-top:10px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--b100);border-radius:22px 22px 0 0;box-shadow:var(--overlay);padding:8px 18px 30px;max-height:86%;overflow:hidden;display:flex;flex-direction:column}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--b300);margin:0 auto 12px;flex:none}
+.sh{display:flex;align-items:flex-start;gap:10px}
+.sh .t{flex:1;min-width:0}
+.sh b{font-size:19px;display:block;letter-spacing:-.01em}
+.sh .sub{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4}
+.sh .tm{font:600 12px ui-monospace,Menlo,monospace;color:var(--muted);margin-top:4px}
+.body{overflow:hidden;flex:1}
+.lbl{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.lines{border-top:1px solid var(--b300);border-bottom:1px solid var(--b300);padding:8px 0}
+.li{display:flex;gap:8px;font-size:14px;padding:3px 0;align-items:baseline}
+.li .q{font-weight:800;width:18px}
+.li .n{flex:1}
+.li .p{font-variant-numeric:tabular-nums;color:#444}
+.li.sm{font-size:13px;color:#555}
+.li.tot{font-size:15px;font-weight:800;padding-top:6px}
+.li.tot .p{color:var(--text)}
+.chk{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--box);background:var(--b200);margin-top:8px;font-size:14px}
+.chk .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.chk .ic.ok{background:color-mix(in oklch,var(--success) 25%,white);color:var(--success-c)}
+.chk .ic.go{background:var(--b300)}
+.chk .ic.go::after{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--text);border-right-color:transparent}
+.chk .ic.need{background:var(--secondary);color:var(--secondary-c)}
+.chk .tx{flex:1;line-height:1.35}
+.chk .tx small{display:block;font-size:12px;color:var(--muted)}
+.chk .r{font:600 12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.fees{display:flex;gap:8px;margin-top:8px}
+.fee{flex:1;height:42px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--b100)}
+.fee.on{border-color:var(--primary);background:color-mix(in oklch,var(--primary) 22%,white);color:var(--primary-c)}
+.fee.in{color:var(--muted);font-weight:500;font-size:14px}
+.btns{display:flex;gap:10px;margin-top:16px;flex:none}
+.btn{flex:1;height:50px;border-radius:var(--field);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15.5px;background:var(--b200);color:var(--text)}
+.btn.p{background:var(--primary);color:var(--primary-c);flex:1.6}
+.btn.p[disabled]{background:var(--b300);color:#8a8a8a}
+.btn.x{background:color-mix(in oklch,var(--error) 16%,white);color:var(--error-c)}
+.btn.xs{background:color-mix(in oklch,var(--error) 18%,white);color:var(--error-c);flex:1.6}
+.why{font-size:12px;color:var(--muted);text-align:right;margin-top:6px}
+.bslip{margin-top:4px;height:300px;border-radius:14px;background:linear-gradient(170deg,#e9f7ef,#fff 45%);border:1px solid var(--b300);padding:18px 18px;display:flex;flex-direction:column;align-items:center;color:#1f4d3a}
+.bslip .bk{width:40px;height:40px;border-radius:11px;background:#138f2d;color:#fff;font-weight:900;display:grid;place-items:center;font-size:15px}
+.bslip .bt{font-weight:800;margin-top:8px;font-size:15px}
+.bslip .bd2{font-size:12px;color:#5c7a6c}
+.bslip .ba{font-size:30px;font-weight:900;margin:12px 0 12px;font-variant-numeric:tabular-nums;color:#0f2e22}
+.bslip .br{display:flex;justify-content:space-between;width:100%;font-size:13px;padding:5px 0;border-top:1px solid #dcebe2}
+.bslip .br span{color:#5c7a6c}
+.note{margin-top:8px;padding:9px 11px;border-radius:var(--field);background:color-mix(in oklch,var(--primary) 16%,white);font-size:13px;line-height:1.45;color:var(--primary-c);display:flex;gap:8px}
+.note svg{margin-top:2px}
+.ta{margin-top:6px;height:96px;border-radius:var(--field);border:1.5px solid var(--primary);padding:10px 12px;font-size:15px;line-height:1.45;background:var(--b100)}
+.ta .caret{display:inline-block;width:1.5px;height:17px;background:var(--text);vertical-align:-3px}
+
+/* count bar: shared by staff and admins */
+.cb{background:var(--b100);border:2px solid var(--text);border-radius:var(--box);box-shadow:var(--card);overflow:hidden}
+.cb.inline{border-width:1.5px;border-color:var(--b300);box-shadow:none;margin-top:8px}
+.cbh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--text);color:#fff}
+.cbh b{flex:1;font-size:14.5px}
+.cbh .tm{font:600 12px ui-monospace,Menlo,monospace;opacity:.85}
+.cbh svg{width:16px;height:16px}
+.cb.inline .cbh{background:var(--b200);color:var(--text)}
+.cr{padding:11px 12px;border-top:1px solid var(--b300)}
+.cr:first-of-type{border-top:0}
+.crm{display:flex;align-items:center;gap:8px}
+.crm .nm2{flex:1;min-width:0}
+.crm .nm2 b{font-size:15px;display:block}
+.crm .nm2 small{font-size:12px;color:var(--muted)}
+.box{width:62px;height:44px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--b100)}
+.box.f{border-color:var(--primary);color:var(--text)}
+.en{height:44px;padding:0 11px;border-radius:var(--field);display:flex;align-items:center;gap:5px;font-weight:700;font-size:13.5px;background:var(--b200);color:#444}
+.en.on{background:color-mix(in oklch,var(--success) 28%,white);color:var(--success-c)}
+.dish{display:flex;align-items:center;gap:8px;margin:6px 0 0 2px;font-size:12.5px;color:#555}
+.dish::before{content:"";width:10px;height:10px;border-left:1.5px solid var(--b300);border-bottom:1.5px solid var(--b300);border-bottom-left-radius:4px;margin-top:-8px;flex:none}
+.dish span{flex:1}
+.dish b{font-variant-numeric:tabular-nums;color:var(--text)}
+.dish b.short{color:var(--error-c)}
+.cbf{padding:10px 12px 12px;border-top:1px solid var(--b300)}
+.cbf .btn{width:100%}
+.handed{font-size:12.5px;color:var(--secondary-c);background:color-mix(in oklch,var(--secondary) 16%,white);border-radius:var(--field);padding:8px 10px;margin-top:8px;display:flex;gap:7px;align-items:center}
+.toast{position:absolute;top:118px;left:14px;right:14px;background:var(--b100);border-radius:var(--box);padding:11px 13px;box-shadow:0 10px 30px rgba(0,0,0,.16);font-size:13.5px;display:flex;gap:9px;align-items:center;border:1.5px solid var(--b300)}
+
+/* settings */
+.sg h4{font-size:13px;font-weight:600;color:var(--muted);margin:16px 4px 4px}
+.sg .grp{background:var(--b100);border-radius:var(--box);box-shadow:var(--card);overflow:hidden}
+.sg .help{font-size:12.5px;color:var(--muted);line-height:1.4;padding:6px 4px 0}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--b300);font-size:15px}
+.srow:first-child{border-top:0}
+.srow .tx{flex:1}
+.srow small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--success);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:21px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.off{background:var(--b300)}.sw.off::after{left:3px}
+.segs{display:flex;background:var(--b300);border-radius:var(--field);padding:3px;margin:9px 12px}
+.segs div{flex:1;text-align:center;padding:7px 0;border-radius:6px;font-size:13px;font-weight:600;color:#555}
+.segs .on{background:var(--b100);color:var(--text)}
+.new{outline:2px dashed var(--secondary);outline-offset:-2px;border-radius:var(--box)}
+
+/* customer: the order page's look (src/order/order.css) */
+.cust{background:#ece4d6;color:#1c1a17}
+.cust .sb{background:#fffaf0}
+.cnav{height:56px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fffaf0;border-bottom:1px solid #eee3cf;font-weight:800;font-size:15px}
+.cnav i{width:30px;height:30px;border-radius:50%;background:#1c1a17;display:block}
+.cwait{height:calc(800px - 106px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 30px;text-align:center}
+.rip{position:relative;width:170px;height:170px;display:grid;place-items:center}
+.rip i{position:absolute;inset:37px;border-radius:50%;border:2px solid #1c1a17;opacity:.25;transform:scale(1.5)}
+.rip i+i{opacity:.12;transform:scale(1.9)}
+.rip .core{position:relative;width:96px;height:96px;border-radius:50%;background:#1c1a17;color:#ffc21a;display:grid;place-items:center}
+.rip .core svg{width:42px;height:42px;stroke-width:1.8}
+.ch{font-weight:900;font-size:22px;line-height:1.45;margin-top:6px;text-wrap:balance}
+.cen{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6d6252;margin-top:2px}
+.ccard{background:#fffaf0;border-radius:18px;padding:12px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:18px;width:100%;text-align:left}
+.cline{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;font-weight:600;line-height:1.5}
+.spin{width:26px;height:26px;border-radius:8px;background:#e3d8c4;display:grid;place-items:center;flex:none}
+.spin::after{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #1c1a17;border-right-color:transparent}
+.tick{width:26px;height:26px;border-radius:8px;background:#dff1e2;color:#1f5f2c;display:grid;place-items:center;flex:none}
+.cghost{margin-top:14px;min-height:50px;padding:0 20px;border-radius:15px;background:#fffaf0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.cgrp{display:flex;gap:10px;margin-top:16px;width:100%}
+.cno{background:#fbe3dc;color:#9a3412}
+.cgrp .cghost{margin-top:0;flex:1;justify-content:center}
+.ccta{min-height:52px;border-radius:15px;background:#1c1a17;color:#ffc21a;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;flex:1}
+.cask{position:absolute;left:0;right:0;bottom:0;background:#fffaf0;border-radius:24px 24px 0 0;padding:10px 20px 34px;box-shadow:0 -10px 30px rgba(40,25,0,.18)}
+.cask .grab{background:#e3d8c4}
+.cask p{font-size:13.5px;color:#4a4237;font-weight:600;line-height:1.55;margin-top:6px}
+.cscrim{position:absolute;inset:0;background:rgba(28,26,23,.35)}
+.timer{display:inline-flex;align-items:center;gap:6px;margin-top:10px;position:relative;padding:7px 12px;border-radius:12px;background:#fff2c8;font-size:13px;font-weight:700}
+.cpay{padding:18px 16px}
+.cmeth{display:flex;background:#e3d8c4;border-radius:13px;padding:4px;margin:14px 0 0}
+.cmeth span{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-weight:700;font-size:14px;color:#4a4237}
+.cmeth .on{background:#fffaf0;color:#1c1a17;box-shadow:0 2px 6px rgba(60,40,10,.10)}
+.cpage{padding:16px 16px 0}
+.cprog{display:flex;gap:6px;margin:0 0 12px}.cprog i{flex:1;height:4px;border-radius:2px;background:#d6c9b1}.cprog i.on{background:#1c1a17}
+.hold2{margin-top:10px;display:flex;gap:10px;align-items:flex-start;border-radius:14px;background:#fff2c8;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.5}
+.hold2 small{font-weight:600;color:#6d6252;font-size:11.5px}
+.cup{display:flex;align-items:center;gap:12px;border:2px dashed #1c1a17;border-radius:16px;padding:14px;margin-top:10px;font-weight:700;font-size:14px;background:#fff2c8;min-height:58px}
+.cwarn{display:flex;gap:10px;align-items:center;margin-top:14px;padding:12px 14px;border-radius:14px;background:#fde7d6;color:#7a2e0b;font-size:13.5px;font-weight:700;line-height:1.45}
+.cwarn svg{color:#a2400f}
+.tkw{margin:14px 6px 0;transform:rotate(-1deg);filter:drop-shadow(0 1px 1px rgba(40,25,0,.2)) drop-shadow(0 10px 12px rgba(60,40,10,.28))}
+.tk{padding:16px 16px 18px;background:#fff;color:#111;font-size:11.5px;line-height:1.5;--zz:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/10px 51% repeat-x;-webkit-mask:var(--zz);mask:var(--zz)}
+.tk hr{border:0;border-top:1.5px dashed #111;margin:6px 0}
+.tk .tc{text-align:center}.tk .tc b{display:block;font-weight:800;font-size:11px}.tk .tc b.big{font-size:17px;letter-spacing:.04em}
+.tk .tl{display:flex;justify-content:space-between;gap:8px}
+.tk .ti{display:grid;grid-template-columns:26px 1fr;padding:3px 0}.tk .ti>b{font-weight:800;font-size:12.5px}
+.tk .tt{font-size:16px;margin:2px 0}
+.qr{width:170px;height:170px;margin:12px auto 0;border-radius:16px;background:#fff;box-shadow:0 6px 14px rgba(60,40,10,.10);display:grid;place-items:center}
+.qr div{width:140px;height:140px;background:repeating-conic-gradient(#1c1a17 0 25%,#fff 0 50%) 0 0/18px 18px;border-radius:4px;opacity:.85}
+.cghost,.ccta{position:relative;white-space:nowrap}
+.cghost .draft,.ccta .draft{position:absolute;top:-8px;right:-4px;margin:0}
+.draft{display:inline-block;font-size:11px;font-weight:700;color:#8a5a00;background:#fff2c8;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:2px}
+
+.calls{max-width:1300px;margin-top:44px;background:#fff;border-radius:18px;padding:20px 24px;line-height:1.55;font-size:14px}
+.calls h2{font-size:16px;margin:0 0 8px}
+.calls h2+ul{margin-bottom:14px}
+.calls li{margin-left:18px}
+
+/* ---- new for 2026-12-23 ---- */
+.mtag{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:5px;background:#0a7cff;color:#fff;flex:none}
+.mtag svg{width:10px;height:10px;stroke:none;fill:#fff}
+.ph{background:var(--b100);padding:12px 14px 10px;border-bottom:1px solid var(--b300)}
+.ph .tt{display:flex;align-items:center;gap:8px}
+.ph .tt h1{font-size:22px;font-weight:900;letter-spacing:-.02em;flex:1}
+.ph .live{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--success-c)}
+.ph .live i{width:7px;height:7px;border-radius:50%;background:var(--success)}
+.ph .gear{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--b200)}
+.ph .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stat{border-radius:10px;padding:8px 10px;background:var(--b200)}
+.stat b{display:block;font-size:20px;font-weight:900;line-height:1.1}
+.stat span{font-size:11.5px;font-weight:600;color:#555}
+.stat.a{background:color-mix(in oklch,var(--secondary) 18%,white)}.stat.a b{color:var(--secondary-c)}
+.stat.s{background:color-mix(in oklch,var(--slip) 14%,white)}.stat.s b{color:var(--slip-c)}
+.stat.w{background:color-mix(in oklch,var(--info) 16%,white)}.stat.w b{color:var(--info-c)}
+.segs2{display:flex;gap:6px;margin-top:10px;overflow:hidden}
+.segs2 span{flex:none;font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--b200);color:#444}
+.segs2 span.on{background:var(--text);color:#fff}
+.grp-h{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#555}
+.grp-h .n{font-size:11px;background:var(--b300);border-radius:6px;padding:0 6px;letter-spacing:0}
+.rc{display:flex;background:var(--b100);border-radius:var(--box);box-shadow:var(--card);overflow:hidden;margin-bottom:10px}
+.rc .bar{width:5px;flex:none}
+.rc.act .bar{background:var(--secondary)}.rc.sl .bar{background:var(--slip)}.rc.wt .bar{background:var(--info)}.rc.dn .bar{background:var(--b300)}
+.rc .in{flex:1;padding:11px 12px 10px;min-width:0}
+.rc .r1{display:flex;align-items:center;gap:7px}
+.rc .r1 b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .r1 .t{margin-left:auto;font:600 11.5px ui-monospace,Menlo,monospace;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.rc .r1 .t.hot{color:var(--secondary-c)}
+.rc .r2{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#555;margin-top:3px}
+.rc .r2 svg{width:13px;height:13px}
+.rc .items{font-size:12.5px;color:#333;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .r3{display:flex;align-items:center;gap:6px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--b300)}
+.rc .ck{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--b200);color:#555}
+.rc .ck svg{width:12px;height:12px}
+.rc .ck.ok{background:color-mix(in oklch,var(--success) 22%,white);color:var(--success-c)}
+.rc .ck.need{background:color-mix(in oklch,var(--warning) 32%,white);color:var(--warning-c)}
+.rc .ck.go{background:var(--b200);color:#555}
+.rc .next{margin-left:auto;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:3px}
+.rc.act .next{color:var(--secondary-c)}.rc.sl .next{color:var(--slip-c)}.rc.wt .next{color:var(--info-c)}
+.rc .tot{font-weight:800;font-size:13px}
+.rc.dn{box-shadow:none;background:var(--b200)}.rc.dn b{color:#666}
+.empty2{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty2 .ic{width:56px;height:56px;border-radius:16px;background:var(--b100);display:grid;place-items:center;margin:0 auto 12px;box-shadow:var(--card)}
+.empty2 .ic svg{width:26px;height:26px}
+.empty2 b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+/* stock check */
+.sk{border:2px solid var(--text);border-radius:var(--box);background:var(--b100);overflow:hidden;box-shadow:var(--card)}
+.sk .hd{display:flex;align-items:center;gap:8px;background:var(--text);color:#fff;padding:10px 12px}
+.sk .hd b{flex:1;font-size:14.5px}.sk .hd span{font:600 12px ui-monospace,Menlo,monospace;opacity:.85}
+.sk .for{padding:9px 12px;background:var(--b200);font-size:12.5px;color:#444;border-bottom:1px solid var(--b300)}
+.sk .for b{color:var(--text)}
+.sk .it{padding:11px 12px;border-top:1px solid var(--b300)}
+.sk .it:first-of-type{border-top:0}
+.sk .nm{font-size:16px;font-weight:800}
+.sk .use{font-size:12px;color:#555;margin-top:3px;line-height:1.45}
+.sk .use .via{display:flex;gap:6px;align-items:center;margin-top:3px}
+.sk .use .via i{font-style:normal;font-size:10.5px;font-weight:800;padding:0 5px;border-radius:5px;background:color-mix(in oklch,var(--secondary) 22%,white);color:var(--secondary-c)}
+.sk .need{display:inline-flex;margin-top:7px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--b200)}
+.sk .ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sk .ans3{grid-template-columns:1fr 1fr 1fr}
+.sk .o{min-height:48px;border-radius:var(--field);border:1.5px solid var(--b300);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:800;line-height:1.2;text-align:center;padding:4px}
+.sk .o small{font-size:10.5px;font-weight:600;color:#666}
+.sk .o.on{border-color:var(--text);background:var(--text);color:#fff}.sk .o.on small{color:#ddd}
+.sk .o.no{color:var(--error-c)}
+.sk .cnt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#555}
+.sk .cnt .bx{width:66px;height:44px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-size:18px;font-weight:800;color:#bbb}
+.sk .cnt .bx.v{border-color:var(--primary);color:var(--text)}
+.sk .ft{padding:10px 12px 12px;border-top:1px solid var(--b300)}
+.sk .send{min-height:46px;border-radius:var(--field);background:var(--primary);color:var(--primary-c);font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px}
+.sk .send.off{opacity:.45}
+.kept{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:10px;background:color-mix(in oklch,var(--info) 12%,white);font-size:12.5px;color:var(--info-c);line-height:1.45}
+/* app home card settings */
+.cs{background:var(--b100);border-radius:var(--box);box-shadow:var(--card);margin-bottom:10px;overflow:hidden}
+.cs .r{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.cs .gr{color:#aaa}
+.cs .mini{width:74px;height:44px;border-radius:9px;flex:none;position:relative;overflow:hidden;background:#fffaf0}
+.cs .mini .p{position:absolute;right:0;top:0;bottom:0;width:62%;background:linear-gradient(160deg,#d9c3a0,#a8865a)}
+.cs .mini .w{position:absolute;inset:0}
+.cs .t{flex:1;min-width:0}.cs .t b{display:block;font-size:14px}.cs .t span{font-size:12px;color:var(--muted)}
+.tg{width:40px;height:24px;border-radius:12px;background:var(--success);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:19px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:var(--b300)}.tg.off::after{left:3px}
+.cs.off .mini,.cs.off .t{opacity:.45}
+.prev{position:relative;height:118px;border-radius:18px;overflow:hidden;background:#fffaf0;box-shadow:0 6px 14px rgba(60,40,10,.10);display:flex;align-items:center;padding:0 18px}
+.prev .p{position:absolute;right:0;top:0;bottom:0;width:60%;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'><rect width='120' height='100' fill='%23c9a676'/><circle cx='70' cy='52' r='34' fill='%23f3e6cc'/><circle cx='70' cy='52' r='24' fill='%23e0b34f'/><circle cx='62' cy='46' r='6' fill='%23a5491c'/><circle cx='78' cy='58' r='7' fill='%23a5491c'/></svg>") center/cover;-webkit-mask:linear-gradient(to left,#000 45%,transparent);mask:linear-gradient(to left,#000 45%,transparent)}
+.prev .w{position:absolute;inset:0}
+.prev .tt{position:relative}.prev .tt b{display:block;font-weight:900;font-size:22px;line-height:1.45}.prev .tt em{font-style:normal;font-size:12px;font-weight:600;color:#4a4237}
+.fld{margin-top:12px}.fld>span{display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px}
+.inp{border:1.5px solid var(--b300);border-radius:var(--field);padding:10px 12px;font-size:14px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.up{display:flex;align-items:center;gap:10px;border:1.5px dashed #bbb;border-radius:var(--field);padding:10px 12px;font-size:13px;font-weight:700}
+.up .th{width:44px;height:44px;border-radius:8px;background:linear-gradient(160deg,#d9c3a0,#a8865a);flex:none}
+.up small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.sw2{display:flex;gap:8px;flex-wrap:wrap}
+.sw2 i{width:34px;height:34px;border-radius:10px;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sw2 i.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--text)}
+.sw2 i.cu{display:grid;place-items:center;background:var(--b200);font-weight:800;color:#555;font-style:normal;font-size:16px}
+.callist{max-width:880px;font-size:13.5px;line-height:1.55;color:#333;margin-top:8px}
+.callist li{margin:4px 0 4px 18px}
+.opttag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--text);color:#fff;margin-right:6px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="bike" viewBox="0 0 24 24"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="hour" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+
+  <symbol id="msgr" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.5 3.7 7.2V22l3.4-1.9c.9.3 1.9.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.6 2.7 4.8-2.7-5.4 5.7z"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="grip" viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></symbol>
+  <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="slip" viewBox="0 0 24 24"><path d="M6 2h9l3 3v17H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></symbol>
+</svg>
+<h1 class="page">Order requests revamp, stock check, app home cards</h1>
+<p class="lede">Mockups for four logged items (2026-12-23). The POS look is unchanged: same colours, fonts and sheets as the rest of the admin panel. Stage colours stay: orange your move, violet slip, blue with the customer, grey done.</p>
+
+<h2 class="part">1 · Order requests page</h2>
+<p class="partsub">A page header like the other admin pages: title, a live dot, a gear for the app home cards (part 4), three counts and filter chips. Requests are grouped by whose move it is instead of one grid.</p>
+<div class="row">
+  <div class="step"><h3>R1 · With requests</h3><p class="c">Counts at the top double as a glance; filter chips narrow the list. "Your move" first, then "With the customer"; done ones live under the Done chip until midnight.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b></b></div>
+      <div class="ph"><div class="tt"><h1>Order requests</h1><span class="live"><i></i>Live</span><span class="gear" title="App home cards"><svg class="i"><use href="#gear"/></svg></span></div>
+        <div class="sub">App orders from Pillow · today</div>
+        <div class="stats"><div class="stat a"><b class="num">2</b><span>To approve</span></div><div class="stat s"><b class="num">1</b><span>Slips to check</span></div><div class="stat w"><b class="num">1</b><span>With customer</span></div></div>
+        <div class="segs2"><span class="on">All</span><span class="">To approve</span><span class="">Slips</span><span class="">With customer</span><span class="">Done</span></div></div>
+      <div class="content" style="padding-top:4px">
+        <div class="grp-h">Your move <span class="n">3</span></div>
+        <div class="rc act"><span class="bar"></span><div class="in">
+          <div class="r1"><b>Ko Zaw</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="t hot"><svg class="i"><use href="#clock"/></svg>4m</span></div>
+          <div class="r2"><svg class="i"><use href="#bike"/></svg>Lumpini B · ฿20</div>
+          <div class="items">2× ကြက်သားဟင်း ထမင်း, Set B, လက်ဖက်ရည် · <b class='tot'>฿335</b></div>
+          <div class="r3"><span class="ck go"><svg class="i"><use href="#clip"/></svg>Staff counting</span><span class="ck ok"><svg class="i"><use href="#bike"/></svg>Fee</span><span class="next">Approve<svg class="i"><use href="#right"/></svg></span></div>
+        </div></div>
+        <div class="rc act"><span class="bar"></span><div class="in">
+          <div class="r1"><b>Ma Thida</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="t"><svg class="i"><use href="#clock"/></svg>1m</span></div>
+          <div class="r2"><svg class="i"><use href="#bike"/></svg>Supalai Loft, Tower 2</div>
+          <div class="items">1× ဇလုံ(ချဉ်ပေါင်) +2 · <b class='tot'>฿89</b></div>
+          <div class="r3"><span class="ck ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="ck need"><svg class="i"><use href="#bike"/></svg>Fee needed</span><span class="next">Set fee<svg class="i"><use href="#right"/></svg></span></div>
+        </div></div>
+        <div class="rc sl"><span class="bar"></span><div class="in">
+          <div class="r1"><b>Ei Phyu</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="t"><svg class="i"><use href="#clock"/></svg>2m</span></div>
+          <div class="r2"><svg class="i"><use href="#bag"/></svg>Pick up</div>
+          <div class="items">3 items · <b class='tot'>฿178</b></div>
+          <div class="r3"><span class="ck ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="ck ok"><svg class="i"><use href="#slip"/></svg>Slip in</span><span class="next">Check slip<svg class="i"><use href="#right"/></svg></span></div>
+        </div></div>
+        <div class="grp-h">With the customer <span class="n">1</span></div>
+        <div class="rc wt"><span class="bar"></span><div class="in">
+          <div class="r1"><b>Thura</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="t"><svg class="i"><use href="#clock"/></svg>3m</span></div>
+          <div class="r2"><svg class="i"><use href="#bike"/></svg>Rich Park · ฿20</div>
+          <div class="items">2 items · <b class='tot'>฿158</b></div>
+          <div class="r3"><span class="ck go"><svg class="i"><use href="#cash"/></svg>Paying · 27m left</span><span class="next">Open<svg class="i"><use href="#right"/></svg></span></div>
+        </div></div>
+      </div></div></div>
+  <div class="step"><h3>R2 · Empty</h3><p class="c">The page explains itself when nothing is waiting, instead of one grey line.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b></b></div>
+      <div class="ph"><div class="tt"><h1>Order requests</h1><span class="live"><i></i>Live</span><span class="gear" title="App home cards"><svg class="i"><use href="#gear"/></svg></span></div>
+        <div class="sub">App orders from Pillow · today</div>
+        
+        <div class="segs2"><span class="on">All</span><span class="">To approve</span><span class="">Slips</span><span class="">With customer</span><span class="">Done</span></div></div>
+      <div class="empty2"><div class="ic"><svg class="i"><use href="#msgr" style="fill:#0a7cff;stroke:none"/></svg></div><b>No app orders right now</b>New ones from Pillow show up here with a sound. Done ones stay under "Done" until midnight.</div>
+      </div></div>
+</div>
+
+<h2 class="part">2 · Order request card</h2>
+<p class="partsub">Shown inside R1. A row card replaces the round-avatar tile: a stage colour bar on the left; name with the Messenger tag and time in stage; place and fee; the dishes in one line with the total; then the checks (stock, fee, slip) as small chips and the next move on the right ("Approve", "Set fee", "Check slip"). The whole card still opens the sheet. A reminded request keeps its bell (shown as the orange time).</p>
+
+<h2 class="part">3 · Stock check (staff, top of Active orders)</h2>
+<p class="partsub">Today a set's row only names the counted thing (e.g. Giant ကြက်ကြော်), not which dish in the order uses it, and "Enough" is not saved, so the next order asks again. Each row now says what uses it and how many this order needs, and the answers say what they do. Two ways to handle "Enough"; pick one.</p>
+<div class="row">
+  <div class="step"><h3><span class="opttag">A</span>Enough for this order</h3><p class="c">Answers are about this order only: "N or more" (enough now, ask again next time), "Fewer" (type the number, saved), "None left" (sold out). Closest to today; staff may get the same question several times a day.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Active orders</b></div>
+      <div class="content">
+        <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
+        <div class="sk"><div class="hd"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span>0:41</span></div>
+          <div class="for">For <b>Ko Zaw</b> · app order · 3 dishes</div>
+          <div class="it"><div class="nm">Giant ကြက်ကြော်</div>
+            <div class="use">Used by:<div class="via"><i>SET B</i>1 piece in its "ကြက်ကြော်" part</div><div class="via"><i>ADD-ON</i>on ဇလုံ(ချဉ်ပေါင်) ×1</div></div>
+            <span class="need">This order needs 2</span>
+            <div class="ans ans3"><div class="o on">2 or more<small>enough now</small></div><div class="o">Fewer<small>type how many</small></div><div class="o no">None left<small>sold out</small></div></div>
+          </div>
+          <div class="it"><div class="nm">အီကြာကွေး</div>
+            <div class="use">Used by:<div class="via"><i>DISH</i>အီကြာကွေး ×3</div></div>
+            <span class="need">This order needs 3</span>
+            <div class="ans ans3"><div class="o">3 or more<small>enough now</small></div><div class="o on">Fewer<small>type how many</small></div><div class="o no">None left<small>sold out</small></div></div>
+            <div class="cnt"><span class="bx v">2</span>left now · the customer will be asked to change the order</div>
+          </div>
+          <div class="ft"><div class="send"><svg class="i"><use href="#send"/></svg>Send count</div></div>
+        </div>
+      </div></div></div>
+  <div class="step"><h3><span class="opttag">B</span>Plenty today (my pick)</h3><p class="c">"Plenty" stops the questions for that item until the shop closes or someone types a number. "Count them" saves the number and later orders count down from it. Fewer pop-ups; the risk is selling out without being asked, which a later count or "sold out" in the menu fixes.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Active orders</b></div>
+      <div class="content">
+        <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
+        <div class="sk"><div class="hd"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span>0:12</span></div>
+          <div class="for">For <b>Ma Thida</b> · app order</div>
+          <div class="it"><div class="nm">Giant ကြက်ကြော်</div>
+            <div class="use">Used by:<div class="via"><i>SET B</i>1 piece</div></div>
+            <span class="need">This order needs 1</span>
+            <div class="ans"><div class="o on">Plenty<small>don't ask again today</small></div><div class="o">Count them<small>type how many</small></div></div>
+          </div>
+          <div class="ft"><div class="send"><svg class="i"><use href="#send"/></svg>Send count</div></div>
+        </div>
+        <div class="kept"><svg class="i"><use href="#alert"/></svg><span><b>Plenty</b> stops the questions for Giant ကြက်ကြော် until the shop closes, or until someone types a number. <b>Count them</b> saves the number, and later orders count down from it without asking.</span></div>
+      </div></div></div>
+</div>
+
+<h2 class="part">4 · App home cards (gear on Order requests)</h2>
+<p class="partsub">Admins manage the order app's first-screen cards: order, show/hide, titles, picture and colour. Pictures are made smaller in the browser before upload (like order photos) and are kept, with no clean-up job.</p>
+<div class="row">
+  <div class="step"><h3>H1 · The list</h3><p class="c">One row per category in the menu, with a small preview. New categories appear at the end, shown.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>App home cards</b></div>
+      <div class="content">
+        <p style="font-size:12.5px;color:#555;line-height:1.5;margin-bottom:10px">The cards on the order app's first screen. Drag to reorder, switch off to hide. A hidden category's dishes stay findable in the menu tabs.</p>
+        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#ffc21a 0%,color-mix(in srgb,#ffc21a 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>Set Menu များ</b><span>Combos · 4 dishes</span></span><span class="tg"></span></div></div>
+        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#f39c12 0%,color-mix(in srgb,#f39c12 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>ထမင်း Menu များ</b><span>Rice · 18 dishes</span></span><span class="tg"></span></div></div>
+        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#9cc46b 0%,color-mix(in srgb,#9cc46b 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>ခေါက်ဆွဲ Menu များ</b><span>Noodles · 9 dishes</span></span><span class="tg"></span></div></div>
+        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#e8a77a 0%,color-mix(in srgb,#e8a77a 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>အသုပ် Menu များ</b><span>Salad · 6 dishes</span></span><span class="tg"></span></div></div>
+        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#ffc21a 0%,color-mix(in srgb,#ffc21a 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>အဆာပြေ Menu များ</b><span>Snack · 7 dishes</span></span><span class="tg"></span></div></div>
+        <div class="cs off"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#f39c12 0%,color-mix(in srgb,#f39c12 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>အပိုဟင်းလျာ Menu များ</b><span>Extra · 11 dishes</span></span><span class="tg off"></span></div></div>
+        <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="mini"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#9cc46b 0%,color-mix(in srgb,#9cc46b 55%,transparent) 38%,transparent 72%)"></span></span><span class="t"><b>အချိုရည် Menu များ</b><span>Drink · 8 dishes</span></span><span class="tg"></span></div></div>
+      </div></div></div>
+  <div class="step"><h3>H2 · Edit a card</h3><p class="c">Live preview at the top, exactly as the app draws it. Six colours that suit the app plus a custom one.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>App home cards</b></div>
+      <div class="scrim"></div>
+      <div class="sheet" style="max-height:88%">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Rice card</b><div class="sub">Shown 2nd on the app's first screen</div></div></div>
+        <div class="body">
+          <div class="prev" style="margin-top:12px"><span class="p"></span><span class="w" style="background:linear-gradient(to left,#e0584a 0%,color-mix(in srgb,#e0584a 55%,transparent) 38%,transparent 72%)"></span><div class="tt"><b>ထမင်း Menu များ</b><em>ဟင်း ၁၈ မျိုး</em></div></div>
+          <div class="fld two"><div><span style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px">Burmese title</span><div class="inp">ထမင်း Menu များ</div></div><div><span style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px">English title</span><div class="inp">Rice</div></div></div>
+          <div class="fld"><span>Picture</span><div class="up"><span class="th"></span><span>Replace picture<small>Made smaller before upload, like order photos</small></span></div></div>
+          <div class="fld"><span>Card colour</span><div class="sw2"><i style="background:#ffc21a"></i><i style="background:#f39c12"></i><i style="background:#9cc46b"></i><i style="background:#e8a77a"></i><i class="on" style="background:#e0584a"></i><i style="background:#6bb7c4"></i><i class="cu">+</i></div></div>
+        </div>
+        <div class="btns"><span class="btn x" style="background:var(--b200);color:#333">Close</span><span class="btn p">Save</span></div>
+      </div></div></div>
+</div>
+
+<h2 class="part">Calls I made (yours to change)</h2>
+<ul class="callist">
+<li>Done requests leave "Your move" at once and sit under the Done chip until midnight (today: grey for 2 minutes, then gone).</li>
+<li>The card shows dishes in one line, cut with "…" when long; the sheet still has the full list.</li>
+<li>Stock check option B resets "Plenty" when the shop closes for the day.</li>
+<li>Card colours: the four the app uses today plus red and teal; the "+" opens a colour picker.</li>
+<li>Titles default to today's words (e.g. "ထမင်း Menu များ"); clearing a title falls back to the default.</li>
+</ul>
+</body>
+</html>

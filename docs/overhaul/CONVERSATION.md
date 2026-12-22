@@ -1160,3 +1160,5 @@ Damian logged four new fixes: the missing minus button in the order app menu lis
 Damian set the menu row control: "− ฿price +" on each Order App menu row. He asked for the list of everything pending to build.
 
 Damian noticed Dashboard sales went from 128 to -128 after a refund. He is right: the refund was subtracted twice. I explained and asked for the go to fix.
+
+Damian logged seven more items (QR card fill, no request toasts + mobile toast style, stock check redesign, category card settings, Messenger tag in Customers, request card revamp) and asked whether customers store stamps. I answered (they are worked out from page orders, not stored) and made mockups for the four that need one.
