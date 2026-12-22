@@ -59,6 +59,9 @@ const my = {
 	phone: "ဖုန်းနံပါတ်",
 	phone_ph: "08x xxx xxxx",
 	phone_need: "ဖုန်းနံပါတ် ထည့်ပေးပါ",
+	name: "နာမည်", // draft
+	name_ph: "Messenger ကနာမည်နဲ့တူရပါမယ်",
+	name_need: "နာမည် ထည့်ပေးပါ", // draft
 	admin_fee: "ပို့ခ ဆိုင်က တွက်ပေးမယ်",
 	pickup_note: "ဆိုင်မှာ လာယူရင် ပို့ခ မရှိပါ",
 	waiting_title: "Order လေးအတည်ပြုပေးနေပါတယ်", // Damian
@@ -186,6 +189,9 @@ const en = {
 	phone: "Phone",
 	phone_ph: "08x xxx xxxx",
 	phone_need: "Please add a phone number",
+	name: "Name",
+	name_ph: "Same name as on Messenger",
+	name_need: "Please add a name",
 	admin_fee: "The shop sets the fee",
 	pickup_note: "No delivery fee when you pick up",
 	waiting_title: "Waiting for the shop to approve",

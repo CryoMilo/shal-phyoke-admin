@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearbyAddress, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { customerName, nearbyAddress, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -256,5 +256,17 @@ describe("nearby place address", () => {
 	it("a place with no buildings is the address itself; no room is taken", () => {
 		expect(nearbyAddress(places, "Rich Park", undefined)).toEqual({ place: places[1], address: "Rich Park" });
 		expect(nearbyAddress(places, "Nowhere", "A")).toBeNull();
+	});
+});
+
+describe("customerName", () => {
+	it("trims, folds spaces and keeps at most 40 characters", () => {
+		expect(customerName("  Ko   Zaw ")).toBe("Ko Zaw");
+		expect(customerName("a".repeat(50))).toBe("a".repeat(40));
+	});
+	it("an empty or missing name is null", () => {
+		expect(customerName("   ")).toBeNull();
+		expect(customerName(undefined)).toBeNull();
+		expect(customerName(42)).toBeNull();
 	});
 });
