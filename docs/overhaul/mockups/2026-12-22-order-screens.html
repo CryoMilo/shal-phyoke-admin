@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order page: Cart, Address, Payment</title>
+<style>
+*{box-sizing:border-box}
+:root{--f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans Myanmar",sans-serif;--ink:#1c1a17;--y:#ffc21a;--cream:#fffaf0;--bg:#ece4d6;--line:#eee3cf;--mute:#6d6252;--soft:#f4ecdc;--warm:#4a4237}
+body{margin:0;background:#d9d0c0;color:var(--ink);font-family:var(--f);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+.doc{max-width:1120px;margin:0 auto;padding:40px 24px 80px}
+.doc>h1{font-size:28px;font-weight:800;margin:0 0 6px}
+.doc>p{margin:0 0 8px;color:var(--warm);font-size:15px;line-height:1.6;max-width:70ch}
+section.screen{margin-top:56px}
+section.screen>h2{font-size:21px;font-weight:800;margin:0 0 4px}
+section.screen>p{margin:0 0 20px;color:var(--warm);font-size:14.5px;line-height:1.6;max-width:72ch}
+.pair{display:flex;flex-wrap:wrap;gap:32px}
+.opt{width:360px}
+.opt h3{font-size:15px;font-weight:800;margin:14px 0 4px}
+.opt p{font-size:13.5px;line-height:1.55;color:var(--warm);margin:0}
+.phone{width:360px;border-radius:34px;background:var(--bg);box-shadow:0 18px 40px rgba(40,25,0,.22),0 0 0 8px #1c1a17;overflow:hidden;position:relative}
+.nav{height:56px;display:flex;align-items:center;justify-content:center;background:var(--cream);border-bottom:1px solid var(--line);font-weight:800;font-size:14.5px;position:relative}
+.nav .bk{position:absolute;left:12px;width:38px;height:38px;border-radius:12px;background:var(--bg);display:grid;place-items:center}
+.pg{padding:16px 16px 112px;min-height:640px}
+.progress{display:flex;gap:6px;margin:0 0 12px}.progress i{flex:1;height:4px;border-radius:2px;background:#d6c9b1}.progress i.on{background:var(--ink)}
+.h{font-weight:900;font-size:23px;line-height:1.45;margin:2px 0 0}
+.card{background:var(--cream);border-radius:18px;padding:4px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:12px}
+.mm{line-height:1.55}
+.sub{font-size:12px;color:var(--mute);line-height:1.5}
+.cta{position:absolute;left:16px;right:16px;bottom:18px;min-height:52px;border-radius:15px;background:var(--ink);color:var(--y);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.tot{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0;color:var(--warm)}
+.tot.big{font-size:18px;font-weight:800;color:var(--ink);padding:10px 0 8px;border-top:1px solid var(--line);margin-top:4px}
+.tot.first{padding-top:12px}
+
+/* ---------- Cart A: one row per dish, stepper first ---------- */
+.ra{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ra:last-child{border-bottom:0}
+.step{display:inline-flex;flex-direction:column;align-items:center;background:var(--soft);border-radius:12px;padding:2px;flex:none}
+.step button{width:36px;height:34px;display:grid;place-items:center;border-radius:10px}
+.step b{font-size:15px;font-weight:800;line-height:1.6}
+.step svg{width:16px;height:16px}
+.step .trash{color:#9a3412}
+.ra .nm{flex:1;min-width:0;padding-top:4px}
+.ra .nm b{display:block;font-weight:700;font-size:15px;line-height:1.5}
+.ra .pr{font-weight:800;font-size:15px;padding-top:4px;white-space:nowrap}
+.pk{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pk span{font-size:11.5px;font-weight:600;color:var(--warm);background:var(--soft);border-radius:6px;padding:2px 7px}
+.nt{font-size:12px;color:var(--mute);margin-top:4px;font-style:italic}
+
+/* ---------- Cart B: a ticket strip per dish ---------- */
+.rb{background:var(--cream);border-radius:16px;margin-top:10px;box-shadow:0 4px 12px rgba(60,40,10,.07);overflow:hidden}
+.rb .top{display:flex;gap:10px;align-items:baseline;padding:12px 14px 6px}
+.rb .top b{flex:1;font-weight:700;font-size:15px;line-height:1.5}
+.rb .top .pr{font-weight:800;font-size:15px}
+.rb .mid{padding:0 14px 10px}
+.rb .bot{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px 14px;border-top:1px dashed #d9ccb3}
+.hstep{display:inline-flex;align-items:center;gap:4px;background:var(--ink);color:var(--y);border-radius:11px;padding:3px}
+.hstep button{width:34px;height:32px;display:grid;place-items:center;border-radius:9px}
+.hstep b{min-width:22px;text-align:center;font-weight:800;font-size:14px}
+.hstep svg{width:16px;height:16px}
+.rmv{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#9a3412;padding:8px 6px}
+.rmv svg{width:16px;height:16px}
+.cpn{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--cream);border:1.5px solid var(--ink);font-weight:700;font-size:13.5px}
+.cpn .sw{margin-left:auto;width:42px;height:26px;border-radius:13px;background:#d6c9b1;position:relative}
+.cpn .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+
+/* ---------- Address A: two big choices, one list ---------- */
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mode button{background:var(--cream);border-radius:16px;padding:14px 12px;text-align:left;box-shadow:0 4px 10px rgba(60,40,10,.06);border:2px solid transparent}
+.mode button svg{width:24px;height:24px}
+.mode button b{display:block;font-size:14.5px;font-weight:800;margin-top:8px}
+.mode button span{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+.mode button.on{border-color:var(--ink)}
+.lbl{font-size:12.5px;font-weight:800;color:var(--mute);margin:18px 0 6px}
+.list{background:var(--cream);border-radius:18px;box-shadow:0 6px 14px rgba(60,40,10,.08);padding:0 14px}
+.row{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .rd{width:22px;height:22px;border-radius:50%;border:2px solid #c9b48e;flex:none;display:grid;place-items:center}
+.row.on .rd{border-color:var(--ink);background:var(--ink);color:var(--y)}
+.row.on .rd svg{width:13px;height:13px;stroke-width:3}
+.row .tx{flex:1;font-weight:700;font-size:14.5px;line-height:1.45}
+.row .tx small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.row .fee{font-weight:800;font-size:13.5px;color:var(--warm)}
+.row.on .fee{color:var(--ink)}
+.room{margin:-2px 0 12px 34px}
+.input{display:block;width:100%;border-radius:12px;background:#fff;padding:12px 13px;font-size:14px;border:1.5px solid #d6c9b1;color:var(--mute)}
+.more{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;color:var(--warm);min-height:44px;border-bottom:1px solid var(--line)}
+
+/* ---------- Address B: segmented + grouped buildings ---------- */
+.seg{display:flex;background:#e3d8c4;border-radius:14px;padding:4px;margin-top:12px}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:11px;font-size:14px;font-weight:800}
+.seg button.on{background:var(--ink);color:var(--y)}
+.seg svg{width:18px;height:18px}
+.grp{background:var(--cream);border-radius:16px;padding:12px 14px;margin-top:10px;box-shadow:0 4px 10px rgba(60,40,10,.06)}
+.grp .gt{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:14.5px}
+.grp .gt span{font-size:12.5px;color:var(--warm)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:40px;padding:0 14px;border-radius:11px;border:1.5px solid #d6c9b1;background:#fff;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--y)}
+.else{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:14px;border-radius:16px;border:1.5px dashed #b8a47f;font-weight:700;font-size:14px;text-align:left}
+.else svg{color:var(--warm)}
+.else small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+
+/* ---------- Payment A: amount first, one dark button ---------- */
+.payhead{display:flex;align-items:flex-end;justify-content:space-between;margin-top:6px}
+.payhead .amt{font-size:34px;font-weight:900;line-height:1.1}
+.payhead .amt small{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.timer{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--y);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;white-space:nowrap}
+.timer svg{width:15px;height:15px}
+.tabs{display:flex;gap:6px;margin-top:14px}
+.tabs button{min-height:38px;padding:0 14px;border-radius:999px;background:var(--cream);font-size:13px;font-weight:800}
+.tabs button.on{background:var(--ink);color:var(--y)}
+.qrbox{background:#fff;border-radius:18px;margin-top:12px;padding:16px;text-align:center;box-shadow:0 6px 14px rgba(60,40,10,.08)}
+.qr{width:184px;height:184px;margin:0 auto;border-radius:10px;background:
+  conic-gradient(from 90deg at 12px 12px,#1c1a17 25%,transparent 0) 0 0/24px 24px,#fff;opacity:.88}
+.qrbox .who{font-size:12.5px;font-weight:700;color:var(--warm);margin-top:10px}
+.acct{display:flex;align-items:center;gap:10px;background:var(--cream);border-radius:14px;padding:10px 12px;margin-top:10px}
+.acct b{flex:1;font-size:16px;font-weight:800;letter-spacing:.02em}
+.acct button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--soft);font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.acct button svg{width:15px;height:15px}
+.alt{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:12px 14px;border-radius:16px;background:var(--cream);font-weight:700;font-size:14px;text-align:left;box-shadow:0 4px 10px rgba(60,40,10,.06)}
+.alt small{display:block;font-weight:500;font-size:11.5px;color:var(--mute)}
+.cancel{display:block;width:100%;margin-top:10px;min-height:46px;border-radius:14px;background:#fbe3dc;color:#9a3412;font-weight:800;font-size:14px}
+.note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:12.5px;font-weight:600;color:var(--warm);line-height:1.55}
+.note svg{width:18px;height:18px;margin-top:1px}
+.mini{background:var(--cream);border-radius:14px;margin-top:8px;padding:10px 12px;font-size:12.5px;color:var(--warm);line-height:1.7}
+.mini b{color:var(--ink)}
+
+/* ---------- Payment B: two numbered steps ---------- */
+.st{background:var(--cream);border-radius:18px;margin-top:12px;padding:14px;box-shadow:0 6px 14px rgba(60,40,10,.08)}
+.st .sh{display:flex;align-items:center;gap:10px}
+.st .n{width:28px;height:28px;border-radius:9px;background:var(--ink);color:var(--y);font-weight:900;font-size:14px;display:grid;place-items:center;flex:none}
+.st .sh b{flex:1;font-size:15px;font-weight:800}
+.st .sh .p{font-size:18px;font-weight:900}
+.st.dim .n{background:#d6c9b1;color:var(--ink)}
+.upbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin-top:12px;border-radius:14px;background:var(--ink);color:var(--y);font-weight:800;font-size:15px}
+.upbtn svg{width:22px;height:22px}
+.st .flat{background:none;box-shadow:none;border-radius:0;padding:8px 0 0}
+.st .acct.flat{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.st .hint{font-size:12px;color:var(--mute);margin-top:8px;text-align:center}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></symbol>
+  <symbol id="store" viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5M4 9h16v11H4zM9 20v-6h6v6M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4M12 17.5v.5"/></symbol>
+  <symbol id="ticket" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3zM14 4v16"/></symbol>
+</svg>
+
+<div class="doc">
+  <h1>Order page: Cart, Address and Payment</h1>
+  <p>Two options for each screen, in the order page's own colours: dark ink, yellow, cream. No faint yellow fills: a choice is shown with dark ink and a check. Pick one option per screen, or mix parts. Burmese words new to these screens are drafts.</p>
+
+  <!-- ================= CART ================= -->
+  <section class="screen">
+    <h2>Cart</h2>
+    <p>Today each line has a name, price and X on one row, with − and + under the name, so each line has three controls in two rows. Both options keep one clear way to change the amount and show set picks and notes underneath.</p>
+    <div class="pair">
+      <div class="opt">
+        <div class="phone">
+          <div class="nav"><span class="bk"><svg class="i"><use href="#left"/></svg></span>Shal Phyoke</div>
+          <div class="pg">
+            <div class="progress"><i class="on"></i><i></i><i></i></div>
+            <div class="h">ခြင်းတောင်း</div>
+            <div class="card">
+              <div class="ra">
+                <div class="step"><button aria-label="+"><svg class="i"><use href="#plus"/></svg></button><b class="num">1</b><button aria-label="Remove" class="trash"><svg class="i"><use href="#trash"/></svg></button></div>
+                <div class="nm"><b>SET B</b><div class="pk"><span>ဇလုံ(ချဉ်ပေါင်)</span><span>ကြက်ဥကြော်</span><span>စမူဆာကြော်</span><span>လက်ဖက်ရည်</span></div></div>
+                <div class="pr num">฿99</div>
+              </div>
+              <div class="ra">
+                <div class="step"><button aria-label="+"><svg class="i"><use href="#plus"/></svg></button><b class="num">2</b><button aria-label="−"><svg class="i"><use href="#minus"/></svg></button></div>
+                <div class="nm"><b>လက်ဖက်ရည်</b><div class="nt">“ချိုချို”</div></div>
+                <div class="pr num">฿60</div>
+              </div>
+              <div class="ra">
+                <div class="step"><button aria-label="+"><svg class="i"><use href="#plus"/></svg></button><b class="num">1</b><button aria-label="Remove" class="trash"><svg class="i"><use href="#trash"/></svg></button></div>
+                <div class="nm"><b>မုန့်ဟင်းခါး</b><div class="pk"><span>+ ဘဲဥ</span></div></div>
+                <div class="pr num">฿75</div>
+              </div>
+            </div>
+            <div class="cpn"><svg class="i"><use href="#ticket"/></svg>฿69 လျှော့ coupon သုံးမယ်<span class="sw"></span></div>
+            <div class="card">
+              <div class="tot first"><span>အစားအသောက်</span><span class="num">฿234</span></div>
+              <div class="tot"><span>ပို့ခ</span><span>နောက်အဆင့်မှာ</span></div>
+              <div class="tot big"><span>စုစုပေါင်း</span><span class="num">฿234</span></div>
+            </div>
+          </div>
+          <div class="cta"><span>ဆက်သွားမယ်</span><svg class="i"><use href="#right"/></svg></div>
+        </div>
+        <h3>A · One row per dish</h3>
+        <p>The amount sits first, as a small upright stepper. At 1 the − turns into a bin, so there is no separate X. Set picks and add-ons show as small tags under the name, the note in italics.</p>
+      </div>
+
+      <div class="opt">
+        <div class="phone">
+          <div class="nav"><span class="bk"><svg class="i"><use href="#left"/></svg></span>Shal Phyoke</div>
+          <div class="pg">
+            <div class="progress"><i class="on"></i><i></i><i></i></div>
+            <div class="h">ခြင်းတောင်း</div>
+            <div class="rb">
+              <div class="top"><b>SET B</b><span class="pr num">฿99</span></div>
+              <div class="mid"><div class="pk"><span>ဇလုံ(ချဉ်ပေါင်)</span><span>ကြက်ဥကြော်</span><span>စမူဆာကြော်</span><span>လက်ဖက်ရည်</span></div></div>
+              <div class="bot"><span class="hstep"><button aria-label="−"><svg class="i"><use href="#minus"/></svg></button><b class="num">1</b><button aria-label="+"><svg class="i"><use href="#plus"/></svg></button></span><button class="rmv"><svg class="i"><use href="#trash"/></svg>ဖယ်မယ်</button></div>
+            </div>
+            <div class="rb">
+              <div class="top"><b>လက်ဖက်ရည်</b><span class="pr num">฿60</span></div>
+              <div class="mid"><div class="nt">“ချိုချို”</div></div>
+              <div class="bot"><span class="hstep"><button aria-label="−"><svg class="i"><use href="#minus"/></svg></button><b class="num">2</b><button aria-label="+"><svg class="i"><use href="#plus"/></svg></button></span><button class="rmv"><svg class="i"><use href="#trash"/></svg>ဖယ်မယ်</button></div>
+            </div>
+            <div class="rb">
+              <div class="top"><b>မုန့်ဟင်းခါး</b><span class="pr num">฿75</span></div>
+              <div class="mid"><div class="pk"><span>+ ဘဲဥ</span></div></div>
+              <div class="bot"><span class="hstep"><button aria-label="−"><svg class="i"><use href="#minus"/></svg></button><b class="num">1</b><button aria-label="+"><svg class="i"><use href="#plus"/></svg></button></span><button class="rmv"><svg class="i"><use href="#trash"/></svg>ဖယ်မယ်</button></div>
+            </div>
+            <div class="card">
+              <div class="tot first"><span>အစားအသောက်</span><span class="num">฿234</span></div>
+              <div class="tot"><span>ပို့ခ</span><span>နောက်အဆင့်မှာ</span></div>
+              <div class="tot big"><span>စုစုပေါင်း</span><span class="num">฿234</span></div>
+            </div>
+          </div>
+          <div class="cta"><span>ဆက်သွားမယ်</span><svg class="i"><use href="#right"/></svg></div>
+        </div>
+        <h3>B · A card per dish</h3>
+        <p>Each dish is its own card: name and price on top, picks in the middle, then a dark − 1 + and a soft red "remove" on the bottom edge. More room for long set lists; a longer page.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ADDRESS ================= -->
+  <section class="screen">
+    <h2>Address</h2>
+    <p>Today: a grey switch, ten yellow-filled place buttons in two columns, then a "New place" card. Both options show the delivery fee next to each place and mark the choice in dark ink. The phone number only appears for a typed address.</p>
+    <div class="pair">
+      <div class="opt">
+        <div class="phone">
+          <div class="nav"><span class="bk"><svg class="i"><use href="#left"/></svg></span>Shal Phyoke</div>
+          <div class="pg">
+            <div class="progress"><i class="on"></i><i class="on"></i><i></i></div>
+            <div class="h">ပို့ပေးရမလား လာယူမလား</div>
+            <div class="mode">
+              <button class="on"><svg class="i"><use href="#truck"/></svg><b>ပို့ပေးပါ</b><span>အခန်းအထိ ပို့ပေးမယ်</span></button>
+              <button><svg class="i"><use href="#store"/></svg><b>လာယူမယ်</b><span>ပို့ခ မရှိပါ</span></button>
+            </div>
+            <div class="lbl">ဘယ်ကို ပို့ရမလဲ</div>
+            <div class="list">
+              <div class="row"><span class="rd"></span><span class="tx">Lumpini A, 12/1204<small>သိမ်းထားတဲ့ နေရာ</small></span><span class="fee num">฿20</span></div>
+              <div class="row on"><span class="rd"><svg class="i"><use href="#check"/></svg></span><span class="tx">Rich Park</span><span class="fee num">฿20</span></div>
+              <div class="room"><div class="input">အခန်းနံပါတ် (မထည့်လည်းရ)</div></div>
+              <div class="row"><span class="rd"></span><span class="tx">Rye A</span><span class="fee num">฿10</span></div>
+              <div class="row"><span class="rd"></span><span class="tx">Rye B</span><span class="fee num">฿10</span></div>
+              <div class="row"><span class="rd"></span><span class="tx">Blitz A</span><span class="fee num">฿20</span></div>
+              <div class="more">နေရာ ၅ ခု ထပ်ကြည့်မယ်</div>
+              <div class="row"><span class="rd"></span><span class="tx">တခြားနေရာ<small>ပို့ခ ဆိုင်က တွက်ပေးမယ်</small></span><svg class="i" style="color:#6d6252"><use href="#pin"/></svg></div>
+            </div>
+          </div>
+          <div class="cta"><span>Order တင်မယ်</span><span class="num">฿254 →</span></div>
+        </div>
+        <h3>A · One list</h3>
+        <p>Deliver or pick up as two big cards. Then one list: the saved place, the nearby places and "somewhere else" as rows, each with its fee. The room field opens under the picked place. Cheapest places first, and five more behind "see more".</p>
+      </div>
+
+      <div class="opt">
+        <div class="phone">
+          <div class="nav"><span class="bk"><svg class="i"><use href="#left"/></svg></span>Shal Phyoke</div>
+          <div class="pg">
+            <div class="progress"><i class="on"></i><i class="on"></i><i></i></div>
+            <div class="h">ပို့ပေးရမလား လာယူမလား</div>
+            <div class="seg"><button class="on"><svg class="i"><use href="#truck"/></svg>ပို့ပေးပါ</button><button><svg class="i"><use href="#store"/></svg>လာယူမယ်</button></div>
+            <div class="grp"><div class="gt">Lumpini<span class="num">฿20</span></div><div class="chips"><span class="chip">A</span><span class="chip on">B</span><span class="chip">Huamak</span></div></div>
+            <div class="grp"><div class="gt">Blitz<span class="num">฿20</span></div><div class="chips"><span class="chip">A</span><span class="chip">B</span><span class="chip">C</span></div></div>
+            <div class="grp"><div class="gt">Rye<span class="num">฿10</span></div><div class="chips"><span class="chip">A</span><span class="chip">B</span></div></div>
+            <div class="grp"><div class="gt">Rich<span class="num">฿20</span></div><div class="chips"><span class="chip">Rich Park</span><span class="chip">The Rich</span></div></div>
+            <div style="margin-top:10px"><div class="input">အခန်းနံပါတ် (မထည့်လည်းရ)</div></div>
+            <button class="else"><svg class="i"><use href="#pin"/></svg><span>တခြားနေရာ<small>လိပ်စာနဲ့ ဖုန်းနံပါတ် · ပို့ခ ဆိုင်က တွက်ပေးမယ်</small></span></button>
+          </div>
+          <div class="cta"><span>Order တင်မယ်</span><span class="num">฿254 →</span></div>
+        </div>
+        <h3>B · Grouped by building</h3>
+        <p>The ten places fold into four buildings, each showing its fee once. Tap a wing (A, B, Huamak); the picked one turns dark. One room field below, then "somewhere else". Short, but it relies on the place names sharing a building name.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PAYMENT ================= -->
+  <section class="screen">
+    <h2>Payment</h2>
+    <p>Today the time left and the upload button are faint yellow boxes, and the upload button has a dashed border. Both options put the amount and the time left together, and make uploading the slip one solid dark button.</p>
+    <div class="pair">
+      <div class="opt">
+        <div class="phone">
+          <div class="nav"><span class="bk"><svg class="i"><use href="#left"/></svg></span>Shal Phyoke</div>
+          <div class="pg">
+            <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+            <div class="payhead">
+              <div class="amt num"><small>ငွေပေးချေရန်</small>฿254</div>
+              <span class="timer num"><svg class="i"><use href="#clock"/></svg>၂၈ မိနစ် ကျန်</span>
+            </div>
+            <div class="tabs"><button class="on">PromptPay</button><button>TrueMoney</button></div>
+            <div class="qrbox"><div class="qr"></div><div class="who">KBank · Shal Phyoke</div></div>
+            <div class="acct"><b class="num">012-3-45678-9</b><button><svg class="i"><use href="#copy"/></svg>Copy</button></div>
+            <button class="alt"><svg class="i"><use href="#chat"/></svg><span>KPay နဲ့ ပေးမယ်<small>Admin က Messenger မှာ ဆက်ကူညီပေးပါမယ်</small></span></button>
+            <button class="cancel">Cancel</button>
+            <div class="note"><svg class="i"><use href="#alert"/></svg>ငွေမလွှဲခင် အောက်က order လေးကို သေချာ ပြန်စစ်ပေးပါ</div>
+            <div class="mini"><b>Rich Park</b> · ပို့ခ ฿20<br>SET B · လက်ဖက်ရည် ×2 · မုန့်ဟင်းခါး<br>(full ticket continues below)</div>
+          </div>
+          <div class="cta"><span>ငွေလွှဲပြေစာ တင်မယ်</span><svg class="i"><use href="#up"/></svg></div>
+        </div>
+        <h3>A · Amount first, upload pinned</h3>
+        <p>The amount is the biggest thing on the screen, with the time left as a dark pill beside it. QR, account number and copy sit under the method tabs. Upload stays pinned at the bottom like every other step's button.</p>
+      </div>
+
+      <div class="opt">
+        <div class="phone">
+          <div class="nav"><span class="bk"><svg class="i"><use href="#left"/></svg></span>Shal Phyoke</div>
+          <div class="pg">
+            <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+            <div style="display:flex;align-items:center;justify-content:space-between"><div class="h">ငွေပေးချေရန်</div><span class="timer num"><svg class="i"><use href="#clock"/></svg>၂၈ မိနစ်</span></div>
+            <div class="st">
+              <div class="sh"><span class="n">1</span><b>ငွေလွှဲပါ</b><span class="p num">฿254</span></div>
+              <div class="tabs"><button class="on">PromptPay</button><button>TrueMoney</button></div>
+              <div class="qrbox flat"><div class="qr"></div><div class="who">KBank · Shal Phyoke</div></div>
+              <div class="acct flat"><b class="num">012-3-45678-9</b><button><svg class="i"><use href="#copy"/></svg>Copy</button></div>
+            </div>
+            <div class="st">
+              <div class="sh"><span class="n">2</span><b>ငွေလွှဲပြေစာ တင်ပါ</b></div>
+              <button class="upbtn"><svg class="i"><use href="#up"/></svg>ပြေစာ ရွေးမယ်</button>
+              <div class="hint">Screenshot ဖြစ်ဖြစ် ဓာတ်ပုံ ဖြစ်ဖြစ် ရပါတယ်</div>
+            </div>
+            <button class="alt"><svg class="i"><use href="#chat"/></svg><span>KPay နဲ့ ပေးမယ်<small>Admin က Messenger မှာ ဆက်ကူညီပေးပါမယ်</small></span></button>
+            <button class="cancel">Cancel</button>
+          </div>
+        </div>
+        <h3>B · Two numbered steps</h3>
+        <p>"1 Transfer" holds the amount, the method, the QR and the account. "2 Upload the slip" holds one dark button. No pinned button: the order runs top to bottom. KPay and Cancel follow, then the warning and the ticket as today.</p>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

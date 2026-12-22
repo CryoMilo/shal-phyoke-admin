@@ -19,6 +19,10 @@ alter table public.bot_orders
   add column approved_by text,
   add column cancelled_by text;                                            -- an admin's name, 'customer' or 'Pillow'
 
+-- Page orders already waiting to pay or for a slip check get a clock from when they got there (final review, 2026-12-22).
+update public.bot_orders set stage_at = coalesce(slip_at, wait_started_at, updated_at)
+  where source = 'page' and status in ('pay_wait', 'slip_wait') and stage_at is null;
+
 alter table public.bot_events drop constraint bot_events_kind_check;
 alter table public.bot_events add constraint bot_events_kind_check
   check (kind in ('reply', 'handover', 'placed', 'feedback', 'gemini', 'off', 'error', 'page_button', 'cancelled',
@@ -45,8 +49,9 @@ end;
 $$;
 
 -- The Order requests page (admins only): page requests in a shop stage, plus ones that just ended.
+-- Not stable: the API would run it read-only, and draft_quote needs its rolled-back insert.
 create function public.order_requests() returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   if public.jwt_role() <> 'admin' then
     raise exception 'admins only' using errcode = '42501';

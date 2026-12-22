@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { nearbyAddress, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -243,5 +243,18 @@ describe("sourceNeeds", () => {
 		] as never;
 		const sources = { rice: [{ kind: "shared", source_id: "curry", uses: 2, name: "c" }], setA: [{ kind: "shared", source_id: "curry", uses: 1, name: "c" }] } as never;
 		expect(sourceNeeds(items, sources)).toEqual([{ kind: "shared", source_id: "curry", qty: 5 }]);
+	});
+});
+
+describe("nearby place address", () => {
+	const places = [{ place: "Lumpini", fee: 20, buildings: ["A", "B", "Huamak"] }, { place: "Rich Park", fee: 20 }];
+	it("a place with buildings needs one of them, and the address names both (Damian, 2026-12-22)", () => {
+		expect(nearbyAddress(places, "Lumpini", "B")).toEqual({ place: places[0], address: "Lumpini, B" });
+		expect(nearbyAddress(places, "Lumpini", "")).toBeNull();
+		expect(nearbyAddress(places, "Lumpini", "Z")).toBeNull();
+	});
+	it("a place with no buildings is the address itself; no room is taken", () => {
+		expect(nearbyAddress(places, "Rich Park", undefined)).toEqual({ place: places[1], address: "Rich Park" });
+		expect(nearbyAddress(places, "Nowhere", "A")).toBeNull();
 	});
 });

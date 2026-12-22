@@ -243,3 +243,13 @@ export function slipType(b: Uint8Array): "image/jpeg" | "image/png" | "image/web
 export const REMIND_MS = 3 * 60_000;
 export const remindDue = (stageAt: string | null, remindedAt: string | null, now = new Date()) =>
 	!!stageAt && now.getTime() - Date.parse(stageAt) >= REMIND_MS && (!remindedAt || now.getTime() - Date.parse(remindedAt) >= REMIND_MS);
+
+// A nearby place and, if it has buildings, one of them; we deliver to the building, not a room (Damian, 2026-12-22).
+export type Place = { place: string; fee: number; buildings?: string[] };
+export function nearbyAddress(places: Place[], name: unknown, building: unknown): { place: Place; address: string } | null {
+	const place = places.find((p) => p.place === name);
+	if (!place) return null;
+	if (!place.buildings?.length) return { place, address: place.place };
+	const b = place.buildings.find((x) => x === building);
+	return b ? { place, address: `${place.place}, ${b}` } : null;
+}

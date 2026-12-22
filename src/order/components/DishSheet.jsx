@@ -14,9 +14,9 @@ function stepTitle(s, lang, t) {
 // The dish pop-up, no pictures: a group per step, the add-ons, a note; the button names the price.
 export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 	const initial = useMemo(() => startPicks(item), [item]);
-	// Like the POS combo sheet, not stepped (Damian, 2026-12-22): fixed dishes are listed, only real choices are picked.
-	const fixed = (item.steps ?? []).filter((s) => s.options.length === 1).map((s) => s.options[0]);
-	const choices = (item.steps ?? []).filter((s) => s.options.length > 1);
+	// Laid out like the POS combo sheet (Damian, 2026-12-22): every part in order, its name small, the dish under it;
+	// a part with a choice shows its dishes as buttons.
+	const parts = item.steps ?? [];
 	const [steps, setSteps] = useState(initial);
 	const [extras, setExtras] = useState([]);
 	const [note, setNote] = useState("");
@@ -63,45 +63,45 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 					</div>
 				</div>
 				<div className="body">
-					{fixed.length > 0 && (
+					{parts.length > 0 && (
 						<section className="grp" aria-label={t("includes")}>
-							<div className="gh">
-								<span className="mm">{t("includes")}</span>
-							</div>
-							{fixed.map((o) => (
-								<div key={o.id} className={`ch fixed${o.available === false ? " off" : ""}`}>
-									<span className="mmn">{dishName(o, lang)}</span>
-									{o.available === false ? <span className="r mm">{t("sold_out")}</span> : Number(o.price) > 0 && <span className="r num">+฿{Number(o.price)}</span>}
-								</div>
-							))}
+							{parts.map((s) => {
+								const fixed = s.options.length === 1;
+								const on = steps[s.id] ?? [];
+								const need = !fixed && s.min > 0 && on.length < s.min;
+								return (
+									<div className="part" key={s.id} role={fixed ? undefined : s.max === 1 ? "radiogroup" : "group"} aria-label={fixed ? undefined : s.label}>
+										<div className="plab">
+											<span className="mmn">{fixed ? s.label : `${s.label} · ${lang === "en" ? `pick ${s.max}` : stepTitle(s, lang, t)}`}</span>
+											{!fixed && <em className={need ? "need" : "ok"}>{need ? t("required") : t("done")}</em>}
+										</div>
+										{fixed ? (
+											<div className={`pdish${s.options[0].available === false ? " off" : ""}`}>
+												<span className="mmn">{dishName(s.options[0], lang)}</span>
+												{s.options[0].available === false ? <span className="r mm">{t("sold_out")}</span> : Number(s.options[0].price) > 0 && <span className="r num">+฿{Number(s.options[0].price)}</span>}
+											</div>
+										) : (
+											<div className="chips">
+												{s.options.map((o) => (
+													<button
+														key={o.id}
+														className="chip"
+														role={s.max === 1 ? "radio" : "checkbox"}
+														aria-checked={on.includes(o.id)}
+														disabled={o.available === false}
+														onClick={() => pick(s, o.id)}>
+														{on.includes(o.id) && <Icon name="check" />}
+														<span className="mmn">{dishName(o, lang)}</span>
+														{Number(o.price) > 0 && <span className="num">+฿{Number(o.price)}</span>}
+													</button>
+												))}
+											</div>
+										)}
+									</div>
+								);
+							})}
 						</section>
 					)}
-					{choices.map((s) => {
-						const on = steps[s.id] ?? [];
-						const state = s.min > 0 && on.length < s.min ? "need" : s.min > 0 ? "ok" : s.max > 1 ? "ok" : "";
-						const chip = s.min > 0 && on.length < s.min ? t("required") : s.max > 1 ? t("of", { n: s.max, k: on.length }) : s.min > 0 ? t("done") : t("optional");
-						return (
-							<section className="grp" key={s.id} role={s.max === 1 ? "radiogroup" : "group"} aria-label={stepTitle(s, lang, t)}>
-								<div className="gh">
-									<span className="mm">{stepTitle(s, lang, t)}</span>
-									<em className={state}>{chip}</em>
-								</div>
-								{s.options.map((o) => (
-									<button
-										key={o.id}
-										className="ch"
-										role={s.max === 1 ? "radio" : "checkbox"}
-										aria-checked={on.includes(o.id)}
-										disabled={o.available === false}
-										onClick={() => pick(s, o.id)}>
-										<span className={s.max === 1 ? "rad" : "box"} />
-										<span className="mmn">{dishName(o, lang)}</span>
-										<span className="r num">{Number(o.price) > 0 ? `+฿${Number(o.price)}` : t("free")}</span>
-									</button>
-								))}
-							</section>
-						);
-					})}
 					{item.extras.length > 0 && (
 						<section className="grp" role="group" aria-label={t("add_ons_title")}>
 							<div className="gh">

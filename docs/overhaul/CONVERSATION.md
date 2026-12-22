@@ -1106,3 +1106,19 @@ Damian hand-checked the cap and cancel and said to run the final review and push
 ## 2026-12-22 (just after midnight): order site fixed
 
 Damian set Netlify's Base/Package directory, but the deploy log showed Netlify still reading the root netlify.toml, so the order site served the admin app. Instead of fighting the settings, the build now writes the order site's redirects itself when Netlify's SITE_NAME is shal-phyoke-customer-portal, and the order-site folder is gone. Damian confirmed it on the develop preview; it's merged to main and live. His Messenger test got no reply because he opened Monday's hours after midnight, when it was already Tuesday.
+
+Damian said to publish; it was 16:16, so the branch went to develop (all four open PRs merged) and production waits for after 22:00. The final review found nothing critical. It caught two real problems, which are now fixed: the admin sheet's quote failed through the API (so a coupon would have been missing from the admin's total), and page orders already waiting to pay in production would never have expired. Five small issues are noted for later.
+
+Damian asked for the app order flow and then the full architecture as diagrams (he dropped the animated web app idea). He confirmed the flow is right. He also had Impeccable updated to v4.13.16; those skill file changes aren't committed yet.
+
+## 2026-12-22: six order-page fixes before merging
+
+Damian sent six fixes to make before merging PRs #75 and #76. Locally the set sheet had no choice buttons because every local set step had only one option; his screenshot came from production data. I added a test option locally, then rebuilt the sheet to match the POS combo sheet: every part in order, its name small, the fixed dish under it, and choice parts as buttons. The confirming bar no longer shows on the waiting screen itself. The last screen now shows the full order as the shop ticket, with the real order number and no "about 30 minutes" line. For the cart, address and payment screens he asked for new mockups. I made two options each, all with solid dark choices instead of the faint yellow fills, and created an artifact for his pick. These get built once he approves.
+
+## 2026-12-22: address, payment, last screen, and KPay
+
+Damian dropped the cart redesign. For the address screen he explained that we deliver to a building, never a room, and that an admin preset has a place name, its buildings (possibly none) and a fee. He liked the grouped-by-building option but wanted the buildings to appear only after the place is tapped. I added buildings to the admin places sheet and made Pillow require one of the place's buildings, saving the address as "Place, Building". The order page now lists places, opens the building buttons on tap, and has no room field. For payment he picked option A. On the last screen he asked for normal order details in one card instead of the paper ticket.
+
+He also asked how a KPay order shows in Order requests. Today it doesn't: KPay hands the order to a person, frees the kept dishes, sends a Telegram note, and the card disappears. I proposed keeping it on the board as a KPay card with its dishes still kept and the same Confirm payment and Cancel buttons. That waits for his answer.
+
+Damian decided to keep KPay as it is: the order is handed to a person and leaves Order requests. The KPay card proposal is dropped.

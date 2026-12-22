@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { nearbyAddress, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -880,10 +880,12 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	if (!fulfilment) throw new Http(422, { code: "fulfilment" });
 	const phone = String(body.phone ?? "").trim().slice(0, 20) || null;
 	const { data: s } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
-	const places = ((s?.value?.places ?? []) as { place: string; fee: number }[]);
-	const near = fulfilment === "delivery" ? places.find((p) => p.place === body.nearby) : undefined;
-	const room = String(body.room ?? "").trim().slice(0, 60);
-	const address = fulfilment === "pickup" ? null : near ? [near.place, room].filter(Boolean).join(", ") : String(body.address ?? "").trim().slice(0, 300);
+	const places = (s?.value?.places ?? []) as Place[];
+	const picked = fulfilment === "delivery" && body.nearby != null ? nearbyAddress(places, body.nearby, body.building) : null;
+	// A nearby place sent without one of its buildings is refused, not taken as a typed address.
+	if (body.nearby != null && fulfilment === "delivery" && !picked) throw new Http(422, { code: "building" });
+	const near = picked?.place;
+	const address = fulfilment === "pickup" ? null : picked ? picked.address : String(body.address ?? "").trim().slice(0, 300);
 	if (fulfilment === "delivery" && !address) throw new Http(422, { code: "address" });
 	// Phone is needed for anywhere but our own nearby places (Damian, 2026-12-21).
 	if (fulfilment === "delivery" && !near && !(phone && /^[+\d][\d\s-]{7,18}$/.test(phone))) throw new Http(422, { code: "phone" });
