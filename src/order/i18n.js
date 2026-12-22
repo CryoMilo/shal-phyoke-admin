@@ -98,6 +98,9 @@ const my = {
 	off: "฿{v}\nOFF",
 	closed: "ဆိုင်ပိတ်ထားပါတယ်",
 	closed_sub: "တနင်္လာ မှ စနေ မနက် 9:30 ဖွင့်ပါတယ်",
+	paused: "အခု order ခဏ ရပ်ထားပါတယ်", // draft
+	paused_at: "{t} မှာ ပြန်လက်ခံပါမယ်", // draft
+	paused_soon: "ခဏနေရင် ပြန်လက်ခံပါမယ်", // draft
 	see_menu: "မီနူး ကြည့်မယ်",
 	// draft: the 2-order cap and the shop's cancel (Damian, 2026-12-21)
 	first_waiting: "ပထမ order အတည်ပြုပြီးမှ ဆက်လို့ရပါမယ်",
@@ -232,6 +235,9 @@ const en = {
 	off: "฿{v}\nOFF",
 	closed: "Closed now",
 	closed_sub: "Opens 9:30 AM, Monday to Saturday",
+	paused: "Not taking orders right now",
+	paused_at: "Taking orders again at {t}",
+	paused_soon: "Back soon",
 	see_menu: "See the menu",
 	first_waiting: "You can continue once your first order is confirmed",
 	two_open: "You can order again once your 2 orders arrive",

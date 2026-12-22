@@ -119,9 +119,13 @@ export function mergeAsks(prev: StoredAsk[], all: Ask[]) {
 	return { list: [...kept, ...fresh], fresh };
 }
 
-// A new order only while Pillow is on and within its hours: the same rule the page shows (logic.js isOpen).
-export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown }, now = new Date()) =>
-	menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
+// Pause app orders (Settings › Pillow): until its end time, or until turned off (until: null). Same rule as logic.js.
+export const pausedNow = (menu: { pause?: { until?: string | null } | null }, now = new Date()) =>
+	!!menu.pause && (!menu.pause.until || Date.parse(menu.pause.until) > now.getTime());
+
+// A new order only while Pillow is on, within its hours and not paused: the same rule the page shows (logic.js isOpen).
+export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown; pause?: { until?: string | null } | null }, now = new Date()) =>
+	menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined })) && !pausedNow(menu, now);
 
 // The 2-order cap (Damian, 2026-12-21, updated 2026-12-22): a new order waits while an earlier one is anywhere
 // before Paid, and never makes a third unfinished one. Only the cart being built is edited in place; a sent request
@@ -147,12 +151,17 @@ export type ClockDraft = {
 	ask_cancel: boolean;
 };
 const MIN = 60_000;
-export function clockActions(d: ClockDraft, now: Date, handover: boolean): ClockAction[] {
+// The shop's clock times (Settings › Pillow): nudge admins every `nudge` minutes, ask the customer at `ask`;
+// the request is cancelled 5 minutes after asking, as the page's "wait 5 more minutes" says.
+export type Clock = { nudge?: number; ask?: number };
+export function clockActions(d: ClockDraft, now: Date, handover: boolean, clock: Clock = {}): ClockAction[] {
 	if (!d.stage_at) return [];
+	const nudge = clock.nudge ?? 2;
+	const ask = clock.ask ?? 10;
 	const inStage = now.getTime() - Date.parse(d.stage_at);
 	if (d.status === "pay_wait") return inStage >= 30 * MIN ? ["expire"] : [];
 	if (d.status !== "approval_wait" && d.status !== "slip_wait") return [];
-	if (inStage >= 15 * MIN) return ["timeout"];
+	if (inStage >= (ask + 5) * MIN) return ["timeout"];
 	const out: ClockAction[] = [];
 	if (d.status === "approval_wait" && d.count_with === "staff" && d.counting && d.count_at) {
 		const counting = now.getTime() - Date.parse(d.count_at);
@@ -161,8 +170,8 @@ export function clockActions(d: ClockDraft, now: Date, handover: boolean): Clock
 		if (d.sounded < (handover ? Math.min(due, 3) : due)) out.push("sound");
 		if (handover && counting >= 2 * MIN) out.push("handover");
 	}
-	if (inStage >= 2 * MIN && now.getTime() - Date.parse(d.nudged_at ?? d.stage_at) >= 2 * MIN) out.push("nudge");
-	if (inStage >= 10 * MIN && !d.ask_cancel) out.push("ask_cancel");
+	if (inStage >= nudge * MIN && now.getTime() - Date.parse(d.nudged_at ?? d.stage_at) >= nudge * MIN) out.push("nudge");
+	if (inStage >= ask * MIN && !d.ask_cancel) out.push("ask_cancel");
 	return out;
 }
 

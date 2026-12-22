@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { dropOne, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
+import { dropOne, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -133,9 +133,9 @@ export default function App({ token }) {
 		if (e?.status === 401) return setMenu(null);
 		if (e?.body?.code === "in_chat") return patch({ error: "in_chat" });
 		// Refused after hours or with Pillow off: say so and reload the menu, which then shows Closed.
-		if (e?.body?.code === "closed") {
+		if (e?.body?.code === "closed" || e?.body?.code === "paused") {
 			readMenu(token).then((m) => m && setMenu(m));
-			return setToast(t("closed"));
+			return setToast(t(e.body.code));
 		}
 		setToast(t("error"));
 	};
@@ -219,8 +219,8 @@ export default function App({ token }) {
 	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: state?.stamps?.coupons ?? 0 };
 
 	let body;
-	if (screen === "expired" || screen === "in_chat" || screen === "closed")
-		body = <Notice t={t} kind={screen} onBrowse={() => patch({ browse: true, screen: "home" })} />;
+	if (screen === "expired" || screen === "in_chat" || screen === "closed" || screen === "paused")
+		body = <Notice t={t} kind={screen} reopen={reopenAt(menu?.pause)} onBrowse={() => patch({ browse: true, screen: "home" })} />;
 	else if (screen === "home")
 		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
 	else if (screen === "category")

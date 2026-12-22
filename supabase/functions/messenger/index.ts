@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { customerName, nearbyAddress, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { customerName, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -830,11 +830,11 @@ async function pageBlock(db: Db, psid: string) {
 }
 
 async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) {
-	const menu = await rpc<{ items: (MenuItem & { requires_stock_check: boolean })[]; pillow_on?: boolean; hours?: unknown }>(db, "order_page_menu", { p_token: token });
+	const menu = await rpc<{ items: (MenuItem & { requires_stock_check: boolean })[]; pillow_on?: boolean; hours?: unknown; pause?: { until?: string | null } | null }>(db, "order_page_menu", { p_token: token });
 	const items = toItems(lines, menu.items);
 	const d = await openDraft(db, psid);
 	// An order already started is finished after hours (as in the chat); a new one is not started.
-	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: "closed" });
+	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: pausedNow(menu) ? "paused" : "closed" });
 	if (d && d.source !== "page" && d.status !== "collecting") throw new Http(409, { code: "in_chat" });
 	// A new page order (not the cart being built) meets the 2-order cap.
 	if (!editingOrder(d)) {
@@ -877,6 +877,9 @@ async function holdFor(db: Db, d: PageRow, minutes: number) {
 // go to staff; an address that isn't a nearby place needs a fee from an admin. With neither, Approve is on at once.
 async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const d = await pageDraft(db, psid, ["collecting"]);
+	// Paused app orders: a cart not yet sent waits; requests already sent carry on.
+	const { data: op } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
+	if (pausedNow({ pause: op?.value?.pause })) throw new Http(409, { code: "paused" });
 	if (!d.items?.length) throw new Http(409, { code: "no_draft" });
 	const fulfilment = body.fulfilment === "pickup" ? "pickup" : body.fulfilment === "delivery" ? "delivery" : null;
 	if (!fulfilment) throw new Http(422, { code: "fulfilment" });
@@ -1095,11 +1098,13 @@ async function requestClock(db: Db) {
 		db.from("bot_orders").select("*").eq("source", "page").in("status", BEFORE_PAID),
 		db.from("app_settings").select("value").eq("key", "pillow").maybeSingle(),
 	]);
+	const { data: op } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
 	const handover = s?.value?.stock_handover !== false;
+	const clock = (op?.value?.clock ?? {}) as { nudge?: number; ask?: number };
 	const now = new Date();
 	for (const row of rows ?? []) {
 		const d = asDraft(row as Row) as PageRow;
-		const todo = clockActions({ ...d, counting: (d.asks ?? []).some((a) => a.answer === null) }, now, handover);
+		const todo = clockActions({ ...d, counting: (d.asks ?? []).some((a) => a.answer === null) }, now, handover, clock);
 		try {
 			for (const a of todo) await clockStep(db, d, a, now);
 		} catch (e) {

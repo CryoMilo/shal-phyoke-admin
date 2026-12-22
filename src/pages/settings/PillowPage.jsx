@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
-import { Building2, ChevronLeft, ChevronRight, KeyRound, Landmark, Moon, NotebookText, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Wallet } from "lucide-react";
-import { useOrderPage, usePillow, usePillowDay, usePillowKey, useSavePillow, useWays } from "../../queries/pillow";
+import { Building2, ChevronLeft, ChevronRight, Coins, KeyRound, Landmark, ListChecks, Moon, NotebookText, Pause, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Ticket, Timer, Wallet } from "lucide-react";
+import { useOrderPage, usePillow, usePillowDay, usePillowKey, useSaveOrderPage, useSavePillow, useWays } from "../../queries/pillow";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { hoursOf, statusLine, validRange } from "../../utils/pillowHours";
 import { showToast } from "../../utils/toastUtils";
@@ -10,6 +10,9 @@ import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/set
 import { Segmented } from "../../components/ui/Segmented";
 import { KeySheet, MethodSheet, PlacesSheet, TextSettingSheet } from "../../components/settings/PillowSheets";
 import { METHODS, wayLabel } from "../../components/settings/payWays";
+import { ClockSheet, FeeButtonsSheet, PauseSheet, StampsSheet, TicksSheet } from "../../components/settings/OrderPageSheets";
+import { DEFAULT_CLOCK, DEFAULT_FEES, pauseState } from "../../components/settings/orderPageSettings";
+import { Button } from "../../components/ui/Button";
 import pillowFace from "../../assets/bots/pillow.png";
 
 // Gemini's list price, for an estimate only (USD per million tokens). Update if the model or price changes.
@@ -95,7 +98,14 @@ const PillowPage = () => {
 	const { data: key = {} } = usePillowKey();
 	const { data: orderPage } = useOrderPage();
 	const { data: ways = [] } = useWays();
-	const [sheet, setSheet] = useState(null); // "key" | "personality" | "shopNotes" | a method
+	const [sheet, setSheet] = useState(null); // "key" | "personality" | "shopNotes" | "pause" | "stamps" | "ticks" | "fees" | "clock" | a method
+	const savePage = useSaveOrderPage();
+	const [clockNow, setClockNow] = useState(() => new Date());
+	useEffect(() => {
+		const id = setInterval(() => setClockNow(new Date()), 30_000);
+		return () => clearInterval(id);
+	}, []);
+	const paused = pauseState(orderPage?.pause, clockNow);
 
 	const on = settings?.enabled ?? true;
 	const links = settings?.menuLinks ?? { day: "", night: "" };
@@ -132,6 +142,32 @@ const PillowPage = () => {
 			</p>
 
 			<div className={on ? "" : "opacity-55"}>
+				{/* Pause first: it is the one used in a rush (mockups S1/S3). */}
+				<Group
+					title="App orders"
+					help={
+						paused
+							? "The order page says it isn't taking orders. Requests already sent carry on."
+							: "For a rush or a short break. The order page stops taking new orders; requests already sent carry on."
+					}>
+					{paused ? (
+						<div className="flex items-center gap-3 bg-warning/25 px-4 py-2.5">
+							<span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-warning text-warning-content">
+								<Pause className="size-4" aria-hidden />
+							</span>
+							<span className="min-w-0 flex-1">
+								<span className="block text-[15px] font-semibold">App orders paused</span>
+								<span className="mt-px block text-[13px] text-base-content/70">{paused.sub}</span>
+							</span>
+							<Button size="sm" loading={savePage.isPending} onClick={() => savePage.mutate({ ...orderPage, pause: null })}>
+								Resume
+							</Button>
+						</div>
+					) : (
+						<Row lead={<IconTile icon={Pause} />} title="Pause app orders" sub="Taking orders" onClick={() => setSheet("pause")} />
+					)}
+				</Group>
+
 				<Group title="Hours" help="Bangkok time, first message to last orders. Outside these hours Pillow stays quiet and messages wait in the Page inbox. An order already started is finished.">
 					{WEEK.map(([d, name]) => (
 						<Row
@@ -214,6 +250,30 @@ const PillowPage = () => {
 						sub={orderPage?.places?.length ? `${orderPage.places.length} places · order page` : "None yet"}
 						onClick={() => setSheet("places")}
 					/>
+					<Row
+						lead={<IconTile icon={Ticket} />}
+						title="Stamps & coupon"
+						sub={`฿${orderPage?.stamp_per ?? 100} a stamp · ${orderPage?.coupon_stamps ?? 10} stamps = ฿${orderPage?.coupon_value ?? 69} off`}
+						onClick={() => setSheet("stamps")}
+					/>
+					<Row
+						lead={<IconTile icon={ListChecks} />}
+						title="Special-request ticks"
+						sub={orderPage?.ticks?.length ? `${orderPage.ticks.length} tick${orderPage.ticks.length === 1 ? "" : "s"}` : "None yet"}
+						onClick={() => setSheet("ticks")}
+					/>
+					<Row
+						lead={<IconTile icon={Coins} />}
+						title="Fee buttons"
+						sub={(orderPage?.fees ?? DEFAULT_FEES).map((f) => `฿${f}`).join(" · ")}
+						onClick={() => setSheet("fees")}
+					/>
+					<Row
+						lead={<IconTile icon={Timer} />}
+						title="Request clock"
+						sub={`Remind every ${orderPage?.clock?.nudge ?? DEFAULT_CLOCK.nudge} min · ask at ${orderPage?.clock?.ask ?? DEFAULT_CLOCK.ask} min`}
+						onClick={() => setSheet("clock")}
+					/>
 				</Group>
 
 				<Group title="Payment methods" help="Pillow always sends the PromptPay QR first. The other ways go out only when a customer asks for them, if they are on.">
@@ -280,6 +340,11 @@ const PillowPage = () => {
 				</Group>
 			</div>
 			<PlacesSheet open={sheet === "places"} onClose={() => setSheet(null)} />
+			<PauseSheet open={sheet === "pause"} onClose={() => setSheet(null)} />
+			<StampsSheet open={sheet === "stamps"} onClose={() => setSheet(null)} />
+			<TicksSheet open={sheet === "ticks"} onClose={() => setSheet(null)} />
+			<FeeButtonsSheet open={sheet === "fees"} onClose={() => setSheet(null)} />
+			<ClockSheet open={sheet === "clock"} onClose={() => setSheet(null)} />
 			<KeySheet open={sheet === "key"} onClose={() => setSheet(null)} />
 			{["personality", "shopNotes"].map((field) => (
 				<TextSettingSheet key={field} open={sheet === field} onClose={() => setSheet(null)} field={field} settings={settings} saving={save.isPending} onSave={(patch) => save.mutateAsync({ ...settings, ...patch })} />

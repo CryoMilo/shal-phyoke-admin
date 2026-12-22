@@ -8,6 +8,8 @@ import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { posAct } from "../../api/requests";
 import { useStockChecks } from "../../queries/requests";
+import { useOrderPage } from "../../queries/pillow";
+import { DEFAULT_FEES } from "../settings/orderPageSettings";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
 import { CountBar } from "./CountBar";
@@ -17,7 +19,6 @@ import { stockPending, tileOf } from "./requestLogic";
 import { StageTag } from "./RequestCard";
 
 // Quick fees, as Telegram's fee buttons were (approved mockup call), plus a number of your own.
-const QUICK_FEES = [20, 29];
 const STAGE = { approval_wait: "To approve", pay_wait: "Waiting for payment", slip_wait: "Slip to check" };
 
 const clock = (ms) => {
@@ -128,6 +129,7 @@ export function RequestSheet({ r, onClose }) {
 	const [changeFee, setChangeFee] = useState(false);
 	const [disc, setDisc] = useState("");
 	const [linking, setLinking] = useState(false);
+	const quickFees = useOrderPage().data?.fees ?? DEFAULT_FEES;
 	const handed = !!r && r.status === "approval_wait" && r.count_with === "admin" && stockPending(r);
 	const check = (useStockChecks(handed).data ?? []).find((c) => c.id === r?.id);
 
@@ -351,7 +353,7 @@ export function RequestSheet({ r, onClose }) {
 							<>
 								<Chk tone="bg-secondary text-secondary-content" icon={<Bike className="size-4" aria-hidden />} title="Delivery fee" sub="Not one of the listed places" />
 								<div className="mt-2 flex gap-2">
-									{QUICK_FEES.map((f) => (
+									{quickFees.map((f) => (
 										<button
 											key={f}
 											type="button"
