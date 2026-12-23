@@ -99,6 +99,22 @@ describe("OrderPanel", () => {
 		expect(screen.getByRole("button", { name: "Split" })).toBeTruthy();
 	});
 
+	it("Process is blocked for a pickup without a name", () => {
+		useOrderStore.setState({ orderType: "pickup" });
+		render(<OrderActions processOrder={vi.fn()} isProcessing={false} newVersion={false} />);
+		expect(screen.getByRole("button", { name: /Process order/ }).disabled).toBe(true);
+		cleanup();
+		useOrderStore.setState({ customerInfo: { name: "Ma Thida", phone: "", address: "", buildingInfo: "" } });
+		render(<OrderActions processOrder={vi.fn()} isProcessing={false} newVersion={false} />);
+		expect(screen.getByRole("button", { name: /Process order/ }).disabled).toBe(false);
+	});
+
+	it("pickup has no table or buzzer picker", () => {
+		useOrderStore.setState({ orderType: "pickup" });
+		setup();
+		expect(screen.queryByRole("button", { name: /Table|Buzzer/ })).toBeNull();
+	});
+
 	it("Process is blocked for a delivery without a name", () => {
 		useOrderStore.setState({ orderType: "delivery" });
 		const processOrder = vi.fn();

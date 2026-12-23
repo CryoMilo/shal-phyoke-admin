@@ -221,7 +221,7 @@ export const toPageLines = (cart) => cart.map(({ menu_item_id, quantity, note, e
 const PAY = { promptpay: "PromptPay", truemoney: "TrueMoney", cod: "At the shop", kpay: "KPay" };
 const n = (v) => Number(v).toLocaleString("en-US");
 export function ticketRows({ quote, draft }) {
-	const table = draft.fulfilment === "delivery" ? "Delivery" : "Takeaway";
+	const table = draft.fulfilment === "delivery" ? "Delivery" : "Pickup";
 	return {
 		head: [["Order No:", draft.order_number ?? "after payment"], ["Table:", table], ...(draft.phone ? [["Phone:", draft.phone]] : [])],
 		address: draft.fulfilment === "delivery" && draft.address ? `Address: ${draft.address}` : null,

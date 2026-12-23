@@ -56,6 +56,12 @@ describe("trackView", () => {
 		expect(trackView({ ...t, status: "completed", payment_status: "paid" }).hero).toBe("collected");
 	});
 
+	it("pickup follows the takeaway steps", () => {
+		const v = trackView({ ...base, order_type: "pickup", status: "ready" });
+		expect(v.takeaway).toBe(true);
+		expect(keys(v)).toEqual(["cooking:done", "ready:now", "pay:todo", "collected:todo"]);
+	});
+
 	it("the ride link names the app", () => {
 		expect(trackView({ ...base, ride_link: "https://express.grab.com/x" }).rideApp).toBe("Grab");
 		expect(trackView({ ...base, ride_link: "https://bolt.eu/s/x" }).rideApp).toBe("Bolt");

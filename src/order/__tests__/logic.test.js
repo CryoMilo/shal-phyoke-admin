@@ -110,8 +110,8 @@ describe("ticket", () => {
 	it("pickup at the shop has no fee and a coupon is a discount", () => {
 		const t = ticketRows({ quote: { ...quote, delivery_fee: 0, discount: 69, total: 169 }, draft: { fulfilment: "pickup", pay: "cod" } });
 		expect(t.totals).toEqual([["Subtotal", "238"], ["Discount", "-69"], ["TOTAL", "169"], ["Payment", "At the shop"]]);
-		expect(t.footer).toBe("Takeaway");
-		expect(t.head[1]).toEqual(["Table:", "Takeaway"]);
+		expect(t.footer).toBe("Pickup");
+		expect(t.head[1]).toEqual(["Table:", "Pickup"]);
 	});
 	it("a placed order shows its real order number (Damian, 2026-12-22)", () => {
 		expect(ticketRows({ quote, draft: { fulfilment: "pickup", order_number: "ORD-20261222-002" } }).head[0]).toEqual(["Order No:", "ORD-20261222-002"]);

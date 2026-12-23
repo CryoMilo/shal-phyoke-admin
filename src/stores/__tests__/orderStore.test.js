@@ -120,6 +120,17 @@ describe("orderStore - talking to the order functions", () => {
 		expect(p.customer).toEqual({ id: "c1", name: "Ma Ma", phone: "", delivery_address: "" });
 	});
 
+	it("buildOrderPayload sends a pickup's name and phone, no table or address", () => {
+		store().addToCart(A);
+		store().setOrderType("pickup");
+		store().setCustomerInfo({ name: "Ma Thida", phone: "0811", address: "x", buildingInfo: "", customerId: null });
+		useOrderStore.setState({ tableNumber: 5 });
+		const p = buildOrderPayload(store());
+		expect(p.order_type).toBe("pickup");
+		expect(p.table_number).toBe(null);
+		expect(p.customer).toEqual({ id: null, name: "Ma Thida", phone: "0811", delivery_address: "" });
+	});
+
 	it("an unpaid order sends payment_method null; cash is sent as cash", () => {
 		store().addToCart(A);
 		expect(buildOrderPayload(store()).payment_method).toBe(null);

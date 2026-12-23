@@ -135,7 +135,7 @@ export function summaryText(d: Draft) {
 	return generateOrderDetailsText({
 		cart: d.items.map(cartLine),
 		customerInfo: { name: d.messenger_name, address: delivery ? d.address : null },
-		orderType: delivery ? "delivery" : "takeaway",
+		orderType: delivery ? "delivery" : "pickup",
 		subtotal,
 		discountAmount: 0,
 		deliveryFee: delivery ? Number(d.fee ?? 0) : 0,

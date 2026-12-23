@@ -97,9 +97,9 @@ describe("summary", () => {
 				"--------------------------\nSubtotal: ฿187.00\nDelivery Fee: +฿29.00\n--------------------------\n💰 *TOTAL: ฿216.00*\n",
 		);
 	});
-	it("pickup is a takeaway with no fee line and no address", () => {
+	it("pickup has no fee line and no address", () => {
 		const t = summaryText({ ...base, items: [item()], fulfilment: "pickup", fee: 0 });
-		expect(t).toContain("🍴 *Type:* TAKEAWAY");
+		expect(t).toContain("🍴 *Type:* PICKUP");
 		expect(t).not.toContain("Delivery Fee");
 		expect(t).not.toContain("Address");
 		expect(t).toContain("💰 *TOTAL: ฿118.00*");

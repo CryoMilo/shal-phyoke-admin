@@ -76,7 +76,7 @@ const OrderPanel = ({ onEditNote, onEditPicks, onPay, isAdmin = false, bare = fa
 
 			<div className="space-y-2">
 				<OrderTypeToggle isAdmin={isAdmin} compact />
-				{s.orderType !== "delivery" && (
+				{s.orderType !== "delivery" && s.orderType !== "pickup" && (
 					<TablePicker
 						label={s.orderType === "takeaway" ? "Buzzer" : "Table"}
 						value={s.tableNumber}

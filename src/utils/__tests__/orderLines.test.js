@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterHistory, labelRefunds } from "../orderLines";
+import { filterHistory, labelRefunds, orderTypeName, orderTitle } from "../orderLines";
 
 const day = Array.from({ length: 80 }, (_, i) => ({
 	id: `o${i}`,
@@ -74,5 +74,12 @@ describe("itemLines", () => {
 			{ id: "m1", name_burmese: "Mohinga", quantity: 1, note: "No onion" },
 			{ id: "m2", name_burmese: "Pe kyaw", quantity: 2, note: null },
 		]);
+	});
+});
+
+describe("pickup names", () => {
+	it("is called Pickup, and an unnamed one is a Pickup order", () => {
+		expect(orderTypeName("pickup")).toBe("Pickup");
+		expect(orderTitle({ order_type: "pickup", table_number: null, customer_name: null })).toBe("Pickup order");
 	});
 });

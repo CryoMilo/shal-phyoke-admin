@@ -1,3 +1,4 @@
+import { orderTypeName } from "./orderLines";
 // Combining a customer's second takeaway/delivery order into the first, admins only (combine_orders in the
 // database checks the same and is the authority). combineBlock(source, target) says, from the target's side, why the
 // dragged order can't join it, or null when it can.
@@ -7,8 +8,7 @@ const METHOD = { cash: "cash", qr: "QR" };
 export const combineBlock = (source, target) => {
 	if (source.id === target.id) return "Same order";
 	if (!OPEN.includes(source.pos_order_status) || !OPEN.includes(target.pos_order_status)) return "Not open";
-	if (source.order_type !== target.order_type)
-		return target.order_type === "takeaway" ? "Takeaway, not delivery" : "Delivery, not takeaway";
+	if (source.order_type !== target.order_type) return `${orderTypeName(target.order_type)}, not ${orderTypeName(source.order_type).toLowerCase()}`;
 	if (source.payment_status !== target.payment_status) return target.payment_status === "paid" ? "Already paid" : "Not paid yet";
 	if (source.payment_method !== target.payment_method)
 		return `Paid by ${METHOD[target.payment_method]}, not ${METHOD[source.payment_method]}`;
