@@ -38,6 +38,7 @@ not), even when Pillow is switched off. Delivered exists only for delivery order
 |---|---|---|---|
 | New request, stock needs no count and the fee is known | Admins | `🆕 New request · <name>` / `<dish> ×<qty>` lines / `Delivery · <place> · ฿<fee>` or `Pickup` / `Total ฿<total>` | **Approve** |
 | New request, otherwise | Admins | `🆕 New request · <name>` | none |
+| New request with a possible old customer (2026-12-24) | Admins | `🆕 New request · <name>` / `🔗 Possible match · <name> (<address>)` | none; the details and **Approve** come once an admin picks Link or New customer in the POS |
 | Stock count needed | Staff | `🔢 Stock count needed · <dish> (<n>), … · <name>` | none (count in the POS) |
 | Count not done in time | Admins | `🔢 Stock count not done · <name>` | none |
 | Waiting long | Admins | `⏰ Waiting <n> min to approve · <name>` / `⏰ Waiting <n> min to check the slip · <name>` | none |
@@ -49,7 +50,7 @@ not), even when Pillow is switched off. Delivered exists only for delivery order
 
 Buttons count only from the Admins group and do exactly what the POS Approve / Confirm payment does (Paid places the
 order and prints). After a tap the button goes and the message gains `👍 Approved by <name>` / `✅ Paid by <name>`, or
-`Already handled` when the request had already moved on.
+`Already handled` when the request had already moved on. `Decide the match in the POS` when a possible match is still open.
 
 Gone: every chat-ordering line (Gemini, add-ons, voice, sticker, hand-overs, menu links), and the Telegram approved,
 paid, cancelled, expired, wait-5-more, add-on, 👎 and over-stock notices, `/stock` and the count buttons.
