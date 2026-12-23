@@ -1077,3 +1077,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-23 · PR #107 → develop: removed PinMap/Leaflet/plus code/plus_code column + migration 20261225101100; Other keeps typed address and the nearby fold. vitest 1098, lint clean.
 - 2026-12-23 · PR #109 → develop: known name in order_page_state, rename on approval in bot_place_order (migration 20261225101200, pgTAP 7/7), name row with Edit/Cancel in Place (+3 tests). vitest 1100, lint clean.
 - 2026-12-23 · PR #111 → develop: Place shows name and phone above the places; phone box always shown in delivery (+1 test).
+- 2026-12-23 · print-bridge PR #5 → main: kitchen slip prints images/slip-logo.png (150 dots) instead of SHAL PHYOKE, text fallback. Checked by decoding the raster; real print pending pull/restart.
