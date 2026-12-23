@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { greetingPicture, slipButtons, countQuestion, countApplies, parseCount, matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
+import { greetingPicture, countApplies, summaryText, total, parseCallback, chatFor, isHandsFree, parseFeedback, deliveredPlan, type Draft, statusPlan } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -49,7 +49,7 @@ describe("feedback", () => {
 
 describe("Delivered for Messenger-bound deliveries (Damian, 2026-12-21)", () => {
 	it("a delivery Pillow didn't take: delivered, photo, thanks", () =>
-		expect(deliveredPlan({ order_type: "delivery", proof_path: "p.jpg" }, null)).toEqual(["delivered", "photo", "thanks"]));
+		expect(deliveredPlan({ order_type: "delivery", proof_path: "p.jpg" }, null)).toEqual(["delivered", "thanks"]));
 	it("no photo, no photo step", () => expect(deliveredPlan({ order_type: "delivery", proof_path: null }, null)).toEqual(["delivered", "thanks"]));
 	it("nothing for a takeaway Pillow didn't take", () => expect(deliveredPlan({ order_type: "takeaway", proof_path: null }, null)).toEqual([]));
 	it("Pillow's hands-free order still asks for feedback", () =>
@@ -80,4 +80,21 @@ describe("order page stock counts", () => {
 		for (const status of ["handover", "placed", "pay_wait", "collecting"]) expect(countApplies({ status, source: "page" })).toBe(false);
 		expect(countApplies({ status: "stock_wait", source: "chat" })).toBe(false);
 	});
+});
+
+describe("status messages (Damian, 2026-12-24)", () => {
+	it("Ready tells takeaway and pickup customers to come", () => {
+		expect(statusPlan({ order_type: "pickup", status: "ready", ride_link: null })).toEqual(["လာယူလို့ရပါပြီ"]);
+		expect(statusPlan({ order_type: "takeaway", status: "ready", ride_link: null })).toEqual(["လာယူလို့ရပါပြီ"]);
+	});
+	it("Ready says nothing to delivery or dine-in", () => {
+		expect(statusPlan({ order_type: "delivery", status: "ready", ride_link: null })).toEqual([]);
+		expect(statusPlan({ order_type: "dine_in", status: "ready", ride_link: null })).toEqual([]);
+	});
+	it("Out for delivery carries the ride link on the next line", () => {
+		expect(statusPlan({ order_type: "delivery", status: "out_for_delivery", ride_link: "https://bolt.eu/r/x" })).toEqual(["လာပို့နေပါပြီရှင့်\nhttps://bolt.eu/r/x"]);
+		expect(statusPlan({ order_type: "delivery", status: "out_for_delivery", ride_link: null })).toEqual(["လာပို့နေပါပြီရှင့်"]);
+	});
+	it("the photo is no longer a delivered step", () =>
+		expect(deliveredPlan({ order_type: "delivery", proof_path: "x.jpg" }, { hands_free: true, feedback: null })).toEqual(["delivered", "thanks", "feedback"]));
 });

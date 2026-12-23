@@ -2,6 +2,7 @@
 // The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
 import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
 import { lineTotal } from "../../../src/utils/orderMath.js";
+import { SAY } from "./lines.ts";
 export type { PayWay } from "./lines.ts";
 
 export type Addon = { id: string; name: string; price: number }; // a dish's Extras / toppings, in stock, at the add-on price
@@ -100,11 +101,10 @@ export const addonStillOpen = (o: { pos_order_status: string; delivered_at: stri
 
 // What Pillow sends when an order is marked Delivered. Pillow's own orders as before; any other delivery order
 // of a Messenger-bound customer gets the same lines, without the feedback question (Damian, 2026-12-21).
-export function deliveredPlan(o: { order_type: string; proof_path: string | null }, draft: { hands_free: boolean; feedback: string | null } | null) {
+export function deliveredPlan(o: { order_type: string; proof_path?: string | null }, draft: { hands_free: boolean; feedback: string | null } | null) {
 	if (!draft && o.order_type !== "delivery") return [];
-	const steps: ("delivered" | "photo" | "thanks" | "feedback")[] = ["delivered"];
-	if (o.proof_path) steps.push("photo");
-	steps.push("thanks");
+	// The proof photo goes on its own as soon as it is uploaded (Damian, 2026-12-24).
+	const steps: ("delivered" | "thanks" | "feedback")[] = ["delivered", "thanks"];
 	if (draft?.hands_free && !draft.feedback) steps.push("feedback");
 	return steps;
 }
@@ -112,3 +112,11 @@ export function deliveredPlan(o: { order_type: string; proof_path: string | null
 // The promo picture on the first greeting (Damian, 2026-12-23): its storage path when set and switched on.
 // deno-lint-ignore no-explicit-any
 export const greetingPicture = (pillow: any): string | null => (pillow?.greeting?.on && pillow.greeting.path ? pillow.greeting.path : null);
+
+// What Pillow says when the shop moves an order on (Damian, 2026-12-24): Ready only for customers who come
+// to the shop; Out for delivery with the ride link when there is one.
+export function statusPlan(o: { order_type: string; status: string; ride_link: string | null }): string[] {
+	if (o.status === "ready") return o.order_type === "takeaway" || o.order_type === "pickup" ? [SAY.my.ready] : [];
+	if (o.status === "out_for_delivery") return [o.ride_link ? `${SAY.my.outForDelivery}\n${o.ride_link}` : SAY.my.outForDelivery];
+	return [];
+}

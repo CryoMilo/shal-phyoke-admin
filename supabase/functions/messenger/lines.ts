@@ -18,7 +18,6 @@ const my = {
 	feedbackUp: "👍 အဆင်ပြေတယ်",
 	feedbackDown: "👎 အဆင်မပြေဘူး",
 	feedbackThanks: "ကျေးဇူးပါရှင့် 🙏🏼",
-	handover: "ခဏလေးနော် ပြန်ဖြေပေးပါမယ်ရှင့်",
 	// Order status (Damian's words, 2026-12-24).
 	ready: "လာယူလို့ရပါပြီ",
 	outForDelivery: "လာပို့နေပါပြီရှင့်",
@@ -35,7 +34,6 @@ export const placed = (_lang?: Lang) =>
 // Telegram notes.
 const who = (name: string | null) => name || "A Messenger customer";
 export const addonNote = (orderNumber: string) => `[add-on] combine into #${orderNumber}`; // Damian
-export const feedbackDownNote = (name: string | null, orderNumber: string) => `👎 ${who(name)} order #${orderNumber} အဆင်မပြေဘူးလို့ ပြောပါတယ်`;
 
 export type PayWay = {
 	method: "promptpay" | "truemoney" | "kpay";

@@ -7,8 +7,8 @@ import { cors, json, serviceClient } from "../_shared/pin.ts";
 import { language } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { greetingPicture, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, handover, summaryText, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
-import { SAY, addonNote, feedbackDownNote, placed, type Lang, kpayNote } from "./lines.ts";
+import { statusPlan, greetingPicture, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, summaryText, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
+import { SAY, addonNote, placed, type Lang, kpayNote } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
 import { customerName, customerPlan, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
@@ -136,25 +136,31 @@ async function onTelegram(update: any) {
 // ---- the database says an order was delivered
 async function onEvent(ev: { kind: string; order_id: string; draft_id?: string }) {
 	if (ev.kind === "request_clock") return requestClock(serviceClient());
-	if (ev.kind !== "delivered") return;
+	if (!["delivered", "status", "proof"].includes(ev.kind)) return;
 	const db = serviceClient();
 	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
-	const { data: o } = await db.from("orders").select("order_number, proof_path, order_type, customers(messenger_psid)").eq("id", ev.order_id).maybeSingle();
+	const { data: o } = await db.from("orders").select("order_number, proof_path, order_type, pos_order_status, ride_link, customers(messenger_psid)").eq("id", ev.order_id).maybeSingle();
 	if (!o) return;
 	// deno-lint-ignore no-explicit-any
 	const psid: string | null = d?.psid ?? (o as any).customers?.messenger_psid ?? null;
 	if (!psid) return;
-	// Only after an order Pillow handled with no person: here it says it's an AI (Damian, 2026-12-21).
+	// Status lines and the proof photo go even when Pillow is switched off (Damian, 2026-12-24).
+	if (ev.kind === "status") {
+		for (const line of statusPlan({ order_type: o.order_type, status: o.pos_order_status, ride_link: o.ride_link })) await say(db, psid, line);
+		return;
+	}
+	if (ev.kind === "proof") {
+		const { data: photo } = o.proof_path ? await db.storage.from("order-proofs").download(o.proof_path) : { data: null };
+		if (photo) await sendImage(psid, photo);
+		return;
+	}
+	// Only after an order Pillow handled with no person: here Pillow introduces itself (Damian, 2026-12-24).
 	const { data: placedEv } = d ? await db.from("bot_events").select("hands_free").eq("draft_id", d.id).eq("kind", "placed").limit(1).maybeSingle() : { data: null };
 	const L = SAY.my;
 	// Sent even when Pillow is switched off; Meta refuses outside 24 h of the customer's last message, and that is only logged.
 	for (const step of deliveredPlan(o, d ? { hands_free: !!placedEv?.hands_free, feedback: d.feedback ?? null } : null)) {
 		if (step === "delivered") await say(db, psid, L.delivered);
 		if (step === "thanks") await say(db, psid, L.thanks);
-		if (step === "photo") {
-			const { data: photo } = await db.storage.from("order-proofs").download(o.proof_path!);
-			if (photo) await sendImage(psid, photo);
-		}
 		if (step === "feedback") {
 			const mid = await sendQuickReplies(psid, L.feedbackAsk, [{ title: L.feedbackUp, payload: `fb:${d.id}:up` }, { title: L.feedbackDown, payload: `fb:${d.id}:down` }]);
 			if (mid) await db.from("bot_messages").insert({ psid, role: "bot", mid, text: L.feedbackAsk });
@@ -170,10 +176,8 @@ async function onFeedback(db: Db, psid: string, vote: { draft: string; vote: "up
 	const d = rows?.[0] as (Row & { order_id: string | null }) | undefined;
 	if (!d) return;
 	await logEvent(db, psid, "feedback", { draft_id: d.id, reason: vote.vote });
-	if (vote.vote === "up") return say(db, psid, T(d).feedbackThanks);
-	const { data: o } = await db.from("orders").select("order_number").eq("id", d.order_id ?? "").maybeSingle();
-	await tg("sendMessage", { chat_id: chatFor("feedback", groups()), text: feedbackDownNote(d.messenger_name, o?.order_number ?? "?") });
-	return say(db, psid, T(d).handover);
+	// 👎 gets no Telegram note: admins read the suggestion in Messenger (Damian, 2026-12-24).
+	return say(db, psid, vote.vote === "up" ? T(d).feedbackThanks : T(d).feedbackDownReply);
 }
 
 // ---- the order page (docs/overhaul/2026-12-21-order-page-design.md)
