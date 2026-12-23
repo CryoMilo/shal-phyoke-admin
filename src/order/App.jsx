@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readHistory, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
+import { dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -184,6 +184,7 @@ export default function App({ token }) {
 
 	const drop = (item) => patch((cur) => ({ cart: dropOne(cur.cart, item.id) }));
 
+	const resend = resendOf(state?.draft);
 	const continueCart = () =>
 		run(async () => {
 			patch({ over: {} });
@@ -201,6 +202,30 @@ export default function App({ token }) {
 				if (e?.body?.code === "no_coupon") return patch({ coupon: false });
 				// The 2-order cap: read the state again so the cart shows why it waits.
 				if (e?.body?.code === "first_waiting" || e?.body?.code === "two_open") return setState(await readState(token));
+				if (e?.body?.code === "bad_line") readMenu(token).then((m) => m && setMenu(m));
+				throw e;
+			}
+		});
+	// Sent back by the stock count: the fixed cart goes again with the same details, straight to the wait (mockup section 4).
+	const resendCart = () =>
+		run(async () => {
+			patch({ over: {} });
+			try {
+				let s = await act("cart", token, { lines: toPageLines(local.cart) });
+				if ((s.draft?.given_coupon ?? (s.draft?.coupon ? "stamp" : false)) !== local.coupon) s = await act("coupon", token, couponBody(local.coupon));
+				const { fulfilment, address, phone, name } = resend;
+				s = await act("place", token, { fulfilment, address, phone, name });
+				setState(s);
+				go("waiting", { draftId: s.draft?.id ?? null, gone: [], browse: false });
+			} catch (e) {
+				if (e?.body?.code === "over") {
+					patch({ over: Object.fromEntries(e.body.over.map((o) => [local.cart[o.index]?.key, o.max])) });
+					readMenu(token).then((m) => m && setMenu(m));
+					return;
+				}
+				if (e?.body?.code === "no_coupon") return patch({ coupon: false });
+				// Anything the address step would ask again (phone, building, paused): read the state and stay on the cart.
+				if (["stock", "phone", "address", "building", "paused", "first_waiting", "two_open"].includes(e?.body?.code)) return setState(await readState(token));
 				if (e?.body?.code === "bad_line") readMenu(token).then((m) => m && setMenu(m));
 				throw e;
 			}
@@ -258,6 +283,8 @@ export default function App({ token }) {
 				over={local.over}
 				stamps={state?.stamps}
 				given={state?.given ?? []}
+				resend={resend}
+				onResend={resendCart}
 				coupon={local.coupon}
 				busy={busy}
 				onCoupon={(on) => patch({ coupon: on })}

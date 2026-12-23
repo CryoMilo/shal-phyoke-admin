@@ -176,6 +176,11 @@ export function clockActions(d: ClockDraft, now: Date, handover: boolean, clock:
 }
 
 // Approve is on once every count is in, stock isn't short, and the fee is set (or pickup, or a nearby place).
+// Sent again after a stock check with the details it had: pickup again, or delivery to the same address whose fee
+// is already set, so the shop is not asked for the fee (or a phone) again (mockup section 4, 2026-12-24).
+export const samePlace = (d: { fulfilment: string | null; address: string | null; fee_done: boolean | null }, fulfilment: string, address: string | null) =>
+	d.fulfilment === fulfilment && (fulfilment === "pickup" || (d.fee_done === true && !!address && d.address === address));
+
 // An old customer this chat may be, waiting for an admin's Link or New customer (2026-12-24).
 export const matchOpen = (d: { matches?: string[] | null; match_done?: boolean | null }) => (d.matches ?? []).length > 0 && d.match_done === false;
 
