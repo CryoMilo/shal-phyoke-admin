@@ -16,6 +16,7 @@
 - Customer lines, exactly: Ready `လာယူလို့ရပါပြီ`; Out for delivery `လာပို့နေပါပြီရှင့်`; 👎 reply `ကျေးဇူးပါရှင့် 🙏🏼 အဆင်ပြေရင် အကြံပြုချက်လေး ရေးပေးသွားပါဦးရှင့်`; feedback question `ကျွန်မက Shal Phyoke ရဲ့ Automated Order Taking Assistant Pillow ပါ ဒီနေ့ order လေး အဆင်ပြေရဲ့လား` (draft).
 - No "Open" buttons on any Telegram message. Only Approve (`a:<draft id>`) and ✅ Paid (`p:<draft id>`).
 - `print_jobs` and `src/services/printerService.js` are not touched.
+- Payment methods stay (Damian, 2026-12-24): the Order App's pay screen reads them through `order_page_state` (`state.ways`). Keep the `payment_ways` table, the Settings › Pillow › Payment methods group and its sheets; only the chat-only senders in `index.ts` (`payWays`, `sendWay`, `sendQr`) go.
 - No deno locally: check edge files with `npx esbuild <file> --log-level=error >/dev/null` and run their tests with Vitest.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
