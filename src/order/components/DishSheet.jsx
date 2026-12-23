@@ -12,18 +12,30 @@ function stepTitle(s, lang, t) {
 }
 
 // The dish pop-up, no pictures: a group per step, the add-ons, a note; the button names the price.
+// A menu group (2026-12-23) opens here too: pick one of its dishes first (nothing picked at first), then that dish's add-ons.
+const NO_DISH = { price: 0, steps: [], extras: [] };
 export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
-	const initial = useMemo(() => startPicks(item), [item]);
+	const group = item.isGroup ? item : null;
+	const [member, setMember] = useState(null);
+	const dish = group ? member : item;
+	const d = dish ?? NO_DISH;
+	const initial = useMemo(() => startPicks(d), [d]);
 	// Laid out like the POS combo sheet (Damian, 2026-12-22): every part in order, its name small, the dish under it;
 	// a part with a choice shows its dishes as buttons.
-	const parts = item.steps ?? [];
+	const parts = d.steps ?? [];
 	const [steps, setSteps] = useState(initial);
 	const [extras, setExtras] = useState([]);
 	const [note, setNote] = useState("");
 	const [qty, setQty] = useState(1);
-	const cap = addCap(item, cart);
+	const cap = dish ? addCap(dish, cart) : 0;
 	const picks = { steps, extras, qty, note };
-	const { missing, price } = sheetState(item, picks);
+	const { missing, price } = sheetState(d, picks);
+	// Another dish of the group: its own parts; keep only the add-ons it also has.
+	const pickMember = (m) => {
+		setMember(m);
+		setSteps(startPicks(m));
+		setExtras((e) => e.filter((id) => (m.extras ?? []).some((x) => x.id === id)));
+	};
 
 	useEffect(() => {
 		const esc = (e) => e.key === "Escape" && onClose();
@@ -42,7 +54,7 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 			if (on.includes(id)) return { ...cur, [s.id]: on.filter((x) => x !== id) };
 			return on.length < s.max ? { ...cur, [s.id]: [...on, id] } : cur;
 		});
-	const sameExtraPrice = item.extras.length > 0 && item.extras.every((x) => Number(x.price) === Number(item.extras[0].price));
+	const sameExtraPrice = d.extras.length > 0 && d.extras.every((x) => Number(x.price) === Number(d.extras[0].price));
 
 	return (
 		<>
@@ -55,7 +67,7 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 							<h2 id="dish-title" className="mm">
 								{dishName(item, lang)}
 							</h2>
-							<div className="base num">฿{Number(item.price)}</div>
+							<div className="base num">{group ? <span className="mm">{t("from_price", { p: Number(item.price) })}</span> : `฿${Number(item.price)}`}</div>
 						</div>
 						<button className="x" onClick={onClose} aria-label={t("close")}>
 							<Icon name="x" />
@@ -63,6 +75,32 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 					</div>
 				</div>
 				<div className="body">
+					{group && (
+						<section className="grp" aria-label={t("pick_one")}>
+							<div className="part" role="radiogroup" aria-label={t("pick_one")}>
+								<div className="plab">
+									<span className="mmn">{t("pick_one")}</span>
+									<em className={member ? "ok" : "need"}>{member ? t("done") : t("required")}</em>
+								</div>
+								<div className="chips">
+									{group.members.map((m) => (
+										<button
+											key={m.id}
+											className="chip"
+											role="radio"
+											aria-checked={member?.id === m.id}
+											disabled={m.is_active === false || m.left === 0 || addCap(m, cart) < 1}
+											onClick={() => pickMember(m)}>
+											{member?.id === m.id && <Icon name="check" />}
+											<span className="mmn">{dishName(m, lang)}</span>
+											<span className="num">฿{Number(m.price)}</span>
+										</button>
+									))}
+								</div>
+								{!member && <div className="later mm">{t("addons_after")}</div>}
+							</div>
+						</section>
+					)}
 					{parts.length > 0 && (
 						<section className="grp" aria-label={t("includes")}>
 							{parts.map((s) => {
@@ -102,14 +140,14 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 							})}
 						</section>
 					)}
-					{item.extras.length > 0 && (
+					{d.extras.length > 0 && (
 						<section className="grp" role="group" aria-label={t("add_ons_title")}>
 							<div className="gh">
 								<b>{t("add_ons_title")}</b>
 								<span>{t("optional")}</span>
-								{sameExtraPrice && <em>{t("each", { p: Number(item.extras[0].price) })}</em>}
+								{sameExtraPrice && <em>{t("each", { p: Number(d.extras[0].price) })}</em>}
 							</div>
-							{item.extras.map((x) => (
+							{d.extras.map((x) => (
 								<button
 									key={x.id}
 									className="ch"
@@ -157,8 +195,10 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 							<Icon name="plus" />
 						</button>
 					</div>
-					<button className="cta" disabled={!!missing || cap < 1} onClick={() => onAdd(cartLine(item, picks))}>
-						{missing || cap < 1 ? (
+					<button className="cta" disabled={!dish || !!missing || cap < 1} onClick={() => onAdd(cartLine(dish, picks))}>
+						{!dish ? (
+							<span className="mm">{t("add")}</span>
+						) : missing || cap < 1 ? (
 							<span className="mm">{t("continue")}</span>
 						) : (
 							<>

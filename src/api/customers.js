@@ -26,7 +26,7 @@ export const listCustomers = ({ search = "", sortBy = "last_order_at", onlyRepea
 	let q = supabase
 		.from("customers")
 		.select(
-			"id, name, phone, delivery_address, default_notes, total_orders, total_spent, first_order_at, last_order_at, frequent_notes, favorite_items, building_info, last_delivery_fee"
+			"id, name, phone, delivery_address, default_notes, total_orders, total_spent, first_order_at, last_order_at, frequent_notes, favorite_items, building_info, last_delivery_fee, messenger_psid"
 		);
 	if (onlyRepeat) q = q.gt("total_orders", 1);
 	const term = search.trim().replace(/[,()]/g, " ").trim();

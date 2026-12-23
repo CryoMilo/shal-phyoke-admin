@@ -25,7 +25,9 @@ export type MenuItem = {
 export type PageItem = Item & { choices?: PageLine["choices"] };
 export type Source = { kind: "dish" | "shared"; source_id: string; uses: number; name: string };
 export type StockRow = { kind: string; source_id: string; left: number };
-export type Ask = { kind: "dish" | "shared"; source_id: string; name: string; need: number; parts: string; numbers: number[] };
+// used: which cart lines need it, for the POS count bar (2026-12-23): a dish itself, a set's part, or an add-on.
+export type Use = { as: "dish" | "set" | "addon"; line: string; qty: number; each: number };
+export type Ask = { kind: "dish" | "shared"; source_id: string; name: string; need: number; parts: string; used: Use[]; numbers: number[] };
 
 export class PageError extends Error {
 	constructor(public code: string, public index?: number) {
@@ -78,9 +80,9 @@ export function toItems(lines: PageLine[], menu: MenuItem[]): PageItem[] {
 
 // Every menu item a line uses, with how many: the dish, its extras (per dish) and its combo picks.
 const uses = (it: PageItem) => [
-	{ id: it.menu_item_id, qty: it.quantity },
-	...(it.extras ?? []).map((e) => ({ id: e.menu_item_id, qty: e.quantity * it.quantity })),
-	...(it.choices ?? []).map((c) => ({ id: c.menu_item_id, qty: it.quantity })),
+	{ id: it.menu_item_id, qty: it.quantity, as: "dish" as const },
+	...(it.extras ?? []).map((e) => ({ id: e.menu_item_id, qty: e.quantity * it.quantity, as: "addon" as const })),
+	...(it.choices ?? []).map((c) => ({ id: c.menu_item_id, qty: it.quantity, as: "set" as const })),
 ];
 const key = (s: { kind: string; source_id: string }) => `${s.kind}:${s.source_id}`;
 
@@ -88,14 +90,16 @@ const key = (s: { kind: string; source_id: string }) => `${s.kind}:${s.source_id
 export function asks(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[], checked: Set<string> = new Set()): Ask[] {
 	const known = new Set(left.map(key));
 	const out = new Map<string, Ask & { bits: string[] }>();
+
 	for (const it of items) {
 		for (const u of uses(it)) {
 			for (const s of sources[u.id] ?? []) {
 				if (known.has(key(s)) || checked.has(key(s))) continue;
-				const a = out.get(key(s)) ?? { kind: s.kind, source_id: s.source_id, name: s.name, need: 0, parts: "", numbers: [], bits: [] };
+				const a = out.get(key(s)) ?? { kind: s.kind, source_id: s.source_id, name: s.name, need: 0, parts: "", used: [], numbers: [], bits: [] };
 				a.need += u.qty * s.uses;
 				const name = u.id === it.menu_item_id ? it.name : `${it.name} +`;
 				a.bits.push(s.uses > 1 ? `${u.qty} ${name} ×${s.uses}` : `${u.qty} ${name}`);
+				a.used.push({ as: u.as, line: it.name, qty: u.qty, each: s.uses });
 				out.set(key(s), a);
 			}
 		}
@@ -115,9 +119,13 @@ export function mergeAsks(prev: StoredAsk[], all: Ask[]) {
 	return { list: [...kept, ...fresh], fresh };
 }
 
-// A new order only while Pillow is on and within its hours: the same rule the page shows (logic.js isOpen).
-export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown }, now = new Date()) =>
-	menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
+// Pause app orders (Settings › Pillow): until its end time, or until turned off (until: null). Same rule as logic.js.
+export const pausedNow = (menu: { pause?: { until?: string | null } | null }, now = new Date()) =>
+	!!menu.pause && (!menu.pause.until || Date.parse(menu.pause.until) > now.getTime());
+
+// A new order only while Pillow is on, within its hours and not paused: the same rule the page shows (logic.js isOpen).
+export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown; pause?: { until?: string | null } | null }, now = new Date()) =>
+	menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined })) && !pausedNow(menu, now);
 
 // The 2-order cap (Damian, 2026-12-21, updated 2026-12-22): a new order waits while an earlier one is anywhere
 // before Paid, and never makes a third unfinished one. Only the cart being built is edited in place; a sent request
@@ -143,12 +151,17 @@ export type ClockDraft = {
 	ask_cancel: boolean;
 };
 const MIN = 60_000;
-export function clockActions(d: ClockDraft, now: Date, handover: boolean): ClockAction[] {
+// The shop's clock times (Settings › Pillow): nudge admins every `nudge` minutes, ask the customer at `ask`;
+// the request is cancelled 5 minutes after asking, as the page's "wait 5 more minutes" says.
+export type Clock = { nudge?: number; ask?: number };
+export function clockActions(d: ClockDraft, now: Date, handover: boolean, clock: Clock = {}): ClockAction[] {
 	if (!d.stage_at) return [];
+	const nudge = clock.nudge ?? 2;
+	const ask = clock.ask ?? 10;
 	const inStage = now.getTime() - Date.parse(d.stage_at);
 	if (d.status === "pay_wait") return inStage >= 30 * MIN ? ["expire"] : [];
 	if (d.status !== "approval_wait" && d.status !== "slip_wait") return [];
-	if (inStage >= 15 * MIN) return ["timeout"];
+	if (inStage >= (ask + 5) * MIN) return ["timeout"];
 	const out: ClockAction[] = [];
 	if (d.status === "approval_wait" && d.count_with === "staff" && d.counting && d.count_at) {
 		const counting = now.getTime() - Date.parse(d.count_at);
@@ -157,8 +170,8 @@ export function clockActions(d: ClockDraft, now: Date, handover: boolean): Clock
 		if (d.sounded < (handover ? Math.min(due, 3) : due)) out.push("sound");
 		if (handover && counting >= 2 * MIN) out.push("handover");
 	}
-	if (inStage >= 2 * MIN && now.getTime() - Date.parse(d.nudged_at ?? d.stage_at) >= 2 * MIN) out.push("nudge");
-	if (inStage >= 10 * MIN && !d.ask_cancel) out.push("ask_cancel");
+	if (inStage >= nudge * MIN && now.getTime() - Date.parse(d.nudged_at ?? d.stage_at) >= nudge * MIN) out.push("nudge");
+	if (inStage >= ask * MIN && !d.ask_cancel) out.push("ask_cancel");
 	return out;
 }
 

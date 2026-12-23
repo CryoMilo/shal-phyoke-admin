@@ -5,7 +5,7 @@ import { useRecordBolt, useUnmarkBolt } from "../../queries/trips";
 import { useAuth } from "../../contexts/AuthContext";
 import { RefundReason } from "./RefundReason";
 import { EMPTY_REFUND, cancelArgs, needsRefundReason, refundReady } from "../../utils/refundReason";
-import { itemLines } from "../../utils/orderLines";
+import { itemLines, orderTypeName } from "../../utils/orderLines";
 import { needsTrip } from "../../utils/orderMath";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
@@ -24,7 +24,7 @@ const undoLabel = (o) => (o.delivered_at ? "Undo Delivered" : UNDO[o.pos_order_s
 
 const titleOf = (o) =>
 	o.customer_name ||
-	(o.order_type === "takeaway" && o.table_number ? `Table ${o.table_number}` : o.order_type === "delivery" ? "Delivery" : "Takeaway");
+	(o.order_type === "takeaway" && o.table_number ? `Table ${o.table_number}` : orderTypeName(o.order_type));
 
 const Tool = ({ label, icon, onClick, on = false, disabled = false }) => (
 	<button
@@ -201,7 +201,7 @@ export const OrderSheet = ({ order, onClose, onPay, onCombine }) => {
 			open
 			onOpenChange={(open) => !open && onClose()}
 			title={titleOf(order)}
-			description={`${order.order_number} · ${delivery ? "Delivery" : "Takeaway"}`}
+			description={`${order.order_number} · ${orderTypeName(order.order_type)}`}
 			action={<CopyLinkButton order={order} />}
 			footer={
 				<div className="flex w-full flex-col gap-2">
@@ -264,7 +264,7 @@ export const OrderSheet = ({ order, onClose, onPay, onCombine }) => {
 			}
 		>
 			{order.created_by_name && <p className="-mt-1 mb-2 text-center text-xs text-muted">Submitted by {order.created_by_name}</p>}
-			{delivery && (order.customer_phone || order.delivery_address || building) && (
+			{(delivery || order.order_type === "pickup") && (order.customer_phone || order.delivery_address || building) && (
 				<div className="mb-3 space-y-1.5 rounded-xl bg-base-200/60 p-3 text-sm">
 					{order.customer_phone && (
 						<CopyableText text={order.customer_phone} label="phone number" className="flex w-fit" data-line>

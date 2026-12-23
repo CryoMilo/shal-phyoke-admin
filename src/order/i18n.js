@@ -20,6 +20,9 @@ const my = {
 	add_ons_title: "ထပ်ထည့်စရာ",
 	note_title: "မှတ်ချက်",
 	pick_one: "တစ်မျိုး ရွေးပေးပါ",
+	kinds: "{n} မျိုး", // draft
+	from_price: "฿{p} မှစ", // draft
+	addons_after: "ရွေးပြီးရင် ထပ်ထည့်စရာ ပြပါမယ်", // draft
 	pick_curry: "ဟင်း ရွေးပေးပါ",
 	sides_free: "အရံဟင်း {n} မျိုး အခမဲ့",
 	pick_up_to: "{n} မျိုးအထိ ရွေးလို့ရပါတယ်",
@@ -43,6 +46,8 @@ const my = {
 	over: "{name} က {n} ပွဲပဲ ကျန်ပါတော့တယ်",
 	set_to: "{n} ပွဲ ပြောင်းမယ်",
 	remove: "ဖယ်မယ်",
+	less: "တစ်ခု လျှော့မယ်", // draft
+	more: "တစ်ခု ထပ်ထည့်မယ်", // draft
 	empty_cart: "ခြင်းတောင်းထဲ ဘာမှ မရှိသေးပါ",
 	use_coupon: "฿{v} လျှော့ coupon သုံးမယ်",
 	coupon_on: "Coupon သုံးထားပါတယ်",
@@ -51,8 +56,11 @@ const my = {
 	pickup: "လာယူမယ်",
 	saved: "သိမ်းထားတဲ့ နေရာ",
 	nearby: "အနီးနားက နေရာများ",
-	new_place: "နေရာအသစ်",
-	address_ph: "လိပ်စာ၊ အဆောင်နဲ့ အခန်းနံပါတ်",
+	new_place: "တခြားနေရာ", // draft
+	other_desc: "Bolt / Grab နဲ့ ပို့ပေးမယ် · ပို့ခ ဆိုင်က တွက်ပေးမယ်", // draft
+	nearby_fold: "{n} နေရာ · ฿{fee} ကစ", // draft
+	address_lbl: "အဆောက်အအုံ / လိပ်စာ", // draft
+	address_ph: "အဆောက်အအုံ နာမည် ဒါမှမဟုတ် လိပ်စာ", // draft
 	which_building: "ဘယ်အဆောင်လဲ", // draft
 	building_need: "အဆောင် တစ်ခု ရွေးပေးပါ", // draft
 	place_need: "ပို့ရမယ့် နေရာ ရွေးပေးပါ", // draft
@@ -62,6 +70,9 @@ const my = {
 	name: "နာမည်", // draft
 	name_ph: "Messenger ကနာမည်နဲ့တူရပါမယ်",
 	name_need: "နာမည် ထည့်ပေးပါ", // draft
+	name_edit: "ပြင်မယ်", // draft
+	name_edit_label: "နာမည် ပြင်မယ်", // draft
+	name_keep: "Order တင်တဲ့အခါ ဒီနာမည်နဲ့ မှတ်ထားပါမယ်", // draft
 	admin_fee: "ပို့ခ ဆိုင်က တွက်ပေးမယ်",
 	pickup_note: "ဆိုင်မှာ လာယူရင် ပို့ခ မရှိပါ",
 	waiting_title: "Order လေးအတည်ပြုပေးနေပါတယ်", // Damian
@@ -96,6 +107,9 @@ const my = {
 	off: "฿{v}\nOFF",
 	closed: "ဆိုင်ပိတ်ထားပါတယ်",
 	closed_sub: "တနင်္လာ မှ စနေ မနက် 9:30 ဖွင့်ပါတယ်",
+	paused: "အခု order ခဏ ရပ်ထားပါတယ်", // draft
+	paused_at: "{t} မှာ ပြန်လက်ခံပါမယ်", // draft
+	paused_soon: "ခဏနေရင် ပြန်လက်ခံပါမယ်", // draft
 	see_menu: "မီနူး ကြည့်မယ်",
 	// draft: the 2-order cap and the shop's cancel (Damian, 2026-12-21)
 	first_waiting: "ပထမ order အတည်ပြုပြီးမှ ဆက်လို့ရပါမယ်",
@@ -110,6 +124,8 @@ const my = {
 	wait_menu: "Menu ကြည့်မယ်",
 	waiting_bar: "Order အတည်ပြုပေးနေပါတယ် · ပြန်ကြည့်မယ်", // draft
 	cancel_order: "Cancel", // Damian, 2026-12-22
+	sure_cancel: "Order ကို cancel လုပ်မှာ သေချာလား", // draft
+	keep_order: "မဖျက်တော့ဘူး", // draft
 	ask_cancel: "စောင့်ရတာ ကြာနေလို့ တောင်းပန်ပါတယ်", // draft
 	ask_cancel_sub: "Cancel လုပ်မလား၊ ၅ မိနစ် ထပ်စောင့်မလား ရွေးပေးပါ", // draft
 	wait_more: "၅ မိနစ် ထပ်စောင့်မယ်", // draft
@@ -130,6 +146,19 @@ const my = {
 	coupons_used: "သုံးပြီးသား {n} ခု",
 	lang: "ဘာသာစကား",
 	view_menu_only: "ဆိုင်ပိတ်ချိန်မို့ ကြည့်ရုံပဲ ရပါတယ်",
+	// My orders (2026-12-23), drafts
+	my_orders: "မှာခဲ့တဲ့ Order များ", // draft
+	my_orders_sub: "ဒီနေ့ဈေးနဲ့ ထပ်မှာလို့ရပါတယ်", // draft
+	my_orders_closed: "ဆိုင်ဖွင့်ချိန်မှာ ထပ်မှာလို့ရပါမယ်", // draft
+	more_dishes: "+ နောက်ထပ် {n} မျိုး", // draft
+	order_again: "ထပ်မှာမယ်", // draft
+	again_has: "ခြင်းတောင်းထဲမှာ {n} မျိုး ရှိနေပါတယ်", // draft
+	again_which: "{num} ကို အစားထိုးမလား ပေါင်းထည့်မလား", // draft
+	again_replace: "အသစ်နဲ့ အစားထိုးမယ်", // draft
+	again_add: "ထပ်ပေါင်းထည့်မယ်", // draft
+	again_left: "{names} ဒီနေ့ မရနိုင်လို့ ချန်ထားပါတယ်", // draft
+	again_dropped: "{names} အပိုမရတော့လို့ ဖယ်ထားပါတယ်", // draft
+	again_none: "ဒီ Order ထဲက ဟင်းတွေ ဒီနေ့ မရနိုင်ပါ", // draft
 };
 
 const en = {
@@ -150,6 +179,9 @@ const en = {
 	add_ons_title: "Add-ons",
 	note_title: "Note",
 	pick_one: "Choose one",
+	kinds: "{n} kinds",
+	from_price: "from ฿{p}",
+	addons_after: "Add-ons show after a pick",
 	pick_curry: "Choose your curry",
 	sides_free: "{n} sides, free",
 	pick_up_to: "Choose up to {n}",
@@ -173,6 +205,8 @@ const en = {
 	over: "Only {n} {name} left",
 	set_to: "Make it {n}",
 	remove: "Remove",
+	less: "One less",
+	more: "One more",
 	empty_cart: "Your cart is empty",
 	use_coupon: "Use a ฿{v} off coupon",
 	coupon_on: "Coupon applied",
@@ -181,8 +215,11 @@ const en = {
 	pickup: "Pick up",
 	saved: "Saved place",
 	nearby: "Nearby · we deliver",
-	new_place: "New place",
-	address_ph: "Address, building and room",
+	new_place: "Other",
+	other_desc: "Deliver with Bolt/Grab · we work out the fee",
+	nearby_fold: "{n} places · from ฿{fee}",
+	address_lbl: "Building / Address",
+	address_ph: "Building name or Address",
 	which_building: "Which building?",
 	building_need: "Choose a building",
 	place_need: "Choose where to deliver",
@@ -192,6 +229,9 @@ const en = {
 	name: "Name",
 	name_ph: "Same name as on Messenger",
 	name_need: "Please add a name",
+	name_edit: "Edit",
+	name_edit_label: "Edit name",
+	name_keep: "We'll keep this name when the order goes in",
 	admin_fee: "The shop sets the fee",
 	pickup_note: "No delivery fee when you pick up",
 	waiting_title: "Waiting for the shop to approve",
@@ -226,6 +266,9 @@ const en = {
 	off: "฿{v}\nOFF",
 	closed: "Closed now",
 	closed_sub: "Opens 9:30 AM, Monday to Saturday",
+	paused: "Not taking orders right now",
+	paused_at: "Taking orders again at {t}",
+	paused_soon: "Back soon",
 	see_menu: "See the menu",
 	first_waiting: "You can continue once your first order is confirmed",
 	two_open: "You can order again once your 2 orders arrive",
@@ -239,6 +282,8 @@ const en = {
 	wait_menu: "Browse the menu",
 	waiting_bar: "Waiting for the shop to approve · tap to see",
 	cancel_order: "Cancel",
+	sure_cancel: "Cancel this order?",
+	keep_order: "Keep it",
 	ask_cancel: "Sorry, this is taking a while",
 	ask_cancel_sub: "Cancel, or wait 5 more minutes?",
 	wait_more: "Wait 5 more minutes",
@@ -259,6 +304,18 @@ const en = {
 	coupons_used: "{n} used",
 	lang: "Language",
 	view_menu_only: "We're closed, so the menu is to look at only",
+	my_orders: "My orders",
+	my_orders_sub: "Order any of them again at today's prices",
+	my_orders_closed: "You can order again when we're open",
+	more_dishes: "+ {n} more",
+	order_again: "Order again",
+	again_has: "Your cart has {n} dishes",
+	again_which: "Replace them with {num}, or add it to them?",
+	again_replace: "Replace",
+	again_add: "Add to it",
+	again_left: "Left out, not available today: {names}",
+	again_dropped: "Add-ons no longer offered: {names}",
+	again_none: "None of these dishes is available today",
 };
 
 export const STRINGS = { my, en };

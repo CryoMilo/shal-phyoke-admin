@@ -86,14 +86,15 @@ const comboChoices = (lines, line) => {
 // type switch mid-order can't print stale details or update a customer from a dine-in order.
 export const buildOrderPayload = (state) => {
 	const isDelivery = state.orderType === "delivery";
+	const isPickup = state.orderType === "pickup";
 	return {
 		client_request_id: state.clientRequestId,
 		order_type: state.orderType,
-		table_number: isDelivery ? null : state.tableNumber ?? null,
+		table_number: isDelivery || isPickup ? null : state.tableNumber ?? null,
 		customer: {
 			id: state.customerInfo.customerId || null,
 			name: state.customerInfo.name || "",
-			phone: isDelivery ? state.customerInfo.phone || "" : "",
+			phone: isDelivery || isPickup ? state.customerInfo.phone || "" : "",
 			delivery_address: isDelivery ? state.customerInfo.address || "" : "",
 		},
 		delivery_provider: state.deliveryProvider ?? null,

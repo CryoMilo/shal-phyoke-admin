@@ -22,9 +22,31 @@ describe("Place: customer name", () => {
 		expect(screen.getByText("Please add a name")).toBeTruthy();
 	});
 
-	it("a known customer's name is filled in and sent", () => {
+	it("a known customer's name shows as text, no box to fill, and is sent", () => {
 		const onPlace = pickup({ draft: {}, name: "Ma Thida" });
-		expect(screen.getByLabelText("Name").value).toBe("Ma Thida");
+		expect(screen.getByText("Ma Thida")).toBeTruthy();
+		expect(screen.queryByLabelText("Name")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
+		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "pickup", name: "Ma Thida" });
+	});
+
+	it("Edit opens the name, and the changed name is sent", () => {
+		const onPlace = pickup({ draft: {}, name: "Ma Thida" });
+		fireEvent.click(screen.getByRole("button", { name: "Edit name" }));
+		const box = screen.getByLabelText("Name");
+		expect(box.value).toBe("Ma Thida");
+		expect(screen.getByText(STRINGS.en.name_keep)).toBeTruthy();
+		fireEvent.change(box, { target: { value: "Ma Thida Win" } });
+		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
+		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "pickup", name: "Ma Thida Win" });
+	});
+
+	it("Cancel puts the known name back", () => {
+		const onPlace = pickup({ draft: {}, name: "Ma Thida" });
+		fireEvent.click(screen.getByRole("button", { name: "Edit name" }));
+		fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Someone else" } });
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(screen.queryByLabelText("Name")).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
 		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "pickup", name: "Ma Thida" });
 	});
@@ -32,11 +54,52 @@ describe("Place: customer name", () => {
 	it("a typed name goes with a delivery to a new place", () => {
 		const onPlace = vi.fn();
 		render(<Place t={t} state={{ draft: {} }} menu={{ places: [] }} food={100} busy={false} onPlace={onPlace} />);
-		fireEvent.click(screen.getByRole("radio", { name: /New place/ }));
+		fireEvent.click(screen.getByRole("radio", { name: /Other/ }));
 		fireEvent.change(screen.getByLabelText(STRINGS.en.address_ph), { target: { value: "Supalai Loft" } });
 		fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Ko Zaw " } });
 		fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "0891234567" } });
 		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
 		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "delivery", address: "Supalai Loft", phone: "0891234567", name: "Ko Zaw" });
+	});
+});
+
+describe("Place: Other, typed building or address (2026-12-23)", () => {
+	afterEach(cleanup);
+	const places = [{ place: "Lumpini", fee: 20 }, { place: "Supalai", fee: 30 }];
+	const other = () => {
+		const onPlace = vi.fn();
+		render(<Place t={t} state={{ draft: {}, name: "Ko Zaw" }} menu={{ places }} food={100} busy={false} onPlace={onPlace} />);
+		fireEvent.click(screen.getByRole("radio", { name: /Other/ }));
+		return onPlace;
+	};
+
+	it("sends the typed building or address", () => {
+		const onPlace = other();
+		expect(screen.getByText("Deliver with Bolt/Grab · we work out the fee")).toBeTruthy();
+		fireEvent.change(screen.getByPlaceholderText("Building name or Address"), { target: { value: "The Room, Tower B" } });
+		fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "0891234567" } });
+		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
+		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "delivery", address: "The Room, Tower B", phone: "0891234567", name: "Ko Zaw" });
+	});
+
+	it("folds the nearby places into one button, which opens them again", () => {
+		other();
+		expect(screen.queryByRole("radio", { name: /Lumpini/ })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /Nearby/ }));
+		expect(screen.getByRole("radio", { name: /Lumpini/ })).toBeTruthy();
+	});
+});
+
+describe("Place: name and phone come before the places (2026-12-23)", () => {
+	afterEach(cleanup);
+	it("shows name, then phone, then the saved place", () => {
+		render(
+			<Place t={t} state={{ draft: {}, name: "Ko Zaw", saved_place: { address: "The Room, Tower B", phone: "0891234567" } }} menu={{ places: [] }} food={100} busy={false} onPlace={vi.fn()} />,
+		);
+		const name = screen.getByText("Ko Zaw");
+		const phone = screen.getByLabelText("Phone");
+		const saved = screen.getByRole("radio", { name: /The Room, Tower B/ });
+		expect(name.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(phone.compareDocumentPosition(saved) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 });

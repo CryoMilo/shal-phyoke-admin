@@ -177,6 +177,32 @@ export async function sendButton(psid: string, text: string, title: string, url:
 	return res.ok ? (out.message_id as string) : null;
 }
 
+// The first greeting with a promo picture: one card, the picture cropped square, the line as its title (Messenger keeps
+// 80 characters) and the same page button.
+export async function sendCard(psid: string, imageUrl: string, text: string, title: string, url: string) {
+	const res = await fetch(`${GRAPH}/me/messages`, {
+		method: "POST",
+		headers: { "content-type": "application/json", ...pageAuth() },
+		body: JSON.stringify({
+			recipient: { id: psid },
+			messaging_type: "RESPONSE",
+			message: {
+				attachment: {
+					type: "template",
+					payload: {
+						template_type: "generic",
+						image_aspect_ratio: "square",
+						elements: [{ title: text.slice(0, 80), image_url: imageUrl, buttons: [{ type: "web_url", url, title: title.slice(0, 20), webview_height_ratio: "full" }] }],
+					},
+				},
+			},
+		}),
+	});
+	const out = await res.json().catch(() => ({}));
+	if (!res.ok) console.error("messenger card", res.status, out.error?.message);
+	return res.ok ? (out.message_id as string) : null;
+}
+
 // Upload a picture as an attachment; returns its id so it can be sent again without uploading.
 export async function sendImage(psid: string, image: Blob | string) {
 	const form = new FormData();

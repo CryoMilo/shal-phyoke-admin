@@ -7,10 +7,10 @@ import { cors, json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { greetingPicture, slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
-import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { customerName, nearbyAddress, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
+import { customerName, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -236,7 +236,7 @@ async function onCustomer(ev: BotEvent) {
 	// Order page mode: no Gemini, the page does the ordering (a paid chat order keeps today's after-slip flow).
 	if (pillow.mode === "page" && !ctx.paid) {
 		if ((d as PageRow | null)?.source === "page" && d!.status !== "collecting") return; // the page is mid-order: stay quiet
-		return pageMode(db, ev, ctx);
+		return pageMode(db, ev, ctx, greetingPicture(pillow));
 	}
 	if (d && d.status !== "collecting" && d.status !== "pay_wait") {
 		const { data: lastBot } = await db.from("bot_messages").select("text").eq("psid", ev.psid).eq("role", "bot").order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -717,6 +717,7 @@ type PageRow = Row & {
 	source: string;
 	stock_done: boolean | null;
 	fee_done: boolean | null;
+	discount?: number;
 	wait_started_at: string | null;
 	notes: string | null;
 	sold_out: number[];
@@ -829,11 +830,11 @@ async function pageBlock(db: Db, psid: string) {
 }
 
 async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) {
-	const menu = await rpc<{ items: (MenuItem & { requires_stock_check: boolean })[]; pillow_on?: boolean; hours?: unknown }>(db, "order_page_menu", { p_token: token });
+	const menu = await rpc<{ items: (MenuItem & { requires_stock_check: boolean })[]; pillow_on?: boolean; hours?: unknown; pause?: { until?: string | null } | null }>(db, "order_page_menu", { p_token: token });
 	const items = toItems(lines, menu.items);
 	const d = await openDraft(db, psid);
 	// An order already started is finished after hours (as in the chat); a new one is not started.
-	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: "closed" });
+	if (!(d?.source === "page") && !takingOrders(menu)) throw new Http(409, { code: pausedNow(menu) ? "paused" : "closed" });
 	if (d && d.source !== "page" && d.status !== "collecting") throw new Http(409, { code: "in_chat" });
 	// A new page order (not the cart being built) meets the 2-order cap.
 	if (!editingOrder(d)) {
@@ -844,7 +845,8 @@ async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) 
 	const over = overCount(items, sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d?.id ?? null }));
 	if (over.length) throw new Http(422, { code: "over", over });
 	// The cart only: nothing goes to the shop until Request order.
-	const patch = { source: "page", items, sold_out: [], stock_done: null, asks: [] };
+	// A changed cart is a new request: an admin's earlier discount does not carry over.
+	const patch = { source: "page", items, sold_out: [], stock_done: null, asks: [], discount: 0 };
 	if (d) return save(db, d, patch as Partial<Row>);
 	const { data: known } = await db.from("customers").select("messenger_name, name").eq("messenger_psid", psid).maybeSingle();
 	const name = known?.messenger_name ?? (await profileName(psid));
@@ -875,6 +877,9 @@ async function holdFor(db: Db, d: PageRow, minutes: number) {
 // go to staff; an address that isn't a nearby place needs a fee from an admin. With neither, Approve is on at once.
 async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const d = await pageDraft(db, psid, ["collecting"]);
+	// Paused app orders: a cart not yet sent waits; requests already sent carry on.
+	const { data: op } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
+	if (pausedNow({ pause: op?.value?.pause })) throw new Http(409, { code: "paused" });
 	if (!d.items?.length) throw new Http(409, { code: "no_draft" });
 	const fulfilment = body.fulfilment === "pickup" ? "pickup" : body.fulfilment === "delivery" ? "delivery" : null;
 	if (!fulfilment) throw new Http(422, { code: "fulfilment" });
@@ -967,7 +972,8 @@ async function placeDraft(db: Db, d: Row, by: string) {
 	// deno-lint-ignore no-explicit-any
 	for (const f of (early ?? []) as any[]) if (f.orders?.order_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: `${addonNote(res.order_number)} (order ${f.orders.order_number})` });
 	if ((d as PageRow).source === "page") await notice(`✅ Paid, order ${res.order_number} (${by}) · ${who(d)}`);
-	await say(db, d.psid, placed("my", `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`));
+	await say(db, d.psid, placed("my"));
+	await say(db, d.psid, `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`);
 	return res as { order_number: string };
 }
 
@@ -991,7 +997,7 @@ async function countAnswer(db: Db, draftId: string, index: number, n: "yes" | nu
 			short = over.length > 0;
 			// Short on stock: back to the cart, where the page shows what is gone and the most each line can have.
 			patch = short
-				? { ...patch, stock_done: false, sold_out: over.filter((o) => o.max === 0).map((o) => o.index), status: "collecting", stage_at: null, count_with: null, count_at: null }
+				? { ...patch, stock_done: false, sold_out: over.filter((o) => o.max === 0).map((o) => o.index), status: "collecting", stage_at: null, count_with: null, count_at: null, discount: 0 }
 				: { ...patch, stock_done: true, ...(d.status === "approval_wait" ? {} : { status: statusOf({ ...d, stock_done: true }) }) };
 		}
 		if (await saveIfUnchanged(db, d as Row, patch as Partial<Row>)) {
@@ -1092,11 +1098,13 @@ async function requestClock(db: Db) {
 		db.from("bot_orders").select("*").eq("source", "page").in("status", BEFORE_PAID),
 		db.from("app_settings").select("value").eq("key", "pillow").maybeSingle(),
 	]);
+	const { data: op } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
 	const handover = s?.value?.stock_handover !== false;
+	const clock = (op?.value?.clock ?? {}) as { nudge?: number; ask?: number };
 	const now = new Date();
 	for (const row of rows ?? []) {
 		const d = asDraft(row as Row) as PageRow;
-		const todo = clockActions({ ...d, counting: (d.asks ?? []).some((a) => a.answer === null) }, now, handover);
+		const todo = clockActions({ ...d, counting: (d.asks ?? []).some((a) => a.answer === null) }, now, handover, clock);
 		try {
 			for (const a of todo) await clockStep(db, d, a, now);
 		} catch (e) {
@@ -1138,7 +1146,7 @@ async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
 }
 
 // ---- the POS (Order requests page, staff Stock Check Request): /messenger/pos/<route> with the user's session.
-const POS_ROUTES = ["count", "fee", "approve", "paid", "cancel"];
+const POS_ROUTES = ["count", "fee", "discount", "approve", "remind", "paid", "cancel"];
 async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: string } | null> {
 	const jwt = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
 	if (!jwt) return null;
@@ -1175,6 +1183,13 @@ async function onPos(req: Request, route: string) {
 			if (!Number.isInteger(fee) || fee < 0 || fee > 999) throw new Http(422, { code: "fee" });
 			await guarded(db, d, { fee, fee_done: true } as Partial<PageRow>);
 		}
+		// The admin's discount on the request, before approving (Damian, 2026-12-23); capped at the food when placed.
+		if (route === "discount") {
+			need("approval_wait");
+			const amount = Number(body.amount);
+			if (!Number.isInteger(amount) || amount < 0 || amount > 9999) throw new Http(422, { code: "discount" });
+			await guarded(db, d, { discount: amount } as Partial<PageRow>);
+		}
 		if (route === "approve") {
 			need("approval_wait");
 			if (!approvable(d)) throw new Http(409, { code: "not_ready" });
@@ -1184,6 +1199,13 @@ async function onPos(req: Request, route: string) {
 			await say(db, d.psid, SAY.my.approved);
 			await notice(`👍 Approved (${user.by}) · ${who(d)}${money(await totalOf(db, d))}`);
 			await logEvent(db, d.psid, "approved", { draft_id: d.id });
+		}
+		// Remind on a paying order's card: one message per approval (pay_wait's clock never reads nudged_at).
+		if (route === "remind") {
+			need("pay_wait");
+			if (d.nudged_at) throw new Http(409, { code: "reminded" });
+			await guarded(db, d, { nudged_at: new Date().toISOString() } as Partial<PageRow>);
+			await say(db, d.psid, SAY.my.payRemind);
 		}
 		if (route === "paid") {
 			need("slip_wait");
@@ -1220,7 +1242,7 @@ async function stockList(db: Db, chat: string) {
 }
 
 // Page mode: no Gemini. The button on the first message, once more, then a person.
-async function pageMode(db: Db, ev: BotEvent, ctx: Ctx) {
+async function pageMode(db: Db, ev: BotEvent, ctx: Ctx, picture: string | null) {
 	const { data: sent } = await db.from("bot_events").select("created_at").eq("psid", ev.psid).eq("kind", "page_button").gte("created_at", new Date(Date.now() - 12 * 3600_000).toISOString());
 	const plan = buttonPlan((sent ?? []).map((s) => ({ at: s.created_at })), new Date());
 	if (plan === "quiet") return act(db, ev, ctx, handover(ctx, "typed instead of using the order page"));
@@ -1228,7 +1250,10 @@ async function pageMode(db: Db, ev: BotEvent, ctx: Ctx) {
 	const { error } = await db.from("order_page_links").insert({ token, psid: ev.psid, expires_at: new Date(Date.now() + 12 * 3600_000).toISOString() });
 	if (error) throw error;
 	const text = plan === "first" ? SAY.my.pageFirst : SAY.my.pageSecond;
-	const mid = await sendButton(ev.psid, text, SAY.my.pageButton, `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/o/${token}`);
+	const url = `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/o/${token}`;
+	// The first greeting carries the promo picture when one is on; if the card fails, the plain greeting still goes.
+	const card = plan === "first" && picture ? await sendCard(ev.psid, `${env("SUPABASE_URL")}/storage/v1/object/public/order-page/${picture}`, text, SAY.my.pageButton, url) : null;
+	const mid = card ?? (await sendButton(ev.psid, text, SAY.my.pageButton, url));
 	if (mid) await db.from("bot_messages").insert({ psid: ev.psid, role: "bot", mid, text });
 	return logEvent(db, ev.psid, "page_button");
 }

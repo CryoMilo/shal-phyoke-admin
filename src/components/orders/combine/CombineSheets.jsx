@@ -2,12 +2,12 @@ import { ChevronRight } from "lucide-react";
 import { useActiveOrders } from "../../../queries/orders";
 import { combineBlock, shortNo } from "../../../utils/combineRules";
 import { useCombine } from "./useCombine";
-import { itemLines } from "../../../utils/orderLines";
+import { itemLines, orderTypeName } from "../../../utils/orderLines";
 import { formatBaht } from "../../../utils/money";
 import { Sheet } from "../../ui/Sheet";
 import { Button } from "../../ui/Button";
 
-const nameOf = (o) => o.customer_name?.trim() || (o.order_type === "delivery" ? "Delivery" : "Takeaway");
+const nameOf = (o) => o.customer_name?.trim() || orderTypeName(o.order_type);
 const firstName = (o) => nameOf(o).split(/\s+/)[0];
 const paidWay = (o) => (o.payment_status === "paid" ? `both paid by ${o.payment_method === "cash" ? "cash" : "QR"}` : "both unpaid");
 const NO_ORDERS = [];
@@ -90,7 +90,7 @@ export const CombinePickerSheet = ({ source, onPick, onClose }) => {
 	if (!source) return null;
 	const same = (o) => (o.customer_id && o.customer_id === source.customer_id) || nameOf(o) === nameOf(source);
 	const options = orders
-		.filter((o) => o.id !== source.id && ["takeaway", "delivery"].includes(o.order_type))
+		.filter((o) => o.id !== source.id && ["takeaway", "pickup", "delivery"].includes(o.order_type))
 		.map((o) => ({ order: o, why: combineBlock(source, o) }))
 		.sort((a, b) => Number(Boolean(a.why)) - Number(Boolean(b.why)) || Number(same(b.order)) - Number(same(a.order)));
 	return (

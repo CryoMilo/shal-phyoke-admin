@@ -1,7 +1,7 @@
 -- The Dashboard's day read (docs/overhaul/2026-12-19-dashboard-design.md).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000003', 'role', 'authenticated', 'app_metadata', app)::text, true);
@@ -19,9 +19,11 @@ insert into public.orders (id, order_number, order_type, payment_method, payment
   ('7f000000-0000-0000-0000-0000000000d3', 'ORD-DB-3', 'takeaway', 'cash', 'refunded', 'completed', 50, 50, 'Su Su', '2027-03-12 12:00+07', '2027-03-12 12:00+07', '2027-03-13 14:00+07'),
   ('7f000000-0000-0000-0000-0000000000d4', 'ORD-DB-4', 'takeaway', 'cash', 'paid', 'completed', 80, 80, 'Su Su', '2027-03-06 10:00+07', '2027-03-06 10:00+07', '2027-03-06 10:05+07'),
   ('7f000000-0000-0000-0000-0000000000d5', 'ORD-DB-5', 'takeaway', 'cash', 'paid', 'completed', 500, 500, 'Su Su', '2027-02-10 12:00+07', '2027-02-10 12:00+07', '2027-02-10 12:05+07'),
-  ('7f000000-0000-0000-0000-0000000000d6', 'ORD-DB-6', 'takeaway', 'cash', 'paid', 'completed', 700, 700, 'Su Su', '2027-02-25 12:00+07', '2027-02-25 12:00+07', '2027-02-25 12:05+07');
+  ('7f000000-0000-0000-0000-0000000000d6', 'ORD-DB-6', 'takeaway', 'cash', 'paid', 'completed', 700, 700, 'Su Su', '2027-02-25 12:00+07', '2027-02-25 12:00+07', '2027-02-25 12:05+07'),
+  ('7f000000-0000-0000-0000-0000000000d8', 'ORD-DB-8', 'takeaway', 'qr', 'refunded', 'completed', 128, 128, 'Su Su', '2027-03-13 15:00+07', '2027-03-13 15:00+07', '2027-03-13 15:20+07');
 update public.orders set paid_at = created_at where id::text like '7f000000-0000-0000-0000-0000000000d%';
 update public.orders set closed_at = '2027-03-13 14:00+07' where id = '7f000000-0000-0000-0000-0000000000d3';
+update public.orders set closed_at = '2027-03-13 15:20+07' where id = '7f000000-0000-0000-0000-0000000000d8';
 insert into public.orders (id, order_number, order_type, customer_name, delivery_address, payment_status, created_by_name, created_at) values
   ('7f000000-0000-0000-0000-0000000000d7', 'ORD-DB-7', 'delivery', 'Ko Zaw', 'Soi 7', 'unpaid', 'Su Su', '2027-03-13 18:50+07');
 insert into public.menu_items (id, name_burmese, name_english, price, category, is_active, archived_at) values
@@ -35,7 +37,9 @@ select throws_ok($$select public.dashboard_day('2027-03-13', '2027-03-13 19:40+0
 
 select pg_temp.as_app('{"role":"admin"}');
 create temp table d as select public.dashboard_day('2027-03-13', '2027-03-13 19:40+07') as j;
-select is((select (j ->> 'sales')::numeric from d), 300::numeric, 'sales are paid orders less the day''s refunds');
+select is((select (j ->> 'sales')::numeric from d), 300::numeric, 'sales are paid orders less the day''s refunds; a same-day refund nets to 0');
+select is((public.dashboard_day('2027-03-12', '2027-03-13 19:40+07') ->> 'sales')::numeric, 50::numeric, 'Friday keeps the order refunded on Saturday');
+select is((select (j -> 'days' -> 12 ->> 'sales')::numeric from d), 50::numeric, 'and so does its column');
 select is((select (j ->> 'cash')::numeric from d), 100::numeric, 'cash');
 select is((select (j ->> 'qr')::numeric from d), 250::numeric, 'QR');
 select is((select (j ->> 'orders')::int from d), 2, 'two paid orders');

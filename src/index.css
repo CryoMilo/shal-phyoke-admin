@@ -191,14 +191,17 @@ html:root {
 :root .Toastify__toast-container--top-center {
 	top: calc(8px + env(safe-area-inset-top));
 }
+/* Phones: the same card as on wide screens (Damian, 2026-12-23), not react-toastify's square full-width bar. */
 @media (max-width: 480px) {
 	:root .Toastify__toast-container--top-center {
-		left: 12px;
-		right: 12px;
-		width: auto;
-		transform: none;
+		left: 50%;
+		right: auto;
+		width: min(356px, calc(100vw - 24px));
+		transform: translateX(-50%);
 	}
 	:root .Toastify__toast {
+		--toastify-toast-width: 100%;
+		border-radius: var(--toastify-toast-bd-radius);
 		margin-bottom: 8px;
 	}
 }
@@ -218,24 +221,15 @@ html:root {
 	to { stroke-dashoffset: 0; opacity: 1; }
 }
 
-/* Order requests (approved mockup, 2026-12-22): tile colour says whose move it is. Violet = a slip to check. */
+/* Order requests: violet = a slip to check. */
 :root {
 	--color-slip: oklch(62% 0.17 300);
 	--color-slip-content: oklch(36% 0.14 300);
 }
-@utility tile-act {
-	border-color: color-mix(in oklch, var(--color-secondary) 70%, white);
-	background: color-mix(in oklch, var(--color-secondary) 6%, white);
-}
-@utility tile-slip {
-	border-color: color-mix(in oklch, var(--color-slip) 55%, white);
-	background: color-mix(in oklch, var(--color-slip) 6%, white);
-}
-@utility tile-wait {
-	border-color: color-mix(in oklch, var(--color-info) 60%, white);
-	background: color-mix(in oklch, var(--color-info) 5%, white);
-}
 @utility tag-slip {
 	background: color-mix(in oklch, var(--color-slip) 22%, white);
+	color: var(--color-slip-content);
+}
+@utility text-slip-content {
 	color: var(--color-slip-content);
 }

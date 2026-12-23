@@ -4,7 +4,7 @@ import { hoursOf, isAnswering } from "../utils/pillowHours.js";
 
 // stock_wait / fee_wait: page drafts sent before order requests (2026-12-22).
 const OPEN_STEPS = ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
-const BROWSE = ["home", "category", "coupons", "cart"];
+const BROWSE = ["home", "category", "coupons", "cart", "orders"];
 
 // Which screen to show. `local` is what this visit knows: its screen, the draft it made, browse mode, a 409.
 export function screenFor(state, menu, local, now = new Date()) {
@@ -31,8 +31,18 @@ export function screenFor(state, menu, local, now = new Date()) {
 		if (d.status === "expired") return "lapsed";
 	}
 	if (!isOpen(menu, now) && !local.browse) return "closed";
+	if (pausedNow(menu, now) && !local.browse) return "paused";
 	return local.screen;
 }
+
+// Pause app orders (Settings › Pillow): until its end time, or until turned off. Same rule as Pillow's page.ts.
+export const pausedNow = (menu, now = new Date()) => !!menu?.pause && (!menu.pause.until || Date.parse(menu.pause.until) > now.getTime());
+// When orders reopen, as a 12-hour Bangkok clock (mockup S4: "2:42"); null with no end time.
+export const reopenAt = (pause) => {
+	if (!pause?.until) return null;
+	const [h, m] = bkkTime(pause.until).split(":").map(Number);
+	return `${h % 12 || 12}:${String(m).padStart(2, "0")}`;
+};
 
 // Read the state again every few seconds: while the shop is answering, or while the cart waits on the 2-order cap.
 // A remove or quantity change clears a line's mark to undefined; only a real count locks the cart.
@@ -82,7 +92,23 @@ const CATS = {
 };
 const ALIAS = { Comfort: "Rice" };
 const ORDER = Object.keys(CATS);
+// Menu tags that can be Home cards (Damian, 2026-12-23). Night and day only pick the menu by the time of day.
+const TAGS = {
+	recommend: { my: "ဆိုင်က အကြံပြုတာ", en: "Recommended" }, // draft
+	"best-seller": { my: "အရောင်းရဆုံး", en: "Best sellers" }, // draft
+	signature: { my: "ဆိုင်ရဲ့ Signature", en: "Signature" }, // draft
+	popular: { my: "လူကြိုက်များတာ", en: "Popular" },
+	"must-try": { my: "စားကြည့်သင့်တာ", en: "Must try" }, // draft
+	new: { my: "အသစ်", en: "New" }, // draft
+};
+export const tagOf = (key) => (typeof key === "string" && key.startsWith("tag:") ? key.slice(4) : null);
+const hasTag = (i, tag) => (i.tags ?? []).includes(tag);
+export const homeTags = (items) => Object.keys(TAGS).filter((t) => items.some((i) => hasTag(i, t))).map((t) => `tag:${t}`);
+export const tagItems = (key, items) => items.filter((i) => hasTag(i, tagOf(key)));
+export const cardPicture = (key) => (tagOf(key) ? `tag-${tagOf(key)}.webp` : `cat-${key.toLowerCase()}.webp`);
 export const catTitle = (key, lang, home = false) => {
+	const tag = tagOf(key);
+	if (tag) return TAGS[tag]?.[lang === "my" ? "my" : "en"] ?? tag;
 	const c = CATS[ALIAS[key] ?? key];
 	if (!c) return key;
 	return lang === "my" ? `${c.my}${home && !c.whole ? " Menu များ" : ""}` : c.en;
@@ -93,6 +119,25 @@ export const categories = (items) =>
 	[...new Set(items.map(catOf))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
 const COLOURS = ["#ffc21a", "#f39c12", "#9cc46b", "#e8a77a"];
 export const categoryColour = (i) => COLOURS[i % COLOURS.length];
+
+// App home (2026-12-23): cards in the order saved in Order requests › App home, then any new category; off cards hidden.
+// An empty title, colour or picture falls back to the built-in one.
+export function homeCards(cats, home, lang) {
+	const saved = (home?.cards ?? []).filter((c) => cats.includes(c.cat));
+	const rest = cats.filter((c) => !saved.some((s) => s.cat === c)).map((cat) => ({ cat, on: !tagOf(cat) })); // tag cards start off
+	return [...saved, ...rest]
+		.map((c) => ({ ...c, i: cats.indexOf(c.cat) }))
+		.filter((c) => c.on !== false)
+		.map(({ cat, i, my, en, color, text, path }) => ({
+			cat,
+			title: (lang === "my" ? my : en)?.trim() || catTitle(cat, lang, true),
+			colour: color || categoryColour(i),
+			...(text && { text }),
+			path: path || null,
+			picture: cardPicture(cat),
+		}));
+}
+export const homeBanners = (home) => (home?.banners ?? []).filter((b) => b.on !== false && b.path);
 
 export const dishName = (item, lang) => (lang === "en" && item.name_english ? item.name_english : item.name_burmese);
 
@@ -137,13 +182,46 @@ export function cartLine(item, picks) {
 		unit: sheetState(item, { ...picks, qty: 1 }).price,
 	};
 }
+// Order again (Damian, 2026-12-23): a past order's lines back in the cart at today's prices. A dish not on today's
+// menu, sold out, off, held, or a combo whose picked kind is gone is left out (no swap); a gone add-on is dropped.
+export function reorderLines(old, items, cart) {
+	const byId = new Map(items.map((i) => [i.id, i]));
+	const lines = [];
+	const left = [];
+	const dropped = [];
+	for (const o of old) {
+		const item = byId.get(o.menu_item_id);
+		const cap = item ? addCap(item, [...cart, ...lines]) : 0;
+		const steps = {};
+		for (const c of o.choices ?? []) (steps[c.step_id] ??= []).push(c.menu_item_id);
+		const picksOk = !!item && Object.entries(steps).every(([sid, ids]) => ids.every((id) => item.steps?.find((s) => s.id === sid)?.options.some((op) => op.id === id)));
+		if (!cap || !picksOk || sheetState(item, { steps, extras: [] }).missing) {
+			left.push(o);
+			continue;
+		}
+		const extras = (o.extras ?? []).filter((e) => item.extras?.some((x) => x.id === e.menu_item_id) || !dropped.push(e.name ?? e.menu_item_id));
+		const unitPicks = { steps, extras: extras.flatMap((e) => Array(e.quantity ?? 1).fill(e.menu_item_id)), qty: 1 };
+		lines.push({
+			key: `${item.id}:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`,
+			menu_item_id: item.id,
+			quantity: Math.min(o.quantity, cap),
+			note: o.note ?? null,
+			extras: extras.map((e) => ({ menu_item_id: e.menu_item_id, quantity: e.quantity ?? 1 })),
+			choices: o.choices ?? [],
+			unit: sheetState(item, unitPicks).price,
+		});
+	}
+	return { lines, left, dropped };
+}
+// The name the dish has today, else the one it had on the order.
+export const oldName = (l, byId, lang) => (byId[l.menu_item_id] ? dishName(byId[l.menu_item_id], lang) : (lang === "en" && l.english) || l.name || "");
 export const toPageLines = (cart) => cart.map(({ menu_item_id, quantity, note, extras, choices }) => ({ menu_item_id, quantity, note, extras, choices }));
 
 // The order details on the pay screen, line for line as print-bridge prints the kitchen ticket.
 const PAY = { promptpay: "PromptPay", truemoney: "TrueMoney", cod: "At the shop", kpay: "KPay" };
 const n = (v) => Number(v).toLocaleString("en-US");
 export function ticketRows({ quote, draft }) {
-	const table = draft.fulfilment === "delivery" ? "Delivery" : "Takeaway";
+	const table = draft.fulfilment === "delivery" ? "Delivery" : "Pickup";
 	return {
 		head: [["Order No:", draft.order_number ?? "after payment"], ["Table:", table], ...(draft.phone ? [["Phone:", draft.phone]] : [])],
 		address: draft.fulfilment === "delivery" && draft.address ? `Address: ${draft.address}` : null,
@@ -198,4 +276,11 @@ export const savedNear = (places, address) => {
 		if (b) return { place: p, building: b };
 	}
 	return null;
+};
+
+// The menu row's minus (Damian, 2026-12-23): one less of this dish, from its newest cart line.
+export const dropOne = (cart, itemId) => {
+	const i = cart.findLastIndex((l) => l.menu_item_id === itemId);
+	if (i < 0) return cart;
+	return cart[i].quantity > 1 ? cart.map((l, j) => (j === i ? { ...l, quantity: l.quantity - 1 } : l)) : cart.filter((_, j) => j !== i);
 };

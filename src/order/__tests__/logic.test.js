@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { dropOne, pausedNow, reopenAt, savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -110,8 +110,8 @@ describe("ticket", () => {
 	it("pickup at the shop has no fee and a coupon is a discount", () => {
 		const t = ticketRows({ quote: { ...quote, delivery_fee: 0, discount: 69, total: 169 }, draft: { fulfilment: "pickup", pay: "cod" } });
 		expect(t.totals).toEqual([["Subtotal", "238"], ["Discount", "-69"], ["TOTAL", "169"], ["Payment", "At the shop"]]);
-		expect(t.footer).toBe("Takeaway");
-		expect(t.head[1]).toEqual(["Table:", "Takeaway"]);
+		expect(t.footer).toBe("Pickup");
+		expect(t.head[1]).toEqual(["Table:", "Pickup"]);
 	});
 	it("a placed order shows its real order number (Damian, 2026-12-22)", () => {
 		expect(ticketRows({ quote, draft: { fulfilment: "pickup", order_number: "ORD-20261222-002" } }).head[0]).toEqual(["Order No:", "ORD-20261222-002"]);
@@ -280,5 +280,31 @@ describe("saved place", () => {
 	it("anything else is a typed address", () => {
 		expect(savedNear(places, "Lumpini")).toBeNull();
 		expect(savedNear(places, "Soi 5, house 12")).toBeNull();
+	});
+});
+
+describe("dropOne (menu row minus)", () => {
+	const a = { menu_item_id: "a", quantity: 2 };
+	const b = { menu_item_id: "b", quantity: 1 };
+	const a2 = { menu_item_id: "a", quantity: 1, note: "x" };
+	it("takes one off the dish's newest line", () => expect(dropOne([a, b], "a")).toEqual([{ menu_item_id: "a", quantity: 1 }, b]));
+	it("removes a line that reaches zero, newest first", () => expect(dropOne([a, b, a2], "a")).toEqual([a, b]));
+	it("leaves the cart alone for a dish not in it", () => expect(dropOne([b], "a")).toEqual([b]));
+});
+
+describe("paused app orders", () => {
+	const local = { screen: "home", draftId: null, requestSent: false, browse: false };
+	const paused = (until) => ({ ...menu(), pause: { until } });
+	it("shows the paused screen while open, unless browsing; an order in progress carries on", () => {
+		expect(screenFor({}, paused(null), local, MON_NOON)).toBe("paused");
+		expect(screenFor({}, paused(null), { ...local, browse: true, screen: "category" }, MON_NOON)).toBe("category");
+		expect(screenFor(page("pay_wait"), paused(null), local, MON_NOON)).toBe("pay");
+		expect(screenFor({}, paused(new Date(MON_NOON.getTime() - 60_000).toISOString()), local, MON_NOON)).toBe("home");
+	});
+	it("closed beats paused; the reopening time reads like the clock on the wall", () => {
+		expect(screenFor({}, paused(null), local, SUN_NOON)).toBe("closed");
+		expect(pausedNow({ pause: { until: null } })).toBe(true);
+		expect(reopenAt({ until: "2026-12-23T07:42:00Z" })).toBe("2:42");
+		expect(reopenAt({ until: null })).toBe(null);
 	});
 });

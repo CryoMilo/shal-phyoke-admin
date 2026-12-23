@@ -37,9 +37,9 @@ describe("StockCheckSection", () => {
 		api.listStockChecks.mockResolvedValueOnce([check]).mockResolvedValue([]);
 		api.posAct.mockRejectedValue(new ApiError("Already handled", { code: "not_yours" }));
 		show();
-		fireEvent.click(await screen.findByRole("button", { name: /Enough/ }));
+		fireEvent.click(await screen.findByRole("radio", { name: /Enough/ }));
 		fireEvent.click(screen.getByRole("button", { name: /Send count/ }));
-		await waitFor(() => expect(showToast.success).toHaveBeenCalledWith("Stock check answered on another phone"));
 		await waitFor(() => expect(screen.queryByText("Stock Check Request")).toBeNull());
+		expect(showToast.success).not.toHaveBeenCalled();
 	});
 });

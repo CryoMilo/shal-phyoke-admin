@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { act, readMenu, readState, uploadSlip } from "../api/orderPage";
+import { act, readHistory, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
+import { dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
-import { AskCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, Place, Placed, Request, Waiting, Cancelled } from "./screens/Flow";
+import { AgainSheet, Orders } from "./screens/Orders";
+import { AskCancel, SureCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, Place, Placed, Request, RequestSheet, Waiting, Cancelled } from "./screens/Flow";
 
 const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
@@ -42,6 +43,8 @@ export default function App({ token }) {
 	const [sheet, setSheet] = useState(null);
 	const [busy, setBusy] = useState(false);
 	const [toast, setToast] = useState(null);
+	const [history, setHistory] = useState([]);
+	const [again, setAgain] = useState(null); // the past order waiting on Replace / Add to it
 	const [now, setNow] = useState(() => new Date());
 
 	useEffect(() => {
@@ -59,6 +62,8 @@ export default function App({ token }) {
 			setMenu(m && s ? m : null);
 			setState(s);
 			setFailed(false);
+			// My orders is extra: a failed read only hides the clock.
+			readHistory(token).then((h) => setHistory(h ?? []), () => {});
 		} catch {
 			setFailed(true);
 		}
@@ -125,6 +130,16 @@ export default function App({ token }) {
 		patch({ ...FRESH, cart, screen: cart.length ? "cart" : "home" });
 		window.scrollTo(0, 0);
 	};
+	// Order again: the past order's dishes at today's prices, then the cart; say what was left out.
+	const orderAgain = (o, keep) => {
+		setAgain(null);
+		const base = keep ? local.cart : [];
+		const { lines, left, dropped } = reorderLines(o.lines, items, base);
+		const names = (ls) => [...new Set(ls.map((l) => oldName(l, byId, lang)))].join(", ");
+		setToast([left.length && t("again_left", { names: names(left) }), dropped.length && t("again_dropped", { names: dropped.join(", ") })].filter(Boolean).join(" · ") || null);
+		if (!lines.length) return setToast(t("again_none"));
+		go("cart", { cart: [...base, ...lines], coupon: keep ? local.coupon : false, gone: keep ? local.gone : [], over: keep ? local.over : {} });
+	};
 	const go = (screenName, extra = {}) => {
 		patch({ screen: screenName, ...extra });
 		window.scrollTo(0, 0);
@@ -133,9 +148,9 @@ export default function App({ token }) {
 		if (e?.status === 401) return setMenu(null);
 		if (e?.body?.code === "in_chat") return patch({ error: "in_chat" });
 		// Refused after hours or with Pillow off: say so and reload the menu, which then shows Closed.
-		if (e?.body?.code === "closed") {
+		if (e?.body?.code === "closed" || e?.body?.code === "paused") {
 			readMenu(token).then((m) => m && setMenu(m));
-			return setToast(t("closed"));
+			return setToast(t(e.body.code));
 		}
 		setToast(t("error"));
 	};
@@ -159,10 +174,13 @@ export default function App({ token }) {
 		setSheet(null);
 	};
 	const pick = (item) => {
+		if (item.isGroup) return setSheet(item);
 		const plain = !item.extras.length && !item.steps.length && !item.requires_addon;
 		if (plain) return addLine({ key: `${item.id}:p`, menu_item_id: item.id, quantity: 1, note: null, extras: [], choices: [], unit: Number(item.price) });
 		setSheet(item);
 	};
+
+	const drop = (item) => patch((cur) => ({ cart: dropOne(cur.cart, item.id) }));
 
 	const continueCart = () =>
 		run(async () => {
@@ -198,8 +216,11 @@ export default function App({ token }) {
 	// Step out of a wait to the menu: a second cart starts empty.
 	const browseWhile = () => go("home", { browse: true, second: true, cart: [], coupon: false, gone: [], over: {} });
 	// The customer's own Cancel (Pay, or the 10-minute question): back to the menu with the cart to retry.
+	const [sure, setSure] = useState(false);
+	const [noting, setNoting] = useState(false); // the special request sheet over the wait
 	const cancelOwn = () =>
 		run(async () => {
+			setSure(false);
 			setState(await act("cancel", token));
 			nextOrder(local.cart);
 		});
@@ -211,17 +232,19 @@ export default function App({ token }) {
 		cart: () => go(local.cat ? "category" : "home"),
 		place: () => go("cart"),
 		coupons: () => go("home"),
+		orders: () => go("home"),
 	}[screen];
-	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: state?.stamps?.coupons ?? 0 };
+	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: state?.stamps?.coupons ?? 0, onHistory: history.length && screen === "home" ? () => go("orders") : undefined };
 
 	let body;
-	if (screen === "expired" || screen === "in_chat" || screen === "closed")
-		body = <Notice t={t} kind={screen} onBrowse={() => patch({ browse: true, screen: "home" })} />;
+	if (screen === "expired" || screen === "in_chat" || screen === "closed" || screen === "paused")
+		body = <Notice t={t} kind={screen} reopen={reopenAt(menu?.pause)} onBrowse={() => patch({ browse: true, screen: "home" })} />;
 	else if (screen === "home")
-		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
+		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
 	else if (screen === "category")
-		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} />;
+		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
 	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} />;
+	else if (screen === "orders") body = <Orders t={t} lang={lang} history={history} items={items} byId={byId} canOrder={canOrder} onAgain={(o) => (local.cart.length ? setAgain(o) : orderAgain(o, false))} />;
 	else if (screen === "cart")
 		body = (
 			<Cart
@@ -258,9 +281,9 @@ export default function App({ token }) {
 						setToast(t("reminded"));
 					})
 				}
-				onCancel={cancelOwn}
+				onCancel={() => setSure(true)}
 				onBrowse={browseWhile}
-				onRequest={() => go("request")}
+				onRequest={() => setNoting(true)}
 			/>
 		);
 	else if (screen === "confirming")
@@ -298,7 +321,7 @@ export default function App({ token }) {
 					})
 				}
 				onKpay={() => run(async () => setState(await act("kpay", token)))}
-				onCancel={cancelOwn}
+				onCancel={() => setSure(true)}
 			/>
 		);
 	else if (screen === "request")
@@ -326,7 +349,7 @@ export default function App({ token }) {
 
 	const menuScreen = screen === "home" || screen === "category";
 	return (
-		<div className="app">
+		<div className={`app${screen === "placed" ? " full" : ""}`}>
 			{screen !== "placed" && <Nav {...navProps} />}
 			{checking && screen !== "confirming" && screen !== "waiting" && (
 				<button className="checking mm" onClick={() => patch({ browse: false })}>
@@ -337,6 +360,24 @@ export default function App({ token }) {
 			{body}
 			{menuScreen && canOrder && <CartBar t={t} cart={local.cart} onOpen={() => go("cart")} />}
 			{sheet && <DishSheet item={sheet} cart={local.cart} notes={state?.dish_notes?.[sheet.id] ?? []} lang={lang} t={t} onAdd={addLine} onClose={() => setSheet(null)} />}
+			{sure && !asking && (screen === "waiting" || screen === "pay") && <SureCancel t={t} busy={busy} onCancel={cancelOwn} onKeep={() => setSure(false)} />}
+			{noting && !asking && screen === "waiting" && (
+				<RequestSheet
+					t={t}
+					lang={lang}
+					state={state}
+					busy={busy}
+					onClose={() => setNoting(false)}
+					onSend={(notes) =>
+						run(async () => {
+							setState(await act("notes", token, notes).catch((e) => (e?.body?.code === "step" ? readState(token) : Promise.reject(e))));
+							setNoting(false);
+							patch({ requestSent: true });
+						})
+					}
+				/>
+			)}
+			{again && screen === "orders" && <AgainSheet t={t} count={local.cart.length} order={again} onReplace={() => orderAgain(again, false)} onAdd={() => orderAgain(again, true)} onClose={() => setAgain(null)} />}
 			{asking && <AskCancel t={t} busy={busy} onCancel={cancelOwn} onWait={() => run(async () => setState(await act("extend", token)))} />}
 			{toast && (
 				<div className="toast mm" role="status">

@@ -1152,3 +1152,130 @@ With the shop closed and Damian's go, I released order requests: the migration, 
 Damian approved the grouping/settings/customer-link mockups with two changes (plain group card; ထည့်မယ် button like the POS), logged to build later. He then reported that fee, approve and cancel failed in production after he did a staff stock count. The auth logs showed the admin account being logged out on one device to switch to Staff, and because logout was global it killed the admin login on his phone too; Pillow refused those calls. I made logout local-only and gave the 401 a clear message (PR #79, merged to develop). The "customer cancelled" notices were real taps on the order page Cancel, which has no confirm step; I suggested adding one.
 
 Damian chose to ask for the name on the order page. I mocked up the place screen with one required Name field (delivery and pick up, prefilled for known customers) and sent it for approval.
+
+Damian set the name placeholder to "Messenger ကနာမည်နဲ့တူရပါမယ်" and asked to build and release. I added the required name field and Pillow saving it, tested and rehearsed it, and released it after 01:40: order site first, then Pillow.
+
+Damian logged four new fixes: the missing minus button in the order app menu list, "Submitted by Pillow" instead of "Order page" on POS order cards, a fuller Order requests page like the other admin pages, and two Pillow Messenger lines (approved now says to upload the slip in the App; the placed message sends the tracking link as a separate message).
+
+Damian set the menu row control: "− ฿price +" on each Order App menu row. He asked for the list of everything pending to build.
+
+Damian noticed Dashboard sales went from 128 to -128 after a refund. He is right: the refund was subtracted twice. I explained and asked for the go to fix.
+
+Damian logged seven more items (QR card fill, no request toasts + mobile toast style, stock check redesign, category card settings, Messenger tag in Customers, request card revamp) and asked whether customers store stamps. I answered (they are worked out from page orders, not stored) and made mockups for the four that need one.
+
+Damian said yes to fee quick buttons/clock times, the customer Cancel confirm, and dropping the AI-era settings plus "If out, suggest". He asked where stamps live: they are counted from the chat's orders by Messenger ID, so an expired link loses nothing. He chose Enough/Fewer/None left with a 0-20 slider for stock checks, asked for macOS-style variants of the requests list, and corrected the home card blend plus added banners. I redid the mockup (v2).
+
+Damian chose the notification cards for Order requests but on the normal page background, name in the card top line with the Messenger icon, no bar above, empty message from R2. He approved all other v2 designs. I added B1/B2 to the mockup.
+
+Damian approved B1 and B2. All of the v3 mockup is approved and ready to build.
+
+Damian sent the real stock-check clip. The database was already sending the stock-check alert; the bridge only had a placeholder sound. I swapped in his clip in print-bridge (PR into its main), touching nothing else.
+
+Merged print-bridge PR #4 on Damian's go.
+
+
+## 2026-12-24 · Overnight build of the approved backlog
+
+Damian asked me to build everything logged and approved in one go, push it all to develop, and not ask anything while he slept; my calls go in a report at the end. Mid-build he added: phone toasts like desktop, "improvise" on the Cancel confirm and on the fee buttons and clock times, and a discount field on the request sheet for admins before approving.
+
+What got built, one PR each into develop: the spinner (#81), the Dashboard double refund fix (#84), "Submitted by Pillow", Pillow's approved and placed lines, the square QR card, toasts, the Messenger tag in Customers (#85), the order app stepper and Cancel confirm, staff discounts and the request discount (#86), the stock check slider plus a guard so only admins change a paid order's discount (#87), the B1/B2 request cards with Remind and linking an old customer (#88), slips compressed and purged after 30 days (#89), Settings › Pillow with pause, stamps, ticks, fee buttons and request clock (#90), menu grouping in POS, Order App and the editor (#91), App home banners and category cards with their settings (#92), and hiding the AI-era settings plus removing "If out, suggest" (#93).
+
+The automated security review flagged two things on App home and I fixed both before the last merge: the public menu was handing out banner names (the sheet promises "only you see it") and banners that were off, and the settings page could save over the other order page settings after a failed read. A similar earlier finding about link-customer privacy got an exact-phone match and a no-takeover guard.
+
+Calls I made, for Damian to change if he wants:
+- Pay window stays a fixed 30 minutes (it is in copy and screens); clock auto-cancel is at ask + 5 so "wait 5 more minutes" stays true; fee buttons up to 3; clock limits in the sheet.
+- Remind is once per approval; a card's Paid acts without opening the slip (as in the mockup); ended cards have no buttons; more than 3 dishes shows "N items"; desktop shows the cards in a grid.
+- Link customer: Change unlinks instead of merging; a customer already on another Messenger is refused. I'd still suggest a confirm step (the mockup had none).
+- Menu groups: none seeded; a group with one item left shows as that item; search lists real items; picking another flavour keeps the add-ons it shares.
+- App home: the Popular card stays (not in the mockup's list); old pictures aren't deleted on replace; banners respect reduced motion; with no settings the app looks as today.
+- AI-era: the Orders by switch stays as the rollback; Gemini key, Personality, Shop notes and Gemini use show only while it is on Gemini. Numbers and Feedback stay. DB columns and messenger code untouched.
+- Also kept as before: AskCancel unconfirmed, error toasts kept, phone toast colour #2b2118, dashboard hour bars still count refunded orders, "Messenger bot" label, placed-message link wording.
+
+Not fixed (pre-existing): staff can edit lines of a paid pending order and change its total. Other settings sheets share the failed-read save pattern.
+
+Nothing is in production. Damian's go is needed for migrations 20261225100000 to 20261225100900, the messenger and purge-proofs deploys, and develop → main. His own to-dos stand: shop laptop print-bridge pull and restart, brief staff and admins, regroup delivery places into buildings, set groups in the menu editor, add banners if wanted.
+
+## 2026-12-23 — Local test links, then App home round 2
+
+Damian asked for test links. The new work needs the 10 migrations that aren't on production, so the links are local: POS at localhost:5173 and the Order App at /o/<token>, with a 7-day test token added by SQL (tokens must be 32 characters). The Order App first showed a connection error: it reads its state through the `messenger` function, and the local function runtime was stopped. I served the functions with an env file of fake keys only (scratchpad), so a test order can't message real Telegram or Messenger chats. I stopped the old dev server in his Terminal tab 3 when he said "stop all".
+
+He asked where stamps and coupons live. My answer: in the one Supabase database. Nothing is stored as a counter. `stamp_status(psid)` counts them each time from the customer's app orders (`bot_orders` with source page, not cancelled) and their `orders.subtotal`, minus `bot_orders.coupon` uses, under the rules in `app_settings.order_page`. POS orders don't count, and stamps follow the Messenger account.
+
+After testing, he said yes to deleting old pictures, and asked for four things: no tilt on the Pay ticket; fix the banner carousel (broken, with a rounded top); a text colour on Home cards; menu tags as Home cards. The carousel cause: its scroller used the class `track`, which the page already styles as the dark rounded "track order" button (rounded corners, dark background, an 8px gap, centred). That made the rounded top, the black bar and the half slides. I renamed it to `slides`. Tag cards: every menu tag with dishes except night and day (those pick the menu by time of day). They start off, open a list of the tagged dishes like Popular, and use the picture `tag-<tag>.webp` unless one is uploaded. Burmese tag titles are drafts. Text colour: dark or white dots, or any colour. Picture clean-up: after each App home save, anything in `home/` that the saved setting doesn't use is deleted, which also catches pictures picked and never saved. PR #95 merged into develop. Migration 20261225100900 was edited in place (still not in production) to send `text`; locally I only reloaded that function so his test data stays. pgTAP: app_home 7/7. Three other database tests (printer queue, late delivery, combine) fail only because of his local test orders and an unprinted job; they passed on a clean reset.
+
+Follow-up the same day: the automated security review flagged that the clean-up worked from the page's own copy of the setting. Fixed in PR #97: it re-reads the stored setting, leaves files under a day old (a sheet may be open elsewhere), and saving no longer drops saved cards for a category or tag that has no dishes right now.
+
+## 2026-12-23 — Order App mini animations
+
+Damian asked where light animations would help. I suggested putting them where a tap gets no answer yet. He picked:
+- the add-to-order bounce, with the cart bar's count and total ticking;
+- the cart bar sliding up;
+- the Home cards fading up on the first visit;
+- dots bursting from the Placed/Approved moment;
+- presses that give a little.
+
+He also added:
+- the Pay ticket fading in upwards;
+- a "liquid" switch on the category tabs and on Deliver/Pickup;
+- the Waiting screen's special request opening as a sheet right there, instead of taking him to the request screen.
+
+Built through the impeccable animate playbook, all short ease-out CSS:
+- **Liquid pill:** a dark pill moves its leading edge first and the trailing edge catches up 60 ms later. On the tabs it's measured from the picked tab. On Deliver/Pickup it's pure CSS (`:has`); older browsers keep the plain switch.
+- **Press give:** uses the `scale` property, so the cart bar's own centring transform stays intact.
+- **Approved has no seal:** approval goes straight to Pay, so the dots burst from Pay's total there.
+- **Request sheet:** reuses the request screen's fields (now `RequestFields`); it sits as tall as its content.
+- **Reduced motion:** movement off, fades kept.
+
+I skipped the motion-capture review and the browser click-through, per his rule on browser checks. A quick look did catch the tab pill measuring its right edge from the scroll width, which I fixed. PR #98 merged into develop.
+
+Damian then saw a green box behind the cart bar total and a beige band under the Placed screen. The green box was another name clash: my rolling-number class "tick" is the page's green check-box style; renamed "roll". The band was the 96px the app keeps for the cart bar; the Placed screen now drops it. PR #100.
+
+## 2026-12-23 · My orders (Order again)
+
+Damian asked for an order history page in the Order App so customers can order past orders again. We talked through grouped dishes: the cart keeps the exact kind picked, so the same kind comes back; a sold-out kind is left out and named, with no automatic swap. I made the mockup on a canvas (clock button by Coupons, My orders cards with Order again, the "cart already has dishes" sheet, the cart after Order again with the left-out toast). He said "Build it".
+
+Built it as drawn. One database function, `order_page_history`, gives the chat's last 20 placed or delivered orders (app and Pillow), already in the cart's shape and without the dishes the shop marked sold out at the time. The page works out what can come back from today's menu (`reorderLines`): today's prices, stock caps, and dishes not on today's menu, off, held or with a gone combo kind are left out; gone add-ons are dropped. Order again is off when the shop isn't taking app orders. Tests: pgTAP 9, vitest 1096 all green, lint clean. PR #101 merged into develop. The new migration joins the production queue; nothing went to production. Not tried in the browser (his rule). The screen's component test was written after the component, not first.
+
+## 2026-12-23 · Other place with a location pin
+
+Damian wanted customers outside the nearby list to give their location, so staff can check the Bolt price. We looked at free options: the phone's own location, OpenStreetMap search, Google. He liked "use my location" and asked for a plus code (QJ8V+C2 Bangkok) since staff paste those into Bolt (he confirmed Bolt takes them), and for "New place" to become "Other" with "Deliver with Bolt/Grab" and the placeholder "Building name or Address". I mocked it on a canvas (found, not allowed, what staff see); he asked for the nearby places to fold into one button when Other is picked, then said "Build it".
+
+Built: plus codes are worked out in the page (open standard, no service). The map is Leaflet with OpenStreetMap tiles, loaded only when Other is picked; it tries the phone's location once on open (my call), the pin can be dragged or tapped, and without a location it waits at the shop with a note. The code goes in a new column `bot_orders.plus_code` (format-checked), saved by Pillow's place step for Other only, and shows on the staff request with Copy and Open in Maps. The address on the kitchen ticket is unchanged. Tests: pgTAP 4, vitest 1105, lint clean, build OK. PR #103 into develop; migration 20261225101100 and the messenger deploy join the production queue. Not tried in the browser. Not done: the code on the active order card after Paid, and keeping it with the saved place.
+
+## 2026-12-23 · Map showed "Access blocked"
+
+Damian saw OpenStreetMap's "Access blocked" picture instead of the map. Cause: the order page sets no-referrer so the token in the link never leaks, and OSM refuses tile requests with no referrer (checked: 403 blocked image without one, real tile with the site's origin). Fix: map tiles alone send the site's origin (strict-origin), never the path. The rest of the page keeps no-referrer. Merged into develop; the returning-customer boards wait for his answer.
+
+## 2026-12-23 · Pin and plus code dropped
+
+Damian: "Nevermind with Pin rendering and Address code thing. We can have customer add their Building name / address." I took out the map, the pin, the plus code, the bot_orders.plus_code column (its migration had never reached production, so the file was deleted) and the staff Copy / Open in Maps. Kept: Other with "Deliver with Bolt/Grab", the "Building name or Address" placeholder and the folded nearby places. The production queue is back to 20261225100000 … 20261225101000. The returning-customer name with Edit (from the same mockup) is still waiting on his answer.
+
+## 2026-12-23 · Returning customer's name with Edit
+
+Damian asked that a customer who ordered before and is linked sees their name without typing it, with Edit beside it that renames the linked customer. I found the page never received a name at all, so everyone typed it each time. Built from mockup boards 4 and 5: the page gets the linked customer's name (not the "Messenger customer" placeholder), shows it as text with ပြင်မယ်; Edit opens the box with a line saying the name will be kept, and Cancel puts it back. My call: the rename happens when staff approve the order, not when it is sent, so a cancelled request renames nobody; chat orders (Facebook name) never rename, and a name another customer already has keeps the old one. Migration 20261225101200_known_name joins the production queue. Burmese lines are drafts.
+
+## 2026-12-23 · Name and phone first
+
+Damian asked to move the Name and Phone fields above the saved place. Done for delivery: name, phone, then the places. My call: the phone box now always shows in delivery instead of appearing once a place is picked (that would push the page around above the tap); it is still required only for a saved or typed place and optional for nearby places. Pickup is unchanged (name only, already at the top).
+
+## 2026-12-23 · Logo on the kitchen slip
+
+Damian wanted the logo (no circle) in place of the "SHAL PHYOKE" text at the top of the printer's slip. I drew mock slips at the printer's 576 dots in black and white: 300 dots, then 200, then 150 (about 21 mm); at 150 the logo is made black and white with a gentler cutoff so its thin lines stay solid. He picked 150 and said: printer's slip only, not the Order App. Built in print-bridge (PR #5, merged to main): images/slip-logo.png at print size, loaded once at start and printed centred; "A Burmese Tea House" stays; a missing file prints the old name. print_jobs untouched. Not printed on the real printer yet: the bridge needs a pull and restart at the shop.
+
+## 2026-12-23 · Pickup order type
+
+Damian wanted Pickup as its own order type, with its own colour on Active orders, in the POS and the Order App. I mapped where it touches and set the rules: Takeaway stays the walk-in with a buzzer, Pickup is ordered ahead (Order App, Messenger, phone) and collected; app and chat pickups become Pickup; the POS Pickup button is for everyone, Delivery stays admins-only; past orders stay as they are; Pickup gets the theme's blue. He said "Yes, mockup next". I created a canvas with three boards (Active orders, New order, Order history) and listed my calls: a colour key under the heading, "Order App" / "Messenger" (or the phone) as a pickup card's second line, a required name, and the heading "Takeaway, Pickup & Delivery". He said "Build it".
+
+Built in PR #114 into develop. Two migrations: 20261225101300 adds the enum value alone (Postgres won't use a new value in the transaction that adds it); 20261225101400 copies table_label (slip says Pickup), order_link, mark_ready and combine_orders (accept pickup; the combine error now says "orders of different types") and bot_place_order (app/chat pickups saved as pickup). POS: toggle, name + phone fields, no buzzer picker, name required, payload sends the phone, blue cards with the key and source line, history filter and avatar, sheets and drafts name it, combine hints say e.g. "Pickup, not delivery". Order App pay screen and Pillow's order copy say Pickup; the status page follows the takeaway steps. print-bridge needs nothing. The cancel ticket's fallback name for an unnamed non-dine-in order still says Takeaway; a pickup always has a name, so I left it.
+
+Checks: pgTAP pickup 9/9, status_link, order_page, messenger_flow, pillow, known_name, order_requests, ride_cost, order_history pass; combine_orders fails only test 15 locally because 3 slips from earlier hand testing sit in the local print_jobs. vitest 1107, lint clean, build OK. No browser test by me. Production waits for Damian's go after 22:00.
+
+## 2026-12-23 · Print-bridge on main, test links, greeting picture
+
+Damian asked me to merge the latest printer changes to main in print-bridge. They already were: PRs #1 to #5 (cash slips, print width, stock-check sound and clip, the logo) had all gone straight into main, because print-bridge has no develop branch. He asked whether I'd been merging straight to main; I said yes, that I'd applied the develop-then-main rule only to the admin repo, which was my mistake, and offered a develop branch plus a saved rule. He hasn't answered that yet. The five old branches (pm2, code-quality, code-revamp, printer-simulator, delivery-pager) were left alone.
+
+He asked for Order App test links. I gave the existing returning-customer link and added a fresh one (damiantest…0002, local only, until Dec 30).
+
+Then: add a picture to Pillow's greeting buttons, with a setting to replace it and a cron that wipes replaced pictures. I offered one card (picture cropped square, the greeting line, the button) or a picture followed by the usual message; he chose one card with the square crop. I created a mockup with the settings sheet and the Messenger card, listing my calls: an on/off switch, the picture only on the first greeting, a 7-day wait before deleting, and shrinking before upload. I flagged that the existing greeting line has ရှင့်. He said "Build it".
+
+Built in PR #116. Pillow sends a generic-template card when the setting is on, and falls back to the plain greeting if the card fails. The settings row's sub says Sending / Off / None yet: the mockup showed a picture name there, but the sheet has no name field, so I used the state. Migration 20261225101500 adds due_greeting_files() and lets purge_due_proofs run purge-proofs for them; purge-proofs now handles a kind with no row to clear. Checks: pgTAP greeting_picture 4/4 and purge_slips pass; vitest 1111; lint clean; build OK; the bot files compile (no Deno here for a type check). Not tried in Messenger; that needs production.

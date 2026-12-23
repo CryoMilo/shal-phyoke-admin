@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerName, nearbyAddress, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -40,7 +40,8 @@ describe("stock asks", () => {
 	], menu);
 	it("groups dishes by shared item", () => {
 		expect(asks(items, sources, [])).toEqual([
-			{ kind: "shared", source_id: "ek", name: "Ei Kyar Kway", need: 6, parts: "2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +", numbers: [1, 2, 3, 4, 5] },
+			{ kind: "shared", source_id: "ek", name: "Ei Kyar Kway", need: 6, parts: "2 ပဲအီကြာ ×2, 2 မုန့်ဟင်းခါး +",
+				used: [{ as: "dish", line: "ပဲအီကြာ", qty: 2, each: 2 }, { as: "addon", line: "မုန့်ဟင်းခါး", qty: 2, each: 1 }], numbers: [1, 2, 3, 4, 5] },
 		]);
 	});
 	it("skips known counts and answered ones", () => {
@@ -268,5 +269,31 @@ describe("customerName", () => {
 		expect(customerName("   ")).toBeNull();
 		expect(customerName(undefined)).toBeNull();
 		expect(customerName(42)).toBeNull();
+	});
+});
+
+describe("pause app orders", () => {
+	const now = new Date("2026-12-23T07:00:00Z");
+	it("on until its end time, or until turned off", () => {
+		expect(pausedNow({ pause: null }, now)).toBe(false);
+		expect(pausedNow({ pause: { until: "2026-12-23T07:30:00Z" } }, now)).toBe(true);
+		expect(pausedNow({ pause: { until: "2026-12-23T06:59:00Z" } }, now)).toBe(false);
+		expect(pausedNow({ pause: { until: null } }, now)).toBe(true);
+	});
+	it("a paused shop takes no new orders", () => {
+		expect(takingOrders({ pause: { until: null } }, now)).toBe(false);
+	});
+});
+
+describe("clock times from settings", () => {
+	const t0 = Date.parse("2026-12-22T03:00:00Z");
+	const at = (m: number) => new Date(t0 + m * 60_000);
+	const d = { status: "slip_wait", stage_at: new Date(t0).toISOString(), count_with: null, count_at: null, counting: false, sounded: 0, nudged_at: null, ask_cancel: false };
+	it("nudges and asks on the shop's own minutes; cancels 5 minutes after asking", () => {
+		const clock = { nudge: 4, ask: 6 };
+		expect(clockActions(d, at(3), true, clock)).toEqual([]);
+		expect(clockActions(d, at(4), true, clock)).toEqual(["nudge"]);
+		expect(clockActions({ ...d, nudged_at: at(4).toISOString() }, at(6), true, clock)).toEqual(["ask_cancel"]);
+		expect(clockActions(d, at(11), true, clock)).toEqual(["timeout"]);
 	});
 });

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
@@ -139,8 +139,12 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const [where, setWhere] = useState(saved ? "saved" : "");
 	const [building, setBuilding] = useState(null);
 	const [address, setAddress] = useState("");
+	const [showNear, setShowNear] = useState(false);
 	const [phone, setPhone] = useState(saved?.phone ?? d.phone ?? "");
-	const [name, setName] = useState(state?.name ?? "");
+	// A returning customer's name shows as text with Edit; a changed name renames them on approval (Damian, 2026-12-23).
+	const known = state?.name?.trim() || "";
+	const [name, setName] = useState(known);
+	const [editing, setEditing] = useState(!known);
 	const nameOk = !!name.trim();
 	const [tried, setTried] = useState(false);
 	const open = where.startsWith("near:") ? places.find((p) => `near:${p.place}` === where) : null;
@@ -164,10 +168,22 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 			return onPlace({ fulfilment: "delivery", nearby: savedHit.place.place, building: savedHit.building, phone: phone.trim() || null, name: who });
 		onPlace({ fulfilment: "delivery", address: where === "saved" ? saved.address : address, phone: phone.trim(), name: who });
 	};
-	const nameBox = (
+	const nameBox = !editing ? (
+		<>
+			<div className="lbl">{t("name")}</div>
+			<div className="namerow">
+				<span>{known}</span>
+				<button type="button" className="mm" aria-label={t("name_edit_label")} onClick={() => setEditing(true)}>
+					<Icon name="edit" />
+					{t("name_edit")}
+				</button>
+			</div>
+		</>
+	) : (
 		<>
 			<div className="lbl">{t("name")}</div>
 			<input
+				autoFocus={!!known}
 				className={`input${tried && !nameOk ? " bad" : ""}`}
 				autoComplete="name"
 				maxLength={40}
@@ -177,6 +193,21 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 				aria-label={t("name")}
 			/>
 			{tried && !nameOk && <p className="err mm">{t("name_need")}</p>}
+			{known && (
+				<>
+					<p className="namekeep mm">{t("name_keep")}</p>
+					<button
+						type="button"
+						className="ghost no wide mm"
+						onClick={() => {
+							setName(known);
+							setEditing(false);
+						}}
+					>
+						{t("cancel_order")}
+					</button>
+				</>
+			)}
 		</>
 	);
 	return (
@@ -207,83 +238,100 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 					{nameBox}
 				</>
 			) : (
-				<div role="radiogroup">
-					{saved && (
-						<>
-							<div className="lbl">{t("saved")}</div>
-							<button className="place" role="radio" aria-checked={where === "saved"} onClick={() => setWhere("saved")}>
-								<span className="ic">
-									<Icon name="home" />
-								</span>
-								<div>
-									<div className="mmn">{saved.address}</div>
-									{saved.phone && <div className="sub num">{saved.phone}</div>}
-								</div>
-								<span className="fee mm num">{savedHit ? `฿${savedHit.place.fee}` : t("admin_fee")}</span>
-							</button>
-						</>
-					)}
-					{places.length > 0 && <div className="lbl">{t("nearby")}</div>}
-					{places.map((p) => {
-						const on = where === `near:${p.place}`;
-						return (
-							<div key={p.place} className={`pgrp${on ? " on" : ""}`}>
-								<button className="pg-h" role="radio" aria-checked={on} aria-expanded={p.buildings?.length ? on : undefined} onClick={() => pickPlace(p)}>
-									<span className="mmn">{p.place}</span>
-									<span className="num">฿{p.fee}</span>
-								</button>
-								{on && p.buildings?.length > 0 && (
-									<>
-										<div className="sub mm">{t("which_building")}</div>
-										<div className="bchips" role="radiogroup" aria-label={t("which_building")}>
-											{p.buildings.map((b) => (
-												<button key={b} role="radio" aria-checked={building === b} onClick={() => setBuilding(b)}>
-													{b}
-												</button>
-											))}
-										</div>
-										{tried && !building && <p className="err mm">{t("building_need")}</p>}
-									</>
-								)}
-							</div>
-						);
-					})}
-					<button className="else" role="radio" aria-checked={where === "new"} onClick={() => setWhere("new")}>
-						<Icon name="pin" />
-						<span>
-							<span className="mmn mm">{t("new_place")}</span>
-							<small className="mm">{t("admin_fee")}</small>
-						</span>
-					</button>
-					{where === "new" && (
-						<textarea
-							className={`input${tried && !address.trim() ? " bad" : ""}`}
-							value={address}
-							maxLength={300}
-							placeholder={t("address_ph")}
-							onChange={(e) => setAddress(e.target.value)}
-							aria-label={t("address_ph")}
-						/>
-					)}
+				<>
+					{/* Name and phone first, places after (Damian, 2026-12-23). The phone is still optional for nearby places. */}
 					{nameBox}
-					{needPhone && (
-						<>
-							<div className="lbl">{t("phone")}</div>
-							<input
-								className={`input num${tried && !phoneOk ? " bad" : ""}`}
-								type="tel"
-								inputMode="tel"
-								autoComplete="tel"
-								value={phone}
-								placeholder={t("phone_ph")}
-								onChange={(e) => setPhone(e.target.value)}
-								aria-label={t("phone")}
+					<div className="lbl">{t("phone")}</div>
+					<input
+						className={`input num${tried && needPhone && !phoneOk ? " bad" : ""}`}
+						type="tel"
+						inputMode="tel"
+						autoComplete="tel"
+						value={phone}
+						placeholder={t("phone_ph")}
+						onChange={(e) => setPhone(e.target.value)}
+						aria-label={t("phone")}
+					/>
+					{tried && needPhone && !phoneOk && <p className="err mm">{t("phone_need")}</p>}
+					<div role="radiogroup">
+						{saved && (
+							<>
+								<div className="lbl">{t("saved")}</div>
+								<button className="place" role="radio" aria-checked={where === "saved"} onClick={() => setWhere("saved")}>
+									<span className="ic">
+										<Icon name="home" />
+									</span>
+									<div>
+										<div className="mmn">{saved.address}</div>
+										{saved.phone && <div className="sub num">{saved.phone}</div>}
+									</div>
+									<span className="fee mm num">{savedHit ? `฿${savedHit.place.fee}` : t("admin_fee")}</span>
+								</button>
+							</>
+						)}
+						{places.length > 0 && where === "new" && !showNear ? (
+							<button type="button" className="fold" aria-expanded="false" onClick={() => setShowNear(true)}>
+								<span className="mm">{t("nearby")}</span>
+								<small className="mm num">{t("nearby_fold", { n: places.length, fee: Math.min(...places.map((p) => Number(p.fee))) })}</small>
+								<Icon name="down" />
+							</button>
+						) : (
+							places.length > 0 && <div className="lbl">{t("nearby")}</div>
+						)}
+						{(where !== "new" || showNear) &&
+							places.map((p) => {
+							const on = where === `near:${p.place}`;
+							return (
+								<div key={p.place} className={`pgrp${on ? " on" : ""}`}>
+									<button className="pg-h" role="radio" aria-checked={on} aria-expanded={p.buildings?.length ? on : undefined} onClick={() => pickPlace(p)}>
+										<span className="mmn">{p.place}</span>
+										<span className="num">฿{p.fee}</span>
+									</button>
+									{on && p.buildings?.length > 0 && (
+										<>
+											<div className="sub mm">{t("which_building")}</div>
+											<div className="bchips" role="radiogroup" aria-label={t("which_building")}>
+												{p.buildings.map((b) => (
+													<button key={b} role="radio" aria-checked={building === b} onClick={() => setBuilding(b)}>
+														{b}
+													</button>
+												))}
+											</div>
+											{tried && !building && <p className="err mm">{t("building_need")}</p>}
+										</>
+									)}
+								</div>
+							);
+						})}
+						<button
+							className="else"
+							role="radio"
+							aria-checked={where === "new"}
+							onClick={() => {
+								setWhere("new");
+								setShowNear(false);
+							}}
+						>
+							<Icon name="pin" />
+							<span>
+								<span className="mmn mm">{t("new_place")}</span>
+								<small className="mm">{t("other_desc")}</small>
+							</span>
+						</button>
+						{where === "new" && <div className="lbl">{t("address_lbl")}</div>}
+						{where === "new" && (
+							<textarea
+								className={`input${tried && !address.trim() ? " bad" : ""}`}
+								value={address}
+								maxLength={300}
+								placeholder={t("address_ph")}
+								onChange={(e) => setAddress(e.target.value)}
+								aria-label={t("address_ph")}
 							/>
-							{tried && !phoneOk && <p className="err mm">{t("phone_need")}</p>}
-						</>
-					)}
-					{tried && where === "" && <p className="err mm">{t("place_need")}</p>}
-				</div>
+						)}
+						{tried && where === "" && <p className="err mm">{t("place_need")}</p>}
+					</div>
+				</>
 			)}
 			<div className="btmcta">
 				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={go}>
@@ -387,8 +435,31 @@ export function AskCancel({ t, busy, onCancel, onWait }) {
 					<button className="ghost no mm" disabled={busy} onClick={onCancel}>
 						{t("cancel_order")}
 					</button>
-					<button className="cta mm" disabled={busy} onClick={onWait}>
+					<button className={`cta mm${busy ? " busy" : ""}`} disabled={busy} onClick={onWait}>
 						{t("wait_more")}
+					</button>
+				</div>
+			</div>
+		</>
+	);
+}
+
+// One tap on Cancel asks first (Damian, 2026-12-23): taps by mistake cancelled real orders.
+export function SureCancel({ t, busy, onCancel, onKeep }) {
+	return (
+		<>
+			<div className="scrim" onClick={onKeep} />
+			<div className="ask" role="dialog" aria-modal="true" aria-labelledby="sure-h">
+				<div className="grab" />
+				<h2 id="sure-h" className="mm">
+					{t("sure_cancel")}
+				</h2>
+				<div className="rgrp">
+					<button className="ghost no mm" disabled={busy} onClick={onCancel}>
+						{t("cancel_order")}
+					</button>
+					<button className="cta mm" disabled={busy} onClick={onKeep}>
+						{t("keep_order")}
 					</button>
 				</div>
 			</div>
@@ -461,7 +532,10 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 			<div className="payhead">
 				<div>
 					<h1 className="mm">{t("pay")}</h1>
-					<b className="num">฿{Number(state.quote?.total ?? 0)}</b>
+					<b className="num burstwrap">
+						฿{Number(state.quote?.total ?? 0)}
+						<Burst />
+					</b>
 				</div>
 				{left != null && (
 					<span className="timer mm num">
@@ -480,10 +554,12 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 				</div>
 			)}
 			{w?.qr_url && (
-				<div className="qr">
-					<img src={w.qr_url} alt={`${label[w.method] ?? w.method} QR`} />
-					{(w.bank || w.name) && <div className="who mm">{[w.bank, w.name].filter(Boolean).join(" · ")}</div>}
-				</div>
+				<>
+					<div className="qr">
+						<img src={w.qr_url} alt={`${label[w.method] ?? w.method} QR`} />
+					</div>
+					{(w.bank || w.name) && <div className="who qrwho mm">{[w.bank, w.name].filter(Boolean).join(" · ")}</div>}
+				</>
 			)}
 			{acct?.number && (
 				<div className="acct">
@@ -537,21 +613,18 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 	);
 }
 
-export function Request({ t, lang, state, busy, sendLabel, onSend }) {
+// The special request's ticks, usual notes and free text. A screen after the slip; a sheet over the wait (Damian, 2026-12-23).
+const NO_PICKS = { ticks: [], usual: [], text: "" };
+function RequestFields({ t, lang, state, v, setV }) {
 	const ticks = state?.ticks ?? [];
 	const usual = state?.usual_notes ?? [];
-	const [on, setOn] = useState([]);
-	const [chips, setChips] = useState([]);
-	const [text, setText] = useState("");
-	const flip = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+	const flip = (key, x) => setV({ ...v, [key]: v[key].includes(x) ? v[key].filter((y) => y !== x) : [...v[key], x] });
 	return (
-		<main className="page">
-			<Progress at={4} />
-			<h1 className="h">{t("request")}</h1>
+		<>
 			{ticks.length > 0 && (
 				<div className="card" style={{ padding: "4px 14px" }}>
 					{ticks.map((k) => (
-						<button key={k.key} className="ch" role="checkbox" aria-checked={on.includes(k.key)} onClick={() => flip(on, setOn, k.key)}>
+						<button key={k.key} className="ch" role="checkbox" aria-checked={v.ticks.includes(k.key)} onClick={() => flip("ticks", k.key)}>
 							<span className="box" />
 							<span className="mmn">{k[lang] ?? k.my}</span>
 						</button>
@@ -563,8 +636,8 @@ export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 					<div className="lbl">{t("usual")}</div>
 					<div className="chips">
 						{usual.map((u) => (
-							<button key={u} className="mm" aria-pressed={chips.includes(u)} onClick={() => flip(chips, setChips, u)}>
-								{chips.includes(u) && <Icon name="check" style={{ width: 14, height: 14 }} />}
+							<button key={u} className="mm" aria-pressed={v.usual.includes(u)} onClick={() => flip("usual", u)}>
+								{v.usual.includes(u) && <Icon name="check" style={{ width: 14, height: 14 }} />}
 								{u}
 							</button>
 						))}
@@ -572,9 +645,20 @@ export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 				</>
 			)}
 			<div className="lbl">{t("anything")}</div>
-			<textarea className="input" value={text} maxLength={200} placeholder={t("note_ph")} onChange={(e) => setText(e.target.value)} aria-label={t("anything")} />
+			<textarea className="input" value={v.text} maxLength={200} placeholder={t("note_ph")} onChange={(e) => setV({ ...v, text: e.target.value })} aria-label={t("anything")} />
+		</>
+	);
+}
+
+export function Request({ t, lang, state, busy, sendLabel, onSend }) {
+	const [v, setV] = useState(NO_PICKS);
+	return (
+		<main className="page">
+			<Progress at={4} />
+			<h1 className="h">{t("request")}</h1>
+			<RequestFields t={t} lang={lang} state={state} v={v} setV={setV} />
 			<div className="btmcta">
-				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend({ ticks: on, usual: chips, text })}>
+				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend(v)}>
 					<span className="mm">{sendLabel ?? t("send")}</span>
 					<Icon name="right" />
 				</button>
@@ -583,6 +667,57 @@ export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 	);
 }
 
+// Over the Waiting screen: the same request as a sheet, so the customer never leaves the wait.
+export function RequestSheet({ t, lang, state, busy, onSend, onClose }) {
+	const [v, setV] = useState(NO_PICKS);
+	useEffect(() => {
+		const esc = (e) => e.key === "Escape" && onClose();
+		document.addEventListener("keydown", esc);
+		document.body.style.overflow = "hidden";
+		return () => {
+			document.removeEventListener("keydown", esc);
+			document.body.style.overflow = "";
+		};
+	}, [onClose]);
+	return (
+		<>
+			<div className="dim" onClick={onClose} />
+			<div className="sh2 fit" role="dialog" aria-modal="true" aria-labelledby="req-title">
+				<div className="hd">
+					<div className="grab" />
+					<div className="r1">
+						<h2 id="req-title" className="mm">
+							{t("request")}
+						</h2>
+						<button className="x" onClick={onClose} aria-label={t("close")}>
+							<Icon name="x" />
+						</button>
+					</div>
+				</div>
+				<div className="body">
+					<RequestFields t={t} lang={lang} state={state} v={v} setV={setV} />
+				</div>
+				<div className="ft">
+					<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend(v)}>
+						<span className="mm">{t("send_request")}</span>
+						<Icon name="right" />
+					</button>
+				</div>
+			</div>
+		</>
+	);
+}
+
+// A few dots that fly out once from a moment worth marking: the order placed, the order approved (Damian, 2026-12-23).
+const BURST = ["#1c1a17", "#f39c12", "#fffaf0", "#9cc46b"];
+const Burst = () => (
+	<span className="burst" aria-hidden="true">
+		{Array.from({ length: 10 }, (_, i) => (
+			<i key={i} style={{ "--a": `${i * 36 + 8}deg`, "--d": `${i % 2 ? 44 : 58}px`, background: BURST[i % BURST.length] }} />
+		))}
+	</span>
+);
+
 export function Placed({ t, lang, state, trackUrl, onMenu }) {
 	const d = state.draft;
 	const q = state.quote ?? {};
@@ -590,6 +725,7 @@ export function Placed({ t, lang, state, trackUrl, onMenu }) {
 		<main className="done">
 			<div className="seal2">
 				<Icon name="check" />
+				<Burst />
 			</div>
 			<h1 className="h">{t("placed")}</h1>
 			<StampCard t={t} stamps={state.stamps} fresh={newStamps(state.stamps ?? { card: 0 }, q.subtotal ?? 0)} live />
@@ -701,16 +837,20 @@ export function Cancelled({ t, reason, byClock, onMenu }) {
 	);
 }
 
-export function Notice({ t, kind, onBrowse, onRetry }) {
-	const icon = { closed: "moon", in_chat: "chat", expired: "clock", error: "alert" }[kind];
+export function Notice({ t, kind, reopen, onBrowse, onRetry }) {
+	const icon = { closed: "moon", paused: "hour", in_chat: "chat", expired: "clock", error: "alert" }[kind];
 	return (
 		<main className="notice" aria-live="polite">
 			<div className="moon">
 				<Icon name={icon} />
 			</div>
 			<h1 className="h">{t(kind)}</h1>
-			{kind !== "error" && <p className="mm">{t(`${kind}_sub`)}</p>}
-			{kind === "closed" && (
+			{kind === "paused" ? (
+				<p className="mm">{reopen ? t("paused_at", { t: reopen }) : t("paused_soon")}</p>
+			) : (
+				kind !== "error" && <p className="mm">{t(`${kind}_sub`)}</p>
+			)}
+			{(kind === "closed" || kind === "paused") && (
 				<button className="ghost mm" onClick={onBrowse}>
 					{t("see_menu")} <Icon name="right" />
 				</button>

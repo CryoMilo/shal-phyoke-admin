@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 delete from public.cash_records; -- counts made on this stack by hand; rolled back at the end
-select plan(16);
+select plan(17);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000001', 'role', 'authenticated', 'app_metadata', app)::text, true);
@@ -46,10 +46,14 @@ reset role;
 select set_eq($$select from_method::text, to_method::text from public.order_payment_changes$$,
   $$values ('cash', 'qr'), ('qr', 'cash')$$, 'both switches are logged');
 
--- Discounts: staff cannot give one.
+-- Discounts: staff give them too (2026-12-23).
 select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
-select throws_ok($$update public.orders set discount_amount = 10 where id = 'a7000000-0000-0000-0000-000000000001'$$,
-  '42501', null, 'a POS account cannot give a discount');
+update public.orders set payment_status = 'unpaid', payment_method = null where id = 'a7000000-0000-0000-0000-000000000001';
+select lives_ok($$update public.orders set subtotal = 50, discount_amount = 10, total_amount = 40 where id = 'a7000000-0000-0000-0000-000000000001'$$,
+  'a POS account can give a discount');
+update public.orders set payment_status = 'paid', payment_method = 'cash' where id = 'a7000000-0000-0000-0000-000000000001';
+select throws_ok($$update public.orders set discount_amount = 20, total_amount = 30 where id = 'a7000000-0000-0000-0000-000000000001'$$,
+  '42501', null, 'but not on a paid order');
 
 select * from finish();
 rollback;

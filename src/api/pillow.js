@@ -1,6 +1,8 @@
 import { supabase } from "../services/supabase";
 import { run } from "./client";
 import { getSetting, saveSetting } from "./settings";
+import { compressImage } from "../utils/compressImage";
+import { unusedPictures } from "../components/settings/appHome";
 
 // Settings › Pillow: the Messenger bot's on/off switch and the Canva menu links it sends. Unset = on, no links.
 // seen: an admin has opened the page, so the Settings row drops its New tag.
@@ -56,3 +58,19 @@ export const uploadQr = async (method, file) => {
 };
 export const removeQr = (path) => run(supabase.storage.from("pillow").remove([path]));
 export const qrUrl = async (path) => (await run(supabase.storage.from("pillow").createSignedUrl(path, 3600))).signedUrl;
+
+// App home pictures (banners, category cards) and Pillow's greeting picture (folder "greeting"): made smaller first, then
+// into the public order-page bucket. Returns the path the settings keep; the URL is built from it.
+export const uploadHomePicture = async (file, max = 1600, folder = "home") => {
+	const small = await compressImage(file, max, 0.82).catch(() => file);
+	const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+	await run(supabase.storage.from("order-page").upload(path, small, { cacheControl: "31536000", contentType: small.type || "image/jpeg" }));
+	return path;
+};
+export const homePictureUrl = (path) => supabase.storage.from("order-page").getPublicUrl(path).data.publicUrl;
+// After a save: delete the home/ pictures the setting as stored (read again, not this page's copy) no longer uses (Damian, 2026-12-23).
+export const pruneHomePictures = async () => {
+	const [files, page] = await Promise.all([run(supabase.storage.from("order-page").list("home", { limit: 1000 })), getOrderPage()]);
+	const gone = unusedPictures((files ?? []).filter((f) => f.id), page.home); // folders have no id
+	if (gone.length) await run(supabase.storage.from("order-page").remove(gone));
+};

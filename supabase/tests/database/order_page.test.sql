@@ -2,7 +2,7 @@
 -- stamps from page orders, and the 2-minute timeout job.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(29);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category, requires_stock_check, tags) values
   ('fa000000-0000-0000-0000-000000000001', 'ရှမ်းခေါက်ဆွဲ', 'Shan noodles', 59, 'Noodles', false, '{day}'),
@@ -90,6 +90,17 @@ insert into public.bot_orders (id, psid, source, status, items, fulfilment, fee,
 select public.bot_place_order('da000000-0000-0000-0000-000000000008');
 select is((select o.discount_amount from public.orders o join public.bot_orders d on d.order_id = o.id where d.id = 'da000000-0000-0000-0000-000000000008'),
   0.00, 'no coupon without 10 stamps');
+
+-- An admin's discount on the request: in the quote, then the order's discount, with the note.
+insert into public.bot_orders (id, psid, source, status, items, fulfilment, fee, pay, discount) values
+  ('da000000-0000-0000-0000-000000000009', 'psid-no-stamps', 'page', 'approval_wait',
+   '[{"menu_item_id":"fa000000-0000-0000-0000-000000000001","name":"x","quantity":2,"price":59,"note":null,"stock_check":false}]', 'pickup', 0, 'promptpay', 20);
+select is((public.draft_quote('da000000-0000-0000-0000-000000000009') ->> 'total')::numeric, 98::numeric, 'the request discount is in the quote');
+select public.bot_place_order('da000000-0000-0000-0000-000000000009');
+select is((select o.discount_amount from public.orders o join public.bot_orders d on d.order_id = o.id where d.id = 'da000000-0000-0000-0000-000000000009'),
+  20.00, 'and becomes the order discount');
+select is((select o.notes from public.orders o join public.bot_orders d on d.order_id = o.id where d.id = 'da000000-0000-0000-0000-000000000009'),
+  'Discount ฿20', 'with a note');
 
 -- The 2-minute hand-over to a person is gone: the request clock (order_requests.test.sql) replaced it.
 select hasnt_function('public', 'order_page_late', 'the old 2-minute timeout is gone');

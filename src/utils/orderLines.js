@@ -58,7 +58,7 @@ export const filterHistory = (orders, { search = "", status = "all", type = "all
 	);
 };
 
-const TYPE_NAMES = { dine_in: "Dine in", takeaway: "Takeaway", delivery: "Delivery" };
+const TYPE_NAMES = { dine_in: "Dine in", takeaway: "Takeaway", pickup: "Pickup", delivery: "Delivery" };
 export const orderTypeName = (type) => TYPE_NAMES[type] ?? type;
 
 // What staff call an order: the customer, else its table (a takeaway's number is its buzzer).

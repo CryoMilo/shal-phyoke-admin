@@ -34,3 +34,36 @@ export const initials = (name) =>
 		.toUpperCase() || "?";
 export const placeOf = (r) => (r.fulfilment === "pickup" ? "Pickup" : r.address || "Delivery");
 export const stockPending = (r) => (r.asks ?? []).some((a) => a.answer === null);
+
+const clockOf = (ms) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+const SLIP = { promptpay: "PromptPay", truemoney: "TrueMoney" };
+
+// One card on the Order requests page (approved mockup B1, 2026-12-23): its section, stage, check chips and buttons.
+export function cardOf(r, now = new Date()) {
+	const t = tileOf(r, now);
+	const at = now.getTime();
+	const section = r.status === "approval_wait" || r.status === "slip_wait" ? "move" : r.status === "pay_wait" ? "customer" : "ended";
+	const when = `${t.minutes}m ago${t.reminded ? " · reminded" : ""}`;
+	const stage = r.status === "pay_wait" ? `Paying · ${Math.max(0, 30 - t.minutes)}m left` : t.badge;
+	const chips = [];
+	let primary = null;
+	let secondary = "Open";
+	if (r.status === "approval_wait") {
+		const pending = stockPending(r);
+		chips.push(
+			pending
+				? { icon: "count", text: r.count_with === "admin" ? "Count it" : `Staff counting${r.count_at ? ` ${clockOf(at - Date.parse(r.count_at))}` : ""}`, tone: "" }
+				: { icon: "count", text: "Stock", tone: "ok" }
+		);
+		const feeMissing = r.fulfilment === "delivery" && r.fee_done !== true;
+		if (r.fulfilment === "delivery") chips.push(feeMissing ? { icon: "bike", text: "Fee needed", tone: "need" } : { icon: "bike", text: `Fee ฿${Number(r.fee ?? 0)}`, tone: "ok" });
+		primary = pending && r.count_with === "admin" ? { label: "Count", open: true } : feeMissing ? { label: "Set fee", open: true } : { label: "Approve", route: "approve", off: pending };
+	} else if (r.status === "slip_wait") {
+		chips.push({ icon: "slip", text: `${SLIP[r.pay] ?? "Payment"} slip in`, tone: "ok" });
+		secondary = "View slip";
+		primary = { label: "Paid", route: "paid" };
+	} else if (r.status === "pay_wait") {
+		primary = r.nudged_at ? { label: "Reminded", route: "remind", off: true } : { label: "Remind", route: "remind", off: false };
+	}
+	return { section, tone: t.tone, when, stage, chips, primary, secondary };
+}

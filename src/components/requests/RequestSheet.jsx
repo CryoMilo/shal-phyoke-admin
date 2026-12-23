@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Bike, Check, Hand, Hourglass, MapPin, Phone } from "lucide-react";
+import { Bell, Bike, Check, Hand, Hourglass, MapPin, Phone, Tag } from "lucide-react";
 import CopyableText from "../common/CopyableText";
 import ComboMembers from "../orders/ComboMembers";
 import { GeneralNotes } from "../orders/GeneralNotes";
@@ -8,14 +8,17 @@ import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { posAct } from "../../api/requests";
 import { useStockChecks } from "../../queries/requests";
+import { useOrderPage } from "../../queries/pillow";
+import { DEFAULT_FEES } from "../settings/orderPageSettings";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
 import { CountBar } from "./CountBar";
+import { LinkPicker, LinkRow } from "./LinkCustomer";
+import { linkMessenger } from "../../api/customers";
 import { stockPending, tileOf } from "./requestLogic";
-import { StageTag } from "./RequestTile";
+import { StageTag } from "./RequestCard";
 
 // Quick fees, as Telegram's fee buttons were (approved mockup call), plus a number of your own.
-const QUICK_FEES = [20, 29];
 const STAGE = { approval_wait: "To approve", pay_wait: "Waiting for payment", slip_wait: "Slip to check" };
 
 const clock = (ms) => {
@@ -96,7 +99,7 @@ const Order = ({ r }) => {
 			<div className="space-y-1 py-3 text-sm">
 				{Number(q?.discount) > 0 && (
 					<div className="flex justify-between text-muted">
-						<span>Coupon</span>
+						<span>{r.coupon ? (Number(r.discount) > 0 ? "Coupon + discount" : "Coupon") : "Discount"}</span>
 						<span>-{formatBaht(q.discount)}</span>
 					</div>
 				)}
@@ -124,23 +127,29 @@ export function RequestSheet({ r, onClose }) {
 	const [reason, setReason] = useState("");
 	const [fee, setFee] = useState("");
 	const [changeFee, setChangeFee] = useState(false);
+	const [disc, setDisc] = useState("");
+	const [linking, setLinking] = useState(false);
+	const quickFees = useOrderPage().data?.fees ?? DEFAULT_FEES;
 	const handed = !!r && r.status === "approval_wait" && r.count_with === "admin" && stockPending(r);
 	const check = (useStockChecks(handed).data ?? []).find((c) => c.id === r?.id);
 
 	useEffect(() => {
 		setCancelling(false);
+		setLinking(false);
 		setReason("");
 		setFee("");
 		setChangeFee(false);
+		setDisc(r?.discount ? String(Number(r.discount)) : "");
+		// Only when another request opens: a live update must not wipe what is being typed.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [r?.id]);
 
 	if (!r) return <Sheet open={false} onOpenChange={onClose} title="" />;
 
-	const act = async (route, body, done) => {
+	const act = async (route, body) => {
 		setBusy(route);
 		try {
 			for (const b of Array.isArray(body) ? body : [body]) await posAct(route, { draft: r.id, ...b });
-			if (done) showToast.success(done);
 			if (route !== "fee" && route !== "count") onClose();
 		} catch (e) {
 			if (e.code === "no_longer" || e.code === "not_yours") {
@@ -157,6 +166,42 @@ export function RequestSheet({ r, onClose }) {
 	const name = r.messenger_name ?? "Customer";
 	const sub = r.fulfilment === "pickup" ? "Pickup" : "Delivery";
 
+	// Put this Messenger on an old customer (mockup L2). "Change" first takes it off the customer it is on,
+	// so nobody is merged or deleted from here.
+	const link = async (c) => {
+		// Never take a customer off another Messenger from here: that customer's app would lose them.
+		if (c.messenger_psid && c.messenger_psid !== r.psid) return showToast.error(`${c.name} is on another Messenger. Unlink it in Customers first.`);
+		setBusy("link");
+		try {
+			if (r.customer) await linkMessenger(r.customer.id, null);
+			await linkMessenger(c.id, r.psid);
+			showToast.success(`Linked to ${c.name}`);
+			setLinking(false);
+		} catch (e) {
+			showToast.error(e.message);
+		} finally {
+			setBusy(null);
+			client.invalidateQueries({ queryKey: ["requests"] });
+			client.invalidateQueries({ queryKey: ["customers"] });
+		}
+	};
+
+	if (linking)
+		return (
+			<Sheet
+				open
+				onOpenChange={(o) => !o && onClose()}
+				title={`Link ${name} to a customer`}
+				description="Their Messenger goes on the customer you pick, with every past order."
+				footer={
+					<Button variant="secondary" disabled={busy === "link"} onClick={() => setLinking(false)}>
+						Back
+					</Button>
+				}>
+				<LinkPicker r={r} busy={busy === "link"} onPick={link} />
+			</Sheet>
+		);
+
 	if (cancelling)
 		return (
 			<Sheet
@@ -166,10 +211,10 @@ export function RequestSheet({ r, onClose }) {
 				description="The customer gets this in Messenger."
 				footer={
 					<>
-						<Button variant="secondary" loading={busy === "cancel" && !reason.trim()} disabled={!!busy} onClick={() => act("cancel", {}, "Order cancelled")}>
+						<Button variant="secondary" loading={busy === "cancel" && !reason.trim()} disabled={!!busy} onClick={() => act("cancel", {})}>
 							No reason
 						</Button>
-						<Button variant="danger" className="flex-[1.6]" loading={busy === "cancel" && !!reason.trim()} disabled={!!busy || !reason.trim()} onClick={() => act("cancel", { reason }, "Order cancelled")}>
+						<Button variant="danger" className="flex-[1.6]" loading={busy === "cancel" && !!reason.trim()} disabled={!!busy || !reason.trim()} onClick={() => act("cancel", { reason })}>
 							Cancel order
 						</Button>
 					</>
@@ -210,14 +255,14 @@ export function RequestSheet({ r, onClose }) {
 				done ? null : r.status === "approval_wait" ? (
 					<>
 						{cancelBtn}
-						<Button className="flex-[1.6]" disabled={!approvable || !!busy} loading={busy === "approve"} onClick={() => act("approve", {}, "Approved: the customer can pay now")}>
+						<Button className="flex-[1.6]" disabled={!approvable || !!busy} loading={busy === "approve"} onClick={() => act("approve", {})}>
 							Approve
 						</Button>
 					</>
 				) : r.status === "slip_wait" ? (
 					<>
 						{cancelBtn}
-						<Button className="flex-[1.6]" disabled={!!busy} loading={busy === "paid"} onClick={() => act("paid", {}, "Payment confirmed: order sent to Active orders")}>
+						<Button className="flex-[1.6]" disabled={!!busy} loading={busy === "paid"} onClick={() => act("paid", {})}>
 							<Check className="size-4" aria-hidden />
 							Confirm payment
 						</Button>
@@ -251,6 +296,7 @@ export function RequestSheet({ r, onClose }) {
 			)}
 
 			<div className={r.status === "approval_wait" && !t.reminded ? "" : "mt-3"}>
+				{!done && r.psid && <LinkRow r={r} onPick={() => setLinking(true)} />}
 				<Order r={r} />
 			</div>
 
@@ -271,7 +317,7 @@ export function RequestSheet({ r, onClose }) {
 									title="Stock check"
 									clock={r.count_at ? clock(now - Date.parse(r.count_at)) : null}
 									busy={busy === "count"}
-									onSend={(rows) => act("count", rows, "Count sent")}
+									onSend={(rows) => act("count", rows)}
 								/>
 							)}
 						</>
@@ -307,7 +353,7 @@ export function RequestSheet({ r, onClose }) {
 							<>
 								<Chk tone="bg-secondary text-secondary-content" icon={<Bike className="size-4" aria-hidden />} title="Delivery fee" sub="Not one of the listed places" />
 								<div className="mt-2 flex gap-2">
-									{QUICK_FEES.map((f) => (
+									{quickFees.map((f) => (
 										<button
 											key={f}
 											type="button"
@@ -337,6 +383,30 @@ export function RequestSheet({ r, onClose }) {
 								</div>
 							</>
 						))}
+					<form
+						className="mt-3 flex items-center gap-2 rounded-field border-[1.5px] border-base-300 px-3 py-1.5"
+						onSubmit={(e) => {
+							e.preventDefault();
+							const n = Number(disc || 0);
+							if (n !== Number(r.discount ?? 0)) act("discount", { amount: n });
+						}}>
+						<Tag className="size-4 flex-none text-muted" aria-hidden />
+						<label htmlFor="req-discount" className="flex-1 text-sm font-semibold">
+							Discount
+						</label>
+						<span className="text-sm text-muted">฿</span>
+						<input
+							id="req-discount"
+							inputMode="numeric"
+							enterKeyHint="done"
+							placeholder="0"
+							disabled={!!busy}
+							value={disc}
+							onChange={(e) => setDisc(e.target.value.replace(/\D/g, "").slice(0, 4))}
+							onBlur={(e) => e.currentTarget.form.requestSubmit()}
+							className="h-9 w-20 rounded-field border-[1.5px] border-base-300 bg-base-100 text-center text-[15px] font-bold outline-none focus:border-primary"
+						/>
+					</form>
 					{why && <p className="mt-3 text-right text-xs text-muted">{why}</p>}
 				</>
 			)}

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order requests (macOS variants), stock check, app home: mockups v2</title>
+
+<style>
+/* POS tokens, from src/index.css (bumblebee). */
+:root{
+  --b100:oklch(100% 0 0);--b200:oklch(97% 0 0);--b300:oklch(92% 0 0);--text:oklch(20% 0 0);--muted:oklch(55% 0 0);
+  --primary:oklch(85% .199 91.936);--primary-c:oklch(42% .095 57.708);
+  --secondary:oklch(75% .183 55.934);--secondary-c:oklch(40% .123 38.172);
+  --info:oklch(74% .16 232.661);--info-c:oklch(39% .09 240.876);
+  --success:oklch(76% .177 163.223);--success-c:oklch(37% .077 168.94);
+  --warning:oklch(82% .189 84.429);--warning-c:oklch(41% .112 45.904);
+  --slip:oklch(62% .17 300);--slip-c:oklch(36% .14 300);--error:oklch(70% .191 22.216);--error-c:oklch(39% .141 25.723);
+  --box:12px;--field:8px;
+  --card:0 1px 2px rgb(0 0 0/.04),0 2px 10px rgb(0 0 0/.04);--overlay:0 -8px 30px rgb(0 0 0/.12);
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--f);background:#e6e7e9;color:var(--text);padding:32px 32px 60px;-webkit-font-smoothing:antialiased}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+h1.page{font-size:24px;letter-spacing:-.01em}
+.lede{color:#4a4a4a;max-width:880px;margin:8px 0 8px;line-height:1.55;font-size:15px}
+.part{font-size:18px;margin:44px 0 4px}
+.partsub{color:#555;font-size:14px;margin-bottom:18px;max-width:880px;line-height:1.5}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.step{width:390px}
+.step h3{font-size:15px;margin-bottom:4px}
+.step p.c{font-size:13px;color:#555;line-height:1.45;margin-bottom:12px;min-height:78px}
+.phone{width:390px;height:800px;background:var(--b200);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #1c1c1c,0 20px 40px rgba(0,0,0,.22)}
+.sb{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font-weight:600;font-size:15px;background:var(--b100)}
+.top{height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--b100);border-bottom:1px solid var(--b300)}
+.top b{font-size:18px;flex:1}
+.top .ib{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--b200)}
+.top .ib svg{width:19px;height:19px}
+.content{padding:14px 14px 40px}
+
+/* section heading, as "Takeaway & Delivery" */
+.sec{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
+.sec h2{font-size:20px;font-weight:900;text-transform:uppercase;letter-spacing:-.02em;color:var(--secondary)}
+.sec .n{background:var(--secondary);color:var(--secondary-c);font-weight:800;font-size:12px;border-radius:6px;padding:1px 7px}
+.sec.stock h2{color:var(--text)}
+.sec.stock .n{background:var(--text);color:#fff}
+.seg{display:flex;background:var(--b300);border-radius:var(--field);padding:3px;margin-bottom:18px}
+.seg div{flex:1;text-align:center;padding:7px 0;border-radius:6px;font-size:14px;font-weight:600;color:#555}
+.seg .on{background:var(--b100);color:var(--text);box-shadow:var(--card)}
+
+/* tiles: the delivery tile, coloured by stage */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{position:relative;border:2px solid;border-radius:var(--box);background:var(--b100);box-shadow:var(--card);padding:12px 8px 12px;text-align:center;min-height:168px}
+.tile.act{border-color:color-mix(in oklch,var(--secondary) 70%,white);background:color-mix(in oklch,var(--secondary) 6%,white)}
+.tile.tslip{border-color:color-mix(in oklch,var(--slip) 55%,white);background:color-mix(in oklch,var(--slip) 6%,white)}
+.tile.wait{border-color:color-mix(in oklch,var(--info) 60%,white);background:color-mix(in oklch,var(--info) 5%,white)}
+.tile.done{border-color:var(--b300);background:var(--b200);box-shadow:none}
+.tile.done .av{background:var(--b300);color:#555}
+.tile.done .nm{color:#555}
+.tile .age{position:absolute;top:8px;right:9px;font:600 11px ui-monospace,Menlo,monospace;color:var(--muted)}
+.tile.act .age{color:var(--secondary-c);opacity:.9}
+.tile .rem{position:absolute;top:7px;left:8px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--secondary);color:var(--secondary-c)}
+.tile .rem svg{width:13px;height:13px}
+.av{width:46px;height:46px;border-radius:50%;margin:6px auto 6px;display:grid;place-items:center;font-weight:900;font-size:18px;background:#000;color:#fff}
+.av.p{background:var(--secondary);color:var(--secondary-c)}
+.nm{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.bd{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;line-height:1.5}
+.bd svg{width:11px;height:11px}
+.bd.act{background:var(--secondary);color:var(--secondary-c)}
+.bd.sl{background:color-mix(in oklch,var(--slip) 22%,white);color:var(--slip-c)}
+.bd.wait{background:color-mix(in oklch,var(--info) 25%,white);color:var(--info-c)}
+.bd.done{background:var(--b300);color:#555}
+.bd.ok{background:color-mix(in oklch,var(--success) 25%,white);color:var(--success-c)}
+.bd.warn{background:color-mix(in oklch,var(--warning) 35%,white);color:var(--warning-c)}
+.bd.q{background:var(--b200);color:#555}
+.empty{margin-top:10px;font-size:12.5px;color:var(--muted);text-align:center}
+
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--b100);border-radius:22px 22px 0 0;box-shadow:var(--overlay);padding:8px 18px 30px;max-height:86%;overflow:hidden;display:flex;flex-direction:column}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--b300);margin:0 auto 12px;flex:none}
+.sh{display:flex;align-items:flex-start;gap:10px}
+.sh .t{flex:1;min-width:0}
+.sh b{font-size:19px;display:block;letter-spacing:-.01em}
+.sh .sub{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.4}
+.sh .tm{font:600 12px ui-monospace,Menlo,monospace;color:var(--muted);margin-top:4px}
+.body{overflow:hidden;flex:1}
+.lbl{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.lines{border-top:1px solid var(--b300);border-bottom:1px solid var(--b300);padding:8px 0}
+.li{display:flex;gap:8px;font-size:14px;padding:3px 0;align-items:baseline}
+.li .q{font-weight:800;width:18px}
+.li .n{flex:1}
+.li .p{font-variant-numeric:tabular-nums;color:#444}
+.li.sm{font-size:13px;color:#555}
+.li.tot{font-size:15px;font-weight:800;padding-top:6px}
+.li.tot .p{color:var(--text)}
+.chk{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--box);background:var(--b200);margin-top:8px;font-size:14px}
+.chk .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}
+.chk .ic.ok{background:color-mix(in oklch,var(--success) 25%,white);color:var(--success-c)}
+.chk .ic.go{background:var(--b300)}
+.chk .ic.go::after{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--text);border-right-color:transparent}
+.chk .ic.need{background:var(--secondary);color:var(--secondary-c)}
+.chk .tx{flex:1;line-height:1.35}
+.chk .tx small{display:block;font-size:12px;color:var(--muted)}
+.chk .r{font:600 12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.fees{display:flex;gap:8px;margin-top:8px}
+.fee{flex:1;height:42px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--b100)}
+.fee.on{border-color:var(--primary);background:color-mix(in oklch,var(--primary) 22%,white);color:var(--primary-c)}
+.fee.in{color:var(--muted);font-weight:500;font-size:14px}
+.btns{display:flex;gap:10px;margin-top:16px;flex:none}
+.btn{flex:1;height:50px;border-radius:var(--field);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15.5px;background:var(--b200);color:var(--text)}
+.btn.p{background:var(--primary);color:var(--primary-c);flex:1.6}
+.btn.p[disabled]{background:var(--b300);color:#8a8a8a}
+.btn.x{background:color-mix(in oklch,var(--error) 16%,white);color:var(--error-c)}
+.btn.xs{background:color-mix(in oklch,var(--error) 18%,white);color:var(--error-c);flex:1.6}
+.why{font-size:12px;color:var(--muted);text-align:right;margin-top:6px}
+.bslip{margin-top:4px;height:300px;border-radius:14px;background:linear-gradient(170deg,#e9f7ef,#fff 45%);border:1px solid var(--b300);padding:18px 18px;display:flex;flex-direction:column;align-items:center;color:#1f4d3a}
+.bslip .bk{width:40px;height:40px;border-radius:11px;background:#138f2d;color:#fff;font-weight:900;display:grid;place-items:center;font-size:15px}
+.bslip .bt{font-weight:800;margin-top:8px;font-size:15px}
+.bslip .bd2{font-size:12px;color:#5c7a6c}
+.bslip .ba{font-size:30px;font-weight:900;margin:12px 0 12px;font-variant-numeric:tabular-nums;color:#0f2e22}
+.bslip .br{display:flex;justify-content:space-between;width:100%;font-size:13px;padding:5px 0;border-top:1px solid #dcebe2}
+.bslip .br span{color:#5c7a6c}
+.note{margin-top:8px;padding:9px 11px;border-radius:var(--field);background:color-mix(in oklch,var(--primary) 16%,white);font-size:13px;line-height:1.45;color:var(--primary-c);display:flex;gap:8px}
+.note svg{margin-top:2px}
+.ta{margin-top:6px;height:96px;border-radius:var(--field);border:1.5px solid var(--primary);padding:10px 12px;font-size:15px;line-height:1.45;background:var(--b100)}
+.ta .caret{display:inline-block;width:1.5px;height:17px;background:var(--text);vertical-align:-3px}
+
+/* count bar: shared by staff and admins */
+.cb{background:var(--b100);border:2px solid var(--text);border-radius:var(--box);box-shadow:var(--card);overflow:hidden}
+.cb.inline{border-width:1.5px;border-color:var(--b300);box-shadow:none;margin-top:8px}
+.cbh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--text);color:#fff}
+.cbh b{flex:1;font-size:14.5px}
+.cbh .tm{font:600 12px ui-monospace,Menlo,monospace;opacity:.85}
+.cbh svg{width:16px;height:16px}
+.cb.inline .cbh{background:var(--b200);color:var(--text)}
+.cr{padding:11px 12px;border-top:1px solid var(--b300)}
+.cr:first-of-type{border-top:0}
+.crm{display:flex;align-items:center;gap:8px}
+.crm .nm2{flex:1;min-width:0}
+.crm .nm2 b{font-size:15px;display:block}
+.crm .nm2 small{font-size:12px;color:var(--muted)}
+.box{width:62px;height:44px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--b100)}
+.box.f{border-color:var(--primary);color:var(--text)}
+.en{height:44px;padding:0 11px;border-radius:var(--field);display:flex;align-items:center;gap:5px;font-weight:700;font-size:13.5px;background:var(--b200);color:#444}
+.en.on{background:color-mix(in oklch,var(--success) 28%,white);color:var(--success-c)}
+.dish{display:flex;align-items:center;gap:8px;margin:6px 0 0 2px;font-size:12.5px;color:#555}
+.dish::before{content:"";width:10px;height:10px;border-left:1.5px solid var(--b300);border-bottom:1.5px solid var(--b300);border-bottom-left-radius:4px;margin-top:-8px;flex:none}
+.dish span{flex:1}
+.dish b{font-variant-numeric:tabular-nums;color:var(--text)}
+.dish b.short{color:var(--error-c)}
+.cbf{padding:10px 12px 12px;border-top:1px solid var(--b300)}
+.cbf .btn{width:100%}
+.handed{font-size:12.5px;color:var(--secondary-c);background:color-mix(in oklch,var(--secondary) 16%,white);border-radius:var(--field);padding:8px 10px;margin-top:8px;display:flex;gap:7px;align-items:center}
+.toast{position:absolute;top:118px;left:14px;right:14px;background:var(--b100);border-radius:var(--box);padding:11px 13px;box-shadow:0 10px 30px rgba(0,0,0,.16);font-size:13.5px;display:flex;gap:9px;align-items:center;border:1.5px solid var(--b300)}
+
+/* settings */
+.sg h4{font-size:13px;font-weight:600;color:var(--muted);margin:16px 4px 4px}
+.sg .grp{background:var(--b100);border-radius:var(--box);box-shadow:var(--card);overflow:hidden}
+.sg .help{font-size:12.5px;color:var(--muted);line-height:1.4;padding:6px 4px 0}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--b300);font-size:15px}
+.srow:first-child{border-top:0}
+.srow .tx{flex:1}
+.srow small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--success);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:21px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.off{background:var(--b300)}.sw.off::after{left:3px}
+.segs{display:flex;background:var(--b300);border-radius:var(--field);padding:3px;margin:9px 12px}
+.segs div{flex:1;text-align:center;padding:7px 0;border-radius:6px;font-size:13px;font-weight:600;color:#555}
+.segs .on{background:var(--b100);color:var(--text)}
+.new{outline:2px dashed var(--secondary);outline-offset:-2px;border-radius:var(--box)}
+
+/* customer: the order page's look (src/order/order.css) */
+.cust{background:#ece4d6;color:#1c1a17}
+.cust .sb{background:#fffaf0}
+.cnav{height:56px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fffaf0;border-bottom:1px solid #eee3cf;font-weight:800;font-size:15px}
+.cnav i{width:30px;height:30px;border-radius:50%;background:#1c1a17;display:block}
+.cwait{height:calc(800px - 106px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 30px;text-align:center}
+.rip{position:relative;width:170px;height:170px;display:grid;place-items:center}
+.rip i{position:absolute;inset:37px;border-radius:50%;border:2px solid #1c1a17;opacity:.25;transform:scale(1.5)}
+.rip i+i{opacity:.12;transform:scale(1.9)}
+.rip .core{position:relative;width:96px;height:96px;border-radius:50%;background:#1c1a17;color:#ffc21a;display:grid;place-items:center}
+.rip .core svg{width:42px;height:42px;stroke-width:1.8}
+.ch{font-weight:900;font-size:22px;line-height:1.45;margin-top:6px;text-wrap:balance}
+.cen{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6d6252;margin-top:2px}
+.ccard{background:#fffaf0;border-radius:18px;padding:12px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:18px;width:100%;text-align:left}
+.cline{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px;font-weight:600;line-height:1.5}
+.spin{width:26px;height:26px;border-radius:8px;background:#e3d8c4;display:grid;place-items:center;flex:none}
+.spin::after{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #1c1a17;border-right-color:transparent}
+.tick{width:26px;height:26px;border-radius:8px;background:#dff1e2;color:#1f5f2c;display:grid;place-items:center;flex:none}
+.cghost{margin-top:14px;min-height:50px;padding:0 20px;border-radius:15px;background:#fffaf0;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.cgrp{display:flex;gap:10px;margin-top:16px;width:100%}
+.cno{background:#fbe3dc;color:#9a3412}
+.cgrp .cghost{margin-top:0;flex:1;justify-content:center}
+.ccta{min-height:52px;border-radius:15px;background:#1c1a17;color:#ffc21a;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;flex:1}
+.cask{position:absolute;left:0;right:0;bottom:0;background:#fffaf0;border-radius:24px 24px 0 0;padding:10px 20px 34px;box-shadow:0 -10px 30px rgba(40,25,0,.18)}
+.cask .grab{background:#e3d8c4}
+.cask p{font-size:13.5px;color:#4a4237;font-weight:600;line-height:1.55;margin-top:6px}
+.cscrim{position:absolute;inset:0;background:rgba(28,26,23,.35)}
+.timer{display:inline-flex;align-items:center;gap:6px;margin-top:10px;position:relative;padding:7px 12px;border-radius:12px;background:#fff2c8;font-size:13px;font-weight:700}
+.cpay{padding:18px 16px}
+.cmeth{display:flex;background:#e3d8c4;border-radius:13px;padding:4px;margin:14px 0 0}
+.cmeth span{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-weight:700;font-size:14px;color:#4a4237}
+.cmeth .on{background:#fffaf0;color:#1c1a17;box-shadow:0 2px 6px rgba(60,40,10,.10)}
+.cpage{padding:16px 16px 0}
+.cprog{display:flex;gap:6px;margin:0 0 12px}.cprog i{flex:1;height:4px;border-radius:2px;background:#d6c9b1}.cprog i.on{background:#1c1a17}
+.hold2{margin-top:10px;display:flex;gap:10px;align-items:flex-start;border-radius:14px;background:#fff2c8;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.5}
+.hold2 small{font-weight:600;color:#6d6252;font-size:11.5px}
+.cup{display:flex;align-items:center;gap:12px;border:2px dashed #1c1a17;border-radius:16px;padding:14px;margin-top:10px;font-weight:700;font-size:14px;background:#fff2c8;min-height:58px}
+.cwarn{display:flex;gap:10px;align-items:center;margin-top:14px;padding:12px 14px;border-radius:14px;background:#fde7d6;color:#7a2e0b;font-size:13.5px;font-weight:700;line-height:1.45}
+.cwarn svg{color:#a2400f}
+.tkw{margin:14px 6px 0;transform:rotate(-1deg);filter:drop-shadow(0 1px 1px rgba(40,25,0,.2)) drop-shadow(0 10px 12px rgba(60,40,10,.28))}
+.tk{padding:16px 16px 18px;background:#fff;color:#111;font-size:11.5px;line-height:1.5;--zz:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/10px 51% repeat-x;-webkit-mask:var(--zz);mask:var(--zz)}
+.tk hr{border:0;border-top:1.5px dashed #111;margin:6px 0}
+.tk .tc{text-align:center}.tk .tc b{display:block;font-weight:800;font-size:11px}.tk .tc b.big{font-size:17px;letter-spacing:.04em}
+.tk .tl{display:flex;justify-content:space-between;gap:8px}
+.tk .ti{display:grid;grid-template-columns:26px 1fr;padding:3px 0}.tk .ti>b{font-weight:800;font-size:12.5px}
+.tk .tt{font-size:16px;margin:2px 0}
+.qr{width:170px;height:170px;margin:12px auto 0;border-radius:16px;background:#fff;box-shadow:0 6px 14px rgba(60,40,10,.10);display:grid;place-items:center}
+.qr div{width:140px;height:140px;background:repeating-conic-gradient(#1c1a17 0 25%,#fff 0 50%) 0 0/18px 18px;border-radius:4px;opacity:.85}
+.cghost,.ccta{position:relative;white-space:nowrap}
+.cghost .draft,.ccta .draft{position:absolute;top:-8px;right:-4px;margin:0}
+.draft{display:inline-block;font-size:11px;font-weight:700;color:#8a5a00;background:#fff2c8;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:2px}
+
+.calls{max-width:1300px;margin-top:44px;background:#fff;border-radius:18px;padding:20px 24px;line-height:1.55;font-size:14px}
+.calls h2{font-size:16px;margin:0 0 8px}
+.calls h2+ul{margin-bottom:14px}
+.calls li{margin-left:18px}
+/* ---- new for 2026-12-23 ---- */
+.mtag{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:5px;background:#0a7cff;color:#fff;flex:none}
+.mtag svg{width:10px;height:10px;stroke:none;fill:#fff}
+.ph{background:var(--b100);padding:12px 14px 10px;border-bottom:1px solid var(--b300)}
+.ph .tt{display:flex;align-items:center;gap:8px}
+.ph .tt h1{font-size:22px;font-weight:900;letter-spacing:-.02em;flex:1}
+.ph .live{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--success-c)}
+.ph .live i{width:7px;height:7px;border-radius:50%;background:var(--success)}
+.ph .gear{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--b200)}
+.ph .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stat{border-radius:10px;padding:8px 10px;background:var(--b200)}
+.stat b{display:block;font-size:20px;font-weight:900;line-height:1.1}
+.stat span{font-size:11.5px;font-weight:600;color:#555}
+.stat.a{background:color-mix(in oklch,var(--secondary) 18%,white)}.stat.a b{color:var(--secondary-c)}
+.stat.s{background:color-mix(in oklch,var(--slip) 14%,white)}.stat.s b{color:var(--slip-c)}
+.stat.w{background:color-mix(in oklch,var(--info) 16%,white)}.stat.w b{color:var(--info-c)}
+.segs2{display:flex;gap:6px;margin-top:10px;overflow:hidden}
+.segs2 span{flex:none;font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--b200);color:#444}
+.segs2 span.on{background:var(--text);color:#fff}
+.grp-h{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#555}
+.grp-h .n{font-size:11px;background:var(--b300);border-radius:6px;padding:0 6px;letter-spacing:0}
+.rc{display:flex;background:var(--b100);border-radius:var(--box);box-shadow:var(--card);overflow:hidden;margin-bottom:10px}
+.rc .bar{width:5px;flex:none}
+.rc.act .bar{background:var(--secondary)}.rc.sl .bar{background:var(--slip)}.rc.wt .bar{background:var(--info)}.rc.dn .bar{background:var(--b300)}
+.rc .in{flex:1;padding:11px 12px 10px;min-width:0}
+.rc .r1{display:flex;align-items:center;gap:7px}
+.rc .r1 b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .r1 .t{margin-left:auto;font:600 11.5px ui-monospace,Menlo,monospace;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.rc .r1 .t.hot{color:var(--secondary-c)}
+.rc .r2{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#555;margin-top:3px}
+.rc .r2 svg{width:13px;height:13px}
+.rc .items{font-size:12.5px;color:#333;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .r3{display:flex;align-items:center;gap:6px;margin-top:9px;padding-top:9px;border-top:1px dashed var(--b300)}
+.rc .ck{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--b200);color:#555}
+.rc .ck svg{width:12px;height:12px}
+.rc .ck.ok{background:color-mix(in oklch,var(--success) 22%,white);color:var(--success-c)}
+.rc .ck.need{background:color-mix(in oklch,var(--warning) 32%,white);color:var(--warning-c)}
+.rc .ck.go{background:var(--b200);color:#555}
+.rc .next{margin-left:auto;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:3px}
+.rc.act .next{color:var(--secondary-c)}.rc.sl .next{color:var(--slip-c)}.rc.wt .next{color:var(--info-c)}
+.rc .tot{font-weight:800;font-size:13px}
+.rc.dn{box-shadow:none;background:var(--b200)}.rc.dn b{color:#666}
+.empty2{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty2 .ic{width:56px;height:56px;border-radius:16px;background:var(--b100);display:grid;place-items:center;margin:0 auto 12px;box-shadow:var(--card)}
+.empty2 .ic svg{width:26px;height:26px}
+.empty2 b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+/* stock check */
+.sk{border:2px solid var(--text);border-radius:var(--box);background:var(--b100);overflow:hidden;box-shadow:var(--card)}
+.sk .hd{display:flex;align-items:center;gap:8px;background:var(--text);color:#fff;padding:10px 12px}
+.sk .hd b{flex:1;font-size:14.5px}.sk .hd span{font:600 12px ui-monospace,Menlo,monospace;opacity:.85}
+.sk .for{padding:9px 12px;background:var(--b200);font-size:12.5px;color:#444;border-bottom:1px solid var(--b300)}
+.sk .for b{color:var(--text)}
+.sk .it{padding:11px 12px;border-top:1px solid var(--b300)}
+.sk .it:first-of-type{border-top:0}
+.sk .nm{font-size:16px;font-weight:800}
+.sk .use{font-size:12px;color:#555;margin-top:3px;line-height:1.45}
+.sk .use .via{display:flex;gap:6px;align-items:center;margin-top:3px}
+.sk .use .via i{font-style:normal;font-size:10.5px;font-weight:800;padding:0 5px;border-radius:5px;background:color-mix(in oklch,var(--secondary) 22%,white);color:var(--secondary-c)}
+.sk .need{display:inline-flex;margin-top:7px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--b200)}
+.sk .ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sk .ans3{grid-template-columns:1fr 1fr 1fr}
+.sk .o{min-height:48px;border-radius:var(--field);border:1.5px solid var(--b300);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:800;line-height:1.2;text-align:center;padding:4px}
+.sk .o small{font-size:10.5px;font-weight:600;color:#666}
+.sk .o.on{border-color:var(--text);background:var(--text);color:#fff}.sk .o.on small{color:#ddd}
+.sk .o.no{color:var(--error-c)}
+.sk .cnt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#555}
+.sk .cnt .bx{width:66px;height:44px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-size:18px;font-weight:800;color:#bbb}
+.sk .cnt .bx.v{border-color:var(--primary);color:var(--text)}
+.sk .ft{padding:10px 12px 12px;border-top:1px solid var(--b300)}
+.sk .send{min-height:46px;border-radius:var(--field);background:var(--primary);color:var(--primary-c);font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px}
+.sk .send.off{opacity:.45}
+.kept{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:10px;background:color-mix(in oklch,var(--info) 12%,white);font-size:12.5px;color:var(--info-c);line-height:1.45}
+/* app home card settings */
+.cs{background:var(--b100);border-radius:var(--box);box-shadow:var(--card);margin-bottom:10px;overflow:hidden}
+.cs .r{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.cs .gr{color:#aaa}
+.cs .mini{width:74px;height:44px;border-radius:9px;flex:none;position:relative;overflow:hidden;background:#fffaf0}
+.cs .mini .p{position:absolute;right:0;top:0;bottom:0;width:62%;background:linear-gradient(160deg,#d9c3a0,#a8865a)}
+.cs .mini .w{position:absolute;inset:0}
+.cs .t{flex:1;min-width:0}.cs .t b{display:block;font-size:14px}.cs .t span{font-size:12px;color:var(--muted)}
+.tg{width:40px;height:24px;border-radius:12px;background:var(--success);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:19px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.off{background:var(--b300)}.tg.off::after{left:3px}
+.cs.off .mini,.cs.off .t{opacity:.45}
+.prev{position:relative;height:118px;border-radius:18px;overflow:hidden;background:#fffaf0;box-shadow:0 6px 14px rgba(60,40,10,.10);display:flex;align-items:center;padding:0 18px}
+.prev .p{position:absolute;right:0;top:0;bottom:0;width:60%;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'><rect width='120' height='100' fill='%23c9a676'/><circle cx='70' cy='52' r='34' fill='%23f3e6cc'/><circle cx='70' cy='52' r='24' fill='%23e0b34f'/><circle cx='62' cy='46' r='6' fill='%23a5491c'/><circle cx='78' cy='58' r='7' fill='%23a5491c'/></svg>") center/cover;-webkit-mask:linear-gradient(to left,#000 45%,transparent);mask:linear-gradient(to left,#000 45%,transparent)}
+.prev .w{position:absolute;inset:0}
+.prev .tt{position:relative}.prev .tt b{display:block;font-weight:900;font-size:22px;line-height:1.45}.prev .tt em{font-style:normal;font-size:12px;font-weight:600;color:#4a4237}
+.fld{margin-top:12px}.fld>span{display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px}
+.inp{border:1.5px solid var(--b300);border-radius:var(--field);padding:10px 12px;font-size:14px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.up{display:flex;align-items:center;gap:10px;border:1.5px dashed #bbb;border-radius:var(--field);padding:10px 12px;font-size:13px;font-weight:700}
+.up .th{width:44px;height:44px;border-radius:8px;background:linear-gradient(160deg,#d9c3a0,#a8865a);flex:none}
+.up small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.sw2{display:flex;gap:8px;flex-wrap:wrap}
+.sw2 i{width:34px;height:34px;border-radius:10px;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.sw2 i.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--text)}
+.sw2 i.cu{display:grid;place-items:center;background:var(--b200);font-weight:800;color:#555;font-style:normal;font-size:16px}
+.callist{max-width:880px;font-size:13.5px;line-height:1.55;color:#333;margin-top:8px}
+.callist li{margin:4px 0 4px 18px}
+.opttag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:var(--text);color:#fff;margin-right:6px}
+
+/* ---- v2 ---- */
+.mac{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;font-size:13px}
+.mtb{position:relative;z-index:2;height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;background:rgba(246,246,246,.78);backdrop-filter:blur(20px) saturate(180%);border-bottom:.5px solid rgba(0,0,0,.12)}
+.mtb .tl{width:34px;height:30px;border-radius:7px;display:grid;place-items:center;color:#555}
+.mtb .tl:hover{background:rgba(0,0,0,.05)}
+.mtb b{flex:1;font-size:14px;font-weight:700;text-align:center}
+.mlg{padding:12px 16px 6px}
+.mlg h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.mlg .s{color:#86868b;font-size:12.5px;margin-top:1px;display:flex;align-items:center;gap:6px}
+.mlg .s i{width:7px;height:7px;border-radius:50%;background:#30d158;display:inline-block}
+.srch{margin:8px 16px 0;height:32px;border-radius:9px;background:rgba(118,118,128,.12);display:flex;align-items:center;gap:6px;padding:0 9px;color:#8e8e93;font-size:13.5px}
+.srch svg{width:14px;height:14px}
+.segc{margin:10px 16px 4px;display:flex;background:rgba(118,118,128,.12);border-radius:9px;padding:2px}
+.segc span{flex:1;text-align:center;font-size:12px;font-weight:600;padding:5px 0;border-radius:7px;color:#333;white-space:nowrap}
+.segc span.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.segc span em{font-style:normal;color:#8e8e93;font-weight:600;margin-left:3px}
+.ghd{display:flex;align-items:center;justify-content:space-between;margin:16px 20px 6px;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:#86868b;text-transform:uppercase}
+.ghd a{text-transform:none;letter-spacing:0;color:var(--secondary-c);font-weight:600}
+.inset{margin:0 16px;background:#fff;border-radius:11px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.06)}
+.mrow{display:flex;gap:10px;padding:10px 12px 10px 10px;position:relative}
+.mrow+.mrow::before{content:"";position:absolute;top:0;left:58px;right:0;border-top:.5px solid rgba(0,0,0,.12)}
+.mrow .dot{width:8px;flex:none;display:flex;align-items:flex-start;padding-top:15px}
+.mrow .dot i{width:8px;height:8px;border-radius:50%;display:block}
+.av2{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(180deg,#a1a1a6,#8e8e93)}
+.av2.d{background:linear-gradient(180deg,#ffb14a,#f39c12)}.av2.p{background:linear-gradient(180deg,#c39bf0,#9b6ad6)}.av2.b{background:linear-gradient(180deg,#6cc0f5,#2f97dd)}
+.mrow .m{flex:1;min-width:0}
+.mrow .l1{display:flex;align-items:center;gap:5px}
+.mrow .l1 b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .l1 .tm{margin-left:auto;color:#86868b;font-size:12px;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.mrow .l1 .tm svg{width:12px;height:12px}
+.mrow .l2{font-size:13px;font-weight:600;margin-top:1px}
+.mrow .l3{font-size:12.5px;color:#86868b;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .ch{align-self:center;color:#c7c7cc}
+.st-a{color:var(--secondary-c)}.st-s{color:var(--slip-c)}.st-w{color:var(--info-c)}
+.pil{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#636366;margin-right:8px}
+.pil svg{width:11px;height:11px}.pil.ok{color:var(--success-c)}.pil.need{color:var(--warning-c)}
+/* B: notification center */
+.ncbg{position:absolute;inset:0;background:radial-gradient(120% 60% at 20% 10%,#f7dcae 0,transparent 60%),radial-gradient(100% 70% at 90% 60%,#d9c8f0 0,transparent 55%),radial-gradient(90% 60% at 10% 95%,#bfe0f3 0,transparent 60%),#efe9e1}
+.nc{position:relative}
+.nchd{display:flex;align-items:center;justify-content:space-between;margin:14px 18px 6px;font-size:13px;font-weight:700;color:rgba(0,0,0,.72)}
+.nchd span{font-size:11.5px;font-weight:600;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);border-radius:99px;padding:3px 9px;color:#444}
+.ntf{margin:0 12px 8px;border-radius:16px;background:rgba(255,255,255,.72);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 6px 18px rgba(0,0,0,.08);padding:10px 12px 10px}
+.ntf .h{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#6e6e73;font-weight:600}
+.ntf .h .ic{width:20px;height:20px;border-radius:5px;background:#ffc21a;display:grid;place-items:center;font-size:11px;font-weight:900;color:#1c1a17}
+.ntf .h .t2{margin-left:auto;font-weight:500}
+.ntf .tt{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;font-weight:700}
+.ntf .bd2{font-size:13px;color:#333;margin-top:2px;line-height:1.4}
+.ntf .meta{margin-top:6px}
+.ntf .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px}
+.ntf .acts span{height:30px;border-radius:8px;background:rgba(0,0,0,.06);display:grid;place-items:center;font-size:12.5px;font-weight:600}
+.ntf .acts span.pr{background:var(--primary);color:var(--primary-c)}
+.ntf .acts span.off{opacity:.45}
+.stack{position:relative;margin-bottom:14px}
+.stack::after{content:"";position:absolute;left:22px;right:22px;bottom:-6px;height:12px;border-radius:0 0 14px 14px;background:rgba(255,255,255,.5);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
+/* C: table */
+.tblw{margin:10px 12px 0;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.1)}
+.th,.tr{display:grid;grid-template-columns:1.55fr 1fr .78fr .7fr;align-items:center;gap:6px;padding:0 10px}
+.th{height:26px;font-size:11px;font-weight:600;color:#6e6e73;border-bottom:.5px solid rgba(0,0,0,.12);background:#fafafa}
+.th span:last-child,.tr>span:last-child{text-align:right}
+.tr{min-height:48px}
+.tr:nth-child(even){background:#f4f5f5}
+.tr .nm3{min-width:0}
+.tr .nm3 b{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.tr .nm3 small{display:block;color:#86868b;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.cap i{width:6px;height:6px;border-radius:50%}
+.cap.a{background:color-mix(in oklch,var(--secondary) 20%,white);color:var(--secondary-c)}.cap.a i{background:var(--secondary)}
+.cap.s{background:color-mix(in oklch,var(--slip) 16%,white);color:var(--slip-c)}.cap.s i{background:var(--slip)}
+.cap.w{background:color-mix(in oklch,var(--info) 18%,white);color:var(--info-c)}.cap.w i{background:var(--info)}
+.cap.d{background:#ececec;color:#666}.cap.d i{background:#aaa}
+.icx{display:flex;gap:5px}
+.icx span{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:#f0f0f0;color:#999}
+.icx span svg{width:12px;height:12px}
+.icx span.ok{background:color-mix(in oklch,var(--success) 22%,white);color:var(--success-c)}
+.icx span.need{background:color-mix(in oklch,var(--warning) 35%,white);color:var(--warning-c)}
+.icx span.go{background:#f0f0f0;color:#666}
+.tr .am{font-weight:700;font-size:13px}
+.tr.sel{background:color-mix(in oklch,var(--primary) 22%,white)!important}
+.insp{margin:10px 12px 0;background:#fff;border-radius:10px;box-shadow:0 0 0 .5px rgba(0,0,0,.1);padding:10px 12px}
+.insp .r4{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0}
+.insp .r4 span{color:#86868b}
+.insp .bt2{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:8px}
+.insp .bt2 span{height:32px;border-radius:8px;display:grid;place-items:center;font-weight:600;font-size:13px;background:rgba(0,0,0,.06)}
+.insp .bt2 span.pr{background:var(--primary);color:var(--primary-c)}
+.insp .bt2 span.x{color:var(--error-c)}
+.foot{display:flex;justify-content:space-between;margin:8px 16px 0;font-size:11.5px;color:#86868b}
+/* stock v2 */
+.sl{margin-top:10px;display:flex;align-items:center;gap:10px}
+.sl .strk{position:relative;flex:1;height:34px}
+.sl .srail{position:absolute;left:0;right:0;top:15px;height:4px;border-radius:2px;background:var(--b300)}
+.sl .sfill{position:absolute;left:0;top:15px;height:4px;border-radius:2px;background:var(--text)}
+.sl .stk{position:absolute;top:22px;width:1px;height:5px;background:#bbb}
+.sl .stk.big{height:7px;background:#888}
+.sl .slb{position:absolute;top:28px;font-size:9.5px;color:#888;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.sl .th2{position:absolute;top:6px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.1)}
+.sl.idle .th2{background:#f2f2f2}
+.sl .sneed{position:absolute;top:0;transform:translateX(-50%);font-size:9.5px;font-weight:800;color:var(--secondary-c);white-space:nowrap}
+.sl .sneed::after{content:"";display:block;width:2px;height:6px;background:var(--secondary);margin:1px auto 0}
+.nf{width:56px;height:44px;border-radius:var(--field);border:1.5px solid var(--b300);display:grid;place-items:center;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:#bbb;flex:none;position:relative}
+.nf.v{border-color:var(--primary);color:var(--text)}
+.nf.fo{border-color:var(--text);box-shadow:0 0 0 3px color-mix(in oklch,var(--primary) 45%,white)}
+.nf.fo::after{content:"";position:absolute;right:13px;top:11px;width:1.5px;height:21px;background:var(--text)}
+.capn{font-size:11px;color:#888;margin-top:4px;text-align:right}
+.kb{position:absolute;left:0;right:0;bottom:0;height:226px;background:#d1d3d9;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 6px 34px}
+.kb span{background:#fff;border-radius:6px;display:grid;place-items:center;font-size:22px;box-shadow:0 1px 0 #898a8d}
+.kb span.e{background:transparent;box-shadow:none}
+/* app home */
+.oa{background:#ece4d6;font-family:var(--f)}
+.onav{height:56px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fffaf0;border-bottom:1px solid #eee3cf;font-weight:800;font-size:15px;position:relative}
+.onav .lg{width:30px;height:30px;border-radius:50%;background:#ffc21a;display:grid;place-items:center;font-size:12px;font-weight:900}
+.onav .nb{position:absolute;width:38px;height:38px;border-radius:12px;background:#ece4d6;top:9px}
+.bnr{position:relative;height:200px;overflow:hidden}
+.bnr .sl2{position:absolute;inset:0}
+.bnr .dots2{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.bnr .dots2 i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.6)}
+.bnr .dots2 i.on{width:18px;background:#fff}
+.bnr .peek{position:absolute;right:-1px;top:0;bottom:0;width:0}
+.ohome{padding:12px 16px 0}
+.ost{display:flex;justify-content:center;font-size:11.5px;font-weight:700;color:#4a4237;gap:6px;align-items:center}
+.ost i{width:7px;height:7px;border-radius:50%;background:#3f9d52}
+.ostamp{display:flex;align-items:center;gap:10px;background:#fffaf0;border-radius:14px;padding:10px 12px;box-shadow:0 4px 12px rgba(60,40,10,.08);margin-top:10px;font-size:12.5px;font-weight:700}
+.ostamp .dd{display:flex;gap:4px;flex-wrap:wrap;max-width:94px}.ostamp .dd i{width:14px;height:14px;border-radius:50%;border:1.5px solid #c9b48e}.ostamp .dd i.on{background:#f39c12;border-color:#f39c12}
+.ostamp small{display:block;font-weight:500;color:#6d6252;font-size:11px}
+.ccard{position:relative;display:flex;align-items:center;height:118px;border-radius:18px;overflow:hidden;margin-top:12px;padding:0 18px;box-shadow:0 6px 14px rgba(60,40,10,.10)}
+.ccard .im{position:absolute;right:0;top:0;bottom:0;width:62%;background-size:cover;background-position:center;-webkit-mask:linear-gradient(to right,transparent 0,#000 42%);mask:linear-gradient(to right,transparent 0,#000 42%)}
+.ccard .tx{position:relative}
+.ccard .tx b{display:block;font-weight:900;font-size:22px;line-height:1.45}
+.ccard .tx em{font-style:normal;font-size:12px;font-weight:600;color:rgba(28,26,23,.75)}
+.ccard.sm{height:44px;width:74px;border-radius:9px;padding:0;margin:0;box-shadow:none;flex:none}
+.ccard.sm .im{width:64%}
+.annot{position:absolute;font-size:10.5px;font-weight:700;color:#fff;background:#1c1a17;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.cmp{display:flex;gap:12px;margin-top:10px}
+.cmp>div{flex:1}.cmp p{font-size:11.5px;font-weight:700;margin-bottom:4px}
+.bnrow{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.bnrow .bt{width:96px;height:54px;border-radius:8px;flex:none;background-size:cover;background-position:center}
+.addb{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;font-weight:700;font-size:13.5px;color:var(--secondary-c);border-top:1px solid var(--b300)}
+.sech{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#555;margin:16px 2px 8px;display:flex;justify-content:space-between}
+.sech span{text-transform:none;letter-spacing:0;font-weight:600;color:var(--muted)}
+
+/* B on the page background (v3) */
+.pgbg{background:var(--b200)}
+.ntf.flat{background:var(--b100);backdrop-filter:none;box-shadow:var(--card),0 0 0 .5px rgba(0,0,0,.04)}
+.ntf .h .mic{width:20px;height:20px;border-radius:6px;background:#0a7cff;display:grid;place-items:center;flex:none}
+.ntf .h .mic svg{width:12px;height:12px;fill:#fff;stroke:none}
+.ntf .h .who{color:#1c1c1e;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.ntf .tt2{display:flex;align-items:baseline;gap:6px;margin-top:6px;font-size:14px;font-weight:700}
+.ntf .tt2 em{font-style:normal;margin-left:auto;font-size:13px}
+.sech2{display:flex;align-items:center;gap:8px;margin:14px 14px 8px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#555}
+.sech2 .n{font-size:11px;background:var(--b300);border-radius:6px;padding:0 6px;letter-spacing:0}
+.stack.flat::after{background:var(--b100);backdrop-filter:none;box-shadow:var(--card)}
+</style>
+</head><body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="bike" viewBox="0 0 24 24"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="hour" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+
+  <symbol id="msgr" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.5 3.7 7.2V22l3.4-1.9c.9.3 1.9.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.6 2.7 4.8-2.7-5.4 5.7z"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="grip" viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></symbol>
+  <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="slip" viewBox="0 0 24 24"><path d="M6 2h9l3 3v17H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></symbol>
+</svg>
+<h1 class="page">Order requests (macOS variants), stock check, app home · v2</h1>
+<p class="lede">Second round after Damian's notes (2026-12-23). Three macOS-style takes on the Order requests list; R2 (empty) stays as approved. Stock check keeps Enough / Fewer / None left and adds a slider. App home cards get the corrected blend and a banner carousel.</p>
+
+<h2 class="part">1 · Order requests list, three macOS-style variants</h2>
+<p class="partsub">All three share a translucent toolbar (gear opens App home), a large title with the live dot, and a macOS segmented control with counts. Stage colours stay: orange your move, violet slip, blue with the customer. Tapping a request opens the same sheet as today.</p>
+<div class="row">
+  <div class="step"><h3><span class="opttag">A</span>Mail list</h3><p class="c">Like Mail or Messages: an inset grouped list, a stage dot, the avatar, the stage and total on line two, place and dishes on line three, check chips last. Quiet and dense; reads fastest when there are many.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div style="overflow:hidden;height:696px;background:#f2f2f7"><div class="mlg"><h1>Order requests</h1><div class="s"><i></i>Live · app orders from Pillow</div></div>
+  <div class="srch"><svg class="i"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search name or place</div><div class="segc"><span class="on">All<em>4</em></span><span class="">Your move<em>3</em></span><span class="">Customer<em>1</em></span><span class="">Done<em>2</em></span></div>
+  <div class="ghd">Your move<a>3</a></div><div class="inset">
+  <div class="mrow"><span class="dot"><i style="background:var(--secondary)"></i></span><span class="av2 d">KZ</span><div class="m">
+      <div class="l1"><b>Ko Zaw</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="tm"><svg class="i"><use href="#bell"/></svg>4m</span></div>
+      <div class="l2 st-a">To approve · ฿335</div><div class="l3">Lumpini B · 2× ကြက်သားဟင်း ထမင်း, Set B…</div><div style="margin-top:4px"><span class="pil "><svg class="i"><use href="#clip"/></svg>Staff counting</span><span class="pil ok"><svg class="i"><use href="#bike"/></svg>Fee ฿20</span></div></div><span class="ch"><svg class="i"><use href="#right"/></svg></span></div>
+  <div class="mrow"><span class="dot"><i style="background:var(--secondary)"></i></span><span class="av2 d">MT</span><div class="m">
+      <div class="l1"><b>Ma Thida</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="tm">1m</span></div>
+      <div class="l2 st-a">To approve · ฿89</div><div class="l3">Supalai Loft, Tower 2 · ဇလုံ(ချဉ်ပေါင်)</div><div style="margin-top:4px"><span class="pil ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="pil need"><svg class="i"><use href="#bike"/></svg>Fee needed</span></div></div><span class="ch"><svg class="i"><use href="#right"/></svg></span></div>
+  <div class="mrow"><span class="dot"><i style="background:var(--slip)"></i></span><span class="av2 p">EP</span><div class="m">
+      <div class="l1"><b>Ei Phyu</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="tm">2m</span></div>
+      <div class="l2 st-s">Slip to check · ฿178</div><div class="l3">Pick up · 3 items</div><div style="margin-top:4px"><span class="pil ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="pil ok"><svg class="i"><use href="#slip"/></svg>Slip in</span></div></div><span class="ch"><svg class="i"><use href="#right"/></svg></span></div>
+  </div><div class="ghd">With the customer<a>1</a></div><div class="inset">
+  <div class="mrow"><span class="dot"><i style="background:var(--info)"></i></span><span class="av2 b">TH</span><div class="m">
+      <div class="l1"><b>Thura</b><span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="tm">3m</span></div>
+      <div class="l2 st-w">Paying · 27m left</div><div class="l3">Rich Park · 2 items · ฿158</div><div style="margin-top:4px"></div></div><span class="ch"><svg class="i"><use href="#right"/></svg></span></div>
+  </div></div></div></div>
+  <div class="step"><h3><span class="opttag">B</span>Notification cards</h3><p class="c">Like Notification Center: frosted cards on a soft background, each with its next move as a button (Set fee, Paid). Approve is greyed while staff count. Most "do it from the list"; takes more room per request.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div style="position:relative;overflow:hidden;height:696px"><div class="ncbg"></div><div class="nc">
+  <div class="nchd">Your move<span>3</span></div>
+  <div class="ntf"><div class="h"><span class="ic">P</span>PILLOW · ORDER REQUEST<span class="t2">4m ago · reminded</span></div>
+      <div class="tt">Ko Zaw<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="st-a" style="font-size:12.5px;margin-left:auto">To approve</span></div><div class="bd2">2× ကြက်သားဟင်း ထမင်း, Set B, လက်ဖက်ရည် · <b>฿335</b><br>Lumpini B</div><div class="meta"><span class="pil "><svg class="i"><use href="#clip"/></svg>Staff counting 0:41</span><span class="pil ok"><svg class="i"><use href="#bike"/></svg>Fee ฿20</span></div>
+      <div class="acts"><span>Open</span><span class="pr off">Approve</span></div></div>
+  <div class="ntf"><div class="h"><span class="ic">P</span>PILLOW · ORDER REQUEST<span class="t2">1m ago</span></div>
+      <div class="tt">Ma Thida<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="st-a" style="font-size:12.5px;margin-left:auto">To approve</span></div><div class="bd2">ဇလုံ(ချဉ်ပေါင်) +2 · <b>฿89</b><br>Supalai Loft, Tower 2</div><div class="meta"><span class="pil ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="pil need"><svg class="i"><use href="#bike"/></svg>Fee needed</span></div>
+      <div class="acts"><span>Open</span><span class="pr">Set fee</span></div></div>
+  <div class="ntf"><div class="h"><span class="ic">P</span>PILLOW · ORDER REQUEST<span class="t2">2m ago</span></div>
+      <div class="tt">Ei Phyu<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="st-s" style="font-size:12.5px;margin-left:auto">Slip to check</span></div><div class="bd2">3 items · <b>฿178</b> · Pick up</div><div class="meta"><span class="pil ok"><svg class="i"><use href="#slip"/></svg>PromptPay slip in</span></div>
+      <div class="acts"><span>View slip</span><span class="pr">Paid</span></div></div>
+  <div class="nchd">With the customer<span>1</span></div>
+  <div class="stack"><div class="ntf"><div class="h"><span class="ic">P</span>PILLOW · ORDER REQUEST<span class="t2">3m ago</span></div>
+      <div class="tt">Thura<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span class="st-w" style="font-size:12.5px;margin-left:auto">Paying · 27m</span></div><div class="bd2">2 items · <b>฿158</b> · Rich Park</div>
+      <div class="acts"><span>Open</span><span>Remind</span></div></div></div>
+  </div></div></div></div>
+  <div class="step"><h3><span class="opttag">C</span>Table + inspector</h3><p class="c">Like Finder's list view: columns for customer, stage, checks (stock, fee or slip icons) and total, striped rows. Tap a row to select it; the inspector below shows its details and buttons. Best on the laptop; tight on a phone.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div style="overflow:hidden;height:696px;background:#ececec"><div class="mlg"><h1>Order requests</h1><div class="s"><i></i>Live · app orders from Pillow</div></div><div class="segc"><span class="on">All<em>4</em></span><span class="">Your move<em>3</em></span><span class="">Customer<em>1</em></span><span class="">Done<em>2</em></span></div>
+  <div class="tblw"><div class="th"><span>Customer</span><span>Stage</span><span>Checks</span><span>Total</span></div>
+  <div class="tr sel"><div class="nm3"><b>Ko Zaw<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span></b><small>Lumpini B · 4m</small></div><span><span class="cap a"><i></i>Approve</span></span><div class="icx"><span class="go"><svg class="i"><use href="#clip"/></svg></span><span class="ok"><svg class="i"><use href="#bike"/></svg></span></div><span class="am">฿335</span></div>
+  <div class="tr"><div class="nm3"><b>Ma Thida<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span></b><small>Supalai Loft · 1m</small></div><span><span class="cap a"><i></i>Approve</span></span><div class="icx"><span class="ok"><svg class="i"><use href="#clip"/></svg></span><span class="need"><svg class="i"><use href="#bike"/></svg></span></div><span class="am">฿89</span></div>
+  <div class="tr"><div class="nm3"><b>Ei Phyu<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span></b><small>Pick up · 2m</small></div><span><span class="cap s"><i></i>Slip</span></span><div class="icx"><span class="ok"><svg class="i"><use href="#clip"/></svg></span><span class="ok"><svg class="i"><use href="#slip"/></svg></span></div><span class="am">฿178</span></div>
+  <div class="tr"><div class="nm3"><b>Thura<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span></b><small>Rich Park · 3m</small></div><span><span class="cap w"><i></i>Paying</span></span><div class="icx"><span class="ok"><svg class="i"><use href="#clip"/></svg></span><span class="ok"><svg class="i"><use href="#bike"/></svg></span></div><span class="am">฿158</span></div>
+  </div>
+  <div class="insp"><div style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px">Ko Zaw<span class="mtag" title="From the order app"><svg class="i"><use href="#msgr"/></svg></span><span style="margin-left:auto;font-size:12px;color:#86868b;font-weight:500">selected</span></div>
+   <div class="r4"><span>Dishes</span>2× ကြက်သားဟင်း ထမင်း, Set B, လက်ဖက်ရည်</div>
+   <div class="r4"><span>Stock</span>Staff counting · 0:41</div><div class="r4"><span>Delivery</span>Lumpini B · ฿20</div>
+   <div class="bt2"><span class="x">Cancel</span><span class="pr" style="opacity:.45">Approve</span></div></div>
+  <div class="foot"><span>4 requests · 2 done today</span><span>Updated live</span></div>
+  </div></div></div>
+  <div class="step"><h3>R2 · Empty (approved)</h3><p class="c">Unchanged.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div>
+      <div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b></b></div>
+      <div class="ph"><div class="tt"><h1>Order requests</h1><span class="live"><i></i>Live</span><span class="gear" title="App home cards"><svg class="i"><use href="#gear"/></svg></span></div>
+        <div class="sub">App orders from Pillow · today</div>
+        
+        <div class="segs2"><span class="on">All</span><span class="">To approve</span><span class="">Slips</span><span class="">With customer</span><span class="">Done</span></div></div>
+      <div class="empty2"><div class="ic"><svg class="i"><use href="#msgr" style="fill:#0a7cff;stroke:none"/></svg></div><b>No app orders right now</b>New ones from Pillow show up here with a sound. Done ones stay under "Done" until midnight.</div>
+      </div></div>
+</div>
+
+<h2 class="part">1b · Notification cards on the page background (v3)</h2>
+<p class="partsub">Variant B fitted to the admin panel: the same grey page background as every other page, plain white cards, no title block or tab switcher above. The customer's name moves into the card's top line beside the Messenger icon (which replaces the P), so the name no longer carries the small tag. The empty page keeps only R2's message. B as first drawn stays above for comparison.</p>
+<div class="row">
+  <div class="step"><h3>B1 · With requests</h3><p class="c">Section headers like Active orders. Top line: Messenger icon, name, time. Then the stage and total, the dishes and place, the checks, and the two buttons.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div class="pgbg" style="overflow:hidden;height:696px;padding-top:2px">
+  <div class="sech2">Your move <span class="n">3</span></div>
+  <div class="ntf flat"><div class="h"><span class="mic"><svg class="i"><use href="#msgr"/></svg></span><span class="who">Ko Zaw</span><span class="t2">4m ago · reminded</span></div>
+      <div class="tt2"><span class="st-a">To approve</span><em>฿335</em></div><div class="bd2">2× ကြက်သားဟင်း ထမင်း, Set B, လက်ဖက်ရည်<br>Lumpini B</div><div class="meta"><span class="pil "><svg class="i"><use href="#clip"/></svg>Staff counting 0:41</span><span class="pil ok"><svg class="i"><use href="#bike"/></svg>Fee ฿20</span></div>
+      <div class="acts"><span>Open</span><span class="pr off">Approve</span></div></div>
+  <div class="ntf flat"><div class="h"><span class="mic"><svg class="i"><use href="#msgr"/></svg></span><span class="who">Ma Thida</span><span class="t2">1m ago</span></div>
+      <div class="tt2"><span class="st-a">To approve</span><em>฿89</em></div><div class="bd2">ဇလုံ(ချဉ်ပေါင်) +2<br>Supalai Loft, Tower 2</div><div class="meta"><span class="pil ok"><svg class="i"><use href="#clip"/></svg>Stock</span><span class="pil need"><svg class="i"><use href="#bike"/></svg>Fee needed</span></div>
+      <div class="acts"><span>Open</span><span class="pr">Set fee</span></div></div>
+  <div class="ntf flat"><div class="h"><span class="mic"><svg class="i"><use href="#msgr"/></svg></span><span class="who">Ei Phyu</span><span class="t2">2m ago</span></div>
+      <div class="tt2"><span class="st-s">Slip to check</span><em>฿178</em></div><div class="bd2">3 items · Pick up</div><div class="meta"><span class="pil ok"><svg class="i"><use href="#slip"/></svg>PromptPay slip in</span></div>
+      <div class="acts"><span>View slip</span><span class="pr">Paid</span></div></div>
+  <div class="sech2">With the customer <span class="n">1</span></div>
+  <div class="stack flat"><div class="ntf flat"><div class="h"><span class="mic"><svg class="i"><use href="#msgr"/></svg></span><span class="who">Thura</span><span class="t2">3m ago</span></div>
+      <div class="tt2"><span class="st-w">Paying · 27m left</span><em>฿158</em></div><div class="bd2">2 items · Rich Park</div>
+      <div class="acts"><span>Open</span><span>Remind</span></div></div></div>
+  </div></div></div>
+  <div class="step"><h3>B2 · Empty</h3><p class="c">R2's message only, under the same toolbar. Its line about the Done tab is gone, since there are no tabs.</p><div class="phone mac"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="mtb"><span class="tl"><svg class="i"><use href="#menu"/></svg></span><b>Order requests</b><span class="tl"><svg class="i"><use href="#gear"/></svg></span></div><div class="pgbg" style="height:696px">
+  <div class="empty2"><div class="ic"><svg class="i"><use href="#msgr" style="fill:#0a7cff;stroke:none"/></svg></div><b>No app orders right now</b>New ones from Pillow show up here with a sound.</div></div></div></div>
+</div>
+
+<h2 class="part">2 · Stock check: Enough / Fewer / None left + slider</h2>
+<p class="partsub">Every row has a snapping slider, 0 to 20, with a mark at what this order needs, and a number field beside it. Moving the slider picks <b>Fewer</b> and puts the number in the field. Tapping the field opens the number pad (also capped at 20). <b>Enough</b> saves nothing, so the next order asks again, as today.</p>
+<div class="row">
+  <div class="step"><h3>K1 · A set and a dish</h3><p class="c">Giant ကြက်ကြော် is answered Enough (slider resting). For အီကြာကွေး the slider was dragged to 2, which picked Fewer and filled the field.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Active orders</b></div><div class="content">
+  <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
+  <div class="sk"><div class="hd"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span>0:41</span></div><div class="for">For <b>Ko Zaw</b> · app order</div>
+  <div class="it"><div class="nm">Giant ကြက်ကြော်</div><div class="use">Used by:<div class="via"><i>SET B</i>1 piece in its ကြက်ကြော် part</div><div class="via"><i>ADD-ON</i>on ဇလုံ(ချဉ်ပေါင်) ×1</div></div>
+      <div class="ans ans3"><div class="o on">Enough<small>2 or more</small></div><div class="o">Fewer<small>fewer left</small></div><div class="o no">None left<small>sold out</small></div></div>
+      <div class="sl idle"><div class="strk"><span class="srail"></span><span class="stk big" style="left:0.0%"></span><span class="stk" style="left:5.0%"></span><span class="stk" style="left:10.0%"></span><span class="stk" style="left:15.0%"></span><span class="stk" style="left:20.0%"></span><span class="stk big" style="left:25.0%"></span><span class="stk" style="left:30.0%"></span><span class="stk" style="left:35.0%"></span><span class="stk" style="left:40.0%"></span><span class="stk" style="left:45.0%"></span><span class="stk big" style="left:50.0%"></span><span class="stk" style="left:55.00000000000001%"></span><span class="stk" style="left:60.0%"></span><span class="stk" style="left:65.0%"></span><span class="stk" style="left:70.0%"></span><span class="stk big" style="left:75.0%"></span><span class="stk" style="left:80.0%"></span><span class="stk" style="left:85.0%"></span><span class="stk" style="left:90.0%"></span><span class="stk" style="left:95.0%"></span><span class="stk big" style="left:100.0%"></span><span class="slb" style="left:0.0%">0</span><span class="slb" style="left:25.0%">5</span><span class="slb" style="left:50.0%">10</span><span class="slb" style="left:75.0%">15</span><span class="slb" style="left:100.0%">20</span><span class="sneed" style="left:10.0%">needs 2</span><span class="th2" style="left:0.0%"></span></div><span class="nf ">–</span></div></div>
+  <div class="it"><div class="nm">အီကြာကွေး</div><div class="use">Used by:<div class="via"><i>DISH</i>အီကြာကွေး ×3</div></div>
+      <div class="ans ans3"><div class="o">Enough<small>3 or more</small></div><div class="o on">Fewer<small>fewer left</small></div><div class="o no">None left<small>sold out</small></div></div>
+      <div class="sl"><div class="strk"><span class="srail"></span><span class="sfill" style="width:10.0%"></span><span class="stk big" style="left:0.0%"></span><span class="stk" style="left:5.0%"></span><span class="stk" style="left:10.0%"></span><span class="stk" style="left:15.0%"></span><span class="stk" style="left:20.0%"></span><span class="stk big" style="left:25.0%"></span><span class="stk" style="left:30.0%"></span><span class="stk" style="left:35.0%"></span><span class="stk" style="left:40.0%"></span><span class="stk" style="left:45.0%"></span><span class="stk big" style="left:50.0%"></span><span class="stk" style="left:55.00000000000001%"></span><span class="stk" style="left:60.0%"></span><span class="stk" style="left:65.0%"></span><span class="stk" style="left:70.0%"></span><span class="stk big" style="left:75.0%"></span><span class="stk" style="left:80.0%"></span><span class="stk" style="left:85.0%"></span><span class="stk" style="left:90.0%"></span><span class="stk" style="left:95.0%"></span><span class="stk big" style="left:100.0%"></span><span class="slb" style="left:0.0%">0</span><span class="slb" style="left:25.0%">5</span><span class="slb" style="left:50.0%">10</span><span class="slb" style="left:75.0%">15</span><span class="slb" style="left:100.0%">20</span><span class="sneed" style="left:15.0%">needs 3</span><span class="th2" style="left:10.0%"></span></div><span class="nf v">2</span></div></div>
+  <div class="ft"><div class="send"><svg class="i"><use href="#send"/></svg>Send count</div></div></div></div></div></div>
+  <div class="step"><h3>K2 · Typing a number</h3><p class="c">မုန့်ဟင်းခါး was set to None left (slider at 0). Giant ကြက်ကြော် is being typed in the field: 12, capped at 20.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#menu"/></svg></span><b>Active orders</b></div><div class="content">
+  <div class="sec stock"><h2>Stock Check Request</h2><span class="n">1</span></div>
+  <div class="sk"><div class="hd"><svg class="i"><use href="#vol"/></svg><b>Count what's left</b><span>1:05</span></div><div class="for">For <b>Ma Thida</b> · app order</div>
+  <div class="it"><div class="nm">မုန့်ဟင်းခါး</div><div class="use">Used by:<div class="via"><i>SET A</i>1 bowl</div></div>
+      <div class="ans ans3"><div class="o">Enough<small>1 or more</small></div><div class="o">Fewer<small>fewer left</small></div><div class="o on">None left<small>sold out</small></div></div>
+      <div class="sl"><div class="strk"><span class="srail"></span><span class="sfill" style="width:0.0%"></span><span class="stk big" style="left:0.0%"></span><span class="stk" style="left:5.0%"></span><span class="stk" style="left:10.0%"></span><span class="stk" style="left:15.0%"></span><span class="stk" style="left:20.0%"></span><span class="stk big" style="left:25.0%"></span><span class="stk" style="left:30.0%"></span><span class="stk" style="left:35.0%"></span><span class="stk" style="left:40.0%"></span><span class="stk" style="left:45.0%"></span><span class="stk big" style="left:50.0%"></span><span class="stk" style="left:55.00000000000001%"></span><span class="stk" style="left:60.0%"></span><span class="stk" style="left:65.0%"></span><span class="stk" style="left:70.0%"></span><span class="stk big" style="left:75.0%"></span><span class="stk" style="left:80.0%"></span><span class="stk" style="left:85.0%"></span><span class="stk" style="left:90.0%"></span><span class="stk" style="left:95.0%"></span><span class="stk big" style="left:100.0%"></span><span class="slb" style="left:0.0%">0</span><span class="slb" style="left:25.0%">5</span><span class="slb" style="left:50.0%">10</span><span class="slb" style="left:75.0%">15</span><span class="slb" style="left:100.0%">20</span><span class="sneed" style="left:5.0%">needs 1</span><span class="th2" style="left:0.0%"></span></div><span class="nf v">0</span></div></div>
+  <div class="it"><div class="nm">Giant ကြက်ကြော်</div><div class="use">Used by:<div class="via"><i>SET B</i>1 piece</div><div class="via"><i>DISH</i>ကြက်ကြော် ×4</div></div>
+      <div class="ans ans3"><div class="o">Enough<small>5 or more</small></div><div class="o on">Fewer<small>fewer left</small></div><div class="o no">None left<small>sold out</small></div></div>
+      <div class="sl"><div class="strk"><span class="srail"></span><span class="sfill" style="width:60.0%"></span><span class="stk big" style="left:0.0%"></span><span class="stk" style="left:5.0%"></span><span class="stk" style="left:10.0%"></span><span class="stk" style="left:15.0%"></span><span class="stk" style="left:20.0%"></span><span class="stk big" style="left:25.0%"></span><span class="stk" style="left:30.0%"></span><span class="stk" style="left:35.0%"></span><span class="stk" style="left:40.0%"></span><span class="stk" style="left:45.0%"></span><span class="stk big" style="left:50.0%"></span><span class="stk" style="left:55.00000000000001%"></span><span class="stk" style="left:60.0%"></span><span class="stk" style="left:65.0%"></span><span class="stk" style="left:70.0%"></span><span class="stk big" style="left:75.0%"></span><span class="stk" style="left:80.0%"></span><span class="stk" style="left:85.0%"></span><span class="stk" style="left:90.0%"></span><span class="stk" style="left:95.0%"></span><span class="stk big" style="left:100.0%"></span><span class="slb" style="left:0.0%">0</span><span class="slb" style="left:25.0%">5</span><span class="slb" style="left:50.0%">10</span><span class="slb" style="left:75.0%">15</span><span class="slb" style="left:100.0%">20</span><span class="sneed" style="left:25.0%">needs 5</span><span class="th2" style="left:60.0%"></span></div><span class="nf fo">12</span></div><div class="capn">Up to 20</div></div>
+  </div></div><div class="kb"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="e"></span><span>0</span><span class="e">⌫</span></div></div></div>
+</div>
+
+<h2 class="part">3 · App home: banners and category cards</h2>
+<p class="partsub">Cards fixed: the colour sits behind the text, the picture sits on the right untouched, and a soft blend between them joins the two (no colour wash over the picture). New: banners, full-width pictures at the very top of Home with no card around them; they slide by themselves and can't be tapped.</p>
+<div class="row">
+  <div class="step"><h3>O1 · Order App Home</h3><p class="c">Banner carousel first (edge to edge, dots), then open status, stamps and the category cards with the new blend.</p><div class="phone oa"><div class="sb" style="background:#fffaf0"><span>14:12</span><span>●●● ▮</span></div>
+  <div class="onav"><span class="nb" style="left:12px"></span><span class="lg">SP</span>Shal Phyoke<span class="nb" style="right:12px"></span></div>
+  <div style="height:690px;overflow:hidden"><div class="bnr"><div class="sl2" style="background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='%231c1a17'/><stop offset='1' stop-color='%23553311'/></linearGradient></defs><rect width='390' height='200' fill='url(%23g)'/><circle cx='300' cy='105' r='82' fill='%23f6ead3'/><circle cx='300' cy='105' r='62' fill='%23e0a83f'/><circle cx='285' cy='92' r='12' fill='%23a5491c'/><circle cx='318' cy='118' r='13' fill='%23a5491c'/><text x='22' y='78' font-family='-apple-system,sans-serif' font-size='15' font-weight='700' fill='%23ffc21a'>NEW THIS WEEK</text><text x='22' y='112' font-family='-apple-system,sans-serif' font-size='30' font-weight='900' fill='white'>Set C · ฿99</text><text x='22' y='140' font-family='-apple-system,sans-serif' font-size='13' fill='%23e8dcc6'>Rice + curry + drink</text></svg>&quot;) center/cover"></div><div class="dots2"><i class="on"></i><i></i></div></div>
+  <div class="ohome"><div class="ost"><i></i>ဆိုင်ဖွင့်ထားပါတယ်</div>
+   <div class="ostamp"><span class="dd"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Stamp 4 / 10<small>฿100 တိုင်း stamp ၁ ခု</small></span></div>
+   <div class="ccard" style="background:#ffc21a"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%237a4b2a'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23d99a3a'/><circle cx='88' cy='44' r='7' fill='%237b2f12'/><circle cx='108' cy='60' r='8' fill='%237b2f12'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span><div class="tx"><b>Set Menu များ</b><em>ဟင်း ၄ မျိုး</em></div></div>
+   <div class="ccard" style="background:#f39c12"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span><div class="tx"><b>ထမင်း Menu များ</b><em>ဟင်း ၁၈ မျိုး</em></div></div>
+   <div class="ccard" style="background:#9cc46b"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%235c4630'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23f0c56a'/><circle cx='88' cy='44' r='7' fill='%23c0602a'/><circle cx='108' cy='60' r='8' fill='%23c0602a'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span><div class="tx"><b>ခေါက်ဆွဲ Menu များ</b><em>ဟင်း ၉ မျိုး</em></div></div>
+  </div></div></div></div>
+  <div class="step"><h3>H1 · Settings: App home</h3><p class="c">From the gear on Order requests. Two lists: Banners (reorder, on/off, add) and Category cards (reorder, on/off, tap to edit).</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>App home</b></div><div class="content" style="padding-top:4px">
+  <div class="sech">Banners<span>top of Home · swipes by itself</span></div>
+  <div class="cs"><div class="bnrow"><svg class="i gr"><use href="#grip"/></svg><span class="bt" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='%231c1a17'/><stop offset='1' stop-color='%23553311'/></linearGradient></defs><rect width='390' height='200' fill='url(%23g)'/><circle cx='300' cy='105' r='82' fill='%23f6ead3'/><circle cx='300' cy='105' r='62' fill='%23e0a83f'/><circle cx='285' cy='92' r='12' fill='%23a5491c'/><circle cx='318' cy='118' r='13' fill='%23a5491c'/><text x='22' y='78' font-family='-apple-system,sans-serif' font-size='15' font-weight='700' fill='%23ffc21a'>NEW THIS WEEK</text><text x='22' y='112' font-family='-apple-system,sans-serif' font-size='30' font-weight='900' fill='white'>Set C · ฿99</text><text x='22' y='140' font-family='-apple-system,sans-serif' font-size='13' fill='%23e8dcc6'>Rice + curry + drink</text></svg>&quot;)"></span><span class="t" style="flex:1"><b style="font-size:14px">Set C promo</b><span style="font-size:12px;color:var(--muted);display:block">Picture only</span></span><span class="tg"></span></div>
+   <div class="bnrow" style="border-top:1px solid var(--b300)"><svg class="i gr"><use href="#grip"/></svg><span class="bt" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><rect width='390' height='200' fill='%23ffc21a'/><text x='22' y='92' font-family='-apple-system,sans-serif' font-size='28' font-weight='900' fill='%231c1a17'>10 stamps =</text><text x='22' y='128' font-family='-apple-system,sans-serif' font-size='28' font-weight='900' fill='%231c1a17'>฿69 off</text><circle cx='310' cy='100' r='56' fill='%231c1a17'/><text x='310' y='112' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='34' font-weight='900' fill='%23ffc21a'>★</text></svg>&quot;)"></span><span class="t" style="flex:1"><b style="font-size:14px">Stamp card</b><span style="font-size:12px;color:var(--muted);display:block">Picture only</span></span><span class="tg"></span></div>
+   <div class="addb">+ Add banner</div></div>
+  <div class="sech">Category cards<span>drag to reorder</span></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#ffc21a"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%237a4b2a'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23d99a3a'/><circle cx='88' cy='44' r='7' fill='%237b2f12'/><circle cx='108' cy='60' r='8' fill='%237b2f12'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>Set Menu များ</b><span>Combos · 4 dishes</span></span><span class="tg"></span></div></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#f39c12"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>ထမင်း Menu များ</b><span>Rice · 18 dishes</span></span><span class="tg"></span></div></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#9cc46b"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%235c4630'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23f0c56a'/><circle cx='88' cy='44' r='7' fill='%23c0602a'/><circle cx='108' cy='60' r='8' fill='%23c0602a'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>ခေါက်ဆွဲ Menu များ</b><span>Noodles · 9 dishes</span></span><span class="tg"></span></div></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#e8a77a"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%234d5e2c'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23b7cf6b'/><circle cx='88' cy='44' r='7' fill='%23d4472b'/><circle cx='108' cy='60' r='8' fill='%23d4472b'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>အသုပ် Menu များ</b><span>Salad · 6 dishes</span></span><span class="tg"></span></div></div>
+  <div class="cs off"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#f39c12"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>အပိုဟင်းလျာ Menu များ</b><span>Extra · 11 dishes</span></span><span class="tg off"></span></div></div>
+  <div class="cs"><div class="r"><svg class="i gr"><use href="#grip"/></svg><span class="ccard sm" style="background:#9cc46b"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%236a4c3b'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23c98b4c'/><circle cx='88' cy='44' r='7' fill='%23f3e1c0'/><circle cx='108' cy='60' r='8' fill='%23f3e1c0'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span></span><span class="t"><b>အချိုရည် Menu များ</b><span>Drink · 8 dishes</span></span><span class="tg"></span></div></div>
+  </div></div></div>
+  <div class="step"><h3>H2 · Edit a category card</h3><p class="c">Live preview: colour, blend, picture. Titles, picture, colour.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>App home</b></div><div class="scrim"></div>
+  <div class="sheet" style="max-height:90%"><div class="grab"></div><div class="sh"><div class="t"><b>Rice card</b><div class="sub">Shown 2nd on the app's Home</div></div></div>
+  <div class="body"><div style="position:relative"><div class="ccard" style="background:#e0584a"><span class="im" style="background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;)"></span><div class="tx"><b>ထမင်း Menu များ</b><em>ဟင်း ၁၈ မျိုး</em></div></div>
+   <span class="annot" style="left:8px;bottom:-9px">colour</span><span class="annot" style="left:42%;bottom:-9px">blend</span><span class="annot" style="right:8px;bottom:-9px">picture, untouched</span></div>
+   <div class="fld two" style="margin-top:18px"><div><span style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px">Burmese title</span><div class="inp">ထမင်း Menu များ</div></div><div><span style="display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px">English title</span><div class="inp">Rice</div></div></div>
+   <div class="fld"><span>Picture</span><div class="up"><span class="th" style="background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 100'><rect width='160' height='100' fill='%238a5a33'/><circle cx='98' cy='52' r='40' fill='%23f6ead3'/><circle cx='98' cy='52' r='29' fill='%23e0b34f'/><circle cx='88' cy='44' r='7' fill='%23a5491c'/><circle cx='108' cy='60' r='8' fill='%23a5491c'/><circle cx='104' cy='40' r='4' fill='%233f7d2c'/></svg>&quot;) center/cover"></span><span>Replace picture<small>Made smaller before upload</small></span></div></div>
+   <div class="fld"><span>Card colour</span><div class="sw2"><i style="background:#ffc21a"></i><i style="background:#f39c12"></i><i style="background:#9cc46b"></i><i style="background:#e8a77a"></i><i class="on" style="background:#e0584a"></i><i style="background:#6bb7c4"></i><i class="cu">+</i></div></div></div>
+  <div class="btns"><span class="btn x" style="background:var(--b200);color:#333">Close</span><span class="btn p">Save</span></div></div></div></div>
+  <div class="step"><h3>H3 · Add a banner</h3><p class="c">Picture only, shown as the app draws it. Pictures are made smaller before upload and are never wiped.</p><div class="phone"><div class="sb"><span>14:12</span><span>●●● ▮</span></div><div class="top"><span class="ib"><svg class="i"><use href="#back"/></svg></span><b>App home</b></div><div class="scrim"></div>
+  <div class="sheet" style="max-height:70%"><div class="grab"></div><div class="sh"><div class="t"><b>New banner</b><div class="sub">Full width at the top of Home, can't be tapped</div></div></div>
+  <div class="body"><div style="margin:12px -18px 0;height:200px;background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='%231c1a17'/><stop offset='1' stop-color='%23553311'/></linearGradient></defs><rect width='390' height='200' fill='url(%23g)'/><circle cx='300' cy='105' r='82' fill='%23f6ead3'/><circle cx='300' cy='105' r='62' fill='%23e0a83f'/><circle cx='285' cy='92' r='12' fill='%23a5491c'/><circle cx='318' cy='118' r='13' fill='%23a5491c'/><text x='22' y='78' font-family='-apple-system,sans-serif' font-size='15' font-weight='700' fill='%23ffc21a'>NEW THIS WEEK</text><text x='22' y='112' font-family='-apple-system,sans-serif' font-size='30' font-weight='900' fill='white'>Set C · ฿99</text><text x='22' y='140' font-family='-apple-system,sans-serif' font-size='13' fill='%23e8dcc6'>Rice + curry + drink</text></svg>&quot;) center/cover"></div>
+   <div class="fld"><span>Name (only you see it)</span><div class="inp">Set C promo</div></div>
+   <div class="fld"><span>Picture</span><div class="up"><span class="th" style="background:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 200'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='%231c1a17'/><stop offset='1' stop-color='%23553311'/></linearGradient></defs><rect width='390' height='200' fill='url(%23g)'/><circle cx='300' cy='105' r='82' fill='%23f6ead3'/><circle cx='300' cy='105' r='62' fill='%23e0a83f'/><circle cx='285' cy='92' r='12' fill='%23a5491c'/><circle cx='318' cy='118' r='13' fill='%23a5491c'/><text x='22' y='78' font-family='-apple-system,sans-serif' font-size='15' font-weight='700' fill='%23ffc21a'>NEW THIS WEEK</text><text x='22' y='112' font-family='-apple-system,sans-serif' font-size='30' font-weight='900' fill='white'>Set C · ฿99</text><text x='22' y='140' font-family='-apple-system,sans-serif' font-size='13' fill='%23e8dcc6'>Rice + curry + drink</text></svg>&quot;) center/cover"></span><span>Replace picture<small>Wide picture, about 2:1. Made smaller before upload</small></span></div></div></div>
+  <div class="btns"><span class="btn x">Delete</span><span class="btn p">Save</span></div></div></div></div>
+</div>
+
+<h2 class="part">Calls I made (yours to change)</h2>
+<ul class="callist">
+<li>Stock slider: moving it to 0 picks <b>None left</b>, not Fewer. A number at or above what the order needs is saved as a count and the order goes ahead.</li>
+<li>Typing more than 20 turns into 20.</li>
+<li>Banners slide every 4 seconds and stop while a finger is on them; with one banner there are no dots; with none, Home starts at the open status.</li>
+<li>Banner pictures: wide, about 2:1, cropped to fill.</li>
+<li>The blend covers the left 40% of the picture; it isn't a setting.</li>
+<li>B1: done or cancelled requests show greyed for 2 minutes, then go, as today (no Done tab).</li>
+<li>Variant B's quick buttons: Set fee opens the sheet at the fee; Paid and Approve act straight from the card.</li>
+</ul>
+</body>
+</html>

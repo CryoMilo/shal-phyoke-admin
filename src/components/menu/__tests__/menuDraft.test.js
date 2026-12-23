@@ -79,3 +79,11 @@ describe("menuSchema price", () => {
 		expect(r.error.issues.find((i) => i.path[0] === "price").message).toBe("Enter a price");
 	});
 });
+
+describe("group name (menu grouping, 2026-12-23)", () => {
+	it("saves the name trimmed, and an empty box as no group", () => {
+		expect(toPayload({ ...toFormValues(null), group_name: "  ဇလုံ " }).group_name).toBe("ဇလုံ");
+		expect(toPayload({ ...toFormValues(null), group_name: "" }).group_name).toBeNull();
+		expect(toFormValues({ name_burmese: "x", price: 40, group_name: "ဇလုံ" }).group_name).toBe("ဇလုံ");
+	});
+});

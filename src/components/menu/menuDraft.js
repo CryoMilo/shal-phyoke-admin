@@ -17,6 +17,7 @@ const EMPTY = {
 	requires_addon: false,
 	is_combo: false,
 	suggest_id: null,
+	group_name: "",
 };
 
 const copySteps = (steps = []) => steps.map((s) => ({ ...s, options: (s.options || []).map((o) => ({ ...o })) }));
@@ -48,6 +49,8 @@ export const toPayload = (values) => {
 	out.is_regular = true;
 	out.is_combo = Boolean(values.is_combo);
 	out.suggest_id = values.suggest_id || null;
+	// One name shown as typed in both apps; empty means no group.
+	out.group_name = String(values.group_name ?? "").trim() || null;
 	return out;
 };
 

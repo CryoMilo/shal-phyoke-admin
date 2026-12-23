@@ -10,6 +10,7 @@ export const FILTER_GROUPS = [
 			{ value: "all", label: "All" },
 			{ value: "dine_in", label: "Dine in" },
 			{ value: "takeaway", label: "Takeaway" },
+			{ value: "pickup", label: "Pickup" },
 			{ value: "delivery", label: "Delivery" },
 		],
 	},

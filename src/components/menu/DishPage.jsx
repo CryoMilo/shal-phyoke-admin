@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Check } from "lucide-react";
+import { fieldBox } from "../ui/fieldStyles";
 import { Controller, useFormContext } from "react-hook-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ALL_CATEGORIES, MENU_TAGS } from "../../constants";
@@ -15,7 +17,6 @@ import { categoryLabel, tagLabel } from "./menuFilters";
 import MenuTrail from "./MenuTrail";
 import ExtrasSheet from "./ExtrasSheet";
 import DishUsesSheet from "./DishUsesSheet";
-import DishSuggestSheet from "./DishSuggestSheet";
 import { OutTag } from "./SharedItemsCard";
 import ItemActions from "./ItemActions";
 import LeftTodaySheet from "./LeftTodaySheet";
@@ -41,6 +42,44 @@ const Chips = ({ options, value, onChange, multi = false }) => (
 
 const Label = ({ children }) => <div className="mb-1.5 text-[13px] font-medium">{children}</div>;
 
+// Menu grouping (mockup E1, 2026-12-23): type a group, or tap one already used in this category.
+const GroupField = ({ category, itemId, menu = [], register, setValue, value }) => {
+	const used = {};
+	for (const m of menu) if (m.group_name && m.category === category && !m.archived_at) used[m.group_name] = (used[m.group_name] ?? 0) + (m.id === itemId ? 0 : 1);
+	const mine = (value ?? "").trim();
+	return (
+		<div className="mb-3">
+			<Label>Group</Label>
+			<input aria-label="Group" placeholder="None" maxLength={60} className={fieldBox()} {...register("group_name")} />
+			<p className="mt-1.5 text-[12.5px] leading-snug text-muted">
+				Items with the same group show as one entry in POS and the order page. {categoryLabel(category)} items only.
+			</p>
+			{Object.keys(used).length > 0 && (
+				<div className="mt-2 flex flex-wrap gap-2">
+					{Object.entries(used).map(([name, n]) => {
+						const on = mine === name;
+						const count = n + (on ? 1 : 0);
+						return (
+							<button
+								key={name}
+								type="button"
+								aria-pressed={on}
+								onClick={() => setValue("group_name", on ? "" : name, { shouldDirty: true })}
+								className={`press flex h-10 items-center gap-1.5 rounded-selector px-3 text-sm ${on ? "bg-secondary font-semibold text-secondary-content" : "border border-base-300 bg-base-100"}`}>
+								{on && <Check className="size-4" aria-hidden />}
+								{name}
+								<span className="text-xs opacity-70">
+									{count} item{count === 1 ? "" : "s"}
+								</span>
+							</button>
+						);
+					})}
+				</div>
+			)}
+		</div>
+	);
+};
+
 // The dish page: its fields, rows to its own pages, Archive and Delete. Save writes the shared draft.
 const DishPage = () => {
 	const { item, itemId, isNew, archived, title, save, saving } = useMenuItemEditor();
@@ -51,10 +90,8 @@ const DishPage = () => {
 	const { notes } = useQuickNotes();
 	const [extrasOpen, setExtrasOpen] = useState(false);
 	const [usesOpen, setUsesOpen] = useState(false);
-	const [suggestOpen, setSuggestOpen] = useState(false);
 	const [leftOpen, setLeftOpen] = useState(false);
 	const { items: menu, shared } = useMenuItems();
-	const suggest = menu?.find((i) => i.id === watch("suggest_id"));
 	const uses = shared.filter((s) => item?.shared_ids?.includes(s.id));
 	const outBy = item?.out_by ?? [];
 
@@ -122,6 +159,7 @@ const DishPage = () => {
 								)}
 							/>
 						</div>
+						{!watch("is_combo") && <GroupField category={category} itemId={itemId} menu={menu} register={register} setValue={setValue} value={watch("group_name")} />}
 						<div>
 							<Label>Tags</Label>
 							<Controller
@@ -161,11 +199,6 @@ const DishPage = () => {
 						{!isNew && item?.requires_stock_check && !item.shared_ids?.length && (
 							<ListRow title="Left today" value={item.left ?? "Not counted"} onClick={() => setLeftOpen(true)} />
 						)}
-						<ListRow
-							title="If out, suggest"
-							subtitle={suggest ? [suggest.name_burmese, suggest.name_english].filter(Boolean).join(" · ") : "None"}
-							onClick={() => setSuggestOpen(true)}
-						/>
 						<ListRow title="More details" subtitle="Thai name, description, search words" onClick={() => open("details")} />
 					</div>
 				</div>
@@ -175,17 +208,6 @@ const DishPage = () => {
 			<ItemActions />
 
 			{!isNew && <ExtrasSheet open={extrasOpen} onOpenChange={setExtrasOpen} menuItemId={itemId} />}
-			{suggestOpen && (
-				<DishSuggestSheet
-					open
-					onOpenChange={setSuggestOpen}
-					dishId={itemId}
-					onPick={(id) => {
-						setValue("suggest_id", id, { shouldDirty: true });
-						setSuggestOpen(false);
-					}}
-				/>
-			)}
 			{leftOpen && <LeftTodaySheet dish={item} onClose={() => setLeftOpen(false)} />}
 			{usesOpen && <DishUsesSheet open onOpenChange={setUsesOpen} menuItemId={itemId} sharedIds={item?.shared_ids ?? []} />}
 

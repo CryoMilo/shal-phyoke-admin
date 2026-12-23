@@ -70,8 +70,8 @@ describe("OrderPanel", () => {
 		expect(screen.queryByRole("button", { name: /Copy/ })).toBeNull();
 	});
 
-	it("discount opens a big amount box (admins only)", () => {
-		setup({ isAdmin: true });
+	it("discount opens a big amount box, for staff too", () => {
+		setup();
 		fireEvent.click(screen.getByRole("button", { name: /Discount/ }));
 		fireEvent.change(screen.getByLabelText("Discount amount"), { target: { value: "20" } });
 		fireEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -97,6 +97,22 @@ describe("OrderPanel", () => {
 		useOrderStore.setState({ cart: [line({ quantity: 2 })] });
 		setup();
 		expect(screen.getByRole("button", { name: "Split" })).toBeTruthy();
+	});
+
+	it("Process is blocked for a pickup without a name", () => {
+		useOrderStore.setState({ orderType: "pickup" });
+		render(<OrderActions processOrder={vi.fn()} isProcessing={false} newVersion={false} />);
+		expect(screen.getByRole("button", { name: /Process order/ }).disabled).toBe(true);
+		cleanup();
+		useOrderStore.setState({ customerInfo: { name: "Ma Thida", phone: "", address: "", buildingInfo: "" } });
+		render(<OrderActions processOrder={vi.fn()} isProcessing={false} newVersion={false} />);
+		expect(screen.getByRole("button", { name: /Process order/ }).disabled).toBe(false);
+	});
+
+	it("pickup has no table or buzzer picker", () => {
+		useOrderStore.setState({ orderType: "pickup" });
+		setup();
+		expect(screen.queryByRole("button", { name: /Table|Buzzer/ })).toBeNull();
 	});
 
 	it("Process is blocked for a delivery without a name", () => {

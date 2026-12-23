@@ -11,7 +11,8 @@ const OrderActions = ({ processOrder, isProcessing, newVersion }) => {
 	const clearCart = useOrderStore((s) => s.clearCart);
 	const saveCurrentToDraft = useOrderStore((s) => s.saveCurrentToDraft);
 	// A combo whose steps changed since it was picked can't be sent until it's picked again.
-	const invalid = (orderType === "delivery" && !name?.trim()) || cart.some((l) => l.choicesStale);
+	// Delivery and Pickup need the customer's name: someone comes back for it, or it goes out to them.
+	const invalid = ((orderType === "delivery" || orderType === "pickup") && !name?.trim()) || cart.some((l) => l.choicesStale);
 
 	return (
 		<div className="w-full space-y-2">

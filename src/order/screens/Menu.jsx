@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
+import { foldGroups } from "../../utils/menuGroups";
 import { pictureUrl } from "../../api/orderPage";
-import { addCap, catOf, catTitle, categoryColour, dishName } from "../logic";
+import { addCap, catOf, catTitle, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
 
 // A picture Damian uploads later: until then (or if it fails), the warm placeholder colour.
 function Picture({ name }) {
@@ -9,10 +10,62 @@ function Picture({ name }) {
 	return <div className="pic">{ok && <img src={pictureUrl(name)} alt="" loading="lazy" onError={() => setOk(false)} />}</div>;
 }
 
-export function Home({ t, lang, items, cats, popular, stamps, open, part, browse, onCategory, onCoupons }) {
-	const per = stamps?.per ?? 10;
+// Banners (mockup O1, 2026-12-23): edge to edge at the top of Home, a slide every 4 s, held while a finger is on them.
+// Not tappable; dots only with two or more.
+function Banners({ list }) {
+	const box = useRef(null);
+	const [at, setAt] = useState(0);
+	const held = useRef(false);
+	useEffect(() => {
+		if (list.length < 2) return;
+		const id = setInterval(() => {
+			const el = box.current;
+			if (!el || held.current) return;
+			const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % list.length;
+			el.scrollTo({ left: next * el.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+		}, 4000);
+		return () => clearInterval(id);
+	}, [list.length]);
+	if (!list.length) return null;
+	const hold = (on) => () => (held.current = on);
 	return (
-		<main className="home">
+		<div className="bnr" aria-hidden="true">
+			<div
+				className="slides"
+				ref={box}
+				onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+				onPointerDown={hold(true)}
+				onPointerUp={hold(false)}
+				onPointerCancel={hold(false)}
+				onTouchStart={hold(true)}
+				onTouchEnd={hold(false)}>
+				{list.map((b) => (
+					<img key={b.id} src={pictureUrl(b.path)} alt="" draggable="false" />
+				))}
+			</div>
+			{list.length > 1 && (
+				<div className="dots2">
+					{list.map((b, i) => (
+						<i key={b.id} className={i === at ? "on" : ""} />
+					))}
+				</div>
+			)}
+		</div>
+	);
+}
+
+// The cards fade up in turn the first time Home shows in a visit, not on every return (Damian, 2026-12-23).
+let homeSeen = false;
+
+export function Home({ t, lang, items, cats, popular, stamps, open, part, browse, home, onCategory, onCoupons }) {
+	const per = stamps?.per ?? 10;
+	const [first] = useState(() => !homeSeen);
+	useEffect(() => {
+		homeSeen = true;
+	}, []);
+	return (
+		<main className={`home${first ? " first" : ""}`}>
+			<Banners list={homeBanners(home)} />
 			<div className={`status${open ? "" : " off"}`} style={{ marginBottom: 12 }}>
 				<span>
 					<i />
@@ -38,13 +91,13 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 					<span className="mm">{t("popular")}</span>
 				</button>
 			)}
-			{cats.map((c, i) => (
-				<button key={c} className="cat" style={{ "--c": categoryColour(i) }} onClick={() => onCategory(c)}>
-					<Picture name={`cat-${c.toLowerCase()}.webp`} />
-					<div className="wash" />
+			{/* Solid colour behind the title, the picture on the right untouched, a soft blend joining them (mockup O1). */}
+			{homeCards([...cats, ...homeTags(items)], home, lang).map((c, i) => (
+				<button key={c.cat} className="cat" style={{ "--c": c.colour, "--i": Math.min(i, 8), ...(c.text && { "--t": c.text }) }} onClick={() => onCategory(c.cat)}>
+					<Picture name={c.path ?? c.picture} />
 					<div className="tt">
-						<b>{catTitle(c, lang, true)}</b>
-						<em className="mm">{t("dishes", { n: items.filter((x) => catOf(x) === c).length })}</em>
+						<b>{c.title}</b>
+						<em className="mm">{t("dishes", { n: tagOf(c.cat) ? tagItems(c.cat, items).length : items.filter((x) => catOf(x) === c.cat).length })}</em>
 					</div>
 				</button>
 			))}
@@ -52,47 +105,91 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 	);
 }
 
-export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, onCategory, onPick }) {
-	const list = cat === "popular" ? popular : items.filter((i) => catOf(i) === cat);
+export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, onCategory, onPick, onDrop }) {
+	// Menu groups fold into one row in a category (2026-12-23); Popular lists real dishes.
+	// A tag card (2026-12-23) lists the real dishes carrying the tag, like Popular; its tab shows while it is open.
+	const list = cat === "popular" ? popular : tagOf(cat) ? tagItems(cat, items) : foldGroups(items.filter((i) => catOf(i) === cat));
 	const title = (c) => (c === "popular" ? t("popular") : catTitle(c, lang));
-	const tabs = [...(popular.length ? ["popular"] : []), ...cats];
+	const tabs = [...(popular.length ? ["popular"] : []), ...(tagOf(cat) ? [cat] : []), ...cats];
+	const nav = useRef(null);
+	const [pill, setPill] = useState(null); // {l, r, dir}: where the dark pill sits under the open tab
+	// The pill slides like a drop of liquid: its leading edge goes first, the trailing edge catches up (Damian, 2026-12-23).
+	useLayoutEffect(() => {
+		const box = nav.current;
+		const on = box?.querySelector('[aria-pressed="true"]');
+		if (!on) return;
+		const l = on.offsetLeft;
+		const r = box.clientWidth - l - on.offsetWidth; // from the row's visible edge; negative past it, which is fine
+		setPill((p) => ({ l, r, dir: p && l < p.l ? "left" : "right" }));
+		on.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
+	}, [cat, tabs.length]);
 	return (
 		<main>
 			<h1 className="cathead">{title(cat)}</h1>
-			<nav className="tabs" aria-label="Categories">
+			<nav className={`tabs${pill ? " pilled" : ""}`} aria-label="Categories" ref={nav}>
+				{pill && <span className={`tabpill ${pill.dir}`} style={{ left: pill.l, right: pill.r }} aria-hidden="true" />}
 				{tabs.map((c) => (
 					<button key={c} className="mm" aria-pressed={c === cat} onClick={() => onCategory(c)}>
 						{title(c)}
 					</button>
 				))}
 			</nav>
-			<div className="listbox">
+			<div className="listbox" key={cat}>
 				{list.map((item) => {
+					if (item.isGroup) {
+						const inGroup = cart.filter((l) => item.members.some((m) => m.id === l.menu_item_id)).reduce((n, l) => n + l.quantity, 0);
+						const open = item.members.some((m) => m.is_active !== false && m.left !== 0 && addCap(m, cart) > 0);
+						return (
+							<div key={item.id} className={`lrow${inGroup ? " has" : ""}${open ? "" : " out"}`}>
+								<button className="lmain" disabled={!canOrder || !open} onClick={() => onPick(item)}>
+									<div className="mmn">{item.name_burmese}</div>
+									<div className="why mm">{open ? t("kinds", { n: item.members.length }) : t("sold_out")}</div>
+								</button>
+								<button className="lend" disabled={!canOrder || !open} aria-label={`${t("add")} ${item.name_burmese}`} onClick={() => onPick(item)}>
+									<span className="p num mm">{t("from_price", { p: Number(item.price) })}</span>
+									<span className="pl" aria-hidden="true">
+										{inGroup ? <b className="num">{inGroup}</b> : <Icon name="plus" />}
+									</span>
+								</button>
+							</div>
+						);
+					}
 					const inCart = cart.filter((l) => l.menu_item_id === item.id).reduce((s, l) => s + l.quantity, 0);
 					const out = item.is_active === false || item.left === 0;
 					const cap = addCap(item, cart);
+					const blocked = !canOrder || out || (cap < 1 && !inCart);
+					// In the cart: "− ฿price +" (Damian, 2026-12-23); the count sits on the plus.
 					return (
-						<button
-							key={item.id}
-							className={`lrow${inCart ? " has" : ""}${out || item.held ? " out" : ""}`}
-							disabled={!canOrder || out || (cap < 1 && !inCart)}
-							onClick={() => onPick(item)}>
-							<div>
+						<div key={item.id} className={`lrow${inCart ? " has" : ""}${out || item.held ? " out" : ""}`}>
+							<button className="lmain" disabled={blocked} onClick={() => onPick(item)}>
 								<div className="mmn">
 									{dishName(item, lang)}
 									{!out && !item.held && item.left != null && item.left <= 5 && <span className="tag2">{t("left", { n: item.left })}</span>}
 								</div>
-								{out ? (
-									<div className="why">{t("sold_out")}</div>
-								) : item.held ? (
-									<div className="why">{t("on_hold")}</div>
-								) : null}
-							</div>
-							<span className="p num">฿{Number(item.price)}</span>
-							<span className="pl" aria-hidden="true">
-								{inCart ? <span className="num">{inCart}</span> : <Icon name="plus" />}
-							</span>
-						</button>
+								{out ? <div className="why">{t("sold_out")}</div> : item.held ? <div className="why">{t("on_hold")}</div> : null}
+							</button>
+							{inCart ? (
+								<div className="lstep">
+									<button className="pl" aria-label={t("less")} onClick={() => onDrop(item)}>
+										<Icon name="minus" />
+									</button>
+									<span className="p num">฿{Number(item.price)}</span>
+									<button className="pl plus" aria-label={t("more")} disabled={!canOrder || out || cap < 1} onClick={() => onPick(item)}>
+										<Icon name="plus" />
+										<b className="cnt num" key={inCart}>
+											{inCart}
+										</b>
+									</button>
+								</div>
+							) : (
+								<button className="lend" disabled={blocked} aria-label={`${t("add")} ${dishName(item, lang)}`} onClick={() => onPick(item)}>
+									<span className="p num">฿{Number(item.price)}</span>
+									<span className="pl" aria-hidden="true">
+										<Icon name="plus" />
+									</span>
+								</button>
+							)}
+						</div>
 					);
 				})}
 			</div>
@@ -106,8 +203,11 @@ export function CartBar({ t, cart, onOpen }) {
 	const total = cart.reduce((s, l) => s + l.unit * l.quantity, 0);
 	return (
 		<button className="cartbar" onClick={onOpen}>
-			<span className="n num">{count}</span>
-			<span className="t num">
+			{/* The count and total roll in on every change, so an add always answers (Damian, 2026-12-23). */}
+			<span className="n num roll" key={`n${count}`}>
+				{count}
+			</span>
+			<span className="t num roll" key={`t${total}`}>
 				฿{total}
 			</span>
 			<span className="b mm">

@@ -691,7 +691,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "expense_category": "ingredients"|"utilities"|"rent"|"salaries"|"equipment"|"packaging"|"delivery"|"marketing"|"maintenance"|"other"|"gas","menu_category": "Salad"|"Rice"|"Noodles"|"Drink"|"Extra"|"Snack","menu_tags": "night"|"day"|"recommend"|"best-seller"|"signature"|"popular"|"must-try"|"new","order_status": "pending"|"out_for_delivery"|"completed"|"cancelled","order_type": "dine_in"|"takeaway"|"delivery","payment_method": "unpaid"|"cash"|"qr","payment_status": "unpaid"|"paid"|"refunded"
+            "expense_category": "ingredients"|"utilities"|"rent"|"salaries"|"equipment"|"packaging"|"delivery"|"marketing"|"maintenance"|"other"|"gas","menu_category": "Salad"|"Rice"|"Noodles"|"Drink"|"Extra"|"Snack","menu_tags": "night"|"day"|"recommend"|"best-seller"|"signature"|"popular"|"must-try"|"new","order_status": "pending"|"out_for_delivery"|"completed"|"cancelled","order_type": "dine_in"|"takeaway"|"delivery"|"pickup","payment_method": "unpaid"|"cash"|"qr","payment_status": "unpaid"|"paid"|"refunded"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -807,7 +807,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "expense_category": ["ingredients", "utilities", "rent", "salaries", "equipment", "packaging", "delivery", "marketing", "maintenance", "other", "gas"],"menu_category": ["Salad", "Rice", "Noodles", "Drink", "Extra", "Snack"],"menu_tags": ["night", "day", "recommend", "best-seller", "signature", "popular", "must-try", "new"],"order_status": ["pending", "out_for_delivery", "completed", "cancelled"],"order_type": ["dine_in", "takeaway", "delivery"],"payment_method": ["unpaid", "cash", "qr"],"payment_status": ["unpaid", "paid", "refunded"]
+            "expense_category": ["ingredients", "utilities", "rent", "salaries", "equipment", "packaging", "delivery", "marketing", "maintenance", "other", "gas"],"menu_category": ["Salad", "Rice", "Noodles", "Drink", "Extra", "Snack"],"menu_tags": ["night", "day", "recommend", "best-seller", "signature", "popular", "must-try", "new"],"order_status": ["pending", "out_for_delivery", "completed", "cancelled"],"order_type": ["dine_in", "takeaway", "delivery", "pickup"],"payment_method": ["unpaid", "cash", "qr"],"payment_status": ["unpaid", "paid", "refunded"]
           }
         }
 } as const
