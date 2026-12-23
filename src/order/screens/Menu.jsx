@@ -204,10 +204,10 @@ export function CartBar({ t, cart, onOpen }) {
 	return (
 		<button className="cartbar" onClick={onOpen}>
 			{/* The count and total roll in on every change, so an add always answers (Damian, 2026-12-23). */}
-			<span className="n num tick" key={`n${count}`}>
+			<span className="n num roll" key={`n${count}`}>
 				{count}
 			</span>
-			<span className="t num tick" key={`t${total}`}>
+			<span className="t num roll" key={`t${total}`}>
 				฿{total}
 			</span>
 			<span className="b mm">

@@ -13,6 +13,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 input,textarea{font:inherit;color:inherit;caret-color:#1c1a17}
 :focus-visible{outline:2.5px solid #1c1a17;outline-offset:2px}
 .app{position:relative;max-width:480px;min-height:100dvh;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* Placed is one yellow page to the bottom: no room kept for a cart bar it never shows. */
+.app.full{padding-bottom:0}
 html[lang="my"] .app{line-height:1.6}
 .mm{font-family:var(--f)}
 .en{font-family:var(--f);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6d6252;line-height:1.3}
@@ -387,9 +389,9 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 /* The cart bar rises on the first dish; its count and total roll in on every change. */
 @keyframes barup{from{transform:translate(-50%,140%)}}
 .cartbar{animation:barup .36s cubic-bezier(.16,1,.3,1)}
-@keyframes tick{from{transform:translateY(45%);opacity:0}}
-.cartbar .tick{animation:tick .26s cubic-bezier(.16,1,.3,1)}
-.cartbar .t.tick{display:inline-block} /* a plain span can't move */
+@keyframes roll{from{transform:translateY(45%);opacity:0}}
+.cartbar .roll{animation:roll .26s cubic-bezier(.16,1,.3,1)}
+.cartbar .t.roll{display:inline-block} /* a plain span can't move */
 /* Home: the cards fade up in turn, the first time only. */
 @keyframes rise2{from{transform:translateY(14px);opacity:0}}
 .home.first .cat,.home.first .pop{animation:rise2 .42s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 40ms + 60ms)}
@@ -421,7 +423,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 /* The request sheet over the wait sits as tall as its content. */
 .sh2.fit{top:auto;max-height:calc(100% - 72px)}
 @media (prefers-reduced-motion:reduce){
-  .lrow .lstep .pl.plus,.lrow .cnt,.cartbar,.cartbar .tick,.home.first .cat,.home.first .pop,.listbox,.burst{animation:none}
+  .lrow .lstep .pl.plus,.lrow .cnt,.cartbar,.cartbar .roll,.home.first .cat,.home.first .pop,.listbox,.burst{animation:none}
   .burst{display:none}
   .tkw{animation:fade .2s ease-out both}
   .tabpill,.seg.dark::before{transition:none}

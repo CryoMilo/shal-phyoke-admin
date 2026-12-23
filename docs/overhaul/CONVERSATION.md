@@ -1227,3 +1227,5 @@ Built through the impeccable animate playbook, all short ease-out CSS:
 - **Reduced motion:** movement off, fades kept.
 
 I skipped the motion-capture review and the browser click-through, per his rule on browser checks. A quick look did catch the tab pill measuring its right edge from the scroll width, which I fixed. PR #98 merged into develop.
+
+Damian then saw a green box behind the cart bar total and a beige band under the Placed screen. The green box was another name clash: my rolling-number class "tick" is the page's green check-box style; renamed "roll". The band was the 96px the app keeps for the cart bar; the Placed screen now drops it. PR #100.
