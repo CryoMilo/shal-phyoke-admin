@@ -8,8 +8,6 @@ vi.mock("../../../api/requests", () => api);
 const cust = vi.hoisted(() => ({ listCustomers: vi.fn(), linkMessenger: vi.fn() }));
 vi.mock("../../../api/customers", () => cust);
 vi.mock("../../../utils/toastUtils", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
-const clip = vi.hoisted(() => ({ copyText: vi.fn(() => Promise.resolve()) }));
-vi.mock("../../../utils/clipboard", () => clip);
 import { RequestSheet } from "../RequestSheet";
 
 const req = {
@@ -72,22 +70,5 @@ describe("RequestSheet: link an old customer", () => {
 		fireEvent.click(await screen.findByRole("button", { name: /Min Taken/ }));
 		expect(screen.queryByText("Same phone")).toBeNull();
 		expect(cust.linkMessenger).not.toHaveBeenCalled();
-	});
-});
-
-describe("RequestSheet: the Other place's plus code (2026-12-23)", () => {
-	afterEach(cleanup);
-	const other = { ...req, fulfilment: "delivery", fee: null, fee_done: null, address: "The Room, Tower B", phone: "0891234567", plus_code: "QJ8V+C2 Bangkok" };
-	it("shows the code with Copy and Open in Maps, above the address", async () => {
-		show(other);
-		expect(screen.getByText("QJ8V+C2 Bangkok")).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Copy plus code" }));
-		await waitFor(() => expect(clip.copyText).toHaveBeenCalledWith("QJ8V+C2 Bangkok"));
-		expect(screen.getByRole("link", { name: /Open in Maps/ }).getAttribute("href")).toBe("https://www.google.com/maps/search/?api=1&query=QJ8V%2BC2%20Bangkok");
-		expect(screen.getByText("The Room, Tower B")).toBeTruthy();
-	});
-	it("shows nothing extra without a code", () => {
-		show({ ...other, plus_code: null });
-		expect(screen.queryByRole("button", { name: "Copy plus code" })).toBeNull();
 	});
 });

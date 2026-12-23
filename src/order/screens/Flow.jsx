@@ -1,7 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { plusLabel } from "../pluscode";
-
-const PinMap = lazy(() => import("../components/PinMap"));
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
@@ -142,8 +139,6 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const [where, setWhere] = useState(saved ? "saved" : "");
 	const [building, setBuilding] = useState(null);
 	const [address, setAddress] = useState("");
-	const [code, setCode] = useState(null); // the pin's plus code, Other only
-	const [noPin, setNoPin] = useState(false);
 	const [showNear, setShowNear] = useState(false);
 	const [phone, setPhone] = useState(saved?.phone ?? d.phone ?? "");
 	const [name, setName] = useState(state?.name ?? "");
@@ -168,8 +163,7 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 		if (open) return onPlace({ fulfilment: "delivery", nearby: open.place, building, phone: phone.trim() || null, name: who });
 		if (where === "saved" && savedHit)
 			return onPlace({ fulfilment: "delivery", nearby: savedHit.place.place, building: savedHit.building, phone: phone.trim() || null, name: who });
-		if (where === "saved") return onPlace({ fulfilment: "delivery", address: saved.address, phone: phone.trim(), name: who });
-		onPlace({ fulfilment: "delivery", address, phone: phone.trim(), name: who, plus_code: code });
+		onPlace({ fulfilment: "delivery", address: where === "saved" ? saved.address : address, phone: phone.trim(), name: who });
 	};
 	const nameBox = (
 		<>
@@ -279,37 +273,7 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 							<small className="mm">{t("other_desc")}</small>
 						</span>
 					</button>
-					{where === "new" && (
-						<>
-							<Suspense fallback={<div className="pinmap" />}>
-								<PinMap
-									t={t}
-									onPin={(lat, lng) => {
-										setCode(plusLabel(lat, lng));
-										setNoPin(false);
-									}}
-									onFail={() => setNoPin(true)}
-								/>
-							</Suspense>
-							{code ? (
-								<div className="pincode">
-									<Icon name="check" />
-									<span>
-										<b className="num">{code}</b>
-										<small className="mm">{t("pin_hint")}</small>
-									</span>
-								</div>
-							) : (
-								noPin && (
-									<div className="pinnone mm">
-										<b>{t("pin_none")}</b>
-										<span>{t("pin_none_hint")}</span>
-									</div>
-								)
-							)}
-							<div className="lbl">{t("address_lbl")}</div>
-						</>
-					)}
+					{where === "new" && <div className="lbl">{t("address_lbl")}</div>}
 					{where === "new" && (
 						<textarea
 							className={`input${tried && !address.trim() ? " bad" : ""}`}
