@@ -1287,3 +1287,5 @@ Damian: "Let's gooooo release time" (Wed 23:41 Bangkok, shop closed). I took a b
 ## 2026-12-24 · Thai voicelines in print-bridge
 
 Damian put five Thai voicelines in Downloads (marko, parcel, phone, rider, stock_check, each ending _voiceline_th) and asked me to swap them in, keep the old ones in a separate folder and merge to main. The new files took the old names (rider became bolt_voiceline, the Bolt arrival line; marko became makro_voiceline), so no code changed; the old ones moved to sounds/old/. print-bridge PR #6, merged to main. Not played by me; the shop laptop needs a pull and restart.
+
+Damian then asked to keep the original stock_check.mp3 instead of the Thai stock-check line. print-bridge PR #7 restored it from sounds/old/ and merged to main; the Thai version is only in his Downloads now.
