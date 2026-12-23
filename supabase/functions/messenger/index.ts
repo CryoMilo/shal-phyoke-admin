@@ -7,9 +7,9 @@ import { cors, json, serviceClient } from "../_shared/pin.ts";
 import { feeFor, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
+import { greetingPicture, slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
-import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
+import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
 import { customerName, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -236,7 +236,7 @@ async function onCustomer(ev: BotEvent) {
 	// Order page mode: no Gemini, the page does the ordering (a paid chat order keeps today's after-slip flow).
 	if (pillow.mode === "page" && !ctx.paid) {
 		if ((d as PageRow | null)?.source === "page" && d!.status !== "collecting") return; // the page is mid-order: stay quiet
-		return pageMode(db, ev, ctx);
+		return pageMode(db, ev, ctx, greetingPicture(pillow));
 	}
 	if (d && d.status !== "collecting" && d.status !== "pay_wait") {
 		const { data: lastBot } = await db.from("bot_messages").select("text").eq("psid", ev.psid).eq("role", "bot").order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -1242,7 +1242,7 @@ async function stockList(db: Db, chat: string) {
 }
 
 // Page mode: no Gemini. The button on the first message, once more, then a person.
-async function pageMode(db: Db, ev: BotEvent, ctx: Ctx) {
+async function pageMode(db: Db, ev: BotEvent, ctx: Ctx, picture: string | null) {
 	const { data: sent } = await db.from("bot_events").select("created_at").eq("psid", ev.psid).eq("kind", "page_button").gte("created_at", new Date(Date.now() - 12 * 3600_000).toISOString());
 	const plan = buttonPlan((sent ?? []).map((s) => ({ at: s.created_at })), new Date());
 	if (plan === "quiet") return act(db, ev, ctx, handover(ctx, "typed instead of using the order page"));
@@ -1250,7 +1250,10 @@ async function pageMode(db: Db, ev: BotEvent, ctx: Ctx) {
 	const { error } = await db.from("order_page_links").insert({ token, psid: ev.psid, expires_at: new Date(Date.now() + 12 * 3600_000).toISOString() });
 	if (error) throw error;
 	const text = plan === "first" ? SAY.my.pageFirst : SAY.my.pageSecond;
-	const mid = await sendButton(ev.psid, text, SAY.my.pageButton, `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/o/${token}`);
+	const url = `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/o/${token}`;
+	// The first greeting carries the promo picture when one is on; if the card fails, the plain greeting still goes.
+	const card = plan === "first" && picture ? await sendCard(ev.psid, `${env("SUPABASE_URL")}/storage/v1/object/public/order-page/${picture}`, text, SAY.my.pageButton, url) : null;
+	const mid = card ?? (await sendButton(ev.psid, text, SAY.my.pageButton, url));
 	if (mid) await db.from("bot_messages").insert({ psid: ev.psid, role: "bot", mid, text });
 	return logEvent(db, ev.psid, "page_button");
 }

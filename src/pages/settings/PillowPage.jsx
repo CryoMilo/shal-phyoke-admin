@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
-import { Building2, ChevronLeft, ChevronRight, Coins, KeyRound, Landmark, ListChecks, Moon, NotebookText, Pause, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Ticket, Timer, Wallet } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, Coins, Image, KeyRound, Landmark, ListChecks, Moon, NotebookText, Pause, QrCode, Smile, Sun, ThumbsDown, ThumbsUp, Ticket, Timer, Wallet } from "lucide-react";
 import { useOrderPage, usePillow, usePillowDay, usePillowKey, useSaveOrderPage, useSavePillow, useWays } from "../../queries/pillow";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { hoursOf, statusLine, validRange } from "../../utils/pillowHours";
@@ -13,7 +13,11 @@ import { METHODS, wayLabel } from "../../components/settings/payWays";
 import { ClockSheet, FeeButtonsSheet, PauseSheet, StampsSheet, TicksSheet } from "../../components/settings/OrderPageSheets";
 import { DEFAULT_CLOCK, DEFAULT_FEES, pauseState } from "../../components/settings/orderPageSettings";
 import { Button } from "../../components/ui/Button";
+import { GreetingSheet } from "../../components/settings/GreetingSheet";
 import pillowFace from "../../assets/bots/pillow.png";
+
+// The greeting picture row: whether Pillow's first message carries it.
+const greetingSub = (g) => (g?.path ? (g.on ? "Sending" : "Off") : "None yet");
 
 // Gemini's list price, for an estimate only (USD per million tokens). Update if the model or price changes.
 const PRICE_IN = 1.5;
@@ -256,6 +260,7 @@ const PillowPage = () => {
 						sub={orderPage?.places?.length ? `${orderPage.places.length} places · order page` : "None yet"}
 						onClick={() => setSheet("places")}
 					/>
+					<Row lead={<IconTile icon={Image} />} title="Greeting picture" sub={greetingSub(settings?.greeting)} onClick={() => setSheet("greeting")} />
 					<Row
 						lead={<IconTile icon={Ticket} />}
 						title="Stamps & coupon"
@@ -354,6 +359,13 @@ const PillowPage = () => {
 			<FeeButtonsSheet open={sheet === "fees"} onClose={() => setSheet(null)} />
 			<ClockSheet open={sheet === "clock"} onClose={() => setSheet(null)} />
 			<KeySheet open={sheet === "key"} onClose={() => setSheet(null)} />
+			<GreetingSheet
+				open={sheet === "greeting"}
+				greeting={settings?.greeting}
+				saving={save.isPending}
+				onClose={() => setSheet(null)}
+				onSave={(greeting) => save.mutateAsync({ ...settings, greeting }).then(() => setSheet(null), () => {})}
+			/>
 			{["personality", "shopNotes"].map((field) => (
 				<TextSettingSheet key={field} open={sheet === field} onClose={() => setSheet(null)} field={field} settings={settings} saving={save.isPending} onSave={(patch) => save.mutateAsync({ ...settings, ...patch })} />
 			))}

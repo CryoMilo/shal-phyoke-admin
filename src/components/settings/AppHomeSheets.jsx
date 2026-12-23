@@ -16,14 +16,14 @@ const Label = ({ htmlFor, children }) => (
 );
 
 // "Replace picture": a file button that uploads the picture made smaller and hands back its path.
-const PicturePick = ({ id, has, max, hint, onPath }) => {
+export const PicturePick = ({ id, has, max, hint, onPath, folder }) => {
 	const input = useRef(null);
 	const [busy, setBusy] = useState(false);
 	const pick = async (file) => {
 		if (!file) return;
 		setBusy(true);
 		try {
-			onPath(await uploadHomePicture(file, max));
+			onPath(await uploadHomePicture(file, max, folder));
 		} catch (e) {
 			showToast(e.message || "Couldn't upload the picture", "error");
 		} finally {
