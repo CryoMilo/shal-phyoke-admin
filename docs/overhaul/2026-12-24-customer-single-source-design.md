@@ -29,7 +29,7 @@ unlinks instead of merging, leaving a duplicate.
 - Nobody loses stamps or coupons in the switch.
 - Approve is never blocked for requests with no possible match.
 
-## Decided (Damian)
+## Decided (Damian; the rest of my calls approved 2026-12-24)
 1. Admin decides on a possible match **before Approve** (option a).
 2. One address per customer: the latest one.
 3. Only app orders earn stamps, now counted per customer.
@@ -37,6 +37,7 @@ unlinks instead of merging, leaving a duplicate.
    - Note: "You won't need to fill these fields next time as long as the address doesn't change." (Damian's
      wording, "don't" → "doesn't" as my call.)
    - The saved-place heading becomes "Latest Address" (today "Saved place").
+5. Coupons (stamp or given) are used only in the Order App.
 
 ## Design
 1. **Match when a request is sent** (`pagePlace`): only for a chat not yet on a customer. Candidates are customers
@@ -60,8 +61,9 @@ unlinks instead of merging, leaving a duplicate.
    whose order is on the customer, from any of that customer's chats past or present. Used coupons the same way.
    The coupon lock is taken per customer. A chat with no customer yet (first order) has no stamps.
 6. **Given coupons**: new table `customer_coupons` (customer, amount, note, expires_at, given_by, used_order).
-   Customers sheet → **Give coupon** (admin only). The Order App shows given coupons next to stamp coupons; the POS
-   new-order screen offers them for that customer as a discount. One coupon per order (my call).
+   Customers sheet → **Give coupon** (admin only). The Order App shows given coupons next to stamp coupons and
+   uses them like a stamp coupon at Paid. **Coupons are only for the app** (Damian): never offered in the POS.
+   One coupon per order (my call).
 7. **My orders** reads the customer's app orders, not only this chat's.
 8. **Latest address**: unchanged mechanics (the customer's `delivery_address` from their latest order); only the
    heading and the note change. Burmese versions of both lines are drafts for Damian.
