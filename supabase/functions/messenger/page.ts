@@ -221,9 +221,18 @@ export function pageStatus(d: { fulfilment: string | null; stock_done: boolean |
 }
 
 // Page mode: the button on the first message, once more, then quiet for 12 hours.
+// The second greeting waits 3 minutes: customers often send two or three messages at once (Damian, 2026-12-24).
 export function buttonPlan(sent: { at: string }[], now: Date): "first" | "second" | "quiet" {
-	const recent = sent.filter((s) => now.getTime() - new Date(s.at).getTime() < 12 * 3600_000).length;
-	return recent === 0 ? "first" : recent === 1 ? "second" : "quiet";
+	const recent = sent.filter((s) => now.getTime() - new Date(s.at).getTime() < 12 * 3600_000);
+	if (recent.length === 0) return "first";
+	return recent.length === 1 && now.getTime() - new Date(recent[0].at).getTime() >= 3 * 60_000 ? "second" : "quiet";
+}
+
+// What a customer's message gets: a Thai message pings the admins only, at any hour (Damian, 2026-12-24).
+export function customerPlan(c: { enabled: boolean; open: boolean; thai: boolean }): "greet" | "thai" | "silent" {
+	if (!c.enabled) return "silent";
+	if (c.thai) return "thai";
+	return c.open ? "greet" : "silent";
 }
 
 // The special request, as it lands in the POS General notes.

@@ -4,13 +4,13 @@
 //   /messenger/event     From the database (pg_net): an order was delivered (x-telegram-secret).
 // The code drives the steps (flow.ts); Gemini only reads the customer and phrases replies (services.ts).
 import { cors, json, serviceClient } from "../_shared/pin.ts";
-import { feeFor, menuPart } from "./shop.ts";
+import { feeFor, language, menuPart } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
 import { greetingPicture, slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { customerName, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { customerName, customerPlan, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -166,7 +166,6 @@ const dishes = async (db: Db) => {
 };
 
 // ---- the customer wrote
-const WAIT_MS = 4000;
 
 async function onCustomer(ev: BotEvent) {
 	const db = serviceClient();
@@ -180,86 +179,19 @@ async function onCustomer(ev: BotEvent) {
 	const vote = parseFeedback(ev.payload ?? "");
 	if (vote) return onFeedback(db, ev.psid, vote); // works even when Pillow is switched off
 
-	// Customers often send one order as several lines ("ဖက်တီး", then "ကြက် ၁ ဝက် ၁"). Wait a moment;
-	// if another line came in, its own run answers them all (Gemini reads the recent messages) (Damian, 2026-12-20).
-	await new Promise((r) => setTimeout(r, WAIT_MS));
-	// Only a newer typed line takes over: a sticker, voice note or photo ("[image]" etc.) can't carry the order on.
-	const { data: newer, error: e2 } = await db.from("bot_messages").select("id").eq("psid", ev.psid).eq("role", "customer").gt("id", stored[0].id).not("text", "like", "[%").limit(1);
-	if (e2) throw e2;
-	if (newer?.length) return;
-
-	const [{ data: lastHuman }, { data: open }, { data: settings }, lastOrder, { data: taken }, { data: paidRow }, { data: before }] = await Promise.all([
-		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "human").order("created_at", { ascending: false }).limit(1).maybeSingle(),
-		// The draft being built; a paid one waiting for Paid is loaded apart (a new draft can follow it).
-		db.from("bot_orders").select("*").eq("psid", ev.psid).in("status", OPEN.filter((s) => s !== "slip_wait")).maybeSingle(),
-		db.from("app_settings").select("key, value").in("key", ["pillow"]),
-		latestOrder(db, ev.psid),
-		db.from("bot_orders").select("status, orders(pos_order_status, delivered_at)").eq("psid", ev.psid).not("taken_by", "is", null).gte("updated_at", paidSince()).order("created_at", { ascending: false }).limit(5),
-		db.from("bot_orders").select("*").eq("psid", ev.psid).eq("status", "slip_wait").gte("updated_at", paidSince()).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-		db.from("bot_messages").select("created_at").eq("psid", ev.psid).eq("role", "customer").lt("id", stored[0].id).order("id", { ascending: false }).limit(1).maybeSingle(),
-	]);
-	const setting = (k: string) => (settings ?? []).find((r) => r.key === k)?.value ?? {};
-	const pillow = setting("pillow");
-	const now = new Date();
-	let d = open ? asDraft(open as Row) : null;
-	if (d && isStale(d, before?.created_at ?? null, now, ev.kinds ?? [])) {
-		await save(db, d as Row, { status: "expired" });
-		d = null;
+	// Pillow only greets now (Damian, 2026-12-24): no chat ordering, no silence for an admin who is chatting.
+	const { data: s } = await db.from("app_settings").select("value").eq("key", "pillow").maybeSingle();
+	const pillow = s?.value ?? {};
+	const plan = customerPlan({ enabled: pillow.enabled !== false, open: isAnswering(new Date(), hoursOf(pillow)), thai: language(ev.text ?? "") === "th" });
+	if (plan === "silent") return;
+	if (plan === "thai") {
+		const { data: named } = await db.from("bot_orders").select("messenger_name").eq("psid", ev.psid).not("messenger_name", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+		await notice(`💬 Wrote in Thai · ${who({ messenger_name: named?.messenger_name ?? null })}`);
+		return logEvent(db, ev.psid, "handover", { reason: "thai" });
 	}
-	const ctx: Ctx = {
-		enabled: pillow.enabled !== false,
-		humanHere: humanIsHere(lastHuman?.created_at ?? null),
-		// deno-lint-ignore no-explicit-any
-		takenOver: quietFor((taken ?? []).map((t: any) => ({ status: t.status, order_status: t.orders?.pos_order_status ?? null, delivered_at: t.orders?.delivered_at ?? null }))),
-		text: ev.text,
-		kinds: ev.kinds ?? ["text"],
-		state: isAnswering(now, hoursOf(pillow)) ? "open" : "closed",
-		part: menuPart(now),
-		draft: d,
-		lastOrder,
-		menuLinks: { day: pillow.menuLinks?.day ?? "", night: pillow.menuLinks?.night ?? "" },
-		menu: [],
-		name: d?.messenger_name ?? paidRow?.messenger_name ?? null,
-		ways: [],
-		paid: paidRow
-			? { id: paidRow.id, number: null, items: asDraft(paidRow as Row).items, fulfilment: paidRow.fulfilment, address: paidRow.address }
-			: orderActive(lastOrder)
-				? { id: lastOrder!.id, number: lastOrder!.number }
-				: null,
-	};
-
-	const pre = preRead(ctx);
-	if (pre) return act(db, ev, ctx, pre);
-	// An address chip counts only for the draft being built now, after the same checks as any message.
-	const moved = parseAddressAnswer(ev.payload ?? "");
-	if (moved && d && d.id === moved.draft && d.address_check === "asked") return addressAnswer(db, d as Row, moved.answer);
-	// Order page mode: no Gemini, the page does the ordering (a paid chat order keeps today's after-slip flow).
-	if (pillow.mode === "page" && !ctx.paid) {
-		if ((d as PageRow | null)?.source === "page" && d!.status !== "collecting") return; // the page is mid-order: stay quiet
-		return pageMode(db, ev, ctx, greetingPicture(pillow));
-	}
-	if (d && d.status !== "collecting" && d.status !== "pay_wait") {
-		const { data: lastBot } = await db.from("bot_messages").select("text").eq("psid", ev.psid).eq("role", "bot").order("created_at", { ascending: false }).limit(1).maybeSingle();
-		const line = waitOnce(lastBot?.text ?? null, T(d).waiting);
-		return line ? act(db, ev, ctx, { do: "say", text: line }) : undefined;
-	}
-
-	const [{ data: history }, menu, { data: customer }, ways, key] = await Promise.all([
-		db.from("bot_messages").select("role, text").eq("psid", ev.psid).order("created_at", { ascending: false }).limit(20),
-		dishes(db),
-		db.from("customers").select("delivery_address").eq("messenger_psid", ev.psid).maybeSingle(),
-		payWays(db),
-		geminiKey(db),
-	]);
-	ctx.menu = menu;
-	ctx.ways = ways;
-	const { reading, tokensIn, tokensOut } = await readMessage((history ?? []).reverse(), menuText(menu, ctx.part), d, {
-		lastAddress: customer?.delivery_address ?? null,
-		images: ev.images ?? [],
-		paid: ctx.paid?.items?.map((i) => `${i.name} x${i.quantity}`) ?? null,
-	}, { key, personality: pillow.personality, notes: pillow.shopNotes });
-	await logEvent(db, ev.psid, reading ? "gemini" : "error", { draft_id: d?.id ?? null, tokens_in: tokensIn, tokens_out: tokensOut });
-	return act(db, ev, ctx, decide(ctx, reading));
+	const { data: open } = await db.from("bot_orders").select("source, status").eq("psid", ev.psid).in("status", OPEN).maybeSingle();
+	if (open?.source === "page" && open.status !== "collecting") return; // the page is mid-order: stay quiet
+	return pageMode(db, ev, greetingPicture(pillow));
 }
 
 // The customer's last placed bot order, for "where is my order" and add-ons.
@@ -1242,10 +1174,10 @@ async function stockList(db: Db, chat: string) {
 }
 
 // Page mode: no Gemini. The button on the first message, once more, then a person.
-async function pageMode(db: Db, ev: BotEvent, ctx: Ctx, picture: string | null) {
+async function pageMode(db: Db, ev: BotEvent, picture: string | null) {
 	const { data: sent } = await db.from("bot_events").select("created_at").eq("psid", ev.psid).eq("kind", "page_button").gte("created_at", new Date(Date.now() - 12 * 3600_000).toISOString());
 	const plan = buttonPlan((sent ?? []).map((s) => ({ at: s.created_at })), new Date());
-	if (plan === "quiet") return act(db, ev, ctx, handover(ctx, "typed instead of using the order page"));
+	if (plan === "quiet") return;
 	const token = newToken();
 	const { error } = await db.from("order_page_links").insert({ token, psid: ev.psid, expires_at: new Date(Date.now() + 12 * 3600_000).toISOString() });
 	if (error) throw error;

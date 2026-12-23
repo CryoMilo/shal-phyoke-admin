@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -296,4 +296,20 @@ describe("clock times from settings", () => {
 		expect(clockActions({ ...d, nudged_at: at(4).toISOString() }, at(6), true, clock)).toEqual(["ask_cancel"]);
 		expect(clockActions(d, at(11), true, clock)).toEqual(["timeout"]);
 	});
+});
+
+describe("buttonPlan waits before the second greeting (Damian, 2026-12-24)", () => {
+	const at = (min: number) => new Date(Date.UTC(2026, 11, 24, 5, min)).toISOString();
+	const now = (min: number) => new Date(Date.UTC(2026, 11, 24, 5, min));
+	it("first with none in 12 h", () => expect(buttonPlan([], now(0))).toBe("first"));
+	it("quiet under 3 minutes after the first", () => expect(buttonPlan([{ at: at(0) }], now(2))).toBe("quiet"));
+	it("second at 3 minutes or more", () => expect(buttonPlan([{ at: at(0) }], now(3))).toBe("second"));
+	it("quiet after two", () => expect(buttonPlan([{ at: at(0) }, { at: at(5) }], now(30))).toBe("quiet"));
+});
+
+describe("customerPlan", () => {
+	it("Thai pings admins even outside hours", () => expect(customerPlan({ enabled: true, open: false, thai: true })).toBe("thai"));
+	it("greets when on and open", () => expect(customerPlan({ enabled: true, open: true, thai: false })).toBe("greet"));
+	it("silent when off", () => expect(customerPlan({ enabled: false, open: true, thai: true })).toBe("silent"));
+	it("silent outside hours", () => expect(customerPlan({ enabled: true, open: false, thai: false })).toBe("silent"));
 });
