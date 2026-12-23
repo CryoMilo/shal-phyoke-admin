@@ -1,175 +1,18 @@
 import { useEffect, useState } from "react";
-import { format } from "date-fns";
-import { Check, Landmark, Lock, Phone, Plus, QrCode, Trash2 } from "lucide-react";
+import { Landmark, Phone, Plus, QrCode, Trash2 } from "lucide-react";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { fieldBox } from "../ui/fieldStyles";
 import { IconTile, Label, Row, Switch, Tag } from "./parts";
-import { useAuth } from "../../contexts/AuthContext";
-import { useOrderPage, usePillowKey, useQrUrl, useSaveOrderPage, useRemoveWay, useSaveWay, useSetGeminiKey, useTestGeminiKey, useToggleWay, useWays } from "../../queries/pillow";
+import { useOrderPage, useQrUrl, useSaveOrderPage, useRemoveWay, useSaveWay, useToggleWay, useWays } from "../../queries/pillow";
 import { uploadQr, removeQr } from "../../api/pillow";
 import { METHODS, wayLabel, waySub } from "./payWays";
-import { DEFAULT_PERSONALITY } from "../../../supabase/functions/messenger/bot.ts";
-import { hasAmount } from "../../../supabase/functions/messenger/shop.ts";
 import { wayText } from "../../../supabase/functions/messenger/lines.ts";
 
 // Settings › Pillow sheets (docs/overhaul/mockups/2026-12-20-pillow-setup.html and -payments.html):
-// the Gemini key, the personality and shop notes, and the ways to pay.
+// the ways to pay and the delivery places.
 
-const when = (at) => (at ? format(new Date(at), "d MMM, HH:mm") : "");
-const AMOUNT_ERROR = (text) => {
-	const m = text.match(/฿\s*[\d၀-၉][\d၀-၉,.]*|[\d၀-၉][\d၀-၉,.]*\s*(฿|baht|thb|บาท|ဘတ်|kyats?|ks|mmk|ကျပ်)/i);
-	return `“${m?.[0] ?? "That"}” is an amount. Pillow takes prices from the menu and fees from the fee list, so amounts can’t go here.`;
-};
-
-// ---- Gemini key: paste, test, save. Only the last 4 characters ever come back.
-export const KeySheet = ({ open, onClose }) => {
-	const { data: meta = {} } = usePillowKey();
-	const setKey = useSetGeminiKey();
-	const test = useTestGeminiKey();
-	const [key, setKeyText] = useState("");
-	useEffect(() => {
-		if (open) setKeyText("");
-		if (open) test.reset();
-	}, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- a clean box each time it opens
-
-	const save = () =>
-		setKey
-			.mutateAsync(key.trim())
-			.then(onClose)
-			.catch(() => {}); // the shared toast says what failed
-	return (
-		<Sheet
-			open={open}
-			onOpenChange={(o) => !o && onClose()}
-			title="Gemini key"
-			description="Every message Pillow reads uses this key"
-			footer={
-				<>
-					<Button variant="outline" className="!flex-none px-4" disabled={!key.trim()} loading={test.isPending} onClick={() => test.mutate(key)}>
-						Test key
-					</Button>
-					<Button className="flex-1" disabled={key.trim().length < 20} loading={setKey.isPending} onClick={save}>
-						Save key
-					</Button>
-				</>
-			}>
-			<Label>Key now</Label>
-			<div className="rounded-[10px] bg-base-200 px-3 py-2.5 text-[13.5px] leading-normal">
-				{meta.last4 ? (
-					<>
-						<b className="font-semibold tracking-wide">••••••••••••{meta.last4}</b>
-						<span className="block text-muted">
-							Changed {when(meta.at)}
-							{meta.by ? ` by ${meta.by}` : ""}
-						</span>
-					</>
-				) : (
-					<span className="text-muted">Not set here yet: Pillow uses the key on the server</span>
-				)}
-			</div>
-			<div className="mt-3.5">
-				<Field label="New key" type="password" autoComplete="off" spellCheck={false} placeholder="Paste the new key" value={key} onChange={(e) => setKeyText(e.target.value)} className="!mb-0" />
-			</div>
-			{test.isSuccess && (
-				<p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-success">
-					<Check size={14} aria-hidden />
-					Key works: Google accepted it
-				</p>
-			)}
-			{test.isError && <p className="mt-1.5 text-[12.5px] leading-snug text-error-content">Key refused: {test.error?.message}</p>}
-			<p className="mt-1.5 text-[12.5px] leading-snug text-muted">
-				Make one at aistudio.google.com. It is saved encrypted; once saved, nobody can read it back here, only its last 4 characters.
-			</p>
-		</Sheet>
-	);
-};
-
-// ---- Personality and shop notes: plain text, saved into the pillow setting with who changed it.
-const TEXTS = {
-	personality: { title: "Personality", sd: "How Pillow sounds to customers", label: "How Pillow talks", def: DEFAULT_PERSONALITY },
-	shopNotes: { title: "Shop notes", sd: "Facts Pillow should know", label: "Notes", hint: "One per line", def: "" },
-};
-const LOCKED = [
-	"Never writes a price, fee or total: the code does",
-	"Hands Thai messages to you",
-	"Says she’s an AI when asked, never a person",
-	"Answers in the form the order steps need",
-];
-
-export const TextSettingSheet = ({ open, onClose, field, settings, onSave, saving }) => {
-	const t = TEXTS[field];
-	const { user } = useAuth();
-	const saved = settings?.[field] || t.def;
-	const [text, setText] = useState(saved);
-	useEffect(() => {
-		if (open) setText(saved);
-	}, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- a fresh copy each time it opens
-
-	const bad = hasAmount(text);
-	const at = settings?.[`${field}At`];
-	const by = settings?.[`${field}By`];
-	const save = () =>
-		onSave({ [field]: text.trim() === t.def ? "" : text.trim(), [`${field}At`]: new Date().toISOString(), [`${field}By`]: user?.full_name || user?.email || null })
-			.then(onClose)
-			.catch(() => {}); // the shared toast says what failed
-	const id = `pillow-${field}`;
-	return (
-		<Sheet
-			open={open}
-			onOpenChange={(o) => !o && onClose()}
-			title={t.title}
-			description={t.sd}
-			footer={
-				<>
-					{field === "personality" && (
-						<Button variant="ghost" className="!flex-none px-3 text-muted" disabled={text === t.def} onClick={() => setText(t.def)}>
-							Reset to default
-						</Button>
-					)}
-					<Button className="flex-1" disabled={bad || (field === "personality" && !text.trim())} loading={saving} onClick={save}>
-						Save
-					</Button>
-				</>
-			}>
-			<Label htmlFor={id} hint={at ? `Edited ${format(new Date(at), "d MMM")}${by ? ` by ${by}` : ""}` : t.hint}>
-				{t.label}
-			</Label>
-			<textarea
-				id={id}
-				aria-label={t.label}
-				value={text}
-				rows={7}
-				onChange={(e) => setText(e.target.value)}
-				placeholder={field === "shopNotes" ? "We're closed on 31 Dec and 1 Jan." : undefined}
-				className={`w-full rounded-field border bg-base-100 px-3 py-2.5 text-[15px] leading-relaxed outline-none focus:ring-3 ${
-					bad ? "border-error focus:ring-error/15" : "border-base-300 focus:border-primary focus:ring-primary/25"
-				}`}
-			/>
-			{bad && <p className="mt-1.5 text-[12.5px] leading-snug text-error-content">{AMOUNT_ERROR(text)}</p>}
-			{field === "personality" ? (
-				<>
-					<Label hint="Can’t be edited">
-						<span className="inline-flex items-center gap-1">
-							<Lock size={13} aria-hidden />
-							Always on
-						</span>
-					</Label>
-					<ul className="list-disc rounded-[10px] bg-base-200 py-2.5 pl-8 pr-3 text-[13px] leading-relaxed text-muted">
-						{LOCKED.map((r) => (
-							<li key={r}>{r}</li>
-						))}
-					</ul>
-				</>
-			) : (
-				<p className="mt-1.5 text-[12.5px] leading-snug text-muted">For things the case book missed: closed days, pickup spots, dishes people call by another name.</p>
-			)}
-		</Sheet>
-	);
-};
-
-// ---- Payment methods: each method's ways to pay; tap one to edit it, or add a missing one.
 const KIND_ICON = { qr: QrCode, account: Landmark, phone: Phone };
 const BANKS = [
 	["KBank", "KBank (Kasikorn)"],

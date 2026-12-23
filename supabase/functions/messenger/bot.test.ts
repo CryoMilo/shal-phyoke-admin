@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createHmac } from "node:crypto";
-import { verifySignature, parseEvents, humanIsHere, menuText, toHistory, systemPrompt, DEFAULT_PERSONALITY, APP_ID } from "./bot";
+import { verifySignature, parseEvents, APP_ID } from "./bot";
 
 const sign = (body: string, secret: string) => "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
 
