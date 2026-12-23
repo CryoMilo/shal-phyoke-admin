@@ -134,12 +134,35 @@ mark{background:color-mix(in oklch,var(--primary) 55%,white);border-radius:3px;p
 .given small{color:var(--muted)}
 .foot{margin-top:56px;color:#555;font-size:13.5px;line-height:1.6;max-width:780px}
 .calls{margin:8px 0 0 18px;padding:0}
+.ln{display:grid;grid-template-columns:1fr auto;column-gap:10px;padding:11px 0;border-bottom:1px solid var(--line);align-items:center}
+.ln:last-child{border-bottom:0}
+.ln b{font-size:14.5px;line-height:1.5}
+.ln small{display:block;font-size:12px;color:var(--omute)}
+.ln .p{font-weight:800;font-size:14px}
+.ln.gone b,.ln.gone .p{text-decoration:line-through;color:#8a7d68}
+.ln .rm{grid-column:1/-1;justify-self:start;margin-top:6px;font-size:13px;font-weight:700;color:#9a3412;padding:4px 0}
+.gonebox{display:flex;gap:10px;align-items:flex-start;background:#fde3d3;color:#7a2a0c;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.5}
+.gonebox svg{width:18px;height:18px;margin-top:2px}
+.ocard{background:var(--cream);border-radius:18px;padding:2px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:10px}
+.tot{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;color:var(--warm,#4a4237)}
+.tot.big{font-size:17px;font-weight:800;color:var(--ink);padding:9px 0 8px;border-top:1px solid var(--line);margin-top:3px}
+.det{background:var(--cream);border-radius:18px;padding:12px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:6px}
+.det .top{display:flex;align-items:center;gap:10px}
+.det .top .ic{width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center;flex:none}
+.det .top b{flex:1;font-size:14.5px;line-height:1.4}
+.det .top u{font-size:13px;font-weight:700;color:var(--ink);text-underline-offset:3px;padding:8px 0 8px 8px}
+.det .rows{margin-top:8px;font-size:13.5px;line-height:1.6;color:#4a4237}
+.det .rows div{display:flex;gap:8px}
+.det .rows span{width:62px;flex:none;color:var(--omute)}
+.octa{position:absolute;left:16px;right:16px;bottom:16px;box-shadow:0 -14px 14px var(--obg);height:52px;border-radius:15px;background:var(--ink);color:var(--y);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.octa.off{background:#cfc4b0;color:#7d7262}
+.arrow{font-size:13px;color:#555;margin-top:10px}
 @media(max-width:600px){body{padding:20px 12px 60px}.row{gap:36px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>Customer matching and given coupons</h1>
+<h1>Customer matching, coupons and resending after a stock check</h1>
 <p class="lede">These mockups follow the approved design: every Messenger chat ends up on one customer, an admin decides possible matches before Approve, the Order App keeps the latest address, and admins can give a coupon to one customer. Coupons are only used in the Order App. Names and numbers are samples.</p>
 
 <svg width="0" height="0" style="position:absolute">
@@ -150,6 +173,8 @@ mark{background:color-mix(in oklch,var(--primary) 55%,white);border-radius:3px;p
   <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
   <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 7h12l1 14H5zM9 7a3 3 0 0 1 6 0"/></symbol>
   <symbol id="gift" viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></symbol>
 </svg>
 
@@ -331,6 +356,14 @@ mark{background:color-mix(in oklch,var(--primary) 55%,white);border-radius:3px;p
   </div>
 </div>
 
+<h2>4 · After a stock check: fix the cart and send again</h2>
+<p class="partsub">When the shop's count comes back short, the customer lands on the cart as today. New: their delivery or pickup details sit under the totals with Edit. "Send order" sends the fixed cart with the same details and goes straight to the waiting screen; Edit opens the address step as today.</p>
+<div class="row">
+  <div class="step"><h3>R1 · Back from the stock check</h3><p class="c">The sold-out dish is struck through with Remove. Send order stays off until it's removed or the amount is lowered.</p><div class="phone op"><div class="sb" style="background:var(--cream)"><span>12:14</span><span>●●●</span></div><div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div><div class="pg"><div class="prog"><i class="on"></i><i></i><i></i></div><div class="h">Cart</div><div class="gonebox"><svg class="i"><use href="#alert"/></svg><span>လက်ဖက်သုပ် just sold out. Remove it to go on.</span></div><div class="ocard"><div class="ln"><span><b>မုန့်ဟင်းခါး</b><small>ကြက်ဥ</small></span><span class="p num">฿138</span></div><div class="ln gone"><span><b>လက်ဖက်သုပ်</b><small>Sold out today</small></span><span class="p num">฿80</span><span class="rm">Remove</span></div></div><div class="ocard"><div class="tot"><span>Food</span><span class="num">฿138</span></div><div class="tot"><span>Delivery</span><span class="num">฿20</span></div><div class="tot big"><span>Total</span><span class="num">฿158</span></div></div><div class="lbl new">Delivery details</div><div class="det"><div class="top"><span class="ic"><svg class="i"><use href="#home"/></svg></span><b>Deliver</b><u>Edit</u></div><div class="rows"><div><span>Name</span>Aye Aye</div><div><span>Phone</span><span class="num" style="width:auto;color:inherit">081 234 5678</span></div><div><span>Address</span>Rich Park, Building B</div></div></div></div><div class="octa off"><span>Send order</span></div></div></div>
+  <div class="step"><h3>R2 · Fixed, ready to send</h3><p class="c">The fee is already known (a nearby place, or the fee the shop set), so the total is final. One tap, then the waiting screen.</p><div class="phone op"><div class="sb" style="background:var(--cream)"><span>12:14</span><span>●●●</span></div><div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div><div class="pg"><div class="prog"><i class="on"></i><i></i><i></i></div><div class="h">Cart</div><div class="ocard"><div class="ln"><span><b>မုန့်ဟင်းခါး</b><small>ကြက်ဥ</small></span><span class="p num">฿138</span></div></div><div class="ocard"><div class="tot"><span>Food</span><span class="num">฿138</span></div><div class="tot"><span>Delivery</span><span class="num">฿20</span></div><div class="tot big"><span>Total</span><span class="num">฿158</span></div></div><div class="lbl new">Delivery details</div><div class="det"><div class="top"><span class="ic"><svg class="i"><use href="#home"/></svg></span><b>Deliver</b><u>Edit</u></div><div class="rows"><div><span>Name</span>Aye Aye</div><div><span>Phone</span><span class="num" style="width:auto;color:inherit">081 234 5678</span></div><div><span>Address</span>Rich Park, Building B</div></div></div></div><div class="octa"><span>Send order</span><span>→</span></div></div><p class="arrow">Send order → "Waiting for the shop" (as today)</p></div>
+  <div class="step"><h3>R3 · A pickup order</h3><p class="c">Same card for pickup, without an address or a fee line.<br>Burmese drafts: <span lang="my">ပို့ရမယ့် အချက်အလက်</span> · <span lang="my">လာယူမယ့် အချက်အလက်</span> · Edit <span lang="my">ပြင်မယ်</span> · Send <span lang="my">Order တင်မယ်</span></p><div class="phone op"><div class="sb" style="background:var(--cream)"><span>12:14</span><span>●●●</span></div><div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div><div class="pg"><div class="prog"><i class="on"></i><i></i><i></i></div><div class="h">Cart</div><div class="ocard"><div class="ln"><span><b>မုန့်ဟင်းခါး</b><small>ကြက်ဥ</small></span><span class="p num">฿138</span></div></div><div class="ocard"><div class="tot"><span>Food</span><span class="num">฿138</span></div><div class="tot big"><span>Total</span><span class="num">฿138</span></div></div><div class="lbl new">Pickup details</div><div class="det"><div class="top"><span class="ic"><svg class="i"><use href="#bag"/></svg></span><b>Pick up at the shop</b><u>Edit</u></div><div class="rows"><div><span>Name</span>Aye Aye</div><div><span>Phone</span><span class="num" style="width:auto;color:inherit">081 234 5678</span></div></div></div></div><div class="octa"><span>Send order</span><span>→</span></div></div></div>
+</div>
+
 <div class="foot">
   <b>My calls, for you to check</b>
   <ul class="calls">
@@ -339,6 +372,9 @@ mark{background:color-mix(in oklch,var(--primary) 55%,white);border-radius:3px;p
     <li>The note goes above Delivery/Pickup so it's read before typing.</li>
     <li>Quick amounts ฿50 / ฿69 / ฿100; ฿69 matches the stamp coupon.</li>
     <li>Given coupons show in dark so customers can tell them from stamp coupons.</li>
+    <li>After a stock check the button reads "Send order" (the address step's own button), not Continue, since it sends.</li>
+    <li>The details card shows only when the request was already sent once; a first cart is unchanged.</li>
+    <li>A delivery to a typed address keeps the fee the shop already set, so the shop isn't asked for the fee again.</li>
   </ul>
 </div>
 </div>
