@@ -72,8 +72,10 @@ const AppHomePage = () => {
 	const cards = cardRows(cats, home.cards);
 	const put = (patch) => {
 		const next = { ...home, ...patch };
+		// Saved cards for a category or tag with no dishes right now aren't listed; keep them for when it has dishes again.
+		if (patch.cards) next.cards = [...patch.cards, ...(home.cards ?? []).filter((s) => !patch.cards.some((c) => c.cat === s.cat))];
 		return save.mutateAsync({ ...page, home: next }).then((r) => {
-			pruneHomePictures(next).catch(() => {}); // a missed clean-up only leaves a picture behind
+			pruneHomePictures().catch(() => {}); // a missed clean-up only leaves a picture behind
 			return r;
 		});
 	};
