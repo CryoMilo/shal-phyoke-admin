@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useCustomerOrders, useLinkMessenger, useUpdateCustomer } from "../../queries/customers";
+import { useCustomerCoupons, useCustomerOrders, useLinkMessenger, useUpdateCustomer } from "../../queries/customers";
+import { useAuth } from "../../contexts/AuthContext";
 import { showToast } from "../../utils/toastUtils";
 import { formatBaht } from "../../utils/money";
 import { Sheet } from "../ui/Sheet";
@@ -7,6 +8,9 @@ import { Field } from "../ui/Field";
 import { Button } from "../ui/Button";
 import { lastOrderLabel } from "./customerFilters";
 import MessengerChats from "./MessengerChats";
+import GiveCoupon from "./GiveCoupon";
+
+const dayMonth = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 const label = "mb-1.5 mt-4 text-xs font-semibold text-muted";
 const FIELDS = ["name", "phone", "building_info", "delivery_address", "default_notes"];
@@ -22,6 +26,9 @@ const Body = ({ customer, onClose, onNewDelivery }) => {
 	const link = useLinkMessenger();
 	const [chat, setChat] = useState(customer.messenger_psid ? { psid: customer.messenger_psid, name: customer.messenger_name } : null);
 	const [linking, setLinking] = useState(false);
+	const [giving, setGiving] = useState(false);
+	const { isAdmin } = useAuth();
+	const { data: coupons } = useCustomerCoupons(customer.id, isAdmin);
 
 	// c: a chat from messenger_chats, or null to unlink.
 	const linkTo = async (c) => {
@@ -56,6 +63,8 @@ const Body = ({ customer, onClose, onNewDelivery }) => {
 			.filter((l) => l.kind === "item")
 			.map((l) => `${l.quantity}x ${l.name_burmese || l.name_english}`)
 			.join(", ");
+
+	if (giving) return <GiveCoupon customer={customer} onClose={() => setGiving(false)} />;
 
 	return (
 		<Sheet
@@ -103,6 +112,29 @@ const Body = ({ customer, onClose, onNewDelivery }) => {
 						<Button variant="secondary" size="sm" onClick={() => setLinking(true)}>
 							Link a Messenger chat
 						</Button>
+					)}
+
+					{isAdmin && (
+						<>
+							<div className={`${label} flex items-center justify-between`}>
+								<span>Coupons</span>
+								<Button variant="secondary" size="sm" onClick={() => setGiving(true)}>
+									Give coupon
+								</Button>
+							</div>
+							<ul className="divide-y divide-base-200 text-sm">
+								{(coupons?.given ?? []).map((g) => (
+									<li key={g.id} className="py-2">
+										<span className="block font-semibold">{`฿${Number(g.amount)}${g.note ? ` · ${g.note}` : ""}`}</span>
+										<span className="block text-xs text-muted">{`From ${g.given_by}${g.expires_on ? ` · until ${dayMonth(g.expires_on)}` : ""}`}</span>
+									</li>
+								))}
+								{Array.from({ length: Math.max(0, coupons?.stamp?.coupons ?? 0) }, (_, i) => (
+									<li key={`s${i}`} className="py-2 font-semibold">{`฿${Number(coupons.stamp.value)} · stamp card`}</li>
+								))}
+								{coupons && !coupons.given?.length && !(coupons.stamp?.coupons > 0) && <li className="py-2 text-muted">None waiting</li>}
+							</ul>
+						</>
 					)}
 
 					{customer.favorite_items?.length > 0 && (

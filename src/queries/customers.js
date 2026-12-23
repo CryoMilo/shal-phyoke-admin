@@ -10,6 +10,7 @@ export const customerKeys = {
 	active: ["customers", "active"],
 	orders: (id) => ["customers", "orders", id],
 	messenger: ["customers", "messenger"],
+	coupons: (id) => ["customers", "coupons", id],
 };
 
 // POS autocomplete, 300 ms after typing stops.
@@ -46,6 +47,17 @@ export const useUpdateCustomer = () => {
 };
 
 export const useMessengerChats = (enabled) => useQuery({ queryKey: customerKeys.messenger, queryFn: api.listMessengerChats, enabled });
+
+export const useCustomerCoupons = (id, enabled) =>
+	useQuery({ queryKey: customerKeys.coupons(id), queryFn: () => api.listCustomerCoupons(id), enabled: !!id && enabled });
+
+export const useGiveCoupon = () => {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: ({ customerId, ...coupon }) => api.giveCoupon(customerId, coupon),
+		onSuccess: (_, { customerId }) => client.invalidateQueries({ queryKey: customerKeys.coupons(customerId) }),
+	});
+};
 
 export const useLinkMessenger = () => {
 	const client = useQueryClient();
