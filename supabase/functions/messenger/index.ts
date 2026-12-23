@@ -99,6 +99,23 @@ async function save(db: Db, d: Row, patch: Partial<Row>) {
 }
 
 // Like save(), but also only if nobody else wrote the draft since it was read. False: re-read and try again.
+// The payment accounts the Order App shows on its pay screen.
+const payWays = async (db: Db): Promise<PayWay[]> => ((await db.from("payment_ways").select("*")).data ?? []) as PayWay[];
+
+async function saveIfUnchanged(db: Db, d: Row, patch: Partial<Row>) {
+	const { data, error } = await db
+		.from("bot_orders")
+		.update({ ...patch, updated_at: new Date().toISOString() })
+		.eq("id", d.id)
+		.eq("status", d.status)
+		.eq("updated_at", d.updated_at)
+		.select("updated_at");
+	if (error) throw error;
+	if (!data?.length) return false;
+	Object.assign(d, patch, { updated_at: data[0].updated_at });
+	return true;
+}
+
 async function onCustomer(ev: BotEvent) {
 	const db = serviceClient();
 	// A retried delivery has the same mid: the unique index stores it once and we stop there.
