@@ -1074,3 +1074,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-23 · Other place mockup canvas created (3 boards), nearby fold added on Damian's ask; "Build it".
 - 2026-12-23 · PR #103 → develop: plus codes (pluscode.js, 3 tests), PinMap (Leaflet + OSM, lazy), Other + fold in Place (+2 tests), bot_orders.plus_code + order_requests (migration 20261225101100, pgTAP 4/4), plusCodeOf in Pillow (+2 tests), staff Copy / Open in Maps (+2 tests). vitest 1105, lint clean. Not on production.
 - 2026-12-23 · PR #105 → develop: PinMap tiles use referrerPolicy strict-origin (OSM blocked no-referrer tiles). Order tests 80/80, lint clean.
+- 2026-12-23 · PR #107 → develop: removed PinMap/Leaflet/plus code/plus_code column + migration 20261225101100; Other keeps typed address and the nearby fold. vitest 1098, lint clean.
