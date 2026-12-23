@@ -2,7 +2,7 @@
 -- customer, used only in the Order App (Damian, 2026-12-24).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(12);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000009', 'role', 'authenticated', 'email', 'pos@shop.test', 'app_metadata', app)::text, true);
@@ -51,6 +51,7 @@ select ok((select given_by = 'damian' and note = 'Thank you for 1 year' from pub
   'an admin gives a coupon, note trimmed');
 
 select is(public.order_page_state('tokgift0000000000000000000000001') -> 'given' -> 0 ->> 'amount', '100', 'the Order App sees the coupon');
+select ok(not (public.order_page_state('tokgift0000000000000000000000001') -> 'given' -> 0 ? 'given_by'), 'the customer does not see who gave it');
 
 -- Used on an app order: ฿100 off, the coupon remembers the order.
 select pg_temp.draft('dd000000-0000-0000-0000-000000000004', 'p-b', 'page');
@@ -81,6 +82,14 @@ select pg_temp.as_app('{"role":"admin","username":"damian"}');
 set local role authenticated;
 select is(public.customer_coupons_of('cd000000-0000-0000-0000-000000000001') -> 'given' -> 0 ->> 'amount', '100', 'a cancelled order gives the coupon back');
 reset role;
+
+-- An order combined into another is "cancelled" but still carries the discount: the coupon stays used.
+insert into public.customer_coupons (id, customer_id, amount, given_by, used_order) values
+  ('ce000000-0000-0000-0000-000000000003', 'cd000000-0000-0000-0000-000000000001', 30, 'damian',
+   (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000005'));
+update public.orders set pos_order_status = 'cancelled', combined_into = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000006')
+where id = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000005');
+select is(public.coupon_amount('ce000000-0000-0000-0000-000000000003', 'cd000000-0000-0000-0000-000000000001'), null, 'a coupon on a combined order is not free again');
 
 select * from finish();
 rollback;

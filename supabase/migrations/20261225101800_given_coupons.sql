@@ -18,15 +18,23 @@ revoke all on public.customer_coupons from anon, authenticated;
 
 alter table public.bot_orders add column given_coupon uuid references public.customer_coupons on delete set null;
 
--- Free = not used, or used on an order that was cancelled; and not past its end date (Bangkok).
+-- The one rule for a given coupon: this customer's, not past its end date (Bangkok), and not used, or used on an
+-- order that was really cancelled (an order combined into another still carries the discount). Its amount, or null.
+create function public.coupon_amount(p_coupon uuid, p_customer uuid) returns numeric
+language sql stable security definer set search_path = '' as $$
+  select c.amount from public.customer_coupons c
+  where c.id = p_coupon and c.customer_id = p_customer
+    and (c.expires_on is null or c.expires_on >= (now() at time zone 'Asia/Bangkok')::date)
+    and (c.used_order is null or exists (select 1 from public.orders u where u.id = c.used_order
+                                         and u.pos_order_status = 'cancelled' and u.combined_into is null));
+$$;
+
 create function public.coupons_free(p_customer uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'amount', c.amount, 'note', c.note, 'expires_on', c.expires_on,
                                                'given_by', c.given_by) order by c.created_at desc), '[]')
   from public.customer_coupons c
-  where c.customer_id = p_customer
-    and (c.expires_on is null or c.expires_on >= (now() at time zone 'Asia/Bangkok')::date)
-    and (c.used_order is null or exists (select 1 from public.orders u where u.id = c.used_order and u.pos_order_status = 'cancelled'));
+  where c.customer_id = p_customer and public.coupon_amount(c.id, p_customer) is not null;
 $$;
 
 -- A customer's stamps: their app orders that were not cancelled, from any chat they used.
@@ -87,8 +95,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.coupons_free(uuid), public.stamp_status_of(uuid) from public, anon, authenticated;
-grant execute on function public.coupons_free(uuid), public.stamp_status_of(uuid) to service_role;
+revoke execute on function public.coupon_amount(uuid, uuid), public.coupons_free(uuid), public.stamp_status_of(uuid) from public, anon, authenticated;
+grant execute on function public.coupon_amount(uuid, uuid), public.coupons_free(uuid), public.stamp_status_of(uuid) to service_role;
 revoke execute on function public.give_coupon(uuid, numeric, text, date), public.customer_coupons_of(uuid) from public, anon;
 grant execute on function public.give_coupon(uuid, numeric, text, date), public.customer_coupons_of(uuid) to authenticated, service_role;
 
@@ -161,9 +169,7 @@ begin
       perform pg_advisory_xact_lock(hashtext('coupon:' || v_customer));
       if d.given_coupon is not null then
         select * into v_gift from public.customer_coupons c
-        where c.id = d.given_coupon and c.customer_id = v_customer
-          and (c.expires_on is null or c.expires_on >= (now() at time zone 'Asia/Bangkok')::date)
-          and (c.used_order is null or exists (select 1 from public.orders u where u.id = c.used_order and u.pos_order_status = 'cancelled'));
+        where c.id = d.given_coupon and public.coupon_amount(c.id, v_customer) is not null;
         update public.bot_orders set coupon = false, given_coupon = v_gift.id where id = d.id returning * into d;
       elsif coalesce((public.stamp_status_of(v_customer) ->> 'coupons')::int, 0) < 1 then
         update public.bot_orders set coupon = false where id = d.id returning * into d;
@@ -238,7 +244,8 @@ begin
     'lines', (select jsonb_agg(i.value order by i.ordinality) from jsonb_array_elements(d.items) with ordinality i
               where not d.sold_out @> to_jsonb(i.ordinality - 1)),
     'delivery_fee', coalesce(d.fee, 0),
-    'discount_amount', case when d.given_coupon is not null then coalesce((select c.amount from public.customer_coupons c where c.id = d.given_coupon), 0)
+    'discount_amount', case when d.given_coupon is not null
+                              then coalesce(public.coupon_amount(d.given_coupon, (select c.id from public.customers c where c.messenger_psid = d.psid)), 0)
                             when d.coupon then (select (value ->> 'coupon_value')::numeric from public.app_settings where key = 'order_page') else 0 end
                        + coalesce(d.discount, 0)));
 exception when others then
@@ -302,7 +309,8 @@ begin
     'ticks', coalesce((select value -> 'ticks' from public.app_settings where key = 'order_page'), '[]'),
     'stamps', public.stamp_status(v_psid),
     -- Coupons an admin gave this customer, still free to use (app only).
-    'given', case when v_cust.id is null then '[]'::jsonb else public.coupons_free(v_cust.id) end);
+    'given', case when v_cust.id is null then '[]'::jsonb
+                  else (select coalesce(jsonb_agg(g - 'given_by'), '[]') from jsonb_array_elements(public.coupons_free(v_cust.id)) g) end);
 end;
 $$;
 
