@@ -1092,3 +1092,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-24 Caught and fixed during the build: the chat cleanup had removed saveIfUnchanged and payWays (still used by the order page) and SAY.en (timeout cancel); added a bundle + no-undef check.
 2026-12-24 customer single source: design approved (match before Approve, latest address, app-only stamps per customer, app-only coupons, given coupons); mockup docs/overhaul/mockups/2026-12-24-customer-single-source.html + artifact; branch feat/customer-single-source
 2026-12-24 customer single source: mockup approved; plan written docs/overhaul/2026-12-24-customer-single-source-plan.md (7 tasks)
+2026-12-24 resend after stock check: mockup section 4 (R1-R3) added to the customer artifact; not built, plan not yet updated
