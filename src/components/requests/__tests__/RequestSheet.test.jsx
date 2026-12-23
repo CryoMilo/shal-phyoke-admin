@@ -50,14 +50,14 @@ describe("RequestSheet: link an old customer", () => {
 		await waitFor(() => expect(cust.linkMessenger).toHaveBeenCalledWith("c1", "p1"));
 		expect(cust.linkMessenger).toHaveBeenCalledTimes(1);
 	});
-	it("Change merges the chat's current customer into the one picked (no copy left behind, 2026-12-24)", async () => {
+	it("Change takes it off the current customer first, so nothing is merged", async () => {
 		cust.listCustomers.mockResolvedValue([{ id: "c2", name: "Min Zaw", total_orders: 2 }]);
 		cust.linkMessenger.mockReset().mockResolvedValue();
 		show({ ...req, psid: "p1", messenger_name: "Min", customer: { id: "c1", name: "Min Zayya", orders: 14 } });
 		fireEvent.click(screen.getByRole("button", { name: "Change" }));
 		fireEvent.click(await screen.findByRole("button", { name: /Min Zaw/ }));
-		await waitFor(() => expect(cust.linkMessenger).toHaveBeenCalledWith("c2", "p1"));
-		expect(cust.linkMessenger).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(cust.linkMessenger).toHaveBeenLastCalledWith("c2", "p1"));
+		expect(cust.linkMessenger).toHaveBeenNthCalledWith(1, "c1", null);
 	});
 	it("a customer on another Messenger is not taken over; a near phone is not Same phone", async () => {
 		cust.listCustomers.mockReset().mockImplementation(({ search }) =>

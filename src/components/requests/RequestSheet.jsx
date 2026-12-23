@@ -167,13 +167,14 @@ export function RequestSheet({ r, onClose }) {
 	const name = r.messenger_name ?? "Customer";
 	const sub = r.fulfilment === "pickup" ? "Pickup" : "Delivery";
 
-	// Put this Messenger on an old customer (mockup L2). The customer it is on now (usually the one made at its
-	// first payment) is merged into the one picked, so no copy is left behind (2026-12-24).
+	// Put this Messenger on an old customer (mockup L2). "Change" first takes it off the customer it is on,
+	// so nobody is merged or deleted from here.
 	const link = async (c) => {
 		// Never take a customer off another Messenger from here: that customer's app would lose them.
 		if (c.messenger_psid && c.messenger_psid !== r.psid) return showToast.error(`${c.name} is on another Messenger. Unlink it in Customers first.`);
 		setBusy("link");
 		try {
+			if (r.customer) await linkMessenger(r.customer.id, null);
 			await linkMessenger(c.id, r.psid);
 			showToast.success(`Linked to ${c.name}`);
 			setLinking(false);
