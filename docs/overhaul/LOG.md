@@ -1080,3 +1080,6 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-23 · print-bridge PR #5 → main: kitchen slip prints images/slip-logo.png (150 dots) instead of SHAL PHYOKE, text fallback. Checked by decoding the raster; real print pending pull/restart.
 - 2026-12-23 Pickup mockup canvas created (Active orders, New order, History); Damian: Build it.
 - 2026-12-23 PR #114 merged to develop: Pickup order type (migrations 20261225101300, 20261225101400; POS, Order App, Pillow, status page). pgTAP pickup 9/9, vitest 1107, lint clean. Production pending Damian's go.
+- 2026-12-23 print-bridge: latest printer work already on main (PRs #1–#5 went straight to main; no develop there). Told Damian; develop branch offered.
+- 2026-12-23 Added local test link damiantest0000000000000000000002 (local DB only).
+- 2026-12-23 Greeting picture mockup created; Damian chose one card, square crop; PR #116 merged to develop (migration 20261225101500, messenger + purge-proofs). Production pending Damian's go.
