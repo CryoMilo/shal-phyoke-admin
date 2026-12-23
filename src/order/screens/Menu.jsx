@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { foldGroups } from "../../utils/menuGroups";
 import { pictureUrl } from "../../api/orderPage";
@@ -54,10 +54,17 @@ function Banners({ list }) {
 	);
 }
 
+// The cards fade up in turn the first time Home shows in a visit, not on every return (Damian, 2026-12-23).
+let homeSeen = false;
+
 export function Home({ t, lang, items, cats, popular, stamps, open, part, browse, home, onCategory, onCoupons }) {
 	const per = stamps?.per ?? 10;
+	const [first] = useState(() => !homeSeen);
+	useEffect(() => {
+		homeSeen = true;
+	}, []);
 	return (
-		<main className="home">
+		<main className={`home${first ? " first" : ""}`}>
 			<Banners list={homeBanners(home)} />
 			<div className={`status${open ? "" : " off"}`} style={{ marginBottom: 12 }}>
 				<span>
@@ -85,8 +92,8 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 				</button>
 			)}
 			{/* Solid colour behind the title, the picture on the right untouched, a soft blend joining them (mockup O1). */}
-			{homeCards([...cats, ...homeTags(items)], home, lang).map((c) => (
-				<button key={c.cat} className="cat" style={{ "--c": c.colour, ...(c.text && { "--t": c.text }) }} onClick={() => onCategory(c.cat)}>
+			{homeCards([...cats, ...homeTags(items)], home, lang).map((c, i) => (
+				<button key={c.cat} className="cat" style={{ "--c": c.colour, "--i": Math.min(i, 8), ...(c.text && { "--t": c.text }) }} onClick={() => onCategory(c.cat)}>
 					<Picture name={c.path ?? c.picture} />
 					<div className="tt">
 						<b>{c.title}</b>
@@ -104,17 +111,30 @@ export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, o
 	const list = cat === "popular" ? popular : tagOf(cat) ? tagItems(cat, items) : foldGroups(items.filter((i) => catOf(i) === cat));
 	const title = (c) => (c === "popular" ? t("popular") : catTitle(c, lang));
 	const tabs = [...(popular.length ? ["popular"] : []), ...(tagOf(cat) ? [cat] : []), ...cats];
+	const nav = useRef(null);
+	const [pill, setPill] = useState(null); // {l, r, dir}: where the dark pill sits under the open tab
+	// The pill slides like a drop of liquid: its leading edge goes first, the trailing edge catches up (Damian, 2026-12-23).
+	useLayoutEffect(() => {
+		const box = nav.current;
+		const on = box?.querySelector('[aria-pressed="true"]');
+		if (!on) return;
+		const l = on.offsetLeft;
+		const r = box.clientWidth - l - on.offsetWidth; // from the row's visible edge; negative past it, which is fine
+		setPill((p) => ({ l, r, dir: p && l < p.l ? "left" : "right" }));
+		on.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: "smooth" });
+	}, [cat, tabs.length]);
 	return (
 		<main>
 			<h1 className="cathead">{title(cat)}</h1>
-			<nav className="tabs" aria-label="Categories">
+			<nav className={`tabs${pill ? " pilled" : ""}`} aria-label="Categories" ref={nav}>
+				{pill && <span className={`tabpill ${pill.dir}`} style={{ left: pill.l, right: pill.r }} aria-hidden="true" />}
 				{tabs.map((c) => (
 					<button key={c} className="mm" aria-pressed={c === cat} onClick={() => onCategory(c)}>
 						{title(c)}
 					</button>
 				))}
 			</nav>
-			<div className="listbox">
+			<div className="listbox" key={cat}>
 				{list.map((item) => {
 					if (item.isGroup) {
 						const inGroup = cart.filter((l) => item.members.some((m) => m.id === l.menu_item_id)).reduce((n, l) => n + l.quantity, 0);
@@ -156,7 +176,9 @@ export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, o
 									<span className="p num">฿{Number(item.price)}</span>
 									<button className="pl plus" aria-label={t("more")} disabled={!canOrder || out || cap < 1} onClick={() => onPick(item)}>
 										<Icon name="plus" />
-										<b className="cnt num">{inCart}</b>
+										<b className="cnt num" key={inCart}>
+											{inCart}
+										</b>
 									</button>
 								</div>
 							) : (
@@ -181,8 +203,11 @@ export function CartBar({ t, cart, onOpen }) {
 	const total = cart.reduce((s, l) => s + l.unit * l.quantity, 0);
 	return (
 		<button className="cartbar" onClick={onOpen}>
-			<span className="n num">{count}</span>
-			<span className="t num">
+			{/* The count and total roll in on every change, so an add always answers (Damian, 2026-12-23). */}
+			<span className="n num tick" key={`n${count}`}>
+				{count}
+			</span>
+			<span className="t num tick" key={`t${total}`}>
 				฿{total}
 			</span>
 			<span className="b mm">

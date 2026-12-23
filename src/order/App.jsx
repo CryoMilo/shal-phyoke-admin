@@ -5,7 +5,7 @@ import { dropOne, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, catego
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
-import { AskCancel, SureCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, Place, Placed, Request, Waiting, Cancelled } from "./screens/Flow";
+import { AskCancel, SureCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, Place, Placed, Request, RequestSheet, Waiting, Cancelled } from "./screens/Flow";
 
 const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
@@ -202,6 +202,7 @@ export default function App({ token }) {
 	const browseWhile = () => go("home", { browse: true, second: true, cart: [], coupon: false, gone: [], over: {} });
 	// The customer's own Cancel (Pay, or the 10-minute question): back to the menu with the cart to retry.
 	const [sure, setSure] = useState(false);
+	const [noting, setNoting] = useState(false); // the special request sheet over the wait
 	const cancelOwn = () =>
 		run(async () => {
 			setSure(false);
@@ -265,7 +266,7 @@ export default function App({ token }) {
 				}
 				onCancel={() => setSure(true)}
 				onBrowse={browseWhile}
-				onRequest={() => go("request")}
+				onRequest={() => setNoting(true)}
 			/>
 		);
 	else if (screen === "confirming")
@@ -343,6 +344,22 @@ export default function App({ token }) {
 			{menuScreen && canOrder && <CartBar t={t} cart={local.cart} onOpen={() => go("cart")} />}
 			{sheet && <DishSheet item={sheet} cart={local.cart} notes={state?.dish_notes?.[sheet.id] ?? []} lang={lang} t={t} onAdd={addLine} onClose={() => setSheet(null)} />}
 			{sure && !asking && (screen === "waiting" || screen === "pay") && <SureCancel t={t} busy={busy} onCancel={cancelOwn} onKeep={() => setSure(false)} />}
+			{noting && !asking && screen === "waiting" && (
+				<RequestSheet
+					t={t}
+					lang={lang}
+					state={state}
+					busy={busy}
+					onClose={() => setNoting(false)}
+					onSend={(notes) =>
+						run(async () => {
+							setState(await act("notes", token, notes).catch((e) => (e?.body?.code === "step" ? readState(token) : Promise.reject(e))));
+							setNoting(false);
+							patch({ requestSent: true });
+						})
+					}
+				/>
+			)}
 			{asking && <AskCancel t={t} busy={busy} onCancel={cancelOwn} onWait={() => run(async () => setState(await act("extend", token)))} />}
 			{toast && (
 				<div className="toast mm" role="status">

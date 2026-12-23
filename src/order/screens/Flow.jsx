@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
@@ -484,7 +484,10 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 			<div className="payhead">
 				<div>
 					<h1 className="mm">{t("pay")}</h1>
-					<b className="num">฿{Number(state.quote?.total ?? 0)}</b>
+					<b className="num burstwrap">
+						฿{Number(state.quote?.total ?? 0)}
+						<Burst />
+					</b>
 				</div>
 				{left != null && (
 					<span className="timer mm num">
@@ -562,21 +565,18 @@ export function Pay({ t, lang, state, now, busy, onSlip, onKpay, onCancel }) {
 	);
 }
 
-export function Request({ t, lang, state, busy, sendLabel, onSend }) {
+// The special request's ticks, usual notes and free text. A screen after the slip; a sheet over the wait (Damian, 2026-12-23).
+const NO_PICKS = { ticks: [], usual: [], text: "" };
+function RequestFields({ t, lang, state, v, setV }) {
 	const ticks = state?.ticks ?? [];
 	const usual = state?.usual_notes ?? [];
-	const [on, setOn] = useState([]);
-	const [chips, setChips] = useState([]);
-	const [text, setText] = useState("");
-	const flip = (list, set, v) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+	const flip = (key, x) => setV({ ...v, [key]: v[key].includes(x) ? v[key].filter((y) => y !== x) : [...v[key], x] });
 	return (
-		<main className="page">
-			<Progress at={4} />
-			<h1 className="h">{t("request")}</h1>
+		<>
 			{ticks.length > 0 && (
 				<div className="card" style={{ padding: "4px 14px" }}>
 					{ticks.map((k) => (
-						<button key={k.key} className="ch" role="checkbox" aria-checked={on.includes(k.key)} onClick={() => flip(on, setOn, k.key)}>
+						<button key={k.key} className="ch" role="checkbox" aria-checked={v.ticks.includes(k.key)} onClick={() => flip("ticks", k.key)}>
 							<span className="box" />
 							<span className="mmn">{k[lang] ?? k.my}</span>
 						</button>
@@ -588,8 +588,8 @@ export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 					<div className="lbl">{t("usual")}</div>
 					<div className="chips">
 						{usual.map((u) => (
-							<button key={u} className="mm" aria-pressed={chips.includes(u)} onClick={() => flip(chips, setChips, u)}>
-								{chips.includes(u) && <Icon name="check" style={{ width: 14, height: 14 }} />}
+							<button key={u} className="mm" aria-pressed={v.usual.includes(u)} onClick={() => flip("usual", u)}>
+								{v.usual.includes(u) && <Icon name="check" style={{ width: 14, height: 14 }} />}
 								{u}
 							</button>
 						))}
@@ -597,9 +597,20 @@ export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 				</>
 			)}
 			<div className="lbl">{t("anything")}</div>
-			<textarea className="input" value={text} maxLength={200} placeholder={t("note_ph")} onChange={(e) => setText(e.target.value)} aria-label={t("anything")} />
+			<textarea className="input" value={v.text} maxLength={200} placeholder={t("note_ph")} onChange={(e) => setV({ ...v, text: e.target.value })} aria-label={t("anything")} />
+		</>
+	);
+}
+
+export function Request({ t, lang, state, busy, sendLabel, onSend }) {
+	const [v, setV] = useState(NO_PICKS);
+	return (
+		<main className="page">
+			<Progress at={4} />
+			<h1 className="h">{t("request")}</h1>
+			<RequestFields t={t} lang={lang} state={state} v={v} setV={setV} />
 			<div className="btmcta">
-				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend({ ticks: on, usual: chips, text })}>
+				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend(v)}>
 					<span className="mm">{sendLabel ?? t("send")}</span>
 					<Icon name="right" />
 				</button>
@@ -608,6 +619,57 @@ export function Request({ t, lang, state, busy, sendLabel, onSend }) {
 	);
 }
 
+// Over the Waiting screen: the same request as a sheet, so the customer never leaves the wait.
+export function RequestSheet({ t, lang, state, busy, onSend, onClose }) {
+	const [v, setV] = useState(NO_PICKS);
+	useEffect(() => {
+		const esc = (e) => e.key === "Escape" && onClose();
+		document.addEventListener("keydown", esc);
+		document.body.style.overflow = "hidden";
+		return () => {
+			document.removeEventListener("keydown", esc);
+			document.body.style.overflow = "";
+		};
+	}, [onClose]);
+	return (
+		<>
+			<div className="dim" onClick={onClose} />
+			<div className="sh2 fit" role="dialog" aria-modal="true" aria-labelledby="req-title">
+				<div className="hd">
+					<div className="grab" />
+					<div className="r1">
+						<h2 id="req-title" className="mm">
+							{t("request")}
+						</h2>
+						<button className="x" onClick={onClose} aria-label={t("close")}>
+							<Icon name="x" />
+						</button>
+					</div>
+				</div>
+				<div className="body">
+					<RequestFields t={t} lang={lang} state={state} v={v} setV={setV} />
+				</div>
+				<div className="ft">
+					<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={() => onSend(v)}>
+						<span className="mm">{t("send_request")}</span>
+						<Icon name="right" />
+					</button>
+				</div>
+			</div>
+		</>
+	);
+}
+
+// A few dots that fly out once from a moment worth marking: the order placed, the order approved (Damian, 2026-12-23).
+const BURST = ["#1c1a17", "#f39c12", "#fffaf0", "#9cc46b"];
+const Burst = () => (
+	<span className="burst" aria-hidden="true">
+		{Array.from({ length: 10 }, (_, i) => (
+			<i key={i} style={{ "--a": `${i * 36 + 8}deg`, "--d": `${i % 2 ? 44 : 58}px`, background: BURST[i % BURST.length] }} />
+		))}
+	</span>
+);
+
 export function Placed({ t, lang, state, trackUrl, onMenu }) {
 	const d = state.draft;
 	const q = state.quote ?? {};
@@ -615,6 +677,7 @@ export function Placed({ t, lang, state, trackUrl, onMenu }) {
 		<main className="done">
 			<div className="seal2">
 				<Icon name="check" />
+				<Burst />
 			</div>
 			<h1 className="h">{t("placed")}</h1>
 			<StampCard t={t} stamps={state.stamps} fresh={newStamps(state.stamps ?? { card: 0 }, q.subtotal ?? 0)} live />
