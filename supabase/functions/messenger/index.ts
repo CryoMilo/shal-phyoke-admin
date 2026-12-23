@@ -10,7 +10,7 @@ import { humanIsHere, menuText, parseEvents, sameSecret, verifySignature, type B
 import { slipButtons, addonStillOpen, addonTarget, isHandsFree, placePatch, parseFeedback, buttonChat, chatFor, decide, summaryPlan, pickWay, langOf, waitOnce, adminNote, orderActive, quietFor, followPatch, newItemsOnly, deliveredPlan, isStale, needsAddressAsk, parseAddressAnswer, paidSince, handover, matchItems, nextStep, parseCallback, preRead, feeQuestion, slipCaption, stockQuestion, summaryText, unavailableText, goneText, keepMarks, needsAddonQuestion, sameItems, foldAddons, countApplies, countQuestion, parseCount, type Action, type Ctx, type Draft, type Item, type LastOrder, type PayWay } from "./flow.ts";
 import { SAY, addonNote, feedbackDownNote, notNowText, placed, type Lang, wayText, kpayNote, addonText } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, readMessage, sendButton, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { customerName, nearbyAddress, plusCodeOf, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { customerName, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type Ask, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -718,7 +718,6 @@ type PageRow = Row & {
 	stock_done: boolean | null;
 	fee_done: boolean | null;
 	discount?: number;
-	plus_code?: string | null;
 	wait_started_at: string | null;
 	notes: string | null;
 	sold_out: number[];
@@ -911,8 +910,7 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const now = new Date().toISOString();
 	const counting = list.length > 0;
 	await guarded(db, d, {
-		messenger_name: name, fulfilment, address, phone, fee, fee_done, asks: list,
-		plus_code: fulfilment === "delivery" && !near ? plusCodeOf(body.plus_code) : null, stock_done: counting ? null : true,
+		messenger_name: name, fulfilment, address, phone, fee, fee_done, asks: list, stock_done: counting ? null : true,
 		status: "approval_wait", stage_at: now, count_with: counting ? "staff" : null, count_at: counting ? now : null,
 		sounded: counting ? 1 : 0, nudged_at: null, ask_cancel: false, extended: false, reminded_at: null, cancel_reason: null, cancelled_by: null,
 	} as Partial<PageRow>);

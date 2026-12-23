@@ -456,20 +456,8 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .again-ask .cta.soft{background:#f4ecdc;color:#1c1a17}
 .again-ask .ghost{margin-top:0}
 
-/* Other place with a location pin (2026-12-23) */
+/* Other place: nearby places fold (2026-12-23) */
 .fold{display:flex;align-items:center;gap:10px;width:100%;margin-top:16px;padding:12px 14px;min-height:48px;border-radius:16px;background:#fffaf0;text-align:left;box-shadow:0 4px 10px rgba(60,40,10,.06)}
 .fold span{flex:1;font-weight:700;font-size:14px}
 .fold small{font-size:12px;font-weight:700;color:#6d6252}
 .fold svg{width:18px;height:18px}
-.pinmap{position:relative;height:210px;margin-top:10px;border-radius:16px;overflow:hidden;background:#f1ead9;box-shadow:inset 0 0 0 1.5px #d6c9b1}
-.pinmap-map{position:absolute;inset:0}
-.pinmap .leaflet-control-attribution{font-size:9px;background:rgba(255,250,240,.8)}
-.pinicon{background:none;border:0}
-.locbtn{position:absolute;right:10px;top:10px;z-index:500;width:44px;height:44px;border-radius:12px;background:#fffaf0;display:grid;place-items:center;box-shadow:0 3px 8px rgba(60,40,10,.15);transition:scale .12s ease-out}
-.locbtn:active{scale:.97}
-.pincode{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff2c8}
-.pincode svg{width:18px;height:18px;flex:none}
-.pincode b{display:block;font-size:14px}
-.pincode small{display:block;font-size:11.5px;font-weight:600;color:#6d6252}
-.pinnone{margin-top:8px;padding:10px 12px;border-radius:12px;border:1.5px dashed #b8a47f;font-size:12px;font-weight:600;color:#6d6252;line-height:1.55}
-.pinnone b{display:block;font-size:13.5px;color:#1c1a17}

@@ -59,10 +59,6 @@ const my = {
 	new_place: "တခြားနေရာ", // draft
 	other_desc: "Bolt / Grab နဲ့ ပို့ပေးမယ် · ပို့ခ ဆိုင်က တွက်ပေးမယ်", // draft
 	nearby_fold: "{n} နေရာ · ฿{fee} ကစ", // draft
-	my_location: "ကိုယ်ရှိတဲ့နေရာ", // draft
-	pin_hint: "Pin ကို ဆွဲပြီး တံခါးဝအထိ ချိန်လို့ရပါတယ်", // draft
-	pin_none: "တည်နေရာ မရပါ", // draft
-	pin_none_hint: "Map ကို ရွှေ့ပြီး Pin ကို ကိုယ့်နေရာပေါ် ချပေးပါ ဒါမှမဟုတ် အောက်မှာ လိပ်စာ ရေးပေးပါ", // draft
 	address_lbl: "အဆောက်အအုံ / လိပ်စာ", // draft
 	address_ph: "အဆောက်အအုံ နာမည် ဒါမှမဟုတ် လိပ်စာ", // draft
 	which_building: "ဘယ်အဆောင်လဲ", // draft
@@ -219,10 +215,6 @@ const en = {
 	new_place: "Other",
 	other_desc: "Deliver with Bolt/Grab · we work out the fee",
 	nearby_fold: "{n} places · from ฿{fee}",
-	my_location: "Use my location",
-	pin_hint: "Drag the pin to your door",
-	pin_none: "Couldn't get your location",
-	pin_none_hint: "Move the map and put the pin on your place, or write the address below",
 	address_lbl: "Building / Address",
 	address_ph: "Building name or Address",
 	which_building: "Which building?",

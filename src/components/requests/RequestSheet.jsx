@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Bike, Check, Copy, ExternalLink, Hand, Hourglass, MapPin, Phone, Tag } from "lucide-react";
+import { Bell, Bike, Check, Hand, Hourglass, MapPin, Phone, Tag } from "lucide-react";
 import CopyableText from "../common/CopyableText";
 import ComboMembers from "../orders/ComboMembers";
 import { GeneralNotes } from "../orders/GeneralNotes";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { posAct } from "../../api/requests";
-import { copyText } from "../../utils/clipboard";
 import { useStockChecks } from "../../queries/requests";
 import { useOrderPage } from "../../queries/pillow";
 import { DEFAULT_FEES } from "../settings/orderPageSettings";
@@ -51,29 +50,6 @@ const Chk = ({ icon, tone, title, sub, right, className = "" }) => (
 const Spin = () => <span className="size-3 animate-spin rounded-full border-2 border-base-content border-r-transparent" />;
 const OK = "bg-success/25 text-success-content";
 
-// The Other place's pin (Damian, 2026-12-23): staff paste the code into Bolt to check the price.
-const PlusCode = ({ code }) => (
-	<div className="flex flex-wrap items-center gap-2 pb-1">
-		<span className="font-mono text-lg font-bold">{code}</span>
-		<button
-			type="button"
-			aria-label="Copy plus code"
-			className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-bold text-primary-content"
-			onClick={() => copyText(code).then(() => showToast.success("Copied plus code"), () => showToast.error("Failed to copy"))}>
-			<Copy className="size-3.5" aria-hidden />
-			Copy
-		</button>
-		<a
-			href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(code)}`}
-			target="_blank"
-			rel="noreferrer"
-			className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-base-200 px-3 text-[13px] font-bold">
-			Open in Maps
-			<ExternalLink className="size-3.5" aria-hidden />
-		</a>
-	</div>
-);
-
 // What the shop reads, as on an Active order card: phone and address (tap to copy), special request, lines, totals.
 const Order = ({ r }) => {
 	const q = r.quote && !r.quote.error ? r.quote : null;
@@ -81,9 +57,8 @@ const Order = ({ r }) => {
 	const total = q ? q.total : lines.reduce((s, l) => s + Number(l.total), 0) + Number(r.fee ?? 0);
 	return (
 		<>
-			{r.fulfilment === "delivery" && (r.phone || r.address || r.plus_code) && (
+			{r.fulfilment === "delivery" && (r.phone || r.address) && (
 				<div className="mb-3 space-y-1.5 rounded-xl bg-base-200/60 p-3 text-sm">
-					{r.plus_code && <PlusCode code={r.plus_code} />}
 					{r.phone && (
 						<CopyableText text={r.phone} label="phone number" className="flex w-fit" data-line>
 							<span className="flex items-center gap-2 font-mono">

@@ -265,12 +265,6 @@ export function customerName(v: unknown): string | null {
 	return v.trim().replace(/\s+/g, " ").slice(0, 40) || null;
 }
 
-// The pin's plus code (Damian, 2026-12-23), as the page shows it; anything else is dropped. Same rule as the column.
-export const plusCodeOf = (v: unknown): string | null => {
-	const s = typeof v === "string" ? v.trim() : "";
-	return /^([23456789CFGHJMPQRVWX]{4})?[23456789CFGHJMPQRVWX]{4}\+[23456789CFGHJMPQRVWX]{2}( Bangkok)?$/.test(s) ? s : null;
-};
-
 export function nearbyAddress(places: Place[], name: unknown, building: unknown): { place: Place; address: string } | null {
 	const place = places.find((p) => p.place === name);
 	if (!place) return null;
