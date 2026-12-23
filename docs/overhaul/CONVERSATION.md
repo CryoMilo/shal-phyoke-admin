@@ -1253,3 +1253,7 @@ Damian: "Nevermind with Pin rendering and Address code thing. We can have custom
 ## 2026-12-23 · Returning customer's name with Edit
 
 Damian asked that a customer who ordered before and is linked sees their name without typing it, with Edit beside it that renames the linked customer. I found the page never received a name at all, so everyone typed it each time. Built from mockup boards 4 and 5: the page gets the linked customer's name (not the "Messenger customer" placeholder), shows it as text with ပြင်မယ်; Edit opens the box with a line saying the name will be kept, and Cancel puts it back. My call: the rename happens when staff approve the order, not when it is sent, so a cancelled request renames nobody; chat orders (Facebook name) never rename, and a name another customer already has keeps the old one. Migration 20261225101200_known_name joins the production queue. Burmese lines are drafts.
+
+## 2026-12-23 · Name and phone first
+
+Damian asked to move the Name and Phone fields above the saved place. Done for delivery: name, phone, then the places. My call: the phone box now always shows in delivery instead of appearing once a place is picked (that would push the page around above the tap); it is still required only for a saved or typed place and optional for nearby places. Pickup is unchanged (name only, already at the top).
