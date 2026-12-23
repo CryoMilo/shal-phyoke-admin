@@ -1085,3 +1085,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-23 Greeting picture mockup created; Damian chose one card, square crop; PR #116 merged to develop (migration 20261225101500, messenger + purge-proofs). Production pending Damian's go.
 - 2026-12-23 23:41 Release (Damian's go): backup exports/2026-12-23-release; 15 migrations 20261225100000…101500 pushed; messenger + purge-proofs deployed; PR #118 develop → main (ef6590b); Damian confirmed both Netlify sites live.
 - 2026-12-24 print-bridge PR #6 merged to main (Damian asked): five Thai voicelines replace makro, parcel, phone, bolt and stock-check sounds under the same names; old files in sounds/old/. Shop laptop needs git pull + pm2 restart.
+- 2026-12-24 print-bridge PR #7 merged to main: stock check back to the original stock_check.mp3 (Damian); the other four Thai voicelines stay.
