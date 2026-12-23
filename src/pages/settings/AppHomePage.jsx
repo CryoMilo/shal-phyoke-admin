@@ -3,13 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { GripVertical, Plus } from "lucide-react";
 import { useOrderPage, useSaveOrderPage } from "../../queries/pillow";
 import { useMenuItems } from "../../queries/menu";
-import { homePictureUrl } from "../../api/pillow";
+import { homePictureUrl, pruneHomePictures } from "../../api/pillow";
 import { useShellHeader } from "../../components/shell/useShellHeader";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Group, Switch } from "../../components/settings/parts";
 import { BannerSheet, CardPreview, CardSheet } from "../../components/settings/AppHomeSheets";
 import { cardRows, moveItem } from "../../components/settings/appHome";
-import { catOf, catTitle, categoryColour } from "../../order/logic";
+import { cardPicture, catOf, catTitle, categoryColour, homeTags, tagItems, tagOf } from "../../order/logic";
 
 const nth = (n) => {
 	const s = ["th", "st", "nd", "rd"];
@@ -67,10 +67,16 @@ const AppHomePage = () => {
 	const home = page.home ?? {};
 	const banners = home.banners ?? [];
 	const live = items.filter((i) => !i.archived_at && i.is_regular !== false);
-	const count = (cat) => live.filter((i) => catOf(i) === cat).length;
-	const cats = [...new Set(live.map(catOf))];
+	const count = (cat) => (tagOf(cat) ? tagItems(cat, live) : live.filter((i) => catOf(i) === cat)).length;
+	const cats = [...new Set(live.map(catOf)), ...homeTags(live)];
 	const cards = cardRows(cats, home.cards);
-	const put = (patch) => save.mutateAsync({ ...page, home: { ...home, ...patch } });
+	const put = (patch) => {
+		const next = { ...home, ...patch };
+		return save.mutateAsync({ ...page, home: next }).then((r) => {
+			pruneHomePictures(next).catch(() => {}); // a missed clean-up only leaves a picture behind
+			return r;
+		});
+	};
 	const fallbackOf = (cat) => ({ my: catTitle(cat, "my", true), en: catTitle(cat, "en"), colour: categoryColour(cards.findIndex((c) => c.cat === cat)) });
 
 	// Saving writes the whole order page setting: never from a failed read, or it would wipe the other keys.
@@ -110,14 +116,14 @@ const AppHomePage = () => {
 				</button>
 			</Group>
 
-			<Group title="Category cards" help="Drag to reorder. Off hides the card; its dishes stay on the menu.">
+			<Group title="Cards" help="Drag to reorder. Off hides the card; its dishes stay on the menu. Tag cards start off.">
 				<SortRows items={cards} keyOf={(c) => c.cat} label={(c) => catTitle(c.cat, "en")} onMove={(a, b) => put({ cards: moveItem(cards, a, b) })}>
 					{(c, i) => {
 						const fb = fallbackOf(c.cat);
 						return (
 							<>
 								<button type="button" onClick={() => setCard({ ...c, place: nth(i + 1) })} className="press flex min-w-0 flex-1 items-center gap-3 py-2 text-left">
-									<CardPreview small colour={c.color || fb.colour} picture={homePictureUrl(c.path || `cat-${c.cat.toLowerCase()}.webp`)} />
+									<CardPreview small colour={c.color || fb.colour} picture={homePictureUrl(c.path || cardPicture(c.cat))} />
 									<span className="min-w-0">
 										<span className={`block truncate text-[15px] ${c.on === false ? "text-muted" : ""}`}>{c.my?.trim() || fb.my}</span>
 										<span className="block text-[13px] text-muted">
@@ -144,7 +150,7 @@ const AppHomePage = () => {
 				place={card?.place}
 				fallback={card ? fallbackOf(card.cat) : { my: "", en: "", colour: "" }}
 				sub={card ? `${count(card.cat)} မျိုး` : ""}
-				defaultPicture={card ? homePictureUrl(`cat-${card.cat.toLowerCase()}.webp`) : null}
+				defaultPicture={card ? homePictureUrl(cardPicture(card.cat)) : null}
 				saving={save.isPending}
 				onClose={() => setCard(null)}
 				onSave={(saved) => {

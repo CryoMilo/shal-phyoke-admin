@@ -16,11 +16,12 @@ vi.mock("../../../queries/menu", () => ({
 		items: [
 			{ id: "1", category: "Rice", is_regular: true },
 			{ id: "2", category: "Rice", is_regular: true },
-			{ id: "3", category: "Noodles", is_regular: true },
+			{ id: "3", category: "Noodles", is_regular: true, tags: ["new"] },
 		],
 	}),
 }));
-vi.mock("../../../api/pillow", () => ({ homePictureUrl: (p) => `https://x/${p}`, uploadHomePicture: vi.fn() }));
+const prune = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("../../../api/pillow", () => ({ homePictureUrl: (p) => `https://x/${p}`, uploadHomePicture: vi.fn(), pruneHomePictures: prune }));
 vi.mock("../../../components/shell/useShellHeader", () => ({ useShellHeader: () => {} }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}</a> }));
 import AppHomePage from "../AppHomePage";
@@ -40,13 +41,13 @@ describe("Order requests › App home", () => {
 		render(<AppHomePage />);
 		fireEvent.click(screen.getByRole("switch", { name: "Show Noodles" }));
 		await waitFor(() =>
-			expect(q.mutateAsync).toHaveBeenCalledWith({ ...q.page, home: { ...q.page.home, cards: [{ cat: "Rice", on: true }, { cat: "Noodles", on: false }] } }),
+			expect(q.mutateAsync).toHaveBeenCalledWith({ ...q.page, home: { ...q.page.home, cards: [{ cat: "Rice", on: true }, { cat: "Noodles", on: false }, { cat: "tag:new", on: false }] } }),
 		);
 	});
 	it("arrow keys on a grip move the card", async () => {
 		render(<AppHomePage />);
 		fireEvent.keyDown(screen.getByRole("button", { name: "Move Noodles" }), { key: "ArrowUp" });
-		await waitFor(() => expect(q.mutateAsync.mock.calls[0][0].home.cards.map((c) => c.cat)).toEqual(["Noodles", "Rice"]));
+		await waitFor(() => expect(q.mutateAsync.mock.calls[0][0].home.cards.map((c) => c.cat)).toEqual(["Noodles", "Rice", "tag:new"]));
 	});
 	it("a card's title saves trimmed; empty falls back to the app's own", async () => {
 		render(<AppHomePage />);
@@ -56,6 +57,21 @@ describe("Order requests › App home", () => {
 		fireEvent.click(within(sheet).getByRole("radio", { name: "#e0584a" }));
 		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(q.mutateAsync.mock.calls[0][0].home.cards[0]).toEqual({ cat: "Rice", on: true, my: "", en: "Rice bowls", color: "#e0584a" }));
+	});
+	it("a tag with dishes gets a card that starts off; its text colour saves", async () => {
+		render(<AppHomePage />);
+		expect(screen.getByRole("switch", { name: "Show New" }).getAttribute("aria-checked")).toBe("false");
+		fireEvent.click(screen.getByText("New · 1 dish"));
+		const sheet = screen.getByRole("dialog");
+		fireEvent.click(within(sheet).getByRole("radio", { name: "#ffffff" }));
+		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(q.mutateAsync.mock.calls[0][0].home.cards[2]).toMatchObject({ cat: "tag:new", on: false, text: "#ffffff" }));
+	});
+	it("after a save, pictures the new setting no longer uses are cleaned up", async () => {
+		prune.mockClear();
+		render(<AppHomePage />);
+		fireEvent.click(screen.getByRole("switch", { name: "Show Noodles" }));
+		await waitFor(() => expect(prune).toHaveBeenCalledWith(q.mutateAsync.mock.calls[0][0].home));
 	});
 	it("a failed read shows an error, not an editable page that would save over the other settings", () => {
 		q.error = new Error("offline");

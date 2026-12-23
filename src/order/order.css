@@ -52,9 +52,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* App home cards (mockup O1, 2026-12-23): solid colour, the picture on the right untouched, a blend over its left 42%. */
 .cat{background:var(--c)}
 .cat .pic{position:absolute;right:0;top:0;bottom:0;width:62%;-webkit-mask:linear-gradient(to right,transparent 0,#000 42%);mask:linear-gradient(to right,transparent 0,#000 42%)}
-.cat .tt{position:relative;z-index:1}
+.cat .tt{position:relative;z-index:1;color:var(--t,#1c1a17)}
 .cat .tt b{display:block;font-family:var(--f);font-weight:900;font-size:22px;line-height:1.45}
-.cat .tt em{display:block;font-style:normal;font-size:12px;font-weight:600;color:rgba(28,26,23,.75);margin-top:2px}
+.cat .tt em{display:block;font-style:normal;font-size:12px;font-weight:600;opacity:.75;margin-top:2px}
 .browse{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:#fde7d6;color:#7a2e0b;font-size:12.5px;font-weight:600;text-align:center}
 
 /* ---------- category list ---------- */
@@ -229,7 +229,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .warn svg{color:#a2400f}
 
 /* the ticket: the kitchen printout, lying on the page */
-.tkw{margin:14px 6px 0;transform:rotate(-1deg);filter:drop-shadow(0 1px 1px rgba(40,25,0,.2)) drop-shadow(0 10px 12px rgba(60,40,10,.28))}
+.tkw{margin:14px 6px 0;filter:drop-shadow(0 1px 1px rgba(40,25,0,.2)) drop-shadow(0 10px 12px rgba(60,40,10,.28))}
 .tk{position:relative;padding:16px 16px 18px;background:#fff;color:#111;font-family:var(--f);font-size:11.5px;line-height:1.5;
   --zz:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 51% repeat-x,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/10px 51% repeat-x;
   -webkit-mask:var(--zz);mask:var(--zz)}
@@ -370,8 +370,8 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .lend .pl b{font-size:13px;font-weight:800}
 /* Banners: edge to edge at the top of Home, 200 px, swiped or sliding by themselves. */
 .bnr{position:relative;height:200px;margin:-16px -16px 12px;overflow:hidden;background:#d9c3a0}
-.bnr .track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
-.bnr .track::-webkit-scrollbar{display:none}
+.bnr .slides{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.bnr .slides::-webkit-scrollbar{display:none}
 .bnr img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start;user-select:none;-webkit-user-drag:none}
 .bnr .dots2{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
 .bnr .dots2 i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.6);transition:width .2s}
