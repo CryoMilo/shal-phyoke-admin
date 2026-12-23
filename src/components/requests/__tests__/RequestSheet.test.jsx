@@ -50,14 +50,14 @@ describe("RequestSheet: link an old customer", () => {
 		await waitFor(() => expect(cust.linkMessenger).toHaveBeenCalledWith("c1", "p1"));
 		expect(cust.linkMessenger).toHaveBeenCalledTimes(1);
 	});
-	it("Change takes it off the current customer first, so nothing is merged", async () => {
+	it("Change merges the chat's current customer into the one picked (no copy left behind, 2026-12-24)", async () => {
 		cust.listCustomers.mockResolvedValue([{ id: "c2", name: "Min Zaw", total_orders: 2 }]);
 		cust.linkMessenger.mockReset().mockResolvedValue();
 		show({ ...req, psid: "p1", messenger_name: "Min", customer: { id: "c1", name: "Min Zayya", orders: 14 } });
 		fireEvent.click(screen.getByRole("button", { name: "Change" }));
 		fireEvent.click(await screen.findByRole("button", { name: /Min Zaw/ }));
-		await waitFor(() => expect(cust.linkMessenger).toHaveBeenLastCalledWith("c2", "p1"));
-		expect(cust.linkMessenger).toHaveBeenNthCalledWith(1, "c1", null);
+		await waitFor(() => expect(cust.linkMessenger).toHaveBeenCalledWith("c2", "p1"));
+		expect(cust.linkMessenger).toHaveBeenCalledTimes(1);
 	});
 	it("a customer on another Messenger is not taken over; a near phone is not Same phone", async () => {
 		cust.listCustomers.mockReset().mockImplementation(({ search }) =>
@@ -70,5 +70,44 @@ describe("RequestSheet: link an old customer", () => {
 		fireEvent.click(await screen.findByRole("button", { name: /Min Taken/ }));
 		expect(screen.queryByText("Same phone")).toBeNull();
 		expect(cust.linkMessenger).not.toHaveBeenCalled();
+	});
+});
+
+describe("RequestSheet: possible match (mockup M1, 2026-12-24)", () => {
+	beforeEach(() => vi.clearAllMocks());
+	afterEach(cleanup);
+	const matched = {
+		...req, psid: "p9", fulfilment: "delivery", address: "Rich Park, Building B", phone: "089 555 0101", fee: 20, fee_done: true, customer: null, match_open: true,
+		matches: [
+			{ id: "m1", name: "Aye Aye", address: "Rich Park", phone: "081 234 5678", orders: 12 },
+			{ id: "m2", name: "Aye Aye", address: "Lumpini A", phone: "0895550101", orders: 3 },
+		],
+	};
+	it("holds Approve until a match is settled", () => {
+		show(matched);
+		expect(screen.getByText("Possible match")).toBeTruthy();
+		expect(screen.getAllByRole("button", { name: /^Link/ })).toHaveLength(2);
+		expect(screen.getByRole("button", { name: /New customer/ })).toBeTruthy();
+		expect(screen.getByText("Waiting for the customer match")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Approve" }).disabled).toBe(true);
+		expect(screen.getByText("Rich Park").tagName).toBe("MARK");
+		expect(screen.getByText("0895550101").tagName).toBe("MARK");
+	});
+	it("Link sends the picked customer", async () => {
+		api.posAct.mockResolvedValue({ ok: true });
+		show(matched);
+		fireEvent.click(screen.getAllByRole("button", { name: /^Link/ })[0]);
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("match", { draft: "d1", customer: "m1" }));
+	});
+	it("New customer sends none", async () => {
+		api.posAct.mockResolvedValue({ ok: true });
+		show(matched);
+		fireEvent.click(screen.getByRole("button", { name: /New customer/ }));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("match", { draft: "d1", customer: null }));
+	});
+	it("a settled match shows the usual link row", () => {
+		show({ ...matched, match_open: false });
+		expect(screen.queryByText("Possible match")).toBeNull();
+		expect(screen.getByRole("button", { name: /Link to existing/ })).toBeTruthy();
 	});
 });

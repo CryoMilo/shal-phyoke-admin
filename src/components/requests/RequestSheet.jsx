@@ -13,7 +13,7 @@ import { DEFAULT_FEES } from "../settings/orderPageSettings";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
 import { CountBar } from "./CountBar";
-import { LinkPicker, LinkRow } from "./LinkCustomer";
+import { LinkPicker, LinkRow, MatchRow } from "./LinkCustomer";
 import { linkMessenger } from "../../api/customers";
 import { stockPending, tileOf } from "./requestLogic";
 import { StageTag } from "./RequestCard";
@@ -150,9 +150,10 @@ export function RequestSheet({ r, onClose }) {
 		setBusy(route);
 		try {
 			for (const b of Array.isArray(body) ? body : [body]) await posAct(route, { draft: r.id, ...b });
-			if (route !== "fee" && route !== "count") onClose();
+			if (route !== "fee" && route !== "count" && route !== "match") onClose();
 		} catch (e) {
-			if (e.code === "no_longer" || e.code === "not_yours") {
+			if (e.code === "taken") showToast.error("That customer is on another Messenger now. Pick again.");
+			else if (e.code === "no_longer" || e.code === "not_yours") {
 				showToast.error("Already handled");
 				onClose();
 			} else showToast.error(e.message);
@@ -166,14 +167,13 @@ export function RequestSheet({ r, onClose }) {
 	const name = r.messenger_name ?? "Customer";
 	const sub = r.fulfilment === "pickup" ? "Pickup" : "Delivery";
 
-	// Put this Messenger on an old customer (mockup L2). "Change" first takes it off the customer it is on,
-	// so nobody is merged or deleted from here.
+	// Put this Messenger on an old customer (mockup L2). The customer it is on now (usually the one made at its
+	// first payment) is merged into the one picked, so no copy is left behind (2026-12-24).
 	const link = async (c) => {
 		// Never take a customer off another Messenger from here: that customer's app would lose them.
 		if (c.messenger_psid && c.messenger_psid !== r.psid) return showToast.error(`${c.name} is on another Messenger. Unlink it in Customers first.`);
 		setBusy("link");
 		try {
-			if (r.customer) await linkMessenger(r.customer.id, null);
 			await linkMessenger(c.id, r.psid);
 			showToast.success(`Linked to ${c.name}`);
 			setLinking(false);
@@ -235,8 +235,10 @@ export function RequestSheet({ r, onClose }) {
 
 	const pending = stockPending(r);
 	const delivery = r.fulfilment === "delivery";
-	const approvable = !pending && (!delivery || r.fee_done === true);
-	const why = !approvable && `Waiting for ${[pending && "the stock count", delivery && !r.fee_done && "the fee"].filter(Boolean).join(" and ")}`;
+	const approvable = !r.match_open && !pending && (!delivery || r.fee_done === true);
+	const why = r.match_open
+		? "Waiting for the customer match"
+		: !approvable && `Waiting for ${[pending && "the stock count", delivery && !r.fee_done && "the fee"].filter(Boolean).join(" and ")}`;
 	const done = t.tone === "done";
 	const cancelBtn = !done && (
 		<Button variant="danger" disabled={!!busy} onClick={() => setCancelling(true)}>
@@ -296,7 +298,11 @@ export function RequestSheet({ r, onClose }) {
 			)}
 
 			<div className={r.status === "approval_wait" && !t.reminded ? "" : "mt-3"}>
-				{!done && r.psid && <LinkRow r={r} onPick={() => setLinking(true)} />}
+				{!done && r.match_open ? (
+					<MatchRow r={r} busy={busy === "match"} onLink={(c) => act("match", { customer: c.id })} onNew={() => act("match", { customer: null })} />
+				) : (
+					!done && r.psid && <LinkRow r={r} onPick={() => setLinking(true)} />
+				)}
 				<Order r={r} />
 			</div>
 
