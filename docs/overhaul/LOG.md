@@ -1083,3 +1083,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-23 print-bridge: latest printer work already on main (PRs #1–#5 went straight to main; no develop there). Told Damian; develop branch offered.
 - 2026-12-23 Added local test link damiantest0000000000000000000002 (local DB only).
 - 2026-12-23 Greeting picture mockup created; Damian chose one card, square crop; PR #116 merged to develop (migration 20261225101500, messenger + purge-proofs). Production pending Damian's go.
+- 2026-12-23 23:41 Release (Damian's go): backup exports/2026-12-23-release; 15 migrations 20261225100000…101500 pushed; messenger + purge-proofs deployed; PR #118 develop → main (ef6590b); Damian confirmed both Netlify sites live.
