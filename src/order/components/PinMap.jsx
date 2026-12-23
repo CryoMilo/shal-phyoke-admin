@@ -17,7 +17,8 @@ export default function PinMap({ t, onPin, onFail }) {
 	useEffect(() => {
 		const map = L.map(box.current, { zoomControl: false }).setView(SHOP, 16);
 		map.attributionControl.setPrefix(false);
-		L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+		// OSM refuses tiles with no referrer; the page is no-referrer to keep the token private, so tiles send the site's origin only.
+		L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap", referrerPolicy: "strict-origin" }).addTo(map);
 		const pin = L.marker(SHOP, { draggable: true, icon, keyboard: false }).addTo(map);
 		const put = (ll) => {
 			pin.setLatLng(ll);
