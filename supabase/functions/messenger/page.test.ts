@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, newAsks, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newAsks, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -319,4 +319,30 @@ describe("requestPing (Damian, 2026-12-24)", () => {
 	});
 	it("a pickup says Pickup", () =>
 		expect(requestPing({ ...d, fulfilment: "pickup", address: null, fee: 0 }, true).text).toBe("🆕 New request · Ma Hnin\nGiant ကြက်ပေါင် ×2\nPickup\nTotal ฿248"));
+});
+
+describe("customer matches (2026-12-24)", () => {
+	const ready = { asks: [], fulfilment: "delivery", fee_done: true, stock_done: true };
+	it("an open match holds Approve", () => {
+		expect(approvable({ ...ready, matches: ["c1"], match_done: false })).toBe(false);
+		expect(approvable({ ...ready, matches: ["c1"], match_done: true })).toBe(true);
+		expect(approvable({ ...ready, matches: [], match_done: false })).toBe(true);
+	});
+	it("matchOpen", () => {
+		expect(matchOpen({ matches: ["c1"], match_done: false })).toBe(true);
+		expect(matchOpen({})).toBe(false);
+	});
+	const d = { id: "d1", name: "Aye Aye", items: [], fulfilment: "delivery" as const, address: "Rich Park", fee: 20, total: 280 };
+	it("the ping names the match and has no button", () =>
+		expect(requestPing(d, true, "Aye Aye (Rich Park)")).toEqual({ text: "🆕 New request · Aye Aye\n🔗 Possible match · Aye Aye (Rich Park)", buttons: null }));
+	it("no match: the Approve button as before", () => expect(requestPing(d, true).buttons).toEqual([[{ text: "Approve", callback_data: "a:d1" }]]));
+});
+
+describe("samePlace: sent again after a stock check (2026-12-24)", () => {
+	const d = { fulfilment: "delivery", address: "Rich Park, Building B", fee_done: true };
+	it("same address with its fee set", () => expect(samePlace(d, "delivery", "Rich Park, Building B")).toBe(true));
+	it("another address", () => expect(samePlace(d, "delivery", "Lumpini A")).toBe(false));
+	it("fee not set yet", () => expect(samePlace({ ...d, fee_done: null }, "delivery", "Rich Park, Building B")).toBe(false));
+	it("pickup again", () => expect(samePlace({ fulfilment: "pickup", address: null, fee_done: true }, "pickup", null)).toBe(true));
+	it("pickup to delivery", () => expect(samePlace({ fulfilment: "pickup", address: null, fee_done: true }, "delivery", "Rich Park")).toBe(false));
 });

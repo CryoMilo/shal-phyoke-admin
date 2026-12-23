@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readHistory, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems } from "./logic";
+import { dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -10,6 +10,8 @@ import { AskCancel, SureCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, 
 
 const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
+// The coupon the cart holds: false, "stamp", or a given coupon's id; the page route takes { on, given }.
+const couponBody = (c) => ({ on: c === "stamp", given: c && c !== "stamp" ? c : null });
 const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, coupon: false, gone: [], goneSig: null, over: {} };
 
 // What this visit knows, kept for a reload of the Messenger window (sessionStorage, per link).
@@ -17,7 +19,9 @@ function useLocal(token) {
 	const key = `order:${token}`;
 	const [local, set] = useState(() => {
 		try {
-			return { ...FRESH, ...JSON.parse(sessionStorage.getItem(key) ?? "{}"), error: null };
+			const saved = { ...FRESH, ...JSON.parse(sessionStorage.getItem(key) ?? "{}"), error: null };
+			// A cart saved before given coupons held coupon: true for the stamp coupon.
+			return saved.coupon === true ? { ...saved, coupon: "stamp" } : saved;
 		} catch {
 			return FRESH;
 		}
@@ -104,7 +108,7 @@ export default function App({ token }) {
 		s.draft.items.map((i, n) => ({ key: `${i.menu_item_id}:r${n}`, menu_item_id: i.menu_item_id, quantity: i.quantity, note: i.note, extras: i.extras ?? [], choices: i.choices ?? [], unit: Number(s.quote?.lines?.[n]?.unit_price ?? i.price ?? 0) }));
 	useEffect(() => {
 		if (!restoresCart(d, { cart: local.cart, draftId: local.draftId })) return;
-		patch({ draftId: d.id, coupon: d.coupon, cart: cartOf(state) });
+		patch({ draftId: d.id, coupon: d.given_coupon ?? (d.coupon ? "stamp" : false), cart: cartOf(state) });
 	}, [d, state, local.cart, local.draftId, patch]);
 
 	// The shop marked lines sold out: show them on the cart, struck through.
@@ -182,12 +186,13 @@ export default function App({ token }) {
 
 	const drop = (item) => patch((cur) => ({ cart: dropOne(cur.cart, item.id) }));
 
+	const resend = resendOf(state?.draft);
 	const continueCart = () =>
 		run(async () => {
 			patch({ over: {} });
 			try {
 				let s = await act("cart", token, { lines: toPageLines(local.cart) });
-				if ((s.draft?.coupon ?? false) !== local.coupon) s = await act("coupon", token, { on: local.coupon });
+				if ((s.draft?.given_coupon ?? (s.draft?.coupon ? "stamp" : false)) !== local.coupon) s = await act("coupon", token, couponBody(local.coupon));
 				setState(s);
 				go("place", { draftId: s.draft?.id ?? null, gone: [] });
 			} catch (e) {
@@ -199,6 +204,30 @@ export default function App({ token }) {
 				if (e?.body?.code === "no_coupon") return patch({ coupon: false });
 				// The 2-order cap: read the state again so the cart shows why it waits.
 				if (e?.body?.code === "first_waiting" || e?.body?.code === "two_open") return setState(await readState(token));
+				if (e?.body?.code === "bad_line") readMenu(token).then((m) => m && setMenu(m));
+				throw e;
+			}
+		});
+	// Sent back by the stock count: the fixed cart goes again with the same details, straight to the wait (mockup section 4).
+	const resendCart = () =>
+		run(async () => {
+			patch({ over: {} });
+			try {
+				let s = await act("cart", token, { lines: toPageLines(local.cart) });
+				if ((s.draft?.given_coupon ?? (s.draft?.coupon ? "stamp" : false)) !== local.coupon) s = await act("coupon", token, couponBody(local.coupon));
+				const { fulfilment, address, phone, name } = resend;
+				s = await act("place", token, { fulfilment, address, phone, name });
+				setState(s);
+				go("waiting", { draftId: s.draft?.id ?? null, gone: [], browse: false });
+			} catch (e) {
+				if (e?.body?.code === "over") {
+					patch({ over: Object.fromEntries(e.body.over.map((o) => [local.cart[o.index]?.key, o.max])) });
+					readMenu(token).then((m) => m && setMenu(m));
+					return;
+				}
+				if (e?.body?.code === "no_coupon") return patch({ coupon: false });
+				// Anything the address step would ask again (phone, building, paused): read the state and stay on the cart.
+				if (["stock", "phone", "address", "building", "paused", "first_waiting", "two_open"].includes(e?.body?.code)) return setState(await readState(token));
 				if (e?.body?.code === "bad_line") readMenu(token).then((m) => m && setMenu(m));
 				throw e;
 			}
@@ -234,7 +263,7 @@ export default function App({ token }) {
 		coupons: () => go("home"),
 		orders: () => go("home"),
 	}[screen];
-	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: state?.stamps?.coupons ?? 0, onHistory: history.length && screen === "home" ? () => go("orders") : undefined };
+	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: (state?.stamps?.coupons ?? 0) + (state?.given?.length ?? 0), onHistory: history.length && screen === "home" ? () => go("orders") : undefined };
 
 	let body;
 	if (screen === "expired" || screen === "in_chat" || screen === "closed" || screen === "paused")
@@ -243,7 +272,7 @@ export default function App({ token }) {
 		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
 	else if (screen === "category")
 		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
-	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} />;
+	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} given={state?.given ?? []} />;
 	else if (screen === "orders") body = <Orders t={t} lang={lang} history={history} items={items} byId={byId} canOrder={canOrder} onAgain={(o) => (local.cart.length ? setAgain(o) : orderAgain(o, false))} />;
 	else if (screen === "cart")
 		body = (
@@ -255,6 +284,9 @@ export default function App({ token }) {
 				gone={local.gone}
 				over={local.over}
 				stamps={state?.stamps}
+				given={state?.given ?? []}
+				resend={resend}
+				onResend={resendCart}
 				coupon={local.coupon}
 				busy={busy}
 				onCoupon={(on) => patch({ coupon: on })}

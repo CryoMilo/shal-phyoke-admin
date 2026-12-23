@@ -72,3 +72,42 @@ describe("RequestSheet: link an old customer", () => {
 		expect(cust.linkMessenger).not.toHaveBeenCalled();
 	});
 });
+
+describe("RequestSheet: possible match (mockup M1, 2026-12-24)", () => {
+	beforeEach(() => vi.clearAllMocks());
+	afterEach(cleanup);
+	const matched = {
+		...req, psid: "p9", fulfilment: "delivery", address: "Rich Park, Building B", phone: "089 555 0101", fee: 20, fee_done: true, customer: null, match_open: true,
+		matches: [
+			{ id: "m1", name: "Aye Aye", address: "Rich Park", phone: "081 234 5678", orders: 12 },
+			{ id: "m2", name: "Aye Aye", address: "Lumpini A", phone: "0895550101", orders: 3 },
+		],
+	};
+	it("holds Approve until a match is settled", () => {
+		show(matched);
+		expect(screen.getByText("Possible match")).toBeTruthy();
+		expect(screen.getAllByRole("button", { name: /^Link/ })).toHaveLength(2);
+		expect(screen.getByRole("button", { name: /New customer/ })).toBeTruthy();
+		expect(screen.getByText("Waiting for the customer match")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Approve" }).disabled).toBe(true);
+		expect(screen.getByText("Rich Park").tagName).toBe("MARK");
+		expect(screen.getByText("0895550101").tagName).toBe("MARK");
+	});
+	it("Link sends the picked customer", async () => {
+		api.posAct.mockResolvedValue({ ok: true });
+		show(matched);
+		fireEvent.click(screen.getAllByRole("button", { name: /^Link/ })[0]);
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("match", { draft: "d1", customer: "m1" }));
+	});
+	it("New customer sends none", async () => {
+		api.posAct.mockResolvedValue({ ok: true });
+		show(matched);
+		fireEvent.click(screen.getByRole("button", { name: /New customer/ }));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("match", { draft: "d1", customer: null }));
+	});
+	it("a settled match shows the usual link row", () => {
+		show({ ...matched, match_open: false });
+		expect(screen.queryByText("Possible match")).toBeNull();
+		expect(screen.getByRole("button", { name: /Link to existing/ })).toBeTruthy();
+	});
+});

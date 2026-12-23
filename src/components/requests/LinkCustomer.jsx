@@ -7,6 +7,54 @@ import { initials } from "./requestLogic";
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : null);
 const digits = (s) => String(s ?? "").replace(/\D/g, "");
 
+const place = (a) => String(a ?? "").split(",")[0].trim().toLowerCase();
+
+// Old customers this request may be, before Approve (approved mockup M1, 2026-12-24). The part that matched is marked.
+export function MatchRow({ r, busy, onLink, onNew }) {
+	const hit = (c) => ({
+		address: !!place(c.address) && place(c.address) === place(r.address),
+		phone: digits(c.phone).length >= 8 && digits(c.phone) === digits(r.phone),
+	});
+	const Mark = ({ on, children }) => (on ? <mark className="rounded-sm bg-primary/50 px-0.5 text-base-content">{children}</mark> : children);
+	return (
+		<div className="mb-3 rounded-box bg-primary/15 px-3 pb-1 pt-2.5 text-sm">
+			<p className="font-bold leading-snug text-primary-content">
+				Possible match
+				<small className="block text-xs font-normal">Is this an old customer? Their Messenger goes on the one you link.</small>
+			</p>
+			{(r.matches ?? []).map((c) => {
+				const h = hit(c);
+				return (
+					<div key={c.id} className="mt-2 flex items-center gap-2.5 border-t border-primary/30 py-2.5">
+						<span className="grid size-9 flex-none place-items-center rounded-full bg-secondary text-xs font-black text-secondary-content">{initials(c.name)}</span>
+						<span className="min-w-0 flex-1 leading-snug">
+							<b className="block truncate text-[14.5px]">{c.name}</b>
+							<small className="block truncate text-xs">
+								{c.address && <Mark on={h.address}>{c.address}</Mark>}
+								{c.address && c.phone ? " · " : ""}
+								{c.phone && <Mark on={h.phone}>{c.phone}</Mark>}
+							</small>
+						</span>
+						<button type="button" disabled={busy} onClick={() => onLink(c)} className="press flex h-9 items-center gap-1.5 rounded-field bg-base-content px-3.5 text-[13.5px] font-bold text-base-100">
+							<Link2 className="size-4" aria-hidden />
+							Link
+						</button>
+					</div>
+				);
+			})}
+			<button type="button" disabled={busy} onClick={onNew} className="press flex w-full items-center gap-2.5 border-t border-primary/30 pb-2 pt-2.5 text-left font-semibold">
+				<span className="grid size-9 flex-none place-items-center rounded-lg bg-base-100">
+					<UserPlus className="size-4" aria-hidden />
+				</span>
+				<span className="leading-snug">
+					New customer
+					<small className="block text-xs font-normal">None of these. A new one is made at payment.</small>
+				</span>
+			</button>
+		</div>
+	);
+}
+
 // The first row of a request's sheet: is this Messenger on a customer yet? (approved mockup L1/L3, 2026-12-23)
 export function LinkRow({ r, onPick }) {
 	const c = r.customer;

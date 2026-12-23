@@ -176,8 +176,16 @@ export function clockActions(d: ClockDraft, now: Date, handover: boolean, clock:
 }
 
 // Approve is on once every count is in, stock isn't short, and the fee is set (or pickup, or a nearby place).
-export const approvable = (d: { asks: StoredAsk[]; fulfilment: string | null; fee_done: boolean | null; stock_done: boolean | null }) =>
-	!(d.asks ?? []).some((a) => a.answer === null) && d.stock_done !== false && (d.fulfilment === "pickup" || d.fee_done === true);
+// Sent again after a stock check with the details it had: pickup again, or delivery to the same address whose fee
+// is already set, so the shop is not asked for the fee (or a phone) again (mockup section 4, 2026-12-24).
+export const samePlace = (d: { fulfilment: string | null; address: string | null; fee_done: boolean | null }, fulfilment: string, address: string | null) =>
+	d.fulfilment === fulfilment && (fulfilment === "pickup" || (d.fee_done === true && !!address && d.address === address));
+
+// An old customer this chat may be, waiting for an admin's Link or New customer (2026-12-24).
+export const matchOpen = (d: { matches?: string[] | null; match_done?: boolean | null }) => (d.matches ?? []).length > 0 && d.match_done === false;
+
+export const approvable = (d: { asks: StoredAsk[]; fulfilment: string | null; fee_done: boolean | null; stock_done: boolean | null; matches?: string[] | null; match_done?: boolean | null }) =>
+	!(d.asks ?? []).some((a) => a.answer === null) && d.stock_done !== false && (d.fulfilment === "pickup" || d.fee_done === true) && !matchOpen(d);
 
 // How much of each source a cart uses (what a request holds).
 export function sourceNeeds(items: PageItem[], sources: Record<string, Source[]>): { kind: string; source_id: string; qty: number }[] {
@@ -285,8 +293,11 @@ export function nearbyAddress(places: Place[], name: unknown, building: unknown)
 export function requestPing(
 	d: { id: string; name: string; items: { name: string; quantity: number }[]; fulfilment: "delivery" | "pickup"; address: string | null; fee: number | null; total: number },
 	ready: boolean,
+	match: string | null = null,
 ): { text: string; buttons: { text: string; callback_data: string }[][] | null } {
 	const head = `🆕 New request · ${d.name}`;
+	// A possible old customer is settled in the POS first: no details, no Approve (mockup M3).
+	if (match) return { text: `${head}\n🔗 Possible match · ${match}`, buttons: null };
 	if (!ready) return { text: head, buttons: null };
 	const way = d.fulfilment === "pickup" ? "Pickup" : `Delivery · ${d.address ?? ""} · ฿${d.fee ?? 0}`;
 	const text = [head, ...d.items.map((i) => `${i.name} ×${i.quantity}`), way, `Total ฿${d.total}`].join("\n");

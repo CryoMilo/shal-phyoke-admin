@@ -10,7 +10,7 @@ import { parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.t
 import { statusPlan, parseCallback, tapPlan, greetingPicture, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
 import { SAY, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { customerName, customerPlan, requestPing, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { customerName, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -160,7 +160,7 @@ async function onTelegram(update: any) {
 	let done = false;
 	if (d && plan === "approve") done = await approveDraft(db, d, by);
 	if (d && plan === "paid") done = !!(await placeDraft(db, d as Row, by));
-	const mark = !done ? "Already handled" : tap.kind === "approve" ? `👍 Approved by ${by}` : `✅ Paid by ${by}`;
+	const mark = !done ? (d && matchOpen(d) ? "Decide the match in the POS" : "Already handled") : tap.kind === "approve" ? `👍 Approved by ${by}` : `✅ Paid by ${by}`;
 	const photo = !!msg.photo;
 	const text = `${(photo ? msg.caption : msg.text) ?? ""}\n${mark}`.slice(0, photo ? 1024 : 4096);
 	await tg(photo ? "editMessageCaption" : "editMessageText", { chat_id: msg.chat.id, message_id: msg.message_id, [photo ? "caption" : "text"]: text, reply_markup: { inline_keyboard: [] } });
@@ -235,6 +235,9 @@ type PageRow = Row & {
 	nudged_at: string | null;
 	ask_cancel: boolean;
 	extended: boolean;
+	matches: string[];
+	match_done: boolean;
+	given_coupon: string | null;
 };
 class Http extends Error {
 	constructor(public status: number, public body: Record<string, unknown>) {
@@ -268,7 +271,7 @@ async function onPage(req: Request, route: string) {
 	try {
 		if (route === "cart") await pageCart(db, token, psid, body.lines as PageLine[]);
 		if (route === "place") await pagePlace(db, psid, body);
-		if (route === "coupon") await pageCoupon(db, psid, body.on === true);
+		if (route === "coupon") await pageCoupon(db, psid, body.on === true, typeof body.given === "string" ? body.given : null);
 		if (route === "slip") await pageSlip(db, token, psid, file, String(body.pay ?? ""));
 		if (route === "notes") await pageNotes(db, psid, body);
 		if (route === "kpay") await pageKpay(db, psid);
@@ -395,10 +398,11 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const near = picked?.place;
 	const address = fulfilment === "pickup" ? null : picked ? picked.address : String(body.address ?? "").trim().slice(0, 300);
 	if (fulfilment === "delivery" && !address) throw new Http(422, { code: "address" });
+	const again = samePlace(d as PageRow, fulfilment, address);
 	// Phone is needed for anywhere but our own nearby places (Damian, 2026-12-21).
-	if (fulfilment === "delivery" && !near && !(phone && /^[+\d][\d\s-]{7,18}$/.test(phone))) throw new Http(422, { code: "phone" });
-	const fee = fulfilment === "pickup" ? 0 : near ? Number(near.fee) : null;
-	const fee_done = fulfilment === "pickup" || !!near ? true : null;
+	if (fulfilment === "delivery" && !near && !again && !(phone && /^[+\d][\d\s-]{7,18}$/.test(phone))) throw new Http(422, { code: "phone" });
+	const fee = fulfilment === "pickup" ? 0 : near ? Number(near.fee) : again ? d.fee : null;
+	const fee_done = fulfilment === "pickup" || !!near || again ? true : null;
 	const items = d.items as PageItem[];
 	const menu = await db.from("menu_items").select("id").in("id", lineIds(items)).eq("requires_stock_check", true);
 	const checked = new Set((menu.data ?? []).map((m) => m.id));
@@ -409,7 +413,15 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const list: StoredAsk[] = asks(items, Object.fromEntries(Object.entries(sources).filter(([id]) => checked.has(id))), left).map((a) => ({ ...a, message_id: null, answer: null }));
 	const now = new Date().toISOString();
 	const counting = list.length > 0;
+	// A chat with no customer yet: old customers it may be, for an admin to settle before Approve (2026-12-24).
+	// A match already listed (sent back by the stock count) is never looked up again.
+	const pd = d as PageRow;
+	const { data: known } = await db.from("customers").select("id").eq("messenger_psid", psid).maybeSingle();
+	const matches = (pd.matches ?? []).length ? pd.matches : known ? [] : ((await rpc<string[]>(db, "customer_matches", { p_name: name, p_address: near?.place ?? address ?? "", p_phone: phone ?? "" })) ?? []);
+	const match_done = (pd.matches ?? []).length ? pd.match_done : matches.length === 0;
+	const first = !match_done && matches.length ? (await db.from("customers").select("name, delivery_address").eq("id", matches[0]).maybeSingle()).data : null;
 	await guarded(db, d, {
+		matches, match_done,
 		messenger_name: name, fulfilment, address, phone, fee, fee_done, asks: list, stock_done: counting ? null : true,
 		status: "approval_wait", stage_at: now, count_with: counting ? "staff" : null, count_at: counting ? now : null,
 		sounded: counting ? 1 : 0, nudged_at: null, ask_cancel: false, extended: false, reminded_at: null, cancel_reason: null, cancelled_by: null,
@@ -418,7 +430,8 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	// Admins get the details and Approve only when nothing is left to settle (Damian, 2026-12-24).
 	const ping = requestPing(
 		{ id: d.id, name, items: items.map((i) => ({ name: i.name, quantity: i.quantity })), fulfilment, address: near?.place ?? address, fee, total: (await totalOf(db, d)) ?? 0 },
-		!counting && !!fee_done,
+		!counting && !!fee_done && match_done,
+		first ? `${first.name}${first.delivery_address ? ` (${first.delivery_address})` : ""}` : null,
 	);
 	await tg("sendMessage", { chat_id: adminChat(), text: ping.text, ...(ping.buttons ? { reply_markup: { inline_keyboard: ping.buttons } } : {}) });
 	if (counting) await notice(`🔢 Stock count needed · ${list.map((a) => `${a.name} (${a.need})`).join(", ")} · ${name}`, "stock");
@@ -507,10 +520,15 @@ async function countAnswer(db: Db, draftId: string, index: number, n: "yes" | nu
 }
 
 // One coupon, only while the chat has one (bot_place_order checks again when placing).
-async function pageCoupon(db: Db, psid: string, on: boolean) {
+// A given coupon must be this customer's and still free (bot_place_order checks both again when placing).
+async function pageCoupon(db: Db, psid: string, on: boolean, given: string | null) {
 	const d = await pageDraft(db, psid, ["collecting"]);
-	if (on && (((await rpc<{ coupons: number }>(db, "stamp_status", { p_psid: psid })).coupons ?? 0) < 1)) throw new Http(422, { code: "no_coupon" });
-	await db.from("bot_orders").update({ coupon: on, updated_at: new Date().toISOString() }).eq("id", d.id);
+	if (given) {
+		const { data: c } = await db.from("customers").select("id").eq("messenger_psid", psid).maybeSingle();
+		const free = c ? ((await rpc<{ id: string }[]>(db, "coupons_free", { p_customer: c.id })) ?? []) : [];
+		if (!free.some((x) => x.id === given)) throw new Http(422, { code: "no_coupon" });
+	} else if (on && (((await rpc<{ coupons: number }>(db, "stamp_status", { p_psid: psid })).coupons ?? 0) < 1)) throw new Http(422, { code: "no_coupon" });
+	await db.from("bot_orders").update({ coupon: !given && on, given_coupon: given, updated_at: new Date().toISOString() }).eq("id", d.id);
 }
 
 // The slip, uploaded in the page: stored privately; admins confirm it in the POS (Order requests).
@@ -640,7 +658,7 @@ async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
 }
 
 // ---- the POS (Order requests page, staff Stock Check Request): /messenger/pos/<route> with the user's session.
-const POS_ROUTES = ["count", "fee", "discount", "approve", "remind", "paid", "cancel"];
+const POS_ROUTES = ["count", "fee", "discount", "approve", "remind", "paid", "cancel", "match"];
 async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: string } | null> {
 	const jwt = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
 	if (!jwt) return null;
@@ -696,8 +714,27 @@ async function onPos(req: Request, route: string) {
 			if (!Number.isInteger(amount) || amount < 0 || amount > 9999) throw new Http(422, { code: "discount" });
 			await guarded(db, d, { discount: amount } as Partial<PageRow>);
 		}
+		// Link an old customer or New customer (mockup M1); then the Approve ping, if nothing else is open.
+		if (route === "match") {
+			need("approval_wait");
+			if (!matchOpen(d)) throw new Http(409, { code: "no_longer" });
+			const customer = typeof body.customer === "string" ? body.customer : null;
+			if (customer && !d.matches.includes(customer)) throw new Http(422, { code: "match" });
+			const { error } = await db.rpc("match_decide", { p_draft: d.id, p_customer: customer });
+			if (error) throw /taken/.test(error.message) ? new Http(409, { code: "taken" }) : error;
+			const { data: fresh } = await db.from("bot_orders").select("*").eq("id", d.id).maybeSingle();
+			const f = fresh ? (asDraft(fresh as Row) as PageRow) : null;
+			if (f && f.status === "approval_wait" && approvable(f)) {
+				const ping = requestPing(
+					{ id: f.id, name: f.messenger_name ?? "Customer", items: live(f).map((i) => ({ name: i.name, quantity: i.quantity })), fulfilment: f.fulfilment as "delivery" | "pickup", address: f.address, fee: f.fee, total: (await totalOf(db, f)) ?? 0 },
+					true,
+				);
+				await tg("sendMessage", { chat_id: adminChat(), text: ping.text, ...(ping.buttons ? { reply_markup: { inline_keyboard: ping.buttons } } : {}) });
+			}
+		}
 		if (route === "approve") {
 			need("approval_wait");
+			if (matchOpen(d)) throw new Http(409, { code: "match_open" });
 			if (!approvable(d)) throw new Http(409, { code: "not_ready" });
 			if (!(await approveDraft(db, d, user.by))) throw new Http(409, { code: "no_longer" });
 		}
