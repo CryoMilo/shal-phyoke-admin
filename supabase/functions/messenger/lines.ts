@@ -31,9 +31,6 @@ export const SAY = { my };
 export const placed = (_lang?: Lang) =>
 	"Order လေးတင်ထားပါပြီ\nမိနစ် ၃၀ အတွင်းအမြန်ဆုံးပို့ပေးပါတယ် 🙏🏼\n\nအော်ဒါအခြေအနေလေးကို အောက်က link မှာစောင့်ကြည့်လို့ရပါတယ်"; // real, last line draft
 
-// Telegram notes.
-const who = (name: string | null) => name || "A Messenger customer";
-export const addonNote = (orderNumber: string) => `[add-on] combine into #${orderNumber}`; // Damian
 
 export type PayWay = {
 	method: "promptpay" | "truemoney" | "kpay";
@@ -52,4 +49,3 @@ export const wayText = (lang: "my" | "en", w: PayWay) => {
 	if (w.method !== "kpay") return line;
 	return line + (lang === "en" ? "\nAn admin will send you the kyat amount 🙏🏼" : "\nကျပ်ငွေ ပမာဏကို admin က ပြောပေးပါမယ်ရှင့်");
 };
-export const kpayNote = (name: string | null) => `[KPay] ${name || "A Messenger customer"} is paying by KPay: send the MMK amount in the chat`;

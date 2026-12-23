@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, newAsks, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -80,10 +80,6 @@ describe("page flow", () => {
 	it("joins the special request for the POS notes", () => {
 		expect(notesText(["ဇွန်း ခက်ရင်း ထည့်ပေးပါ"], ["အစပ်လျှော့"], " call me ")).toBe("ဇွန်း ခက်ရင်း ထည့်ပေးပါ · အစပ်လျှော့ · call me");
 		expect(notesText([], [], "x".repeat(400))).toHaveLength(300);
-	});
-	it("warns admins when stock ran short", () => {
-		expect(overStockLine(["Ei Kyar Kway"])).toContain("⚠️ Over stock: Ei Kyar Kway");
-		expect(overStockLine([])).toBe("");
 	});
 	it("makes 32-character link tokens", () => {
 		expect(newToken()).toMatch(/^[\w-]{32}$/);
@@ -312,4 +308,15 @@ describe("customerPlan", () => {
 	it("greets when on and open", () => expect(customerPlan({ enabled: true, open: true, thai: false })).toBe("greet"));
 	it("silent when off", () => expect(customerPlan({ enabled: false, open: true, thai: true })).toBe("silent"));
 	it("silent outside hours", () => expect(customerPlan({ enabled: true, open: false, thai: false })).toBe("silent"));
+});
+
+describe("requestPing (Damian, 2026-12-24)", () => {
+	const d = { id: "abc", name: "Ma Hnin", items: [{ name: "Giant ကြက်ပေါင်", quantity: 2 }], fulfilment: "delivery" as const, address: "Rich Park", fee: 20, total: 248 };
+	it("just the name, no button, while stock or the fee is open", () => expect(requestPing(d, false)).toEqual({ text: "🆕 New request · Ma Hnin", buttons: null }));
+	it("details and Approve once stock and fee are settled", () => {
+		expect(requestPing(d, true).text).toBe("🆕 New request · Ma Hnin\nGiant ကြက်ပေါင် ×2\nDelivery · Rich Park · ฿20\nTotal ฿248");
+		expect(requestPing(d, true).buttons).toEqual([[{ text: "Approve", callback_data: "a:abc" }]]);
+	});
+	it("a pickup says Pickup", () =>
+		expect(requestPing({ ...d, fulfilment: "pickup", address: null, fee: 0 }, true).text).toBe("🆕 New request · Ma Hnin\nGiant ကြက်ပေါင် ×2\nPickup\nTotal ฿248"));
 });

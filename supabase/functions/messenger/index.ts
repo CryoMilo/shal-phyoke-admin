@@ -7,10 +7,10 @@ import { cors, json, serviceClient } from "../_shared/pin.ts";
 import { language } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
-import { statusPlan, greetingPicture, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, summaryText, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
-import { SAY, addonNote, placed, type Lang, kpayNote } from "./lines.ts";
+import { statusPlan, parseCallback, tapPlan, greetingPicture, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
+import { SAY, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { customerName, customerPlan, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, overStockLine, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { customerName, customerPlan, requestPing, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -143,11 +143,27 @@ async function onCustomer(ev: BotEvent) {
 	return pageMode(db, ev, greetingPicture(pillow));
 }
 
-// Telegram taps: rebuilt for Approve and Paid (Task 4).
+// ---- a Telegram button: Approve or ✅ Paid, from the Admins group only. A tap does what the POS button does.
 // deno-lint-ignore no-explicit-any
 async function onTelegram(update: any) {
 	const cq = update.callback_query;
-	if (cq) await tg("answerCallbackQuery", { callback_query_id: cq.id });
+	if (!cq) return;
+	await tg("answerCallbackQuery", { callback_query_id: cq.id });
+	const tap = parseCallback(String(cq.data ?? ""));
+	const msg = cq.message;
+	if (!tap || !msg || tapPlan(tap, String(msg.chat?.id), adminChat(), null) === "ignore") return;
+	const db = serviceClient();
+	const by = String(cq.from?.first_name ?? "Telegram").slice(0, 40);
+	const { data } = await db.from("bot_orders").select("*").eq("id", tap.draft).eq("source", "page").maybeSingle();
+	const d = data ? (asDraft(data as Row) as PageRow) : null;
+	const plan = tapPlan(tap, String(msg.chat.id), adminChat(), d?.status ?? null);
+	let done = false;
+	if (d && plan === "approve") done = await approveDraft(db, d, by);
+	if (d && plan === "paid") done = !!(await placeDraft(db, d as Row, by));
+	const mark = !done ? "Already handled" : tap.kind === "approve" ? `👍 Approved by ${by}` : `✅ Paid by ${by}`;
+	const photo = !!msg.photo;
+	const text = `${(photo ? msg.caption : msg.text) ?? ""}\n${mark}`.slice(0, photo ? 1024 : 4096);
+	await tg(photo ? "editMessageCaption" : "editMessageText", { chat_id: msg.chat.id, message_id: msg.message_id, [photo ? "caption" : "text"]: text, reply_markup: { inline_keyboard: [] } });
 }
 
 // ---- the database says an order was delivered
@@ -342,13 +358,11 @@ async function pageCart(db: Db, token: string, psid: string, lines: PageLine[]) 
 
 // ---- order requests (docs/overhaul/2026-12-22-order-requests-design.md): one request, decided in the POS.
 const BEFORE_PAID = ["approval_wait", "pay_wait", "slip_wait"];
-const STAGE: Record<string, string> = { approval_wait: "To approve", pay_wait: "Waiting for payment", slip_wait: "Slip to check" };
 const who = (d: { messenger_name: string | null }) => d.messenger_name || "A Messenger customer";
 // Telegram only tells people to look: no buttons, no replies (stock notices go to Staff once Pillow is there).
 const notice = (text: string, kind: "handover" | "stock" = "handover") => tg("sendMessage", { chat_id: chatFor(kind, groups()), text });
 const live = (d: PageRow) => d.items.filter((_, i) => !(d.sold_out ?? []).includes(i)) as PageItem[];
 const totalOf = async (db: Db, d: PageRow) => (await rpc<{ total?: number } | null>(db, "draft_quote", { p_draft: d.id }))?.total ?? null;
-const money = (n: number | null) => (n == null ? "" : ` · ฿${n}`);
 // The loser of two taps at once gets "no longer" and sends nothing (Review Focus 1, 3).
 async function guarded(db: Db, d: PageRow, patch: Partial<PageRow>) {
 	if (!(await saveIfUnchanged(db, d as Row, patch as Partial<Row>))) throw new Http(409, { code: "no_longer" });
@@ -401,9 +415,13 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 		sounded: counting ? 1 : 0, nudged_at: null, ask_cancel: false, extended: false, reminded_at: null, cancel_reason: null, cancelled_by: null,
 	} as Partial<PageRow>);
 	if (counting) await rpc(db, "shop_sound", { p_sound: "stock_check", p_title: "Stock check" });
-	const needs = [counting ? "stock check" : null, fee_done ? null : "fee needed"].filter(Boolean).join(", ");
-	await notice(`🆕 New order request · ${name}${money(await totalOf(db, d))}${needs ? ` · ${needs}` : ""}\nOpen Order requests in the POS.`);
-	if (counting) await notice(`Stock check: ${list.map((a) => `${a.name} (${a.need})`).join(", ")}`, "stock");
+	// Admins get the details and Approve only when nothing is left to settle (Damian, 2026-12-24).
+	const ping = requestPing(
+		{ id: d.id, name, items: items.map((i) => ({ name: i.name, quantity: i.quantity })), fulfilment, address: near?.place ?? address, fee, total: (await totalOf(db, d)) ?? 0 },
+		!counting && !!fee_done,
+	);
+	await tg("sendMessage", { chat_id: adminChat(), text: ping.text, ...(ping.buttons ? { reply_markup: { inline_keyboard: ping.buttons } } : {}) });
+	if (counting) await notice(`🔢 Stock count needed · ${list.map((a) => `${a.name} (${a.need})`).join(", ")} · ${name}`, "stock");
 	await logEvent(db, psid, "request", { draft_id: d.id });
 }
 
@@ -418,7 +436,6 @@ async function pageExtend(db: Db, psid: string) {
 	const d = (await pageDraft(db, psid, ["approval_wait", "slip_wait"])) as PageRow & { ask_cancel: boolean; extended: boolean };
 	if (!d.ask_cancel || d.extended) throw new Http(409, { code: "no_longer" });
 	await guarded(db, d, { extended: true } as Partial<PageRow>);
-	await notice(`⏳ Customer chose to wait 5 more minutes · ${who(d)} · ${STAGE[d.status]}`);
 }
 
 // Cancel: an admin (with or without a reason), the customer, or the clock. Exactly one cancel or Paid wins.
@@ -427,7 +444,6 @@ async function cancelDraft(db: Db, d: PageRow, by: string, reason: string | null
 	if (!(await saveIfUnchanged(db, d as Row, { status: "cancelled", cancel_reason: reason, cancelled_by: by } as Partial<Row>))) return false;
 	await rpc(db, "release_holds", { p_draft: d.id });
 	if (tell) await say(db, d.psid, tell);
-	await notice(`❌ Cancelled (${by}) · ${who(d)}${reason ? `: ${reason}` : ""}`);
 	await logEvent(db, d.psid, "cancelled", { draft_id: d.id, reason: by === "customer" ? "customer" : reason ? "typed" : "none" });
 	return true;
 }
@@ -446,18 +462,12 @@ async function placeDraft(db: Db, d: Row, by: string) {
 	if (error) {
 		console.error("messenger place", error.message);
 		await db.from("bot_orders").update({ status: "slip_wait", updated_at: new Date().toISOString() }).eq("id", d.id).is("order_id", null);
-		await tg("sendMessage", { chat_id: adminChat(), text: `Could not create the order: ${error.message}` });
+		await tg("sendMessage", { chat_id: adminChat(), text: `⚠️ Could not create order: ${error.message}` });
 		return null;
 	}
 	const created = (d as Row & { created_at: string }).created_at;
 	const { data: humans } = await db.from("bot_messages").select("created_at").eq("psid", d.psid).eq("role", "human").gte("created_at", created);
 	await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree(created, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
-	if (res.addon_to_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: addonNote(res.addon_to_number) });
-	// Drafts that followed this one and were placed first (Paid tapped out of order): tell admins to combine.
-	const { data: early } = await db.from("bot_orders").select("order_id, orders!bot_orders_order_id_fkey(order_number)").eq("follows", d.id).eq("status", "placed");
-	// deno-lint-ignore no-explicit-any
-	for (const f of (early ?? []) as any[]) if (f.orders?.order_number) await tg("sendMessage", { chat_id: chatFor("addon", groups()), text: `${addonNote(res.order_number)} (order ${f.orders.order_number})` });
-	if ((d as PageRow).source === "page") await notice(`✅ Paid, order ${res.order_number} (${by}) · ${who(d)}`);
 	await say(db, d.psid, placed("my"));
 	await say(db, d.psid, `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`);
 	return res as { order_number: string };
@@ -520,13 +530,12 @@ async function pageSlip(db: Db, token: string, psid: string, file: File | null, 
 		await guarded(db, d, { status: "slip_wait", slip_url: url, pay: pay === "truemoney" ? "truemoney" : "promptpay", slip_at: now, stage_at: now, nudged_at: null, ask_cancel: false, extended: false } as Partial<PageRow>);
 	} else await guarded(db, d, { slip_url: url, slip_at: now } as Partial<PageRow>);
 	await holdFor(db, d, 20);
-	const items = live(d);
-	const sources = await rpc<Record<string, Source[]>>(db, "order_page_sources", { p_ids: lineIds(items) });
-	const short = overCount(items, sources, await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id })).map((o) => items[o.index].name);
-	const q = (await rpc<{ quote: { total: number; discount: number } | null }>(db, "order_page_state", { p_token: token })).quote;
-	const caption = `🧾 Slip to check · ${who(d)}${q ? ` · ฿${q.total}${Number(q.discount) > 0 ? ` (stamp coupon −฿${q.discount})` : ""}` : ""}${overStockLine(short)}\nConfirm payment in the POS (Order requests).`;
-	const sent = url ? await tg("sendPhoto", { chat_id: chatFor("slip", groups()), photo: url, caption: caption.slice(0, 1024) }) : null;
-	if (!sent) await notice(caption);
+	const q = (await rpc<{ quote: { total: number } | null }>(db, "order_page_state", { p_token: token })).quote;
+	// The slip and ✅ Paid in Telegram, no other buttons (Damian, 2026-12-24).
+	const caption = `🧾 Slip to check · ${who(d)}${q ? ` · ฿${q.total}` : ""}`;
+	const reply_markup = { inline_keyboard: [[{ text: "✅ Paid", callback_data: `p:${d.id}` }]] };
+	const sent = url ? await tg("sendPhoto", { chat_id: adminChat(), photo: url, caption, reply_markup }) : null;
+	if (!sent) await tg("sendMessage", { chat_id: adminChat(), text: caption, reply_markup });
 }
 
 // The special request. After Paid it is added to the POS order's notes, no Telegram (Damian, 2026-12-22).
@@ -565,7 +574,7 @@ async function pageKpay(db: Db, psid: string) {
 	const d = await pageDraft(db, psid, ["pay_wait"]);
 	await save(db, d, { status: "handover", pay: "kpay" } as Partial<Row>);
 	await rpc(db, "release_holds", { p_draft: d.id });
-	await tg("sendMessage", { chat_id: chatFor("kpay", groups()), text: `${kpayNote(d.messenger_name)} (Order page)\n${summaryText(d)}` });
+	await notice(`💬 KPay: send the kyat amount in Messenger · ${who(d)}`);
 	await say(db, psid, SAY.my.kpayPage);
 	await logEvent(db, psid, "handover", { draft_id: d.id, reason: "kpay" });
 }
@@ -575,7 +584,7 @@ async function pageRemind(db: Db, psid: string) {
 	const d = await pageDraft(db, psid, ["approval_wait", "slip_wait"]);
 	if (!remindDue(d.stage_at, d.reminded_at)) throw new Http(409, { code: "early" });
 	await guarded(db, d, { reminded_at: new Date().toISOString() } as Partial<PageRow>);
-	await notice(`⏰ Customer is waiting · ${STAGE[d.status]} · ${who(d)}`);
+	await notice(`⏰ Customer is waiting · ${who(d)}`);
 }
 
 // ---- the request clock: once a minute while any request is in a timed stage (order_page_timeouts).
@@ -608,25 +617,24 @@ async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
 	}
 	if (a === "handover") {
 		await guarded(db, d, { count_with: "admin" } as Partial<PageRow>);
-		return notice(`Stock check passed to admins · ${who(d)}: count it in Order requests`);
+		return notice(`🔢 Stock count not done · ${who(d)}`);
 	}
 	if (a === "nudge") {
 		await guarded(db, d, { nudged_at: now.toISOString() } as Partial<PageRow>);
-		return notice(`${d.status === "slip_wait" ? "Payment waiting to check" : "Order request waiting to approve"} · ${mins} min · ${who(d)}`);
+		return notice(`⏰ Waiting ${mins} min to ${d.status === "slip_wait" ? "check the slip" : "approve"} · ${who(d)}`);
 	}
 	if (a === "ask_cancel") {
 		// The customer is asked on the page; no Telegram for it (Damian, 2026-12-22).
 		return guarded(db, d, { ask_cancel: true } as Partial<PageRow>);
 	}
 	if (a === "timeout") {
-		if (await cancelDraft(db, d, "Pillow", SAY.en.notServing, SAY.my.notServing)) await logEvent(db, d.psid, "timed_out", { draft_id: d.id });
+		if (await cancelDraft(db, d, "Pillow", "Sorry we are not able to serve now", SAY.my.notServing)) await logEvent(db, d.psid, "timed_out", { draft_id: d.id });
 		return;
 	}
 	if (a === "expire") {
 		await guarded(db, d, { status: "expired" } as Partial<PageRow>);
 		await rpc(db, "release_holds", { p_draft: d.id });
 		await say(db, d.psid, SAY.my.payExpired);
-		await notice(`Expired: no payment in 30 minutes · ${who(d)}`);
 		return logEvent(db, d.psid, "expired", { draft_id: d.id });
 	}
 }
@@ -641,6 +649,18 @@ async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: str
 	// The role comes from app_metadata only (never user_metadata), as jwt_role() reads it.
 	if (meta.must_change_pin || (meta.role !== "admin" && meta.role !== "staff")) return null;
 	return { role: meta.role, by: String(meta.username ?? data!.user!.email ?? meta.role).split("@")[0] };
+}
+
+// Approve, from the POS or the Telegram button: false when the request has moved on or isn't ready.
+async function approveDraft(db: Db, d: PageRow, by: string) {
+	if (d.status !== "approval_wait" || !approvable(d)) return false;
+	const patch = { status: "pay_wait", stage_at: new Date().toISOString(), approved_by: by, count_with: null, nudged_at: null, ask_cancel: false, extended: false };
+	if (!(await saveIfUnchanged(db, d as Row, patch as Partial<Row>))) return false;
+	// Stock counted earlier is held from approval too: 30 minutes to pay, plus slack.
+	await holdFor(db, d, 35);
+	await say(db, d.psid, SAY.my.approved);
+	await logEvent(db, d.psid, "approved", { draft_id: d.id });
+	return true;
 }
 
 async function onPos(req: Request, route: string) {
@@ -679,12 +699,7 @@ async function onPos(req: Request, route: string) {
 		if (route === "approve") {
 			need("approval_wait");
 			if (!approvable(d)) throw new Http(409, { code: "not_ready" });
-			await guarded(db, d, { status: "pay_wait", stage_at: new Date().toISOString(), approved_by: user.by, count_with: null, nudged_at: null, ask_cancel: false, extended: false } as Partial<PageRow>);
-			// Stock counted earlier is held from approval too: 30 minutes to pay, plus slack.
-			await holdFor(db, d, 35);
-			await say(db, d.psid, SAY.my.approved);
-			await notice(`👍 Approved (${user.by}) · ${who(d)}${money(await totalOf(db, d))}`);
-			await logEvent(db, d.psid, "approved", { draft_id: d.id });
+			if (!(await approveDraft(db, d, user.by))) throw new Http(409, { code: "no_longer" });
 		}
 		// Remind on a paying order's card: one message per approval (pay_wait's clock never reads nudged_at).
 		if (route === "remind") {

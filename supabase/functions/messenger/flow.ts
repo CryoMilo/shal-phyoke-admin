@@ -51,30 +51,16 @@ export function summaryText(d: Draft) {
 	});
 }
 
+// Telegram buttons: Approve on a ready request, ✅ Paid on a slip (Damian, 2026-12-24). Nothing else.
 export function parseCallback(data: string) {
-	let m = /^s:([\w-]+):(\d+):([yn])$/.exec(data);
-	if (m) return { kind: "stock" as const, draft: m[1], index: Number(m[2]), ok: m[3] === "y" };
-	m = /^f:([\w-]+):(\d{1,4})$/.exec(data);
-	if (m) return { kind: "fee" as const, draft: m[1], fee: Number(m[2]) };
-	m = /^p:([\w-]+)$/.exec(data);
-	if (m) return { kind: "paid" as const, draft: m[1] };
-	m = /^c:([\w-]+)$/.exec(data);
-	if (m) return { kind: "cod" as const, draft: m[1] };
-	m = /^t:([\w-]+)$/.exec(data);
-	if (m) return { kind: "take" as const, draft: m[1] };
-	m = /^w:([\w-]+)$/.exec(data);
-	if (m) return { kind: "wrong_amount" as const, draft: m[1] };
-	// Order page stock counts: the draft's ask number, then y (enough), 0 (none left) or how many are left.
-	m = /^q:([\w-]+):(\d{1,2}):(y|\d)$/.exec(data);
-	if (m) return { kind: "count" as const, draft: m[1], ask: Number(m[2]), n: m[3] === "y" ? ("yes" as const) : Number(m[3]) };
-	// Admin cancel (Damian, 2026-12-21): x: starts it, xr: answers "Is this the cancellation reason?".
-	m = /^x:([\w-]+)$/.exec(data);
-	if (m) return { kind: "cancel" as const, draft: m[1] };
-	m = /^xr:([\w-]+):([yn0])$/.exec(data);
-	if (m) return { kind: "cancel_reason" as const, draft: m[1], answer: m[2] === "y" ? ("yes" as const) : m[2] === "n" ? ("no" as const) : ("none" as const) };
-	m = /^k:([ds]):([\w-]+)$/.exec(data);
-	if (m) return { kind: "stock_pick" as const, draft: "", sourceKind: m[1] === "s" ? ("shared" as const) : ("dish" as const), source: m[2] };
-	return null;
+	const m = /^([ap]):([\w-]+)$/.exec(data);
+	return m ? { kind: m[1] === "a" ? ("approve" as const) : ("paid" as const), draft: m[2] } : null;
+}
+
+// A tap counts only from the Admins group, and only while the request waits for that button.
+export function tapPlan(tap: { kind: "approve" | "paid" }, chat: string, admins: string, status: string | null): "ignore" | "approve" | "paid" | "handled" {
+	if (!admins || chat !== admins) return "ignore";
+	return status === (tap.kind === "approve" ? "approval_wait" : "slip_wait") ? tap.kind : "handled";
 }
 
 // A stock count question for the order page (one per shared item or dish whose count is unknown).

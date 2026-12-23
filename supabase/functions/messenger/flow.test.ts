@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { greetingPicture, countApplies, summaryText, total, parseCallback, chatFor, isHandsFree, parseFeedback, deliveredPlan, type Draft, statusPlan } from "./flow";
+import { parseCallback, tapPlan, greetingPicture, countApplies, summaryText, total, parseCallback, chatFor, isHandsFree, parseFeedback, deliveredPlan, type Draft, statusPlan } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -60,10 +60,6 @@ describe("Delivered for Messenger-bound deliveries (Damian, 2026-12-21)", () => 
 	});
 });
 
-describe("Wrong amount (Damian, 2026-12-21)", () => {
-	it("reads the Wrong amount tap", () => expect(parseCallback("w:abc")).toEqual({ kind: "wrong_amount", draft: "abc" }));
-});
-
 describe("greetingPicture", () => {
 	it("gives the picture only when it is set and switched on", () => {
 		expect(greetingPicture({ greeting: { path: "greeting/a.jpg", on: true } })).toBe("greeting/a.jpg");
@@ -97,4 +93,31 @@ describe("status messages (Damian, 2026-12-24)", () => {
 	});
 	it("the photo is no longer a delivered step", () =>
 		expect(deliveredPlan({ order_type: "delivery", proof_path: "x.jpg" }, { hands_free: true, feedback: null })).toEqual(["delivered", "thanks", "feedback"]));
+});
+
+describe("Telegram buttons (Damian, 2026-12-24)", () => {
+	it("reads Approve and Paid only", () => {
+		expect(parseCallback("a:abc")).toEqual({ kind: "approve", draft: "abc" });
+		expect(parseCallback("p:abc")).toEqual({ kind: "paid", draft: "abc" });
+		for (const old of ["x:abc", "s:d1:0:y", "f:d1:29", "q:d1:0:3", "c:abc", "k:s:abc"]) expect(parseCallback(old)).toBeNull();
+	});
+	it("keeps button data under Telegram's 64 bytes", () => expect(`a:${"5b000000-0000-0000-0000-000000000001"}`.length).toBeLessThanOrEqual(64));
+});
+
+describe("tapPlan: who may tap and when (Damian, 2026-12-24)", () => {
+	const approve = { kind: "approve" as const, draft: "d" };
+	const paid = { kind: "paid" as const, draft: "d" };
+	it("ignores taps outside the Admins group", () => {
+		expect(tapPlan(approve, "STAFF", "ADMINS", "approval_wait")).toBe("ignore");
+		expect(tapPlan(paid, "OTHER", "ADMINS", "slip_wait")).toBe("ignore");
+	});
+	it("acts while the request waits for that button", () => {
+		expect(tapPlan(approve, "ADMINS", "ADMINS", "approval_wait")).toBe("approve");
+		expect(tapPlan(paid, "ADMINS", "ADMINS", "slip_wait")).toBe("paid");
+	});
+	it("says Already handled once it moved on or was cancelled", () => {
+		for (const status of ["pay_wait", "slip_wait", "placed", "cancelled", "expired", null]) expect(tapPlan(approve, "ADMINS", "ADMINS", status)).toBe("handled");
+		for (const status of ["approval_wait", "pay_wait", "placed", "cancelled", null]) expect(tapPlan(paid, "ADMINS", "ADMINS", status)).toBe("handled");
+	});
+	it("an unset Admins id never matches", () => expect(tapPlan(approve, "", "", "approval_wait")).toBe("ignore"));
 });

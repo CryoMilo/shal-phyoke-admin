@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAY, wayText, kpayNote } from "./lines.ts";
+import { SAY, wayText } from "./lines.ts";
 
 describe("ways to pay", () => {
 	const w = (kind: string, o: object = {}) => ({ method: "promptpay", kind, bank: "KBank", name: "Shal Phyoke", number: "123-4-56789-0", image_path: null, is_default: false, enabled: true, ...o }) as never;
@@ -9,7 +9,6 @@ describe("ways to pay", () => {
 	});
 	it("copies the phone number exactly", () => expect(wayText("my", w("phone", { bank: null, number: "081-234-5678" }))).toBe("081-234-5678 (Shal Phyoke) ကို လွှဲပေးပါရှင့်"));
 	it("tells a KPay customer an admin sends the kyat amount", () => expect(wayText("my", w("account", { method: "kpay", bank: "KBZ Pay" }))).toContain("ကျပ်"));
-	it("asks admins for the kyat amount", () => expect(kpayNote("Ko Ko")).toBe("[KPay] Ko Ko is paying by KPay: send the MMK amount in the chat"));
 });
 
 describe("customer lines (Damian, 2026-12-24)", () => {
