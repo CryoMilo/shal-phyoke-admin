@@ -1257,3 +1257,7 @@ Damian asked that a customer who ordered before and is linked sees their name wi
 ## 2026-12-23 · Name and phone first
 
 Damian asked to move the Name and Phone fields above the saved place. Done for delivery: name, phone, then the places. My call: the phone box now always shows in delivery instead of appearing once a place is picked (that would push the page around above the tap); it is still required only for a saved or typed place and optional for nearby places. Pickup is unchanged (name only, already at the top).
+
+## 2026-12-23 · Logo on the kitchen slip
+
+Damian wanted the logo (no circle) in place of the "SHAL PHYOKE" text at the top of the printer's slip. I drew mock slips at the printer's 576 dots in black and white: 300 dots, then 200, then 150 (about 21 mm); at 150 the logo is made black and white with a gentler cutoff so its thin lines stay solid. He picked 150 and said: printer's slip only, not the Order App. Built in print-bridge (PR #5, merged to main): images/slip-logo.png at print size, loaded once at start and printed centred; "A Burmese Tea House" stays; a missing file prints the old name. print_jobs untouched. Not printed on the real printer yet: the bridge needs a pull and restart at the shop.

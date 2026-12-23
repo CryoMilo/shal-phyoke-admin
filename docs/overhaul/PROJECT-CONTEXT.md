@@ -6,7 +6,7 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 - Shal Phyoke: a Burmese restaurant in a Bangkok market. A production POS plus admin app, built by Damian (owner, admin). Staff use their own Android phones; admins use iPhones. No dedicated till device. Shared tablets get device accounts.
 - Frontend: React 19, Vite 7, TanStack Router + TanStack Query, Zustand (cart only), Tailwind 4 + daisyUI 5 (`shal` theme, bumblebee colours), vaul sheets, Vitest. Netlify (`main` deploys production).
 - Backend: Supabase Pro, ref `wazdjgkqktpujssfnsht`, Postgres 17, ap-southeast-1. Edge functions: staff-login, staff-accounts, purge-proofs, telegram, messenger (local only so far).
-- print-bridge (`/Users/damianaung/Code/print-bridge`): Node + pm2 on the shop's Windows laptop. Prints `print_jobs` (kitchen tickets), `cash_slips` and `cancel_tickets` over USB. Live branch: feat/cash-slips. Its tracked `.env` (service key) is still to fix.
+- print-bridge (`/Users/damianaung/Code/print-bridge`): Node + pm2 on the shop's Windows laptop. Prints `print_jobs` (kitchen tickets), `cash_slips` and `cancel_tickets` over USB. Live branch: feat/cash-slips; `main` holds all of it plus the print-width fix, stock-check sound and (2026-12-23) the logo at the top of the kitchen slip, so the shop laptop should switch to main and pull, then restart. Its tracked `.env` (service key) is still to fix.
 - Customer status page `/track/<token>` (separate Vite input, `src/track/`, my/en/th).
 - PRODUCT.md holds product truth for Impeccable.
 
