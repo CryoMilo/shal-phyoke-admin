@@ -89,3 +89,17 @@ describe("Place: Other, typed building or address (2026-12-23)", () => {
 		expect(screen.getByRole("radio", { name: /Lumpini/ })).toBeTruthy();
 	});
 });
+
+describe("Place: name and phone come before the places (2026-12-23)", () => {
+	afterEach(cleanup);
+	it("shows name, then phone, then the saved place", () => {
+		render(
+			<Place t={t} state={{ draft: {}, name: "Ko Zaw", saved_place: { address: "The Room, Tower B", phone: "0891234567" } }} menu={{ places: [] }} food={100} busy={false} onPlace={vi.fn()} />,
+		);
+		const name = screen.getByText("Ko Zaw");
+		const phone = screen.getByLabelText("Phone");
+		const saved = screen.getByRole("radio", { name: /The Room, Tower B/ });
+		expect(name.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(phone.compareDocumentPosition(saved) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+});
