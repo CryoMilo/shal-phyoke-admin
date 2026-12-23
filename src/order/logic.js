@@ -4,7 +4,7 @@ import { hoursOf, isAnswering } from "../utils/pillowHours.js";
 
 // stock_wait / fee_wait: page drafts sent before order requests (2026-12-22).
 const OPEN_STEPS = ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
-const BROWSE = ["home", "category", "coupons", "cart"];
+const BROWSE = ["home", "category", "coupons", "cart", "orders"];
 
 // Which screen to show. `local` is what this visit knows: its screen, the draft it made, browse mode, a 409.
 export function screenFor(state, menu, local, now = new Date()) {
@@ -182,6 +182,39 @@ export function cartLine(item, picks) {
 		unit: sheetState(item, { ...picks, qty: 1 }).price,
 	};
 }
+// Order again (Damian, 2026-12-23): a past order's lines back in the cart at today's prices. A dish not on today's
+// menu, sold out, off, held, or a combo whose picked kind is gone is left out (no swap); a gone add-on is dropped.
+export function reorderLines(old, items, cart) {
+	const byId = new Map(items.map((i) => [i.id, i]));
+	const lines = [];
+	const left = [];
+	const dropped = [];
+	for (const o of old) {
+		const item = byId.get(o.menu_item_id);
+		const cap = item ? addCap(item, [...cart, ...lines]) : 0;
+		const steps = {};
+		for (const c of o.choices ?? []) (steps[c.step_id] ??= []).push(c.menu_item_id);
+		const picksOk = !!item && Object.entries(steps).every(([sid, ids]) => ids.every((id) => item.steps?.find((s) => s.id === sid)?.options.some((op) => op.id === id)));
+		if (!cap || !picksOk || sheetState(item, { steps, extras: [] }).missing) {
+			left.push(o);
+			continue;
+		}
+		const extras = (o.extras ?? []).filter((e) => item.extras?.some((x) => x.id === e.menu_item_id) || !dropped.push(e.name ?? e.menu_item_id));
+		const unitPicks = { steps, extras: extras.flatMap((e) => Array(e.quantity ?? 1).fill(e.menu_item_id)), qty: 1 };
+		lines.push({
+			key: `${item.id}:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`,
+			menu_item_id: item.id,
+			quantity: Math.min(o.quantity, cap),
+			note: o.note ?? null,
+			extras: extras.map((e) => ({ menu_item_id: e.menu_item_id, quantity: e.quantity ?? 1 })),
+			choices: o.choices ?? [],
+			unit: sheetState(item, unitPicks).price,
+		});
+	}
+	return { lines, left, dropped };
+}
+// The name the dish has today, else the one it had on the order.
+export const oldName = (l, byId, lang) => (byId[l.menu_item_id] ? dishName(byId[l.menu_item_id], lang) : (lang === "en" && l.english) || l.name || "");
 export const toPageLines = (cart) => cart.map(({ menu_item_id, quantity, note, extras, choices }) => ({ menu_item_id, quantity, note, extras, choices }));
 
 // The order details on the pay screen, line for line as print-bridge prints the kitchen ticket.

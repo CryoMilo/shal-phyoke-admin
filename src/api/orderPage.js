@@ -23,6 +23,13 @@ export async function readMenu(token) {
 	return data; // null: the link is unknown or expired
 }
 
+// My orders: this chat's last 20 orders, [] when none, null when the link is unknown.
+export async function readHistory(token) {
+	const { data, error } = await client.rpc("order_page_history", { p_token: token });
+	if (error) throw error;
+	return data;
+}
+
 async function call(path, init) {
 	const res = await fetch(`${PAGE}/${path}`, { method: "POST", ...init });
 	const body = await res.json().catch(() => null);
