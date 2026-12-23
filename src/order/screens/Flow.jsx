@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { plusLabel } from "../pluscode";
+
+const PinMap = lazy(() => import("../components/PinMap"));
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
@@ -139,6 +142,9 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const [where, setWhere] = useState(saved ? "saved" : "");
 	const [building, setBuilding] = useState(null);
 	const [address, setAddress] = useState("");
+	const [code, setCode] = useState(null); // the pin's plus code, Other only
+	const [noPin, setNoPin] = useState(false);
+	const [showNear, setShowNear] = useState(false);
 	const [phone, setPhone] = useState(saved?.phone ?? d.phone ?? "");
 	const [name, setName] = useState(state?.name ?? "");
 	const nameOk = !!name.trim();
@@ -162,7 +168,8 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 		if (open) return onPlace({ fulfilment: "delivery", nearby: open.place, building, phone: phone.trim() || null, name: who });
 		if (where === "saved" && savedHit)
 			return onPlace({ fulfilment: "delivery", nearby: savedHit.place.place, building: savedHit.building, phone: phone.trim() || null, name: who });
-		onPlace({ fulfilment: "delivery", address: where === "saved" ? saved.address : address, phone: phone.trim(), name: who });
+		if (where === "saved") return onPlace({ fulfilment: "delivery", address: saved.address, phone: phone.trim(), name: who });
+		onPlace({ fulfilment: "delivery", address, phone: phone.trim(), name: who, plus_code: code });
 	};
 	const nameBox = (
 		<>
@@ -223,8 +230,17 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 							</button>
 						</>
 					)}
-					{places.length > 0 && <div className="lbl">{t("nearby")}</div>}
-					{places.map((p) => {
+					{places.length > 0 && where === "new" && !showNear ? (
+						<button type="button" className="fold" aria-expanded="false" onClick={() => setShowNear(true)}>
+							<span className="mm">{t("nearby")}</span>
+							<small className="mm num">{t("nearby_fold", { n: places.length, fee: Math.min(...places.map((p) => Number(p.fee))) })}</small>
+							<Icon name="down" />
+						</button>
+					) : (
+						places.length > 0 && <div className="lbl">{t("nearby")}</div>
+					)}
+					{(where !== "new" || showNear) &&
+						places.map((p) => {
 						const on = where === `near:${p.place}`;
 						return (
 							<div key={p.place} className={`pgrp${on ? " on" : ""}`}>
@@ -248,13 +264,52 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 							</div>
 						);
 					})}
-					<button className="else" role="radio" aria-checked={where === "new"} onClick={() => setWhere("new")}>
+					<button
+						className="else"
+						role="radio"
+						aria-checked={where === "new"}
+						onClick={() => {
+							setWhere("new");
+							setShowNear(false);
+						}}
+					>
 						<Icon name="pin" />
 						<span>
 							<span className="mmn mm">{t("new_place")}</span>
-							<small className="mm">{t("admin_fee")}</small>
+							<small className="mm">{t("other_desc")}</small>
 						</span>
 					</button>
+					{where === "new" && (
+						<>
+							<Suspense fallback={<div className="pinmap" />}>
+								<PinMap
+									t={t}
+									onPin={(lat, lng) => {
+										setCode(plusLabel(lat, lng));
+										setNoPin(false);
+									}}
+									onFail={() => setNoPin(true)}
+								/>
+							</Suspense>
+							{code ? (
+								<div className="pincode">
+									<Icon name="check" />
+									<span>
+										<b className="num">{code}</b>
+										<small className="mm">{t("pin_hint")}</small>
+									</span>
+								</div>
+							) : (
+								noPin && (
+									<div className="pinnone mm">
+										<b>{t("pin_none")}</b>
+										<span>{t("pin_none_hint")}</span>
+									</div>
+								)
+							)}
+							<div className="lbl">{t("address_lbl")}</div>
+						</>
+					)}
 					{where === "new" && (
 						<textarea
 							className={`input${tried && !address.trim() ? " bad" : ""}`}

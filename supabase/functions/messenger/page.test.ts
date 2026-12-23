@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { customerName, nearbyAddress, plusCodeOf, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, newAsks, newToken, notesText, overCount, overStockLine, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -295,5 +295,15 @@ describe("clock times from settings", () => {
 		expect(clockActions(d, at(4), true, clock)).toEqual(["nudge"]);
 		expect(clockActions({ ...d, nudged_at: at(4).toISOString() }, at(6), true, clock)).toEqual(["ask_cancel"]);
 		expect(clockActions(d, at(11), true, clock)).toEqual(["timeout"]);
+	});
+});
+
+describe("plus code from the page (2026-12-23)", () => {
+	it("keeps a short or full code", () => {
+		expect(plusCodeOf(" QJ8V+C2 Bangkok ")).toBe("QJ8V+C2 Bangkok");
+		expect(plusCodeOf("7P52QJ8V+C2")).toBe("7P52QJ8V+C2");
+	});
+	it("drops anything else", () => {
+		for (const v of [null, undefined, "", "call me", "QJ8V+C2 Paris", 42]) expect(plusCodeOf(v)).toBeNull();
 	});
 });
