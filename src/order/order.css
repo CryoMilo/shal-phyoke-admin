@@ -461,3 +461,11 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .fold span{flex:1;font-weight:700;font-size:14px}
 .fold small{font-size:12px;font-weight:700;color:#6d6252}
 .fold svg{width:18px;height:18px}
+
+/* Returning customer's name with Edit (2026-12-23) */
+.namerow{display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px 6px 6px 14px;border-radius:14px;background:#fffaf0}
+.namerow span{flex:1;min-width:0;font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.namerow button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:11px;background:#f4ecdc;font-weight:700;font-size:13px;transition:scale .12s ease-out}
+.namerow button:active{scale:.97}
+.namerow svg{width:15px;height:15px}
+.namekeep{margin:8px 2px 0;font-size:12px;font-weight:600;color:#6d6252;line-height:1.55}

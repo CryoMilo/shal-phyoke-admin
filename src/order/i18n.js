@@ -70,6 +70,9 @@ const my = {
 	name: "နာမည်", // draft
 	name_ph: "Messenger ကနာမည်နဲ့တူရပါမယ်",
 	name_need: "နာမည် ထည့်ပေးပါ", // draft
+	name_edit: "ပြင်မယ်", // draft
+	name_edit_label: "နာမည် ပြင်မယ်", // draft
+	name_keep: "Order တင်တဲ့အခါ ဒီနာမည်နဲ့ မှတ်ထားပါမယ်", // draft
 	admin_fee: "ပို့ခ ဆိုင်က တွက်ပေးမယ်",
 	pickup_note: "ဆိုင်မှာ လာယူရင် ပို့ခ မရှိပါ",
 	waiting_title: "Order လေးအတည်ပြုပေးနေပါတယ်", // Damian
@@ -226,6 +229,9 @@ const en = {
 	name: "Name",
 	name_ph: "Same name as on Messenger",
 	name_need: "Please add a name",
+	name_edit: "Edit",
+	name_edit_label: "Edit name",
+	name_keep: "We'll keep this name when the order goes in",
 	admin_fee: "The shop sets the fee",
 	pickup_note: "No delivery fee when you pick up",
 	waiting_title: "Waiting for the shop to approve",
