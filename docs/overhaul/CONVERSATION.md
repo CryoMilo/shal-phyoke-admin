@@ -1249,3 +1249,7 @@ Damian saw OpenStreetMap's "Access blocked" picture instead of the map. Cause: t
 ## 2026-12-23 · Pin and plus code dropped
 
 Damian: "Nevermind with Pin rendering and Address code thing. We can have customer add their Building name / address." I took out the map, the pin, the plus code, the bot_orders.plus_code column (its migration had never reached production, so the file was deleted) and the staff Copy / Open in Maps. Kept: Other with "Deliver with Bolt/Grab", the "Building name or Address" placeholder and the folded nearby places. The production queue is back to 20261225100000 … 20261225101000. The returning-customer name with Edit (from the same mockup) is still waiting on his answer.
+
+## 2026-12-23 · Returning customer's name with Edit
+
+Damian asked that a customer who ordered before and is linked sees their name without typing it, with Edit beside it that renames the linked customer. I found the page never received a name at all, so everyone typed it each time. Built from mockup boards 4 and 5: the page gets the linked customer's name (not the "Messenger customer" placeholder), shows it as text with ပြင်မယ်; Edit opens the box with a line saying the name will be kept, and Cancel puts it back. My call: the rename happens when staff approve the order, not when it is sent, so a cancelled request renames nobody; chat orders (Facebook name) never rename, and a name another customer already has keeps the old one. Migration 20261225101200_known_name joins the production queue. Burmese lines are drafts.
