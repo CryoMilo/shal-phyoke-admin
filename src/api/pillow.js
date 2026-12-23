@@ -2,6 +2,7 @@ import { supabase } from "../services/supabase";
 import { run } from "./client";
 import { getSetting, saveSetting } from "./settings";
 import { compressImage } from "../utils/compressImage";
+import { unusedPictures } from "../components/settings/appHome";
 
 // Settings › Pillow: the Messenger bot's on/off switch and the Canva menu links it sends. Unset = on, no links.
 // seen: an admin has opened the page, so the Settings row drops its New tag.
@@ -67,3 +68,9 @@ export const uploadHomePicture = async (file, max = 1600) => {
 	return path;
 };
 export const homePictureUrl = (path) => supabase.storage.from("order-page").getPublicUrl(path).data.publicUrl;
+// After a save: delete the home/ pictures the saved setting no longer uses (Damian, 2026-12-23).
+export const pruneHomePictures = async (home) => {
+	const files = await run(supabase.storage.from("order-page").list("home", { limit: 1000 }));
+	const gone = unusedPictures((files ?? []).map((f) => f.name), home);
+	if (gone.length) await run(supabase.storage.from("order-page").remove(gone));
+};

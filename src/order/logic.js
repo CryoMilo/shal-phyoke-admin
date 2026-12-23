@@ -92,7 +92,23 @@ const CATS = {
 };
 const ALIAS = { Comfort: "Rice" };
 const ORDER = Object.keys(CATS);
+// Menu tags that can be Home cards (Damian, 2026-12-23). Night and day only pick the menu by the time of day.
+const TAGS = {
+	recommend: { my: "ဆိုင်က အကြံပြုတာ", en: "Recommended" }, // draft
+	"best-seller": { my: "အရောင်းရဆုံး", en: "Best sellers" }, // draft
+	signature: { my: "ဆိုင်ရဲ့ Signature", en: "Signature" }, // draft
+	popular: { my: "လူကြိုက်များတာ", en: "Popular" },
+	"must-try": { my: "စားကြည့်သင့်တာ", en: "Must try" }, // draft
+	new: { my: "အသစ်", en: "New" }, // draft
+};
+export const tagOf = (key) => (typeof key === "string" && key.startsWith("tag:") ? key.slice(4) : null);
+const hasTag = (i, tag) => (i.tags ?? []).includes(tag);
+export const homeTags = (items) => Object.keys(TAGS).filter((t) => items.some((i) => hasTag(i, t))).map((t) => `tag:${t}`);
+export const tagItems = (key, items) => items.filter((i) => hasTag(i, tagOf(key)));
+export const cardPicture = (key) => (tagOf(key) ? `tag-${tagOf(key)}.webp` : `cat-${key.toLowerCase()}.webp`);
 export const catTitle = (key, lang, home = false) => {
+	const tag = tagOf(key);
+	if (tag) return TAGS[tag]?.[lang === "my" ? "my" : "en"] ?? tag;
 	const c = CATS[ALIAS[key] ?? key];
 	if (!c) return key;
 	return lang === "my" ? `${c.my}${home && !c.whole ? " Menu များ" : ""}` : c.en;
@@ -108,16 +124,17 @@ export const categoryColour = (i) => COLOURS[i % COLOURS.length];
 // An empty title, colour or picture falls back to the built-in one.
 export function homeCards(cats, home, lang) {
 	const saved = (home?.cards ?? []).filter((c) => cats.includes(c.cat));
-	const rest = cats.filter((c) => !saved.some((s) => s.cat === c)).map((cat) => ({ cat, on: true }));
+	const rest = cats.filter((c) => !saved.some((s) => s.cat === c)).map((cat) => ({ cat, on: !tagOf(cat) })); // tag cards start off
 	return [...saved, ...rest]
 		.map((c) => ({ ...c, i: cats.indexOf(c.cat) }))
 		.filter((c) => c.on !== false)
-		.map(({ cat, i, my, en, color, path }) => ({
+		.map(({ cat, i, my, en, color, text, path }) => ({
 			cat,
 			title: (lang === "my" ? my : en)?.trim() || catTitle(cat, lang, true),
 			colour: color || categoryColour(i),
+			...(text && { text }),
 			path: path || null,
-			picture: `cat-${cat.toLowerCase()}.webp`,
+			picture: cardPicture(cat),
 		}));
 }
 export const homeBanners = (home) => (home?.banners ?? []).filter((b) => b.on !== false && b.path);

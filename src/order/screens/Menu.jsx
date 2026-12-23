@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { foldGroups } from "../../utils/menuGroups";
 import { pictureUrl } from "../../api/orderPage";
-import { addCap, catOf, catTitle, dishName, homeBanners, homeCards } from "../logic";
+import { addCap, catOf, catTitle, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
 
 // A picture Damian uploads later: until then (or if it fails), the warm placeholder colour.
 function Picture({ name }) {
@@ -31,7 +31,7 @@ function Banners({ list }) {
 	return (
 		<div className="bnr" aria-hidden="true">
 			<div
-				className="track"
+				className="slides"
 				ref={box}
 				onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
 				onPointerDown={hold(true)}
@@ -85,12 +85,12 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 				</button>
 			)}
 			{/* Solid colour behind the title, the picture on the right untouched, a soft blend joining them (mockup O1). */}
-			{homeCards(cats, home, lang).map((c) => (
-				<button key={c.cat} className="cat" style={{ "--c": c.colour }} onClick={() => onCategory(c.cat)}>
+			{homeCards([...cats, ...homeTags(items)], home, lang).map((c) => (
+				<button key={c.cat} className="cat" style={{ "--c": c.colour, ...(c.text && { "--t": c.text }) }} onClick={() => onCategory(c.cat)}>
 					<Picture name={c.path ?? c.picture} />
 					<div className="tt">
 						<b>{c.title}</b>
-						<em className="mm">{t("dishes", { n: items.filter((x) => catOf(x) === c.cat).length })}</em>
+						<em className="mm">{t("dishes", { n: tagOf(c.cat) ? tagItems(c.cat, items).length : items.filter((x) => catOf(x) === c.cat).length })}</em>
 					</div>
 				</button>
 			))}
@@ -100,9 +100,10 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 
 export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, onCategory, onPick, onDrop }) {
 	// Menu groups fold into one row in a category (2026-12-23); Popular lists real dishes.
-	const list = cat === "popular" ? popular : foldGroups(items.filter((i) => catOf(i) === cat));
+	// A tag card (2026-12-23) lists the real dishes carrying the tag, like Popular; its tab shows while it is open.
+	const list = cat === "popular" ? popular : tagOf(cat) ? tagItems(cat, items) : foldGroups(items.filter((i) => catOf(i) === cat));
 	const title = (c) => (c === "popular" ? t("popular") : catTitle(c, lang));
-	const tabs = [...(popular.length ? ["popular"] : []), ...cats];
+	const tabs = [...(popular.length ? ["popular"] : []), ...(tagOf(cat) ? [cat] : []), ...cats];
 	return (
 		<main>
 			<h1 className="cathead">{title(cat)}</h1>

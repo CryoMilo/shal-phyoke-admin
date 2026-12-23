@@ -5,7 +5,7 @@ import { Button } from "../ui/Button";
 import { fieldBox } from "../ui/fieldStyles";
 import { homePictureUrl, uploadHomePicture } from "../../api/pillow";
 import { showToast } from "../../utils/toastUtils";
-import { SWATCHES } from "./appHome";
+import { SWATCHES, TEXT_SWATCHES } from "./appHome";
 
 // App home sheets (approved mockups H2 and H3, 2026-12-23). Pictures upload as soon as they are picked; Save writes the setting.
 
@@ -44,7 +44,7 @@ const PicturePick = ({ id, has, max, hint, onPath }) => {
 };
 
 // The card as the app draws it: colour behind the title, the picture on the right with the blend over its left 42%.
-export const CardPreview = ({ title, sub, colour, picture, small = false }) => (
+export const CardPreview = ({ title, sub, colour, text = "#1c1a17", picture, small = false }) => (
 	<div
 		className={`relative flex items-center overflow-hidden ${small ? "h-11 w-[74px] flex-none rounded-[9px]" : "h-[118px] rounded-[18px] px-[18px] shadow-card"}`}
 		style={{ background: colour }}>
@@ -57,20 +57,51 @@ export const CardPreview = ({ title, sub, colour, picture, small = false }) => (
 			}}
 		/>
 		{!small && (
-			<span className="relative">
-				<b className="block text-[22px] font-black leading-[1.45] text-[#1c1a17]">{title}</b>
-				<em className="text-xs font-semibold not-italic text-[#1c1a17]/75">{sub}</em>
+			<span className="relative" style={{ color: text }}>
+				<b className="block text-[22px] font-black leading-[1.45]">{title}</b>
+				<em className="text-xs font-semibold not-italic opacity-75">{sub}</em>
 			</span>
 		)}
 	</div>
 );
+
+// A row of colour dots plus "+" for any other colour.
+const Swatches = ({ label, list, value, onPick }) => {
+	const custom = value && !list.includes(value);
+	return (
+		<div className="mt-4">
+			<Label>{label}</Label>
+			<div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={label}>
+				{list.map((c) => (
+					<button
+						key={c}
+						type="button"
+						role="radio"
+						aria-checked={value === c}
+						aria-label={c}
+						onClick={() => onPick(c)}
+						className={`press grid size-10 place-items-center rounded-full border border-base-300 ${value === c ? "ring-2 ring-base-content ring-offset-2 ring-offset-base-100" : ""}`}
+						style={{ background: c }}>
+						{value === c && <Check className={`size-4 ${c === "#1c1a17" ? "text-white" : "text-[#1c1a17]"}`} aria-hidden />}
+					</button>
+				))}
+				<label
+					className={`press relative grid size-10 cursor-pointer place-items-center rounded-full border-2 border-dashed border-base-300 ${custom ? "ring-2 ring-base-content ring-offset-2 ring-offset-base-100" : ""}`}
+					style={custom ? { background: value, borderStyle: "solid" } : undefined}>
+					<Plus className="size-4" aria-hidden />
+					<input type="color" aria-label={`Another ${label.toLowerCase()}`} className="absolute inset-0 cursor-pointer opacity-0" value={value || "#000000"} onChange={(e) => onPick(e.target.value)} />
+				</label>
+			</div>
+		</div>
+	);
+};
 
 // H2: edit a category card, with a live preview. Empty titles fall back to the app's own.
 export const CardSheet = ({ card, place, fallback, sub, defaultPicture, onClose, onSave, saving }) => {
 	const [v, setV] = useState(card ?? {});
 	useEffect(() => setV(card ?? {}), [card]);
 	const colour = v.color || fallback.colour;
-	const custom = colour && !SWATCHES.includes(colour);
+	const text = v.text || TEXT_SWATCHES[0];
 	return (
 		<Sheet
 			open={!!card}
@@ -87,7 +118,7 @@ export const CardSheet = ({ card, place, fallback, sub, defaultPicture, onClose,
 					</Button>
 				</>
 			}>
-			<CardPreview title={v.my?.trim() || fallback.my} sub={sub} colour={colour} picture={v.path ? homePictureUrl(v.path) : defaultPicture} />
+			<CardPreview title={v.my?.trim() || fallback.my} sub={sub} colour={colour} text={text} picture={v.path ? homePictureUrl(v.path) : defaultPicture} />
 			<div className="mt-4 grid grid-cols-2 gap-3">
 				<div>
 					<Label htmlFor="card-my">Burmese title</Label>
@@ -102,30 +133,8 @@ export const CardSheet = ({ card, place, fallback, sub, defaultPicture, onClose,
 				<Label htmlFor="card-pic">Picture</Label>
 				<PicturePick id="card-pic" has={!!v.path} max={1200} hint="Made smaller before upload" onPath={(path) => setV((x) => ({ ...x, path }))} />
 			</div>
-			<div className="mt-4">
-				<Label>Card colour</Label>
-				<div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label="Card colour">
-					{SWATCHES.map((c) => (
-						<button
-							key={c}
-							type="button"
-							role="radio"
-							aria-checked={colour === c}
-							aria-label={c}
-							onClick={() => setV({ ...v, color: c })}
-							className={`press grid size-10 place-items-center rounded-full ${colour === c ? "ring-2 ring-base-content ring-offset-2 ring-offset-base-100" : ""}`}
-							style={{ background: c }}>
-							{colour === c && <Check className="size-4 text-[#1c1a17]" aria-hidden />}
-						</button>
-					))}
-					<label
-						className={`press relative grid size-10 cursor-pointer place-items-center rounded-full border-2 border-dashed border-base-300 ${custom ? "ring-2 ring-base-content ring-offset-2 ring-offset-base-100" : ""}`}
-						style={custom ? { background: colour, borderStyle: "solid" } : undefined}>
-						<Plus className="size-4" aria-hidden />
-						<input type="color" aria-label="Another colour" className="absolute inset-0 cursor-pointer opacity-0" value={colour} onChange={(e) => setV({ ...v, color: e.target.value })} />
-					</label>
-				</div>
-			</div>
+			<Swatches label="Card colour" list={SWATCHES} value={colour} onPick={(color) => setV({ ...v, color })} />
+			<Swatches label="Text colour" list={TEXT_SWATCHES} value={text} onPick={(t) => setV({ ...v, text: t })} />
 		</Sheet>
 	);
 };

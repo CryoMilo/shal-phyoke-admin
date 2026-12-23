@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeBanners, homeCards } from "../logic";
+import { catTitle, homeBanners, homeCards, homeTags, tagItems } from "../logic";
 
 describe("App home cards (2026-12-23)", () => {
 	const cats = ["Combos", "Rice", "Noodles"];
@@ -28,5 +28,26 @@ describe("App home banners", () => {
 		const home = { banners: [{ id: "a", path: "home/a.jpg", on: true }, { id: "b", path: "home/b.jpg", on: false }, { id: "c", on: true }] };
 		expect(homeBanners(home).map((b) => b.id)).toEqual(["a"]);
 		expect(homeBanners(null)).toEqual([]);
+	});
+});
+
+describe("Tag cards and text colour (2026-12-23)", () => {
+	const items = [
+		{ id: 1, category: "Rice", tags: ["recommend", "day"] },
+		{ id: 2, category: "Noodles", tags: ["new"] },
+	];
+	it("offers a card for each menu tag that has dishes, never night or day", () => {
+		expect(homeTags(items)).toEqual(["tag:recommend", "tag:new"]);
+	});
+	it("tag cards start off; turned on they show with the tag's title, picture and text colour", () => {
+		const keys = ["Rice", ...homeTags(items)];
+		expect(homeCards(keys, null, "en").map((c) => c.cat)).toEqual(["Rice"]);
+		const home = { cards: [{ cat: "tag:new", on: true, text: "#ffffff" }] };
+		const [card] = homeCards(keys, home, "en");
+		expect(card).toMatchObject({ cat: "tag:new", title: "New", picture: "tag-new.webp", text: "#ffffff" });
+	});
+	it("a tag's dishes are the ones carrying it", () => {
+		expect(tagItems("tag:recommend", items).map((i) => i.id)).toEqual([1]);
+		expect(catTitle("tag:recommend", "en")).toBe("Recommended");
 	});
 });
