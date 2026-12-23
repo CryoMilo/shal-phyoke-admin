@@ -8,9 +8,13 @@ export const cardRows = (cats, saved = []) => {
 };
 
 // Pictures in the bucket's home/ folder that no banner or card uses any more: replaced, deleted, or picked and never saved.
-export const unusedPictures = (names, home) => {
+// Anything under a day old stays: it may sit in a sheet someone has open.
+export const unusedPictures = (files, home, now = Date.now()) => {
 	const used = new Set([...(home?.banners ?? []), ...(home?.cards ?? [])].map((x) => x.path).filter(Boolean));
-	return names.map((n) => `home/${n}`).filter((p) => !used.has(p));
+	return files
+		.filter((f) => now - Date.parse(f.created_at) > 86_400_000)
+		.map((f) => `home/${f.name}`)
+		.filter((p) => !used.has(p));
 };
 
 export const moveItem = (list, from, to) => {

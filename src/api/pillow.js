@@ -68,9 +68,9 @@ export const uploadHomePicture = async (file, max = 1600) => {
 	return path;
 };
 export const homePictureUrl = (path) => supabase.storage.from("order-page").getPublicUrl(path).data.publicUrl;
-// After a save: delete the home/ pictures the saved setting no longer uses (Damian, 2026-12-23).
-export const pruneHomePictures = async (home) => {
-	const files = await run(supabase.storage.from("order-page").list("home", { limit: 1000 }));
-	const gone = unusedPictures((files ?? []).map((f) => f.name), home);
+// After a save: delete the home/ pictures the setting as stored (read again, not this page's copy) no longer uses (Damian, 2026-12-23).
+export const pruneHomePictures = async () => {
+	const [files, page] = await Promise.all([run(supabase.storage.from("order-page").list("home", { limit: 1000 })), getOrderPage()]);
+	const gone = unusedPictures((files ?? []).filter((f) => f.id), page.home); // folders have no id
 	if (gone.length) await run(supabase.storage.from("order-page").remove(gone));
 };

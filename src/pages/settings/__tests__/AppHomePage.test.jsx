@@ -67,11 +67,18 @@ describe("Order requests › App home", () => {
 		fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(q.mutateAsync.mock.calls[0][0].home.cards[2]).toMatchObject({ cat: "tag:new", on: false, text: "#ffffff" }));
 	});
-	it("after a save, pictures the new setting no longer uses are cleaned up", async () => {
+	it("after a save, unused pictures are cleaned up", async () => {
 		prune.mockClear();
 		render(<AppHomePage />);
 		fireEvent.click(screen.getByRole("switch", { name: "Show Noodles" }));
-		await waitFor(() => expect(prune).toHaveBeenCalledWith(q.mutateAsync.mock.calls[0][0].home));
+		await waitFor(() => expect(prune).toHaveBeenCalled());
+	});
+	it("a saved card whose category has no dishes right now is kept, picture and all", async () => {
+		q.page = { ...q.page, home: { ...q.page.home, cards: [{ cat: "Drink", on: true, path: "home/d.jpg" }] } };
+		render(<AppHomePage />);
+		fireEvent.click(screen.getByRole("switch", { name: "Show Noodles" }));
+		await waitFor(() => expect(q.mutateAsync.mock.calls[0][0].home.cards).toContainEqual({ cat: "Drink", on: true, path: "home/d.jpg" }));
+		q.page = { ...q.page, home: { banners: q.page.home.banners } };
 	});
 	it("a failed read shows an error, not an editable page that would save over the other settings", () => {
 		q.error = new Error("offline");
