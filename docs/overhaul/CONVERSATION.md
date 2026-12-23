@@ -1300,3 +1300,5 @@ Damian approved the plan, said the payment methods stay because the Order App us
 
 ## 2026-12-24 · Customers as the single source of truth
 Damian wants one customer per person with the Messenger id on it, so names and addresses are typed once and coupons can go to chosen customers. Decided: an admin settles a possible match (same name + address or phone) before Approve; one address per customer (the latest); only app orders earn stamps, now per customer; coupons are only for the app. His Order App line: "You won't need to fill these fields next time as long as the address doesn't change." and the heading "Latest Address". All my other calls approved. Design written and committed; mockups (request match row, Telegram ping, address step, Give coupon, Order App coupons) created as an artifact for his approval.
+
+Damian approved the mockups and asked for the plan. Plan written: 7 tasks (matching DB, stamps per customer + given coupons DB, Pillow, POS match row, Order App, Give coupon, docs + duplicates list). My calls in it: place-part address match, #2..#9 names, cart shows one button per coupon, taken toast copy.
