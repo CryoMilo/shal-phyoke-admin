@@ -451,3 +451,7 @@ export function parseAddressAnswer(payload: string) {
 	const m = /^ad:([\w-]+):(keep|once)$/.exec(payload);
 	return m ? { draft: m[1], answer: m[2] as "keep" | "once" } : null;
 }
+
+// The promo picture on the first greeting (Damian, 2026-12-23): its storage path when set and switched on.
+// deno-lint-ignore no-explicit-any
+export const greetingPicture = (pillow: any): string | null => (pillow?.greeting?.on && pillow.greeting.path ? pillow.greeting.path : null);

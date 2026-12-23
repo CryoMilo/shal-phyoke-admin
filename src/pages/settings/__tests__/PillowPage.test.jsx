@@ -255,3 +255,39 @@ describe("PillowPage hours", () => {
 		);
 	});
 });
+
+describe("Greeting picture", () => {
+	afterEach(() => (pillow.current = null));
+	it("the row says None yet until a picture is set, then Sending or Off", () => {
+		render(<PillowPage />);
+		expect(screen.getByRole("button", { name: /Greeting picture.*None yet/ })).toBeTruthy();
+		cleanup();
+		pillow.current = { ...BASE, greeting: { path: "greeting/a.jpg", on: true, at: "2026-12-23T10:00:00Z" } };
+		render(<PillowPage />);
+		expect(screen.getByRole("button", { name: /Greeting picture.*Sending/ })).toBeTruthy();
+		cleanup();
+		pillow.current = { ...BASE, greeting: { path: "greeting/a.jpg", on: false, at: "2026-12-23T10:00:00Z" } };
+		render(<PillowPage />);
+		expect(screen.getByRole("button", { name: /Greeting picture.*Off/ })).toBeTruthy();
+	});
+	it("switching it off and saving keeps the picture and stamps the change", async () => {
+		pillow.current = { ...BASE, greeting: { path: "greeting/a.jpg", on: true, at: "2026-12-23T10:00:00Z" } };
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("button", { name: /Greeting picture/ }));
+		fireEvent.click(await screen.findByRole("switch", { name: "Send with the greeting" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(save).toHaveBeenCalled());
+		const g = save.mock.calls[0][0].greeting;
+		expect(g).toMatchObject({ path: "greeting/a.jpg", on: false });
+		expect(g.at).not.toBe("2026-12-23T10:00:00Z");
+		expect(save.mock.calls[0][0].menuLinks).toEqual(BASE.menuLinks);
+	});
+	it("Remove picture clears it", async () => {
+		pillow.current = { ...BASE, greeting: { path: "greeting/a.jpg", on: true, at: "2026-12-23T10:00:00Z" } };
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("button", { name: /Greeting picture/ }));
+		fireEvent.click(await screen.findByRole("button", { name: "Remove picture" }));
+		await waitFor(() => expect(save).toHaveBeenCalled());
+		expect(save.mock.calls[0][0].greeting).toMatchObject({ path: null, on: false });
+	});
+});

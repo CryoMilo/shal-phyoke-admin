@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { slipButtons, countQuestion, countApplies, parseCount, matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
+import { greetingPicture, slipButtons, countQuestion, countApplies, parseCount, matchItems, nextStep, summaryText, total, parseCallback, stockQuestion, feeQuestion, slipCaption, unavailableText, goneText, chatFor, buttonChat, summaryPlan, pickWay, addonTarget, isHandsFree, parseFeedback, placePatch, addonStillOpen, keepMarks, sameItems, foldAddons, needsAddonQuestion, deliveredPlan, isStale, needsAddressAsk, newItemsOnly, paidSince, type Draft } from "./flow";
 
 const dishes = [
 	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
@@ -363,5 +363,14 @@ describe("admin cancel taps", () => {
 		expect(row.map((b) => b.text)).toEqual(["✅ Paid", "❌ Cancel"]);
 		for (const b of row) expect(new TextEncoder().encode(b.callback_data).length).toBeLessThanOrEqual(64);
 		expect(new TextEncoder().encode(`xr:${id}:0`).length).toBeLessThanOrEqual(64);
+	});
+});
+
+describe("greetingPicture", () => {
+	it("gives the picture only when it is set and switched on", () => {
+		expect(greetingPicture({ greeting: { path: "greeting/a.jpg", on: true } })).toBe("greeting/a.jpg");
+		expect(greetingPicture({ greeting: { path: "greeting/a.jpg", on: false } })).toBeNull();
+		expect(greetingPicture({ greeting: { path: null, on: true } })).toBeNull();
+		expect(greetingPicture({})).toBeNull();
 	});
 });

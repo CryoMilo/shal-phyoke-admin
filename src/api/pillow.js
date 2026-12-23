@@ -59,11 +59,11 @@ export const uploadQr = async (method, file) => {
 export const removeQr = (path) => run(supabase.storage.from("pillow").remove([path]));
 export const qrUrl = async (path) => (await run(supabase.storage.from("pillow").createSignedUrl(path, 3600))).signedUrl;
 
-// App home pictures (banners, category cards): made smaller first, then into the public order-page bucket under home/.
-// Returns the path the settings keep; the order page builds the URL from it.
-export const uploadHomePicture = async (file, max = 1600) => {
+// App home pictures (banners, category cards) and Pillow's greeting picture (folder "greeting"): made smaller first, then
+// into the public order-page bucket. Returns the path the settings keep; the URL is built from it.
+export const uploadHomePicture = async (file, max = 1600, folder = "home") => {
 	const small = await compressImage(file, max, 0.82).catch(() => file);
-	const path = `home/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+	const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
 	await run(supabase.storage.from("order-page").upload(path, small, { cacheControl: "31536000", contentType: small.type || "image/jpeg" }));
 	return path;
 };
