@@ -40,7 +40,7 @@ select pg_temp.as_app('{"role":"admin"}');
 select throws_like($$select public.combine_orders(pg_temp.o(2), pg_temp.o(2))$$, '%two different orders%', 'an order cannot join itself');
 select throws_like($$select public.combine_orders(pg_temp.o(2), pg_temp.o(3))$$, '%paid differently%', 'orders paid differently cannot combine');
 select throws_like($$select public.combine_orders(pg_temp.o(7), pg_temp.o(2))$$, '%different customers%', 'another customer''s order cannot join (its link would show this address)');
-select throws_like($$select public.combine_orders(pg_temp.o(4), pg_temp.o(2))$$, '%takeaway order and a delivery order%', 'takeaway and delivery stay apart');
+select throws_like($$select public.combine_orders(pg_temp.o(4), pg_temp.o(2))$$, '%orders of different types%', 'takeaway and delivery stay apart');
 select throws_like($$select public.combine_orders(pg_temp.o(6), pg_temp.o(1))$$, '%on a trip%', 'an order on another trip stays put');
 select lives_ok($$select public.combine_orders(pg_temp.o(2), pg_temp.o(1))$$, 'staff combine two orders paid the same way');
 reset role;

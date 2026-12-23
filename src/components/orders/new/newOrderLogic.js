@@ -3,11 +3,12 @@
 const ORDER_TYPES = [
 	{ value: "dine_in", label: "Dine in" },
 	{ value: "takeaway", label: "Takeaway" },
+	{ value: "pickup", label: "Pickup" },
 	{ value: "delivery", label: "Delivery" },
 ];
 
-// Delivery is handled by admins; staff only take dine-in and takeaway orders.
-export const orderTypesFor = (isAdmin) => (isAdmin ? ORDER_TYPES : ORDER_TYPES.slice(0, 2));
+// Delivery is handled by admins; staff take dine-in, takeaway and pickup orders.
+export const orderTypesFor = (isAdmin) => (isAdmin ? ORDER_TYPES : ORDER_TYPES.slice(0, 3));
 
 const isNight = (item) => Array.isArray(item.tags) && item.tags.includes("night");
 const regulars = (all) => all.filter((i) => i.is_regular && !i.is_combo);

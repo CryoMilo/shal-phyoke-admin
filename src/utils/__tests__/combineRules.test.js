@@ -29,6 +29,12 @@ describe("combineBlock", () => {
 		expect(combineBlock(order(), order())).toBe("Same order");
 	});
 
+	it("keeps a pickup apart from a takeaway or a delivery", () => {
+		expect(combineBlock(order(), order({ id: "b", order_type: "pickup" }))).toBe("Pickup, not delivery");
+		expect(combineBlock(order({ order_type: "pickup" }), order({ id: "b", order_type: "takeaway" }))).toBe("Takeaway, not pickup");
+		expect(combineBlock(order({ order_type: "pickup" }), order({ id: "b", order_type: "pickup" }))).toBeNull();
+	});
+
 	it("keeps different customers apart", () => {
 		expect(combineBlock(order({ customer_name: "Minzayya" }), order({ id: "b", customer_name: "Nandar" }))).toBe("Another customer");
 		expect(combineBlock(order({ customer_id: "c1" }), order({ id: "b", customer_id: "c2" }))).toBe("Another customer");

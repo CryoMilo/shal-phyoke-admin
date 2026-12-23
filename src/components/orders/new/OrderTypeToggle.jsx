@@ -1,12 +1,12 @@
 import useOrderStore from "../../../stores/orderStore";
 
-// Dine in is the default, so it has no button: Takeaway (and Delivery for admins) toggle on and off.
+// Dine in is the default, so it has no button: Takeaway, Pickup (and Delivery for admins) toggle on and off.
 // compact: the small size used inside the cart.
 const OrderTypeToggle = ({ isAdmin, compact = false, className = "" }) => {
 	const orderType = useOrderStore((s) => s.orderType);
 	const setOrderType = useOrderStore((s) => s.setOrderType);
-	const types = isAdmin ? ["takeaway", "delivery"] : ["takeaway"];
-	const label = { takeaway: "Takeaway", delivery: "Delivery" };
+	const types = isAdmin ? ["takeaway", "pickup", "delivery"] : ["takeaway", "pickup"];
+	const label = { takeaway: "Takeaway", pickup: "Pickup", delivery: "Delivery" };
 	return (
 		<div className={`flex gap-2 ${className}`}>
 			{types.map((t) => {

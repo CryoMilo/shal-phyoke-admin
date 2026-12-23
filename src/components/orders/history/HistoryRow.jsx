@@ -6,6 +6,7 @@ import { formatBangkokTime } from "../../../utils/dateUtils";
 const AVATAR = {
 	dine_in: "bg-primary text-primary-content",
 	takeaway: "bg-secondary text-secondary-content",
+	pickup: "bg-info text-info-content",
 	delivery: "bg-accent text-accent-content",
 };
 

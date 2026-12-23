@@ -10,13 +10,14 @@ const items = [
 ];
 
 describe("orderTypesFor", () => {
-	it("gives staff Dine in and Takeaway", () => {
-		expect(orderTypesFor(false).map((t) => t.value)).toEqual(["dine_in", "takeaway"]);
+	it("gives staff Dine in, Takeaway and Pickup", () => {
+		expect(orderTypesFor(false).map((t) => t.value)).toEqual(["dine_in", "takeaway", "pickup"]);
 	});
 	it("adds Delivery for admins", () => {
 		expect(orderTypesFor(true)).toEqual([
 			{ value: "dine_in", label: "Dine in" },
 			{ value: "takeaway", label: "Takeaway" },
+			{ value: "pickup", label: "Pickup" },
 			{ value: "delivery", label: "Delivery" },
 		]);
 	});

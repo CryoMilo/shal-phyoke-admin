@@ -7,7 +7,7 @@ import { Button } from "../../ui/Button";
 import { Money } from "../../ui/Money";
 import { showToast } from "../../../utils/toastUtils";
 
-const TYPE = { takeaway: "Takeaway", delivery: "Delivery" };
+const TYPE = { takeaway: "Takeaway", pickup: "Pickup", delivery: "Delivery" };
 
 const draftTitle = (d) =>
   d.orderType === "dine_in" || !d.orderType

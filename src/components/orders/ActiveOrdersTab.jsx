@@ -43,6 +43,15 @@ import { StockCheckSection } from "../requests/StockCheckSection";
 
 
 
+const LEGEND = [
+	["Takeaway", "bg-secondary"],
+	["Pickup", "bg-info"],
+	["Delivery", "bg-accent"],
+];
+// A pickup card's second line: where it was ordered (app orders are created by Pillow or the Messenger bot), else its phone.
+const APP_SOURCE = { Pillow: "Order App", "Messenger bot": "Messenger" };
+const pickupFrom = (o) => APP_SOURCE[o.created_by_name] ?? o.customer_phone ?? null;
+
 // Synchronous guard to prevent duplicate order completions across re-renders
 const inProgressOrders = new Set();
 const NO_ORDERS = [];
@@ -99,7 +108,7 @@ const ActiveOrdersTab = () => {
 					hubs[key].oldestOrder = order.created_at;
 				}
 			} else {
-				// Takeaway and Delivery are singular
+				// Takeaway, Pickup and Delivery are singular
 				singulars.push(order);
 			}
 		});
@@ -170,12 +179,12 @@ const ActiveOrdersTab = () => {
 		<div className="space-y-8 pb-20">
 			{/* Staff only: counts Pillow needs for an app order, above everything else (approved mockup S1). */}
 			{role === "staff" && <StockCheckSection />}
-			{/* SECTION 1: SINGULAR ORDERS (Takeaway & Delivery) */}
+			{/* SECTION 1: SINGULAR ORDERS (Takeaway, Pickup & Delivery) */}
 			<section>
 				<div className="flex flex-wrap justify-between items-center gap-2 mb-4">
 					<div className="flex items-center gap-2">
 						<h2 className="text-xl font-black uppercase tracking-tight text-secondary">
-							Takeaway & Delivery
+							Takeaway, Pickup & Delivery
 						</h2>
 						<span className="badge badge-secondary badge-sm font-bold">
 							{singularOrders.length}
@@ -217,6 +226,15 @@ const ActiveOrdersTab = () => {
 							<span className="text-xs hidden sm:inline">Refresh</span>
 						</button>
 					</div>
+				</div>
+				{/* The colour key, so the cards don't rest on colour alone (approved Pickup mockup). */}
+				<div className="-mt-2 mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-base-content/70">
+					{LEGEND.map(([label, dot]) => (
+						<span key={label} className="inline-flex items-center gap-1.5">
+							<span className={`size-2.5 rounded-full ${dot}`} aria-hidden />
+							{label}
+						</span>
+					))}
 				</div>
 
 				{/* Trip Selection Mode Banner */}
@@ -360,7 +378,9 @@ const ActiveOrdersTab = () => {
 											${
 												order.order_type === "delivery"
 													? "bg-accent text-accent-content"
-													: "bg-secondary text-secondary-content"
+													: order.order_type === "pickup"
+														? "bg-info text-info-content"
+														: "bg-secondary text-secondary-content"
 											}`}>
 											{order.table_number ||
 												order.customer_name?.substring(0, 2).toUpperCase() ||
@@ -373,6 +393,10 @@ const ActiveOrdersTab = () => {
 													? `Table ${order.table_number}`
 													: order.order_type.toUpperCase())}
 										</div>
+
+										{order.order_type === "pickup" && pickupFrom(order) && (
+											<div className="text-[10px] opacity-60 truncate w-full px-1">{pickupFrom(order)}</div>
+										)}
 
 										{order.order_type === "delivery" && (
 											<div className="flex flex-col items-center mt-1 w-full px-1 overflow-hidden">

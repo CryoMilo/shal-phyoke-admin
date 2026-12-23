@@ -14,7 +14,7 @@ const rideAppOf = (link) => {
 };
 
 export const trackView = (o) => {
-	const takeaway = o.order_type === "takeaway";
+	const takeaway = o.order_type === "takeaway" || o.order_type === "pickup";
 	const rider = !takeaway && o.provider === "bolt";
 	const keys = takeaway ? ["cooking", "ready", "collected"] : ["cooking", "packed", rider ? "picked_up" : "on_the_way", "delivered"];
 	const times = takeaway
