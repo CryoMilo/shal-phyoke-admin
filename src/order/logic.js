@@ -50,7 +50,7 @@ export const reopenAt = (pause) => {
 // A request the stock count sent back to the cart: the details it was sent with (null for a cart not sent yet).
 // fee is known only once the shop set it (or a nearby place / pickup).
 export const resendOf = (d) =>
-	d?.status === "collecting" && d.fulfilment
+	d?.status === "collecting" && d.fulfilment && d.stock_done === false
 		? { fulfilment: d.fulfilment, address: d.address ?? null, phone: d.phone ?? null, name: d.messenger_name ?? null, fee: d.fee_done ? Number(d.fee ?? 0) : null }
 		: null;
 

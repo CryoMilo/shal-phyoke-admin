@@ -10,8 +10,8 @@ alter table public.bot_orders
 -- place (the part before the first comma) or the same phone (8+ digits). Newest first, at most 3.
 create function public.customer_matches(p_name text, p_address text, p_phone text) returns uuid[]
 language sql stable security definer set search_path = '' as $$
-  select coalesce(array_agg(x.id), '{}') from (
-    select c.id from public.customers c
+  select coalesce(array_agg(x.id order by x.last_order_at desc nulls last), '{}') from (
+    select c.id, c.last_order_at from public.customers c
     where c.messenger_psid is null
       and lower(regexp_replace(c.name, '[^a-zA-Z0-9\u1000-\u109F]', '', 'g'))
           = lower(regexp_replace(coalesce(p_name, ''), '[^a-zA-Z0-9\u1000-\u109F]', '', 'g'))
@@ -37,8 +37,12 @@ begin
     if not (p_customer = any(d.matches)) then
       raise exception 'not_a_match' using errcode = '22023';
     end if;
-    update public.customers set messenger_psid = d.psid, messenger_name = coalesce(messenger_name, d.messenger_name)
-    where id = p_customer and messenger_psid is null;
+    begin
+      update public.customers set messenger_psid = d.psid, messenger_name = coalesce(messenger_name, d.messenger_name)
+      where id = p_customer and messenger_psid is null;
+    exception when unique_violation then
+      found := false; -- the chat was put on another customer meanwhile
+    end;
     if not found then
       raise exception 'taken' using errcode = 'P0001';
     end if;

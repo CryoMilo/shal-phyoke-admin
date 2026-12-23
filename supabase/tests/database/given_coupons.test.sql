@@ -2,7 +2,7 @@
 -- customer, used only in the Order App (Damian, 2026-12-24).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(16);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000009', 'role', 'authenticated', 'email', 'pos@shop.test', 'app_metadata', app)::text, true);
@@ -90,6 +90,32 @@ insert into public.customer_coupons (id, customer_id, amount, given_by, used_ord
 update public.orders set pos_order_status = 'cancelled', combined_into = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000006')
 where id = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000005');
 select is(public.coupon_amount('ce000000-0000-0000-0000-000000000003', 'cd000000-0000-0000-0000-000000000001'), null, 'a coupon on a combined order is not free again');
+
+-- A customer paid the discounted total, then the coupon's end date passed before Paid: the discount stays.
+insert into public.customer_coupons (id, customer_id, amount, given_by, expires_on) values
+  ('ce000000-0000-0000-0000-000000000004', 'cd000000-0000-0000-0000-000000000001', 40, 'damian', current_date - 1);
+select pg_temp.draft('dd000000-0000-0000-0000-000000000007', 'p-b', 'page');
+update public.bot_orders set given_coupon = 'ce000000-0000-0000-0000-000000000004', status = 'slip_wait', pay = 'promptpay' where id = 'dd000000-0000-0000-0000-000000000007';
+select is((public.draft_quote('dd000000-0000-0000-0000-000000000007') ->> 'discount')::numeric, 40::numeric, 'a coupon past its end date while paying still shows on the quote');
+select public.bot_place_order('dd000000-0000-0000-0000-000000000007');
+select is((select o.discount_amount from public.bot_orders d join public.orders o on o.id = d.order_id where d.id = 'dd000000-0000-0000-0000-000000000007'),
+  40::numeric, 'and stays on the order at Paid');
+
+-- Merging a chat's auto-made customer into an old one moves its coupons; the chat's stamps follow it.
+insert into public.customers (id, name, messenger_psid) values ('cd000000-0000-0000-0000-000000000009', 'Ma Hla #2', 'p-x');
+insert into public.customer_coupons (id, customer_id, amount, given_by) values
+  ('ce000000-0000-0000-0000-000000000009', 'cd000000-0000-0000-0000-000000000009', 25, 'damian');
+insert into public.customers (id, name) values ('cd000000-0000-0000-0000-000000000008', 'Ma Hla Old');
+select pg_temp.as_app('{"role":"admin","username":"damian"}');
+set local role authenticated;
+select public.link_messenger('cd000000-0000-0000-0000-000000000008', 'p-x');
+reset role;
+select is((select customer_id from public.customer_coupons where id = 'ce000000-0000-0000-0000-000000000009'),
+  'cd000000-0000-0000-0000-000000000008'::uuid, 'a merge moves the coupons');
+-- Change: the chat p-b is taken off Ma Hla and put on Ko Other; its app orders stay on Ma Hla but still count for the chat.
+update public.customers set messenger_psid = null where id = 'cd000000-0000-0000-0000-000000000001';
+update public.customers set messenger_psid = 'p-b' where id = 'cd000000-0000-0000-0000-000000000002';
+select ok((public.stamp_status('p-b') ->> 'stamps')::int >= 5, 'a chat moved to another customer keeps the stamps it earned');
 
 select * from finish();
 rollback;

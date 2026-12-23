@@ -19,7 +19,9 @@ function useLocal(token) {
 	const key = `order:${token}`;
 	const [local, set] = useState(() => {
 		try {
-			return { ...FRESH, ...JSON.parse(sessionStorage.getItem(key) ?? "{}"), error: null };
+			const saved = { ...FRESH, ...JSON.parse(sessionStorage.getItem(key) ?? "{}"), error: null };
+			// A cart saved before given coupons held coupon: true for the stamp coupon.
+			return saved.coupon === true ? { ...saved, coupon: "stamp" } : saved;
 		} catch {
 			return FRESH;
 		}

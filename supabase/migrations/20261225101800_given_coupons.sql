@@ -20,11 +20,12 @@ alter table public.bot_orders add column given_coupon uuid references public.cus
 
 -- The one rule for a given coupon: this customer's, not past its end date (Bangkok), and not used, or used on an
 -- order that was really cancelled (an order combined into another still carries the discount). Its amount, or null.
-create function public.coupon_amount(p_coupon uuid, p_customer uuid) returns numeric
+-- p_paying: the customer already saw (or paid) the discounted total, so the end date no longer counts.
+create function public.coupon_amount(p_coupon uuid, p_customer uuid, p_paying boolean default false) returns numeric
 language sql stable security definer set search_path = '' as $$
   select c.amount from public.customer_coupons c
   where c.id = p_coupon and c.customer_id = p_customer
-    and (c.expires_on is null or c.expires_on >= (now() at time zone 'Asia/Bangkok')::date)
+    and (p_paying or c.expires_on is null or c.expires_on >= (now() at time zone 'Asia/Bangkok')::date)
     and (c.used_order is null or exists (select 1 from public.orders u where u.id = c.used_order
                                          and u.pos_order_status = 'cancelled' and u.combined_into is null));
 $$;
@@ -42,8 +43,10 @@ create function public.stamp_status_of(p_customer uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with s as (select value from public.app_settings where key = 'order_page'),
   placed as (
+    -- The customer's orders, plus those of the chat they have now (a chat moved off another customer keeps its stamps).
     select d.coupon, o.subtotal from public.bot_orders d join public.orders o on o.id = d.order_id
-    where p_customer is not null and o.customer_id = p_customer and d.source = 'page' and o.pos_order_status <> 'cancelled'
+    where p_customer is not null and d.source = 'page' and o.pos_order_status <> 'cancelled'
+      and (o.customer_id = p_customer or d.psid = (select c.messenger_psid from public.customers c where c.id = p_customer))
   ),
   n as (
     select coalesce(sum(floor(p.subtotal / ((select value from s) ->> 'stamp_per')::numeric)), 0)::int as stamps,
@@ -77,6 +80,9 @@ begin
   if p_amount is null or p_amount <> trunc(p_amount) or p_amount < 1 or p_amount > 9999 then
     raise exception 'amount' using errcode = '22023';
   end if;
+  if p_expires < (now() at time zone 'Asia/Bangkok')::date then
+    raise exception 'expires' using errcode = '22023';
+  end if;
   insert into public.customer_coupons (customer_id, amount, note, expires_on, given_by)
   values (p_customer, p_amount, nullif(left(trim(coalesce(p_note, '')), 80), ''), p_expires,
           coalesce(nullif(auth.jwt() -> 'app_metadata' ->> 'username', ''), split_part(auth.jwt() ->> 'email', '@', 1), 'admin'))
@@ -95,8 +101,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.coupon_amount(uuid, uuid), public.coupons_free(uuid), public.stamp_status_of(uuid) from public, anon, authenticated;
-grant execute on function public.coupon_amount(uuid, uuid), public.coupons_free(uuid), public.stamp_status_of(uuid) to service_role;
+revoke execute on function public.coupon_amount(uuid, uuid, boolean), public.coupons_free(uuid), public.stamp_status_of(uuid) from public, anon, authenticated;
+grant execute on function public.coupon_amount(uuid, uuid, boolean), public.coupons_free(uuid), public.stamp_status_of(uuid) to service_role;
 revoke execute on function public.give_coupon(uuid, numeric, text, date), public.customer_coupons_of(uuid) from public, anon;
 grant execute on function public.give_coupon(uuid, numeric, text, date), public.customer_coupons_of(uuid) to authenticated, service_role;
 
@@ -169,7 +175,7 @@ begin
       perform pg_advisory_xact_lock(hashtext('coupon:' || v_customer));
       if d.given_coupon is not null then
         select * into v_gift from public.customer_coupons c
-        where c.id = d.given_coupon and public.coupon_amount(c.id, v_customer) is not null;
+        where c.id = d.given_coupon and public.coupon_amount(c.id, v_customer, d.status in ('pay_wait', 'slip_wait')) is not null;
         update public.bot_orders set coupon = false, given_coupon = v_gift.id where id = d.id returning * into d;
       elsif coalesce((public.stamp_status_of(v_customer) ->> 'coupons')::int, 0) < 1 then
         update public.bot_orders set coupon = false where id = d.id returning * into d;
@@ -245,7 +251,7 @@ begin
               where not d.sold_out @> to_jsonb(i.ordinality - 1)),
     'delivery_fee', coalesce(d.fee, 0),
     'discount_amount', case when d.given_coupon is not null
-                              then coalesce(public.coupon_amount(d.given_coupon, (select c.id from public.customers c where c.messenger_psid = d.psid)), 0)
+                              then coalesce(public.coupon_amount(d.given_coupon, (select c.id from public.customers c where c.messenger_psid = d.psid), d.status in ('pay_wait', 'slip_wait')), 0)
                             when d.coupon then (select (value ->> 'coupon_value')::numeric from public.app_settings where key = 'order_page') else 0 end
                        + coalesce(d.discount, 0)));
 exception when others then
@@ -349,5 +355,44 @@ begin
         and (d.psid = v_psid or o.customer_id = (select c.id from public.customers c where c.messenger_psid = v_psid))
       order by d.created_at desc
       limit 20) x), '[]');
+end;
+$$;
+
+-- A merge keeps the merged customer's given coupons (body from 20261222100500, one line added).
+create or replace function public.link_messenger(p_customer uuid, p_psid text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_dup public.customers%rowtype;
+  v_name text;
+begin
+  if not (select public.can_use('pos')) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.customers where id = p_customer) then
+    raise exception 'customer not found' using errcode = 'P0002';
+  end if;
+
+  if p_psid is null then
+    update public.customers set messenger_psid = null, messenger_name = null, updated_at = now() where id = p_customer;
+    return;
+  end if;
+
+  select * into v_dup from public.customers where messenger_psid = p_psid and id <> p_customer;
+  v_name := coalesce(v_dup.messenger_name,
+    (select b.messenger_name from public.bot_orders b where b.psid = p_psid and b.messenger_name is not null order by b.created_at desc limit 1));
+
+  if v_dup.id is not null then
+    -- Merging deletes a customer, which only admins may do (customers: admin delete).
+    if not (select public.is_admin()) then
+      raise exception 'Only an admin can merge customers' using errcode = '42501';
+    end if;
+    update public.orders set customer_id = p_customer where customer_id = v_dup.id;
+    update public.customer_coupons set customer_id = p_customer where customer_id = v_dup.id; -- not lost to the delete
+    delete from public.customers where id = v_dup.id;
+  end if;
+
+  update public.customers set messenger_psid = p_psid, messenger_name = v_name, updated_at = now() where id = p_customer;
+  perform public.recalculate_customer_metrics(p_customer); -- totals, and the address of the latest order
 end;
 $$;

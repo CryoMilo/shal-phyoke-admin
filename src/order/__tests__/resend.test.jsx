@@ -8,8 +8,9 @@ import { STRINGS } from "../i18n";
 const t = (k, v = {}) => String(STRINGS.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
 
 describe("resendOf (mockup section 4, 2026-12-24)", () => {
-	const sent = { status: "collecting", fulfilment: "delivery", address: "Rich Park, Building B", phone: "081 234 5678", messenger_name: "Aye Aye", fee: 20, fee_done: true };
+	const sent = { status: "collecting", fulfilment: "delivery", address: "Rich Park, Building B", phone: "081 234 5678", messenger_name: "Aye Aye", fee: 20, fee_done: true, stock_done: false };
 	it("a cart not sent yet has none", () => expect(resendOf({ ...sent, fulfilment: null })).toBeNull());
+	it("a chat draft turned into a cart (never counted) has none", () => expect(resendOf({ ...sent, stock_done: null })).toBeNull());
 	it("a request still with the shop has none", () => expect(resendOf({ ...sent, status: "approval_wait" })).toBeNull());
 	it("a request the stock count sent back keeps its details", () =>
 		expect(resendOf(sent)).toEqual({ fulfilment: "delivery", address: "Rich Park, Building B", phone: "081 234 5678", name: "Aye Aye", fee: 20 }));
