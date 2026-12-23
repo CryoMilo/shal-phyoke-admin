@@ -141,7 +141,10 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const [address, setAddress] = useState("");
 	const [showNear, setShowNear] = useState(false);
 	const [phone, setPhone] = useState(saved?.phone ?? d.phone ?? "");
-	const [name, setName] = useState(state?.name ?? "");
+	// A returning customer's name shows as text with Edit; a changed name renames them on approval (Damian, 2026-12-23).
+	const known = state?.name?.trim() || "";
+	const [name, setName] = useState(known);
+	const [editing, setEditing] = useState(!known);
 	const nameOk = !!name.trim();
 	const [tried, setTried] = useState(false);
 	const open = where.startsWith("near:") ? places.find((p) => `near:${p.place}` === where) : null;
@@ -165,10 +168,22 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 			return onPlace({ fulfilment: "delivery", nearby: savedHit.place.place, building: savedHit.building, phone: phone.trim() || null, name: who });
 		onPlace({ fulfilment: "delivery", address: where === "saved" ? saved.address : address, phone: phone.trim(), name: who });
 	};
-	const nameBox = (
+	const nameBox = !editing ? (
+		<>
+			<div className="lbl">{t("name")}</div>
+			<div className="namerow">
+				<span>{known}</span>
+				<button type="button" className="mm" aria-label={t("name_edit_label")} onClick={() => setEditing(true)}>
+					<Icon name="edit" />
+					{t("name_edit")}
+				</button>
+			</div>
+		</>
+	) : (
 		<>
 			<div className="lbl">{t("name")}</div>
 			<input
+				autoFocus={!!known}
 				className={`input${tried && !nameOk ? " bad" : ""}`}
 				autoComplete="name"
 				maxLength={40}
@@ -178,6 +193,21 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 				aria-label={t("name")}
 			/>
 			{tried && !nameOk && <p className="err mm">{t("name_need")}</p>}
+			{known && (
+				<>
+					<p className="namekeep mm">{t("name_keep")}</p>
+					<button
+						type="button"
+						className="ghost no wide mm"
+						onClick={() => {
+							setName(known);
+							setEditing(false);
+						}}
+					>
+						{t("cancel_order")}
+					</button>
+				</>
+			)}
 		</>
 	);
 	return (

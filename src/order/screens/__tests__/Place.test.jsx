@@ -22,9 +22,31 @@ describe("Place: customer name", () => {
 		expect(screen.getByText("Please add a name")).toBeTruthy();
 	});
 
-	it("a known customer's name is filled in and sent", () => {
+	it("a known customer's name shows as text, no box to fill, and is sent", () => {
 		const onPlace = pickup({ draft: {}, name: "Ma Thida" });
-		expect(screen.getByLabelText("Name").value).toBe("Ma Thida");
+		expect(screen.getByText("Ma Thida")).toBeTruthy();
+		expect(screen.queryByLabelText("Name")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
+		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "pickup", name: "Ma Thida" });
+	});
+
+	it("Edit opens the name, and the changed name is sent", () => {
+		const onPlace = pickup({ draft: {}, name: "Ma Thida" });
+		fireEvent.click(screen.getByRole("button", { name: "Edit name" }));
+		const box = screen.getByLabelText("Name");
+		expect(box.value).toBe("Ma Thida");
+		expect(screen.getByText(STRINGS.en.name_keep)).toBeTruthy();
+		fireEvent.change(box, { target: { value: "Ma Thida Win" } });
+		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
+		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "pickup", name: "Ma Thida Win" });
+	});
+
+	it("Cancel puts the known name back", () => {
+		const onPlace = pickup({ draft: {}, name: "Ma Thida" });
+		fireEvent.click(screen.getByRole("button", { name: "Edit name" }));
+		fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Someone else" } });
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(screen.queryByLabelText("Name")).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
 		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "pickup", name: "Ma Thida" });
 	});
