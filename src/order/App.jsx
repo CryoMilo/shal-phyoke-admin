@@ -332,7 +332,7 @@ export default function App({ token }) {
 
 	const menuScreen = screen === "home" || screen === "category";
 	return (
-		<div className="app">
+		<div className={`app${screen === "placed" ? " full" : ""}`}>
 			{screen !== "placed" && <Nav {...navProps} />}
 			{checking && screen !== "confirming" && screen !== "waiting" && (
 				<button className="checking mm" onClick={() => patch({ browse: false })}>
