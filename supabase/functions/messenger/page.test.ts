@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, newAsks, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, newAsks, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -319,4 +319,21 @@ describe("requestPing (Damian, 2026-12-24)", () => {
 	});
 	it("a pickup says Pickup", () =>
 		expect(requestPing({ ...d, fulfilment: "pickup", address: null, fee: 0 }, true).text).toBe("🆕 New request · Ma Hnin\nGiant ကြက်ပေါင် ×2\nPickup\nTotal ฿248"));
+});
+
+describe("customer matches (2026-12-24)", () => {
+	const ready = { asks: [], fulfilment: "delivery", fee_done: true, stock_done: true };
+	it("an open match holds Approve", () => {
+		expect(approvable({ ...ready, matches: ["c1"], match_done: false })).toBe(false);
+		expect(approvable({ ...ready, matches: ["c1"], match_done: true })).toBe(true);
+		expect(approvable({ ...ready, matches: [], match_done: false })).toBe(true);
+	});
+	it("matchOpen", () => {
+		expect(matchOpen({ matches: ["c1"], match_done: false })).toBe(true);
+		expect(matchOpen({})).toBe(false);
+	});
+	const d = { id: "d1", name: "Aye Aye", items: [], fulfilment: "delivery" as const, address: "Rich Park", fee: 20, total: 280 };
+	it("the ping names the match and has no button", () =>
+		expect(requestPing(d, true, "Aye Aye (Rich Park)")).toEqual({ text: "🆕 New request · Aye Aye\n🔗 Possible match · Aye Aye (Rich Park)", buttons: null }));
+	it("no match: the Approve button as before", () => expect(requestPing(d, true).buttons).toEqual([[{ text: "Approve", callback_data: "a:d1" }]]));
 });
