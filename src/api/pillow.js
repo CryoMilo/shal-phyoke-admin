@@ -20,17 +20,6 @@ export const getPillowDay = (day) => run(supabase.rpc("pillow_day", { p_day: day
 export const getOrderPage = () => getSetting("order_page");
 export const saveOrderPage = (value) => saveSetting("order_page", value);
 
-export const getKeyMeta = () => getSetting("pillow_key");
-export const setGeminiKey = (key) => run(supabase.rpc("pillow_set_gemini_key", { p_key: key }));
-// Asks Google whether the key is accepted, from the admin's browser; the key goes nowhere else.
-// shortcut: lists models (works on a key whose daily quota is used up); a real reply needs a message call.
-export const testGeminiKey = async (key) => {
-	const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key.trim() } });
-	if (res.ok) return true;
-	const body = await res.json().catch(() => ({}));
-	throw new Error(body.error?.message || `Google said ${res.status}`);
-};
-
 // ---- Ways to pay (one per method and kind). Only admins can read or change them.
 export const listWays = () => run(supabase.from("payment_ways").select("*").order("method").order("kind"));
 

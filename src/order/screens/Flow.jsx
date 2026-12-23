@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
+import { ResendDetails } from "./ResendDetails";
 import { addCap, dishName, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
 
 const Progress = ({ at }) => (
@@ -17,10 +18,12 @@ const lineSub = (l, byId, lang) =>
 		.map((x) => dishName(x, lang))
 		.join(" · ");
 
-export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, block, onCoupon, onRemove, onSetQty, onContinue }) {
+// coupon: false, "stamp", or the id of a coupon the shop gave (one per order, 2026-12-24).
+export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coupon, busy, block, resend = null, onCoupon, onRemove, onSetQty, onContinue, onResend }) {
 	const live = cart.filter((l) => !gone.includes(l.key));
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
-	const off = coupon ? Math.min(Number(stamps?.value ?? 69), food) : 0;
+	const gift = given.find((g) => g.id === coupon);
+	const off = Math.min(coupon === "stamp" ? Number(stamps?.value ?? 69) : gift ? Number(gift.amount) : 0, food);
 	const goneNames = cart.filter((l) => gone.includes(l.key)).map((l) => dishName(byId[l.menu_item_id] ?? { name_burmese: "?" }, lang));
 	const blocked = goneNames.length > 0 || overStock(over) || !live.length;
 	return (
@@ -90,11 +93,19 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 					})}
 				</div>
 			)}
+			{live.length > 0 &&
+				given.map((g) => (
+					<button key={g.id} className="coupon mm" aria-pressed={coupon === g.id} onClick={() => onCoupon(coupon === g.id ? false : g.id)}>
+						<Icon name="ticket" />
+						{coupon === g.id ? t("coupon_on") : t("use_coupon", { v: Number(g.amount) })}
+						{coupon === g.id && <Icon name="check" style={{ marginLeft: "auto" }} />}
+					</button>
+				))}
 			{stamps?.coupons > 0 && live.length > 0 && (
-				<button className="coupon mm" aria-pressed={coupon} onClick={() => onCoupon(!coupon)}>
+				<button className="coupon mm" aria-pressed={coupon === "stamp"} onClick={() => onCoupon(coupon === "stamp" ? false : "stamp")}>
 					<Icon name="ticket" />
-					{coupon ? t("coupon_on") : t("use_coupon", { v: stamps.value })}
-					{coupon && <Icon name="check" style={{ marginLeft: "auto" }} />}
+					{coupon === "stamp" ? t("coupon_on") : t("use_coupon", { v: stamps.value })}
+					{coupon === "stamp" && <Icon name="check" style={{ marginLeft: "auto" }} />}
 				</button>
 			)}
 			<div className="card">
@@ -108,19 +119,22 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, coupon, busy, bl
 						<span className="num">−฿{off}</span>
 					</div>
 				)}
-				<div className="tot">
-					<span className="mm">{t("delivery")}</span>
-					<span className="mm">{t("next_step")}</span>
-				</div>
+				{resend?.fulfilment !== "pickup" && (
+					<div className="tot">
+						<span className="mm">{t("delivery")}</span>
+						{resend?.fee != null ? <span className="num">฿{resend.fee}</span> : <span className="mm">{t("next_step")}</span>}
+					</div>
+				)}
 				<div className="tot big">
 					<span className="mm">{t("total")}</span>
-					<span className="num">฿{food - off}</span>
+					<span className="num">฿{food - off + (resend?.fee ?? 0)}</span>
 				</div>
 			</div>
+			{resend && <ResendDetails t={t} details={resend} onEdit={onContinue} />}
 			<div className="btmcta">
 				{block && <p className="waitline mm">{t(block)}</p>}
-				<button className={`cta${busy ? " busy" : ""}`} disabled={blocked || busy || !!block} onClick={onContinue}>
-					<span className="mm">{t("continue")}</span>
+				<button className={`cta${busy ? " busy" : ""}`} disabled={blocked || busy || !!block} onClick={resend ? onResend : onContinue}>
+					<span className="mm">{t(resend ? "send" : "continue")}</span>
 					{!blocked && !block && <Icon name="right" />}
 				</button>
 			</div>
@@ -214,6 +228,12 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 		<main className="page">
 			<Progress at={2} />
 			<h1 className="h">{t("where")}</h1>
+			{!state?.saved_place && (
+				<p className="fillnote mm">
+					<Icon name="alert" />
+					<span>{t("fill_once")}</span>
+				</p>
+			)}
 			<div className="seg dark" role="radiogroup">
 				<button role="radio" aria-checked={mode === "delivery"} className="mm" onClick={() => setMode("delivery")}>
 					<Icon name="bag" />
@@ -789,11 +809,24 @@ export function Placed({ t, lang, state, trackUrl, onMenu }) {
 	);
 }
 
-export function Coupons({ t, stamps }) {
+const dayMonth = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+export function Coupons({ t, stamps, given = [] }) {
 	const per = stamps?.per ?? 10;
 	return (
 		<main className="page">
 			<h1 className="h">{t("coupons")}</h1>
+			{/* Coupons the shop gave, first and dark (mockup G3, 2026-12-24). */}
+			{given.map((g) => (
+				<div className="cp gift" key={g.id}>
+					<div className="v num">฿{Number(g.amount)}</div>
+					<div className="b">
+						<strong className="mm">{t("given_title")}</strong>
+						{g.note && <span className="mm">{g.note}</span>}
+						{g.expires_on && <span className="mm">{t("until", { d: dayMonth(g.expires_on) })}</span>}
+					</div>
+				</div>
+			))}
 			<div style={{ display: "flex", justifyContent: "center", padding: "6px 0 40px" }}>
 				<StampCard t={t} stamps={stamps} />
 			</div>

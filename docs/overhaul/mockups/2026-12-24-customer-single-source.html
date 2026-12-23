@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer matching and coupons</title>
+<meta name="claude:search" content="Phone-screen mockups for a restaurant POS and its customer order app: a request sheet that shows possible customer matches with Link and New customer buttons, the order app's address step with a saved latest address, and a sheet for giving a coupon to one customer. Side-by-side phone frames with short captions, like a design review board.">
+<style>
+:root{
+  --b100:#fff;--b200:#f7f7f7;--b300:#e8e8e8;--text:#1f1f1f;--muted:#767676;
+  --primary:#f9c80e;--primary-c:#6b4400;--secondary:#f39a2a;--secondary-c:#6a2f0d;
+  --success:#2fcf96;--success-c:#0f4d3c;--info:#3fb0ee;--info-c:#0d3d63;
+  --error:#f0706a;--error-c:#7a1d17;
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans Myanmar",sans-serif;
+  --card:0 1px 2px rgb(0 0 0/.04),0 2px 10px rgb(0 0 0/.04);
+  --ink:#1c1a17;--y:#ffc21a;--cream:#fffaf0;--obg:#ece4d6;--line:#eee3cf;--omute:#6d6252;--soft:#f4ecdc;
+}
+*{box-sizing:border-box;margin:0;min-width:0}
+body{font-family:var(--f);background:#e6e7e9;color:var(--text);padding:32px 24px 72px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.01em}
+.lede{color:#444;max-width:760px;margin:10px 0 0;line-height:1.55;font-size:15.5px}
+h2{font-size:20px;margin:52px 0 4px}
+.partsub{color:#555;font-size:14.5px;max-width:780px;line-height:1.5;margin-bottom:20px}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.step{width:360px;max-width:100%}
+.step h3{font-size:15px;margin-bottom:4px}
+.step p.c{font-size:13.5px;color:#555;line-height:1.45;margin-bottom:12px;min-height:80px}
+.phone{width:360px;max-width:100%;height:740px;background:var(--b200);border-radius:42px;overflow:hidden;position:relative;box-shadow:0 0 0 9px #1c1c1c,0 20px 40px rgba(0,0,0,.22)}
+.sb{height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px;font-weight:600;font-size:14px;background:var(--b100)}
+/* POS sheet */
+.under{padding:14px;opacity:.5}
+.under .t{height:150px;border-radius:12px;background:var(--b100);margin-bottom:10px;box-shadow:var(--card)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--b100);border-radius:22px 22px 0 0;padding:8px 16px 26px;max-height:88%;display:flex;flex-direction:column}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--b300);margin:0 auto 12px;flex:none}
+.sh{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.sh .t{flex:1}
+.sh b{font-size:19px;display:block}
+.sh .sub{font-size:13px;color:var(--muted);margin-top:2px}
+.tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:3px 8px;background:color-mix(in oklch,var(--secondary) 22%,white);color:var(--secondary-c)}
+.body{overflow:hidden;flex:1}
+.match{border-radius:12px;background:color-mix(in oklch,var(--primary) 16%,white);padding:10px 12px 4px;margin-bottom:10px}
+.match .hd{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--primary-c)}
+.match .hd small{display:block;font-weight:400;font-size:12px;color:#6d5a2a}
+.cand{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid color-mix(in oklch,var(--primary) 30%,white)}
+.cand:first-of-type{margin-top:8px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--secondary);color:var(--secondary-c);display:grid;place-items:center;font-size:12px;font-weight:900;flex:none}
+.cand .tx{flex:1;line-height:1.3}
+.cand .tx b{font-size:14.5px;display:block}
+.cand .tx small{font-size:12px;color:#5a4a1e}
+mark{background:color-mix(in oklch,var(--primary) 55%,white);border-radius:3px;padding:0 2px;color:inherit}
+.lk{height:36px;padding:0 14px;border-radius:8px;background:var(--text);color:#fff;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.newc{display:flex;align-items:center;gap:10px;width:100%;padding:11px 0 9px;border-top:1px solid color-mix(in oklch,var(--primary) 30%,white);font-size:14px;font-weight:600;text-align:left}
+.newc .ic{width:34px;height:34px;border-radius:10px;background:var(--b100);display:grid;place-items:center;flex:none}
+.newc small{display:block;font-weight:400;font-size:12px;color:#5c5c5c}
+.linked{display:flex;align-items:center;gap:10px;border-radius:12px;background:color-mix(in oklch,var(--success) 15%,white);padding:10px 12px;margin-bottom:10px;font-size:14px}
+.linked .ic{width:28px;height:28px;border-radius:8px;background:color-mix(in oklch,var(--success) 32%,white);color:var(--success-c);display:grid;place-items:center;flex:none}
+.linked .tx{flex:1;font-weight:700;line-height:1.3}
+.linked small{display:block;font-weight:400;font-size:12px;color:#2f5a4c}
+.linked u{font-size:12px;font-weight:600;color:var(--muted);text-underline-offset:2px}
+.chk{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--b200);margin-top:8px;font-size:14px}
+.chk .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;background:color-mix(in oklch,var(--success) 25%,white);color:var(--success-c)}
+.chk .ic.need{background:color-mix(in oklch,var(--primary) 45%,white);color:var(--primary-c)}
+.chk .tx{flex:1;line-height:1.35}
+.chk small{display:block;font-size:12px;color:var(--muted)}
+.lines{margin-top:12px;font-size:14px}
+.lines div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--b300)}
+.why{font-size:12.5px;color:var(--muted);text-align:center;margin-top:12px}
+.btns{display:flex;gap:10px;margin-top:8px;flex:none}
+.btn{flex:1;height:50px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15.5px}
+.btn.x{background:color-mix(in oklch,var(--error) 16%,white);color:var(--error-c)}
+.btn.p{background:var(--primary);color:var(--primary-c);flex:1.6}
+.btn.p[disabled]{background:var(--b300);color:#8a8a8a}
+/* Telegram */
+.tg{background:#9bb57c;padding:16px 12px;height:694px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.bub{background:#fff;border-radius:14px 14px 14px 4px;padding:8px 11px 6px;font-size:14px;line-height:1.45;max-width:88%;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+.bub small{display:block;text-align:right;font-size:11px;color:#5f6b6b}
+.bub .who{font-size:13px;font-weight:700;color:#2a7ab0}
+.kb{display:flex;gap:4px;max-width:88%}
+.kb span{flex:1;text-align:center;background:#4d6338;color:#fff;border-radius:8px;padding:8px;font-size:13.5px;font-weight:600}
+/* Order App */
+.op{background:var(--obg)}
+.nav{height:52px;display:flex;align-items:center;justify-content:center;background:var(--cream);border-bottom:1px solid var(--line);font-weight:800;font-size:14.5px;position:relative;color:var(--ink)}
+.nav .bk{position:absolute;left:12px;width:36px;height:36px;border-radius:12px;background:var(--obg);display:grid;place-items:center}
+.pg{padding:14px 16px;color:var(--ink)}
+.prog{display:flex;gap:6px;margin-bottom:12px}.prog i{flex:1;height:4px;border-radius:2px;background:#d6c9b1}.prog i.on{background:var(--ink)}
+.h{font-weight:900;font-size:22px;line-height:1.4}
+.note{display:flex;gap:10px;align-items:flex-start;background:#fff2c8;border-radius:14px;padding:11px 12px;margin-top:10px;font-size:13.5px;line-height:1.5}
+.note svg{width:18px;height:18px;margin-top:2px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mode div{background:var(--cream);border-radius:14px;padding:10px 12px;font-weight:800;font-size:14px;border:2px solid transparent}
+.mode .on{border-color:var(--ink)}
+.lbl{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--omute);text-transform:uppercase;margin:14px 0 4px}
+.lbl.new{letter-spacing:0;text-transform:none;font-size:12.5px;color:var(--ink)}
+.input{display:block;width:100%;border-radius:14px;background:var(--cream);padding:12px 14px;margin-top:6px;font-size:14px;box-shadow:inset 0 0 0 1.5px #d6c9b1;color:#6d6252}
+.input.f{color:var(--ink)}
+.known{display:flex;align-items:center;justify-content:space-between;background:var(--cream);border-radius:14px;padding:12px 14px;margin-top:6px;font-weight:700;font-size:14.5px}
+.known u{font-size:12.5px;color:var(--omute);text-underline-offset:2px}
+.place{display:flex;gap:12px;align-items:center;padding:11px 13px;border-radius:16px;background:var(--cream);margin-top:6px;box-shadow:0 4px 10px rgba(60,40,10,.06)}
+.place.on{outline:2px solid var(--ink);background:#fff2c8}
+.place .ic{width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center;flex:none}
+.place b{display:block;font-size:14px}
+.place small{font-size:12px;color:var(--omute)}
+.place .fee{margin-left:auto;font-size:12.5px;font-weight:800}
+.cta{position:absolute;left:16px;right:16px;bottom:16px;height:52px;border-radius:15px;background:var(--ink);color:var(--y);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+.cp{display:flex;border-radius:16px;overflow:hidden;margin-top:10px;background:#fff2c8;border:1.5px dashed var(--ink)}
+.cp .l{width:84px;display:grid;place-items:center;font-weight:900;font-size:19px;border-right:1.5px dashed var(--ink)}
+.cp .r{padding:11px 12px;font-size:12.5px;line-height:1.5}
+.cp .r strong{display:block;font-size:14px}
+.cp.gift{background:var(--ink);color:var(--y);border-style:solid}
+.cp.gift .l{border-color:var(--y)}
+.cp.gift .r{color:#f3e6c4}
+.cp.gift .r strong{color:var(--y)}
+/* Give coupon */
+.field{margin-top:12px}
+.field label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+.field label i{font-style:normal;color:var(--muted);font-weight:400}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips span{height:40px;min-width:64px;padding:0 12px;border-radius:8px;background:var(--b200);display:grid;place-items:center;font-weight:700;font-size:14.5px;border:1.5px solid var(--b300)}
+.chips .on{background:color-mix(in oklch,var(--primary) 30%,white);border-color:var(--primary);color:var(--primary-c)}
+.pin{height:46px;border-radius:8px;border:1.5px solid var(--b300);padding:0 12px;display:flex;align-items:center;font-size:15px;color:#999}
+.pin.f{color:var(--text)}
+.cust{padding:0}
+.crow{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--b300);font-size:14px}
+.crow span{color:var(--muted)}
+.cbox{border-radius:12px;background:var(--b200);padding:10px 12px;margin-top:12px}
+.cbox .hd{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:14px}
+.sbtn{height:34px;padding:0 12px;border-radius:8px;background:var(--b100);border:1.5px solid var(--b300);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.given{display:flex;justify-content:space-between;font-size:13px;padding:8px 0 2px;border-top:1px solid var(--b300);margin-top:8px}
+.given small{color:var(--muted)}
+.foot{margin-top:56px;color:#555;font-size:13.5px;line-height:1.6;max-width:780px}
+.calls{margin:8px 0 0 18px;padding:0}
+.ln{display:grid;grid-template-columns:1fr auto;column-gap:10px;padding:11px 0;border-bottom:1px solid var(--line);align-items:center}
+.ln:last-child{border-bottom:0}
+.ln b{font-size:14.5px;line-height:1.5}
+.ln small{display:block;font-size:12px;color:var(--omute)}
+.ln .p{font-weight:800;font-size:14px}
+.ln.gone b,.ln.gone .p{text-decoration:line-through;color:#6d6252}
+.ln .rm{grid-column:1/-1;justify-self:start;margin-top:6px;font-size:13px;font-weight:700;color:#9a3412;padding:4px 0}
+.gonebox{display:flex;gap:10px;align-items:flex-start;background:#fde3d3;color:#7a2a0c;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.5}
+.gonebox svg{width:18px;height:18px;margin-top:2px}
+.ocard{background:var(--cream);border-radius:18px;padding:2px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:10px}
+.tot{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;color:var(--warm,#4a4237)}
+.tot.big{font-size:17px;font-weight:800;color:var(--ink);padding:9px 0 8px;border-top:1px solid var(--line);margin-top:3px}
+.det{background:var(--cream);border-radius:18px;padding:12px 14px;box-shadow:0 6px 14px rgba(60,40,10,.08);margin-top:6px}
+.det .top{display:flex;align-items:center;gap:10px}
+.det .top .ic{width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center;flex:none}
+.det .top b{flex:1;font-size:14.5px;line-height:1.4}
+.det .top u{font-size:13px;font-weight:700;color:var(--ink);text-underline-offset:3px;padding:8px 0 8px 8px}
+.det .rows{margin-top:8px;font-size:13.5px;line-height:1.6;color:#4a4237}
+.det .rows div{display:flex;gap:8px}
+.det .rows span{width:62px;flex:none;color:var(--omute)}
+.octa{position:absolute;left:16px;right:16px;bottom:16px;box-shadow:0 -14px 14px var(--obg);height:52px;border-radius:15px;background:var(--ink);color:var(--y);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.octa.off{background:#d6cbb6;color:#544b3e}
+.arrow{font-size:13px;color:#555;margin-top:10px}
+@media(max-width:600px){body{padding:20px 12px 60px}.row{gap:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Customer matching, coupons and resending after a stock check</h1>
+<p class="lede">These mockups follow the approved design: every Messenger chat ends up on one customer, an admin decides possible matches before Approve, the Order App keeps the latest address, and admins can give a coupon to one customer. Coupons are only used in the Order App. Names and numbers are samples.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="link" viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 7h12l1 14H5zM9 7a3 3 0 0 1 6 0"/></symbol>
+  <symbol id="gift" viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></symbol>
+</svg>
+
+<h2>1 · Order requests: a possible match</h2>
+<p class="partsub">The request sheet's top row replaces "New customer · Link to existing" whenever a match is found. Approve stays off until one row is picked.</p>
+<div class="row">
+  <div class="step">
+    <h3>M1 · Match found, waiting for you</h3>
+    <p class="c">Same name, and the same address or phone. The matching part is highlighted. Up to 3 rows, then "New customer" at the bottom.</p>
+    <div class="phone">
+      <div class="sb"><span>11:42</span><span>●●●</span></div>
+      <div class="under"><div class="t"></div><div class="t"></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Aye Aye</b><div class="sub">Delivery</div></div><span class="tag">To approve</span></div>
+        <div class="body">
+          <div class="match">
+            <div class="hd"><span>Possible match<small>Is this an old customer? Their Messenger goes on the one you link.</small></span></div>
+            <div class="cand"><span class="av">AA</span><span class="tx"><b>Aye Aye</b><small><mark>Rich Park</mark> · 081 234 5678</small></span><span class="lk"><svg class="i"><use href="#link"/></svg>Link</span></div>
+            <div class="cand"><span class="av">AA</span><span class="tx"><b>Aye Aye</b><small>Lumpini A · <mark>089 555 0101</mark></small></span><span class="lk"><svg class="i"><use href="#link"/></svg>Link</span></div>
+            <button class="newc"><span class="ic"><svg class="i"><use href="#plus"/></svg></span><span>New customer<small>None of these. A new one is made at payment.</small></span></button>
+          </div>
+          <div class="chk"><span class="ic"><svg class="i"><use href="#check"/></svg></span><span class="tx">Delivery fee ฿20<small>Rich Park</small></span></div>
+          <div class="lines">
+            <div><span>2 × မုန့်ဟင်းခါး</span><span class="num">฿180</span></div>
+            <div><span>1 × လက်ဖက်သုပ်</span><span class="num">฿80</span></div>
+          </div>
+        </div>
+        <p class="why">Waiting for the customer match</p>
+        <div class="btns"><span class="btn x">Cancel…</span><button class="btn p" disabled>Approve</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>M2 · After Link</h3>
+    <p class="c">The row turns into the usual linked row with their order count. Approve is on. "Change" still opens the picker.</p>
+    <div class="phone">
+      <div class="sb"><span>11:43</span><span>●●●</span></div>
+      <div class="under"><div class="t"></div><div class="t"></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Aye Aye</b><div class="sub">Delivery</div></div><span class="tag">To approve</span></div>
+        <div class="body">
+          <div class="linked"><span class="ic"><svg class="i"><use href="#link"/></svg></span><span class="tx">Aye Aye<small>Linked · 12 orders, last 18 Dec</small></span><u>Change</u></div>
+          <div class="chk"><span class="ic"><svg class="i"><use href="#check"/></svg></span><span class="tx">Delivery fee ฿20<small>Rich Park</small></span></div>
+          <div class="lines">
+            <div><span>2 × မုန့်ဟင်းခါး</span><span class="num">฿180</span></div>
+            <div><span>1 × လက်ဖက်သုပ်</span><span class="num">฿80</span></div>
+          </div>
+        </div>
+        <div class="btns"><span class="btn x">Cancel…</span><button class="btn p">Approve</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>M3 · Telegram, Admins group</h3>
+    <p class="c">A request with an open match gets no details and no Approve button, so the decision happens in the POS. Once linked or set to New customer, the normal Approve ping follows.</p>
+    <div class="phone">
+      <div class="sb"><span>11:42</span><span>●●●</span></div>
+      <div class="tg">
+        <div class="bub"><span class="who">Pillow</span><br>🆕 New request · Aye Aye<br>🔗 Possible match · Aye Aye (Rich Park)<small>11:42</small></div>
+        <div class="bub"><span class="who">Pillow</span><br>Aye Aye · Delivery · Rich Park<br>2 × မုန့်ဟင်းခါး, 1 × လက်ဖက်သုပ်<br>Fee ฿20 · Total ฿280<small>11:43</small></div>
+        <div class="kb"><span>Approve</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>2 · Order App: the address step</h2>
+<p class="partsub">The note shows only to customers whose chat isn't on a customer yet. "Latest Address" replaces the "Saved place" heading. The Burmese lines are drafts for you to correct.</p>
+<div class="row">
+  <div class="step">
+    <h3>A1 · First order through the app</h3>
+    <p class="c">Your line sits under the heading, before the fields.<br>Burmese draft: <span lang="my">လိပ်စာ မပြောင်းသရွေ့ နောက်တစ်ခါ ဒီအကွက်တွေ ထပ်ဖြည့်စရာ မလိုတော့ပါဘူး</span></p>
+    <div class="phone op">
+      <div class="sb" style="background:var(--cream)"><span>12:05</span><span>●●●</span></div>
+      <div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div>
+      <div class="pg">
+        <div class="prog"><i class="on"></i><i class="on"></i><i></i></div>
+        <div class="h">Where should we bring it?</div>
+        <div class="note"><svg class="i"><use href="#info"/></svg><span>You won't need to fill these fields next time as long as the address doesn't change.</span></div>
+        <div class="mode"><div class="on">Delivery</div><div>Pickup</div></div>
+        <div class="lbl">Name</div><div class="input">Your name</div>
+        <div class="lbl">Phone</div><div class="input num">08x xxx xxxx</div>
+        <div class="lbl">Our places</div>
+        <div class="place"><span class="ic"><svg class="i"><use href="#home"/></svg></span><span><b>Rich Park</b><small>Building A, B, C</small></span><span class="fee num">฿20</span></div>
+        <div class="place"><span class="ic"><svg class="i"><use href="#home"/></svg></span><span><b>Lumpini A</b><small>Tower 1, 2</small></span><span class="fee num">฿20</span></div>
+      </div>
+      <div class="cta">Continue</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>A2 · Returning customer</h3>
+    <p class="c">Name with Edit, phone filled, and their latest address picked. One tap on Continue.<br>Burmese draft heading: <span lang="my">နောက်ဆုံးသုံးခဲ့တဲ့ လိပ်စာ</span></p>
+    <div class="phone op">
+      <div class="sb" style="background:var(--cream)"><span>12:05</span><span>●●●</span></div>
+      <div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div>
+      <div class="pg">
+        <div class="prog"><i class="on"></i><i class="on"></i><i></i></div>
+        <div class="h">Where should we bring it?</div>
+        <div class="mode"><div class="on">Delivery</div><div>Pickup</div></div>
+        <div class="lbl">Name</div><div class="known">Aye Aye <u>Edit</u></div>
+        <div class="lbl">Phone</div><div class="input f num">081 234 5678</div>
+        <div class="lbl new">Latest Address</div>
+        <div class="place on"><span class="ic"><svg class="i"><use href="#home"/></svg></span><span><b>Rich Park, Building B</b><small class="num">081 234 5678</small></span><span class="fee num">฿20</span></div>
+        <div class="lbl">Somewhere else</div>
+        <div class="place"><span class="ic"><svg class="i"><use href="#home"/></svg></span><span><b>Our places</b><small>8 places from ฿20</small></span></div>
+      </div>
+      <div class="cta">Continue</div>
+    </div>
+  </div>
+</div>
+
+<h2>3 · Give a coupon to one customer</h2>
+<p class="partsub">Admins only, from the customer's sheet in Customers. The coupon appears in that customer's Order App and is used like a stamp coupon, one per order. It is never offered in the POS.</p>
+<div class="row">
+  <div class="step">
+    <h3>G1 · Customer sheet</h3>
+    <p class="c">A Coupons box under the Messenger row: coupons waiting and Give coupon. A customer without Messenger can still get one; it shows once they order through the app.</p>
+    <div class="phone">
+      <div class="sb"><span>15:10</span><span>●●●</span></div>
+      <div class="under"><div class="t"></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Aye Aye</b><div class="sub">12 orders · last 18 Dec</div></div></div>
+        <div class="body cust">
+          <div class="crow"><span>Phone</span>081 234 5678</div>
+          <div class="crow"><span>Address</span>Rich Park, Building B</div>
+          <div class="linked"  style="margin-top:12px"><span class="ic"><svg class="i"><use href="#link"/></svg></span><span class="tx">Messenger<small>Aye Aye (Facebook)</small></span><u>Unlink</u></div>
+          <div class="cbox">
+            <div class="hd"><span>Coupons</span><span class="sbtn"><svg class="i"><use href="#gift"/></svg>Give coupon</span></div>
+            <div class="given"><span>฿100 · Thank you for 1 year<br><small>From you · until 31 Jan</small></span><small>Waiting</small></div>
+            <div class="given"><span>฿69 · stamp card<br><small>10 stamps</small></span><small>Waiting</small></div>
+          </div>
+        </div>
+        <div class="btns"><span class="btn" style="background:var(--b200)">New delivery</span><span class="btn p">Save</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>G2 · Give coupon</h3>
+    <p class="c">Amount (quick picks or type one), an optional note the customer sees, and an optional end date.</p>
+    <div class="phone">
+      <div class="sb"><span>15:10</span><span>●●●</span></div>
+      <div class="under"><div class="t"></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="sh"><div class="t"><b>Give coupon</b><div class="sub">To Aye Aye · used in the Order App</div></div></div>
+        <div class="body">
+          <div class="field"><label>Amount off</label><div class="chips num"><span>฿50</span><span>฿69</span><span class="on">฿100</span><span>Other</span></div></div>
+          <div class="field"><label>Note <i>(optional, the customer sees it)</i></label><div class="pin f">Thank you for 1 year</div></div>
+          <div class="field"><label>Ends <i>(optional)</i></label><div class="pin f num">31 Jan 2027</div></div>
+        </div>
+        <div class="btns"><span class="btn x">Cancel</span><span class="btn p">Give ฿100 coupon</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>G3 · Order App, Coupons</h3>
+    <p class="c">Given coupons sit on top in dark, with your note and the end date; stamp coupons stay as today.<br>Burmese draft: <span lang="my">Shal Phyoke က ပေးတဲ့ coupon</span></p>
+    <div class="phone op">
+      <div class="sb" style="background:var(--cream)"><span>16:30</span><span>●●●</span></div>
+      <div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div>
+      <div class="pg">
+        <div class="h">Coupons</div>
+        <div class="cp gift"><span class="l num">฿100</span><span class="r"><strong lang="my">Shal Phyoke က ပေးတဲ့ coupon</strong>Thank you for 1 year<br>Until 31 Jan</span></div>
+        <div class="cp"><span class="l num">฿69</span><span class="r"><strong lang="my">฿69 လျှော့</strong><span lang="my">Order တစ်ခုမှာ တစ်ခုပဲ သုံးလို့ရပါတယ်</span></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>4 · After a stock check: fix the cart and send again</h2>
+<p class="partsub">When the shop's count comes back short, the customer lands on the cart as today. New: their delivery or pickup details sit under the totals with Edit. "Send order" sends the fixed cart with the same details and goes straight to the waiting screen; Edit opens the address step as today.</p>
+<div class="row">
+  <div class="step"><h3>R1 · Back from the stock check</h3><p class="c">The sold-out dish is struck through with Remove. Send order stays off until it's removed or the amount is lowered.</p><div class="phone op"><div class="sb" style="background:var(--cream)"><span>12:14</span><span>●●●</span></div><div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div><div class="pg"><div class="prog"><i class="on"></i><i></i><i></i></div><div class="h">Cart</div><div class="gonebox"><svg class="i"><use href="#alert"/></svg><span>လက်ဖက်သုပ် just sold out. Remove it to go on.</span></div><div class="ocard"><div class="ln"><span><b>မုန့်ဟင်းခါး</b><small>ကြက်ဥ</small></span><span class="p num">฿138</span></div><div class="ln gone"><span><b>လက်ဖက်သုပ်</b><small>Sold out today</small></span><span class="p num">฿80</span><span class="rm">Remove</span></div></div><div class="ocard"><div class="tot"><span>Food</span><span class="num">฿138</span></div><div class="tot"><span>Delivery</span><span class="num">฿20</span></div><div class="tot big"><span>Total</span><span class="num">฿158</span></div></div><div class="lbl new">Delivery details</div><div class="det"><div class="top"><span class="ic"><svg class="i"><use href="#home"/></svg></span><b>Deliver</b><u>Edit</u></div><div class="rows"><div><span>Name</span>Aye Aye</div><div><span>Phone</span><span class="num" style="width:auto;color:inherit">081 234 5678</span></div><div><span>Address</span>Rich Park, Building B</div></div></div></div><div class="octa off"><span>Send order</span></div></div></div>
+  <div class="step"><h3>R2 · Fixed, ready to send</h3><p class="c">The fee is already known (a nearby place, or the fee the shop set), so the total is final. One tap, then the waiting screen.</p><div class="phone op"><div class="sb" style="background:var(--cream)"><span>12:14</span><span>●●●</span></div><div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div><div class="pg"><div class="prog"><i class="on"></i><i></i><i></i></div><div class="h">Cart</div><div class="ocard"><div class="ln"><span><b>မုန့်ဟင်းခါး</b><small>ကြက်ဥ</small></span><span class="p num">฿138</span></div></div><div class="ocard"><div class="tot"><span>Food</span><span class="num">฿138</span></div><div class="tot"><span>Delivery</span><span class="num">฿20</span></div><div class="tot big"><span>Total</span><span class="num">฿158</span></div></div><div class="lbl new">Delivery details</div><div class="det"><div class="top"><span class="ic"><svg class="i"><use href="#home"/></svg></span><b>Deliver</b><u>Edit</u></div><div class="rows"><div><span>Name</span>Aye Aye</div><div><span>Phone</span><span class="num" style="width:auto;color:inherit">081 234 5678</span></div><div><span>Address</span>Rich Park, Building B</div></div></div></div><div class="octa"><span>Send order</span><span>→</span></div></div><p class="arrow">Send order → "Waiting for the shop" (as today)</p></div>
+  <div class="step"><h3>R3 · A pickup order</h3><p class="c">Same card for pickup, without an address or a fee line.<br>Burmese drafts: <span lang="my">ပို့ရမယ့် အချက်အလက်</span> · <span lang="my">လာယူမယ့် အချက်အလက်</span> · Edit <span lang="my">ပြင်မယ်</span> · Send <span lang="my">Order တင်မယ်</span></p><div class="phone op"><div class="sb" style="background:var(--cream)"><span>12:14</span><span>●●●</span></div><div class="nav"><span class="bk"><svg class="i"><use href="#back"/></svg></span>Shal Phyoke</div><div class="pg"><div class="prog"><i class="on"></i><i></i><i></i></div><div class="h">Cart</div><div class="ocard"><div class="ln"><span><b>မုန့်ဟင်းခါး</b><small>ကြက်ဥ</small></span><span class="p num">฿138</span></div></div><div class="ocard"><div class="tot"><span>Food</span><span class="num">฿138</span></div><div class="tot big"><span>Total</span><span class="num">฿138</span></div></div><div class="lbl new">Pickup details</div><div class="det"><div class="top"><span class="ic"><svg class="i"><use href="#bag"/></svg></span><b>Pick up at the shop</b><u>Edit</u></div><div class="rows"><div><span>Name</span>Aye Aye</div><div><span>Phone</span><span class="num" style="width:auto;color:inherit">081 234 5678</span></div></div></div></div><div class="octa"><span>Send order</span><span>→</span></div></div></div>
+</div>
+
+<div class="foot">
+  <b>My calls, for you to check</b>
+  <ul class="calls">
+    <li>The match box uses the soft yellow already used for "needs you"; it isn't an error.</li>
+    <li>Linking keeps this order's typed name, phone and address; the customer is updated at payment, as today.</li>
+    <li>The note goes above Delivery/Pickup so it's read before typing.</li>
+    <li>Quick amounts ฿50 / ฿69 / ฿100; ฿69 matches the stamp coupon.</li>
+    <li>Given coupons show in dark so customers can tell them from stamp coupons.</li>
+    <li>After a stock check the button reads "Send order" (the address step's own button), not Continue, since it sends.</li>
+    <li>The details card shows only when the request was already sent once; a first cart is unchanged.</li>
+    <li>A delivery to a typed address keeps the fee the shop already set, so the shop isn't asked for the fee again.</li>
+  </ul>
+</div>
+</div>
+</body>
+</html>

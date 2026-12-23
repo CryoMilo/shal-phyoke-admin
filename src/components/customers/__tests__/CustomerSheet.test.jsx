@@ -3,7 +3,10 @@ import { describe, it, expect, vi, afterEach, beforeAll } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import CustomerSheet from "../CustomerSheet";
 
-const { update, link, auth } = vi.hoisted(() => ({ update: vi.fn(() => Promise.resolve({})), link: vi.fn(() => Promise.resolve()), auth: { isAdmin: true } }));
+const { update, link, auth, give, coupons } = vi.hoisted(() => ({
+	update: vi.fn(() => Promise.resolve({})), link: vi.fn(() => Promise.resolve()), auth: { isAdmin: true }, give: vi.fn(() => Promise.resolve("g9")),
+	coupons: { given: [{ id: "g1", amount: 100, note: "Thank you for 1 year", expires_on: "2027-01-31", given_by: "damian" }], stamp: { coupons: 1, value: 69 } },
+}));
 vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
 const CHATS = [
 	{ psid: "PSID-NEW", messenger_name: "Ko Ko", last_at: "2026-12-20T05:00:00Z", customer_id: null, customer_name: null },
@@ -14,6 +17,8 @@ vi.mock("../../../queries/customers", () => ({
 	useCustomerOrders: () => ({ data: [], isPending: false }),
 	useMessengerChats: () => ({ data: CHATS, isPending: false }),
 	useLinkMessenger: () => ({ mutateAsync: link, isPending: false }),
+	useCustomerCoupons: (id, enabled) => ({ data: enabled ? coupons : undefined, isPending: false }),
+	useGiveCoupon: () => ({ mutateAsync: give, isPending: false }),
 }));
 vi.mock("../../../utils/toastUtils", () => ({ showToast: { success: vi.fn() } }));
 
@@ -100,5 +105,36 @@ describe("CustomerSheet", () => {
 		await act(() => fireEvent.click(screen.getByRole("button", { name: "Unlink" })));
 		expect(link).toHaveBeenCalledWith({ customerId: "c1", psid: null });
 		expect(screen.getByRole("button", { name: "Link a Messenger chat" })).toBeTruthy();
+	});
+});
+
+describe("CustomerSheet: coupons (mockup G1–G2, 2026-12-24)", () => {
+	it("staff see no Coupons box", () => {
+		auth.isAdmin = false;
+		render(<CustomerSheet customer={HLA} onClose={vi.fn()} />);
+		expect(screen.queryByText("Coupons")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Give coupon" })).toBeNull();
+		auth.isAdmin = true;
+	});
+	it("admins see waiting coupons and Give coupon", () => {
+		render(<CustomerSheet customer={HLA} onClose={vi.fn()} />);
+		expect(screen.getByText("฿100 · Thank you for 1 year")).toBeTruthy();
+		expect(screen.getByText("฿69 · stamp card")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Give coupon" })).toBeTruthy();
+	});
+	it("gives a picked amount with a note", async () => {
+		render(<CustomerSheet customer={HLA} onClose={vi.fn()} />);
+		fireEvent.click(screen.getByRole("button", { name: "Give coupon" }));
+		fireEvent.click(screen.getByRole("radio", { name: "฿100" }));
+		fireEvent.change(screen.getByLabelText("Note (optional, the customer sees it)"), { target: { value: "Thank you for 1 year" } });
+		await act(() => fireEvent.click(screen.getByRole("button", { name: "Give ฿100 coupon" })));
+		expect(give).toHaveBeenCalledWith({ customerId: "c1", amount: 100, note: "Thank you for 1 year", expires: null });
+	});
+	it("Other with 12.5 keeps Give disabled", () => {
+		render(<CustomerSheet customer={HLA} onClose={vi.fn()} />);
+		fireEvent.click(screen.getByRole("button", { name: "Give coupon" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Other" }));
+		fireEvent.change(screen.getByLabelText("Amount off"), { target: { value: "12.5" } });
+		expect(screen.getByRole("button", { name: /^Give ฿/ }).disabled).toBe(true);
 	});
 });

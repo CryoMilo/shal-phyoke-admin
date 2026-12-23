@@ -47,6 +47,13 @@ export const reopenAt = (pause) => {
 // Read the state again every few seconds: while the shop is answering, or while the cart waits on the 2-order cap.
 // A remove or quantity change clears a line's mark to undefined; only a real count locks the cart.
 // A visit fills its cart from the saved order only once: a cart the customer emptied stays empty (Damian, 2026-12-22).
+// A request the stock count sent back to the cart: the details it was sent with (null for a cart not sent yet).
+// fee is known only once the shop set it (or a nearby place / pickup).
+export const resendOf = (d) =>
+	d?.status === "collecting" && d.fulfilment && d.stock_done === false
+		? { fulfilment: d.fulfilment, address: d.address ?? null, phone: d.phone ?? null, name: d.messenger_name ?? null, fee: d.fee_done ? Number(d.fee ?? 0) : null }
+		: null;
+
 export const restoresCart = (d, local) =>
 	!!d && !local.cart.length && local.draftId !== d.id && ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait"].includes(d.status);
 

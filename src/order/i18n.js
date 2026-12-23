@@ -54,7 +54,14 @@ const my = {
 	where: "ပို့ပေးရမလား လာယူမလား",
 	deliver: "ပို့ပေးပါ",
 	pickup: "လာယူမယ်",
-	saved: "သိမ်းထားတဲ့ နေရာ",
+	saved: "နောက်ဆုံးသုံးခဲ့တဲ့ လိပ်စာ", // draft
+	fill_once: "လိပ်စာ မပြောင်းသရွေ့ နောက်တစ်ခါ ဒီအကွက်တွေ ထပ်ဖြည့်စရာ မလိုတော့ပါဘူး", // draft
+	given_title: "Shal Phyoke က ပေးတဲ့ coupon", // draft
+	resend_delivery: "ပို့ရမယ့် အချက်အလက်", // draft
+	resend_pickup: "လာယူမယ့် အချက်အလက်", // draft
+	resend_pick: "ဆိုင်မှာ လာယူမယ်", // draft
+	resend_address: "လိပ်စာ", // draft
+	until: "{d} အထိ", // draft
 	nearby: "အနီးနားက နေရာများ",
 	new_place: "တခြားနေရာ", // draft
 	other_desc: "Bolt / Grab နဲ့ ပို့ပေးမယ် · ပို့ခ ဆိုင်က တွက်ပေးမယ်", // draft
@@ -213,7 +220,14 @@ const en = {
 	where: "Delivery or pickup",
 	deliver: "Deliver",
 	pickup: "Pick up",
-	saved: "Saved place",
+	saved: "Latest Address",
+	fill_once: "You won't need to fill these fields next time as long as the address doesn't change.",
+	given_title: "Coupon from Shal Phyoke",
+	resend_delivery: "Delivery details",
+	resend_pickup: "Pickup details",
+	resend_pick: "Pick up at the shop",
+	resend_address: "Address",
+	until: "Until {d}",
 	nearby: "Nearby · we deliver",
 	new_place: "Other",
 	other_desc: "Deliver with Bolt/Grab · we work out the fee",

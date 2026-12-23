@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createHmac } from "node:crypto";
-import { verifySignature, parseEvents, humanIsHere, menuText, toHistory, systemPrompt, DEFAULT_PERSONALITY, APP_ID } from "./bot";
+import { verifySignature, parseEvents, APP_ID } from "./bot";
 
 const sign = (body: string, secret: string) => "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
 
@@ -57,71 +57,5 @@ describe("parseEvents", () => {
 		expect(parseEvents(page([{ sender: { id: "U1" }, read: { watermark: 1 } }, { sender: { id: "U1" }, delivery: {} }]))).toEqual([]);
 		expect(parseEvents({ object: "instagram", entry: [] })).toEqual([]);
 		expect(parseEvents(null)).toEqual([]);
-	});
-});
-
-describe("humanIsHere", () => {
-	const now = new Date("2026-12-21T10:00:00Z");
-	it("stays quiet for 30 minutes after a person replies", () => {
-		expect(humanIsHere("2026-12-21T09:31:00Z", now)).toBe(true);
-		expect(humanIsHere("2026-12-21T09:29:00Z", now)).toBe(false);
-		expect(humanIsHere(null, now)).toBe(false);
-	});
-});
-
-describe("menuText", () => {
-	const dish = (o: object) => ({ name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 69, category: "Noodles", aliases: [], is_active: true, tags: null, ...o });
-	it("one line per dish: names, category, search words, whether it's on now; never a price", () => {
-		const out = menuText([dish({ aliases: ["mohinga"] }), dish({ name_burmese: "ပဲကြော်", name_english: "Bean fried", price: 10, category: "Extra", is_active: false })], "day");
-		expect(out).toBe("မုန့်ဟင်းခါး | Mohinga | Noodles | mohinga | NOW\nပဲကြော် | Bean fried | Extra |  | SOLD OUT");
-		expect(out).not.toMatch(/฿|69/);
-	});
-	it("a dish held out by a shared item reads SOLD OUT too", () => {
-		expect(menuText([dish({ out_by: ["ကြက်ပေါင်"] })], "day")).toBe("မုန့်ဟင်းခါး | Mohinga | Noodles |  | SOLD OUT");
-	});
-	it("marks a night dish NOT NOW in the day", () => {
-		expect(menuText([dish({ tags: ["night"] })], "day")).toContain("NOT NOW (night menu)");
-	});
-	it("lists a set's contents and a dish's add-ons", () => {
-		const out = menuText([dish({ set: ["ကြက်ဥ", "ထမင်း"], extras: [{ id: "x1", name: "ပဲကြော်", price: 10 }, { id: "x2", name: "ငါးဖယ်", price: 15 }] })], "day");
-		expect(out).toContain("SET: ကြက်ဥ, ထမင်း");
-		expect(out).toContain("add-ons: ပဲကြော်, ငါးဖယ်");
-		expect(out).not.toMatch(/10|15/);
-	});
-});
-
-describe("systemPrompt", () => {
-	it("names Pillow and forbids amounts", () => {
-		const p = systemPrompt("");
-		expect(p).toContain("Pillow");
-		expect(p).toMatch(/never write an amount/i);
-	});
-	it("uses the admins' personality but keeps the locked rules", () => {
-		const p = systemPrompt("", { personality: "Be cheerful.", notes: "" });
-		expect(p).toContain("Be cheerful.");
-		expect(p).not.toContain(DEFAULT_PERSONALITY);
-		expect(p).toMatch(/never write an amount/i);
-		expect(p).toContain('intent "who_are_you"');
-	});
-	it("falls back to the default personality when it is blank", () => expect(systemPrompt("", { personality: "  ", notes: "" })).toContain(DEFAULT_PERSONALITY));
-	it("adds the shop notes, unless they carry an amount", () => {
-		expect(systemPrompt("", { personality: "", notes: "Closed on 31 Dec." })).toContain("Closed on 31 Dec.");
-		expect(systemPrompt("", { personality: "", notes: "Blitz D is ฿20" })).not.toContain("Blitz D");
-	});
-});
-
-describe("toHistory", () => {
-	it("customer turns are 'user'; the bot's and a person's replies are 'model'", () => {
-		expect(
-			toHistory([
-				{ role: "customer", text: "hi" },
-				{ role: "bot", text: "မင်္ဂလာပါ" },
-				{ role: "human", text: "ok" },
-			]),
-		).toEqual([
-			{ role: "user", parts: [{ text: "hi" }] },
-			{ role: "model", parts: [{ text: "မင်္ဂလာပါ" }] },
-			{ role: "model", parts: [{ text: "ok" }] },
-		]);
 	});
 });
