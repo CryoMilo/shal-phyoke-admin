@@ -1245,3 +1245,7 @@ Built: plus codes are worked out in the page (open standard, no service). The ma
 ## 2026-12-23 · Map showed "Access blocked"
 
 Damian saw OpenStreetMap's "Access blocked" picture instead of the map. Cause: the order page sets no-referrer so the token in the link never leaks, and OSM refuses tile requests with no referrer (checked: 403 blocked image without one, real tile with the site's origin). Fix: map tiles alone send the site's origin (strict-origin), never the path. The rest of the page keeps no-referrer. Merged into develop; the returning-customer boards wait for his answer.
+
+## 2026-12-23 · Pin and plus code dropped
+
+Damian: "Nevermind with Pin rendering and Address code thing. We can have customer add their Building name / address." I took out the map, the pin, the plus code, the bot_orders.plus_code column (its migration had never reached production, so the file was deleted) and the staff Copy / Open in Maps. Kept: Other with "Deliver with Bolt/Grab", the "Building name or Address" placeholder and the folded nearby places. The production queue is back to 20261225100000 … 20261225101000. The returning-customer name with Edit (from the same mockup) is still waiting on his answer.
