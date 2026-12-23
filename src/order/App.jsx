@@ -10,6 +10,8 @@ import { AskCancel, SureCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, 
 
 const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
+// The coupon the cart holds: false, "stamp", or a given coupon's id; the page route takes { on, given }.
+const couponBody = (c) => ({ on: c === "stamp", given: c && c !== "stamp" ? c : null });
 const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, coupon: false, gone: [], goneSig: null, over: {} };
 
 // What this visit knows, kept for a reload of the Messenger window (sessionStorage, per link).
@@ -104,7 +106,7 @@ export default function App({ token }) {
 		s.draft.items.map((i, n) => ({ key: `${i.menu_item_id}:r${n}`, menu_item_id: i.menu_item_id, quantity: i.quantity, note: i.note, extras: i.extras ?? [], choices: i.choices ?? [], unit: Number(s.quote?.lines?.[n]?.unit_price ?? i.price ?? 0) }));
 	useEffect(() => {
 		if (!restoresCart(d, { cart: local.cart, draftId: local.draftId })) return;
-		patch({ draftId: d.id, coupon: d.coupon, cart: cartOf(state) });
+		patch({ draftId: d.id, coupon: d.given_coupon ?? (d.coupon ? "stamp" : false), cart: cartOf(state) });
 	}, [d, state, local.cart, local.draftId, patch]);
 
 	// The shop marked lines sold out: show them on the cart, struck through.
@@ -187,7 +189,7 @@ export default function App({ token }) {
 			patch({ over: {} });
 			try {
 				let s = await act("cart", token, { lines: toPageLines(local.cart) });
-				if ((s.draft?.coupon ?? false) !== local.coupon) s = await act("coupon", token, { on: local.coupon });
+				if ((s.draft?.given_coupon ?? (s.draft?.coupon ? "stamp" : false)) !== local.coupon) s = await act("coupon", token, couponBody(local.coupon));
 				setState(s);
 				go("place", { draftId: s.draft?.id ?? null, gone: [] });
 			} catch (e) {
@@ -234,7 +236,7 @@ export default function App({ token }) {
 		coupons: () => go("home"),
 		orders: () => go("home"),
 	}[screen];
-	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: state?.stamps?.coupons ?? 0, onHistory: history.length && screen === "home" ? () => go("orders") : undefined };
+	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: (state?.stamps?.coupons ?? 0) + (state?.given?.length ?? 0), onHistory: history.length && screen === "home" ? () => go("orders") : undefined };
 
 	let body;
 	if (screen === "expired" || screen === "in_chat" || screen === "closed" || screen === "paused")
@@ -243,7 +245,7 @@ export default function App({ token }) {
 		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
 	else if (screen === "category")
 		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
-	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} />;
+	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} given={state?.given ?? []} />;
 	else if (screen === "orders") body = <Orders t={t} lang={lang} history={history} items={items} byId={byId} canOrder={canOrder} onAgain={(o) => (local.cart.length ? setAgain(o) : orderAgain(o, false))} />;
 	else if (screen === "cart")
 		body = (
@@ -255,6 +257,7 @@ export default function App({ token }) {
 				gone={local.gone}
 				over={local.over}
 				stamps={state?.stamps}
+				given={state?.given ?? []}
 				coupon={local.coupon}
 				busy={busy}
 				onCoupon={(on) => patch({ coupon: on })}

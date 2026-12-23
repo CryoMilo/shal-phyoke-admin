@@ -469,3 +469,12 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .namerow button:active{scale:.97}
 .namerow svg{width:15px;height:15px}
 .namekeep{margin:8px 2px 0;font-size:12px;font-weight:600;color:#6d6252;line-height:1.55}
+
+/* Customer single source (2026-12-24): the address step's note, and a coupon the shop gave. */
+.fillnote{display:flex;gap:10px;align-items:flex-start;background:#fff2c8;border-radius:14px;padding:11px 12px;margin:10px 0 0;font-size:13.5px;line-height:1.5;font-weight:600}
+.fillnote svg{width:18px;height:18px;flex:none;margin-top:2px}
+.cp.gift{background:#1c1a17;color:#f3e6c4}
+.cp.gift .v{background:#ffc21a;color:#1c1a17}
+.cp.gift .v::after{background:radial-gradient(circle at 6px 8px,#1c1a17 4px,transparent 4.5px) 0 0/12px 16px repeat-y}
+.cp.gift .b strong{color:#ffc21a}
+.cp.gift .b span{display:block}
