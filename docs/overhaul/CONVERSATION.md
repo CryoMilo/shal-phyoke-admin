@@ -1229,3 +1229,9 @@ Built through the impeccable animate playbook, all short ease-out CSS:
 I skipped the motion-capture review and the browser click-through, per his rule on browser checks. A quick look did catch the tab pill measuring its right edge from the scroll width, which I fixed. PR #98 merged into develop.
 
 Damian then saw a green box behind the cart bar total and a beige band under the Placed screen. The green box was another name clash: my rolling-number class "tick" is the page's green check-box style; renamed "roll". The band was the 96px the app keeps for the cart bar; the Placed screen now drops it. PR #100.
+
+## 2026-12-23 · My orders (Order again)
+
+Damian asked for an order history page in the Order App so customers can order past orders again. We talked through grouped dishes: the cart keeps the exact kind picked, so the same kind comes back; a sold-out kind is left out and named, with no automatic swap. I made the mockup on a canvas (clock button by Coupons, My orders cards with Order again, the "cart already has dishes" sheet, the cart after Order again with the left-out toast). He said "Build it".
+
+Built it as drawn. One database function, `order_page_history`, gives the chat's last 20 placed or delivered orders (app and Pillow), already in the cart's shape and without the dishes the shop marked sold out at the time. The page works out what can come back from today's menu (`reorderLines`): today's prices, stock caps, and dishes not on today's menu, off, held or with a gone combo kind are left out; gone add-ons are dropped. Order again is off when the shop isn't taking app orders. Tests: pgTAP 9, vitest 1096 all green, lint clean. PR #101 merged into develop. The new migration joins the production queue; nothing went to production. Not tried in the browser (his rule). The screen's component test was written after the component, not first.
