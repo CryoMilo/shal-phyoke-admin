@@ -2,7 +2,7 @@
 -- customer, used only in the Order App (Damian, 2026-12-24).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000009', 'role', 'authenticated', 'email', 'pos@shop.test', 'app_metadata', app)::text, true);
@@ -97,6 +97,7 @@ insert into public.customer_coupons (id, customer_id, amount, given_by, expires_
 select pg_temp.draft('dd000000-0000-0000-0000-000000000007', 'p-b', 'page');
 update public.bot_orders set given_coupon = 'ce000000-0000-0000-0000-000000000004', status = 'slip_wait', pay = 'promptpay' where id = 'dd000000-0000-0000-0000-000000000007';
 select is((public.draft_quote('dd000000-0000-0000-0000-000000000007') ->> 'discount')::numeric, 40::numeric, 'a coupon past its end date while paying still shows on the quote');
+update public.bot_orders set status = 'placed' where id = 'dd000000-0000-0000-0000-000000000007'; -- as Pillow's placeDraft does
 select public.bot_place_order('dd000000-0000-0000-0000-000000000007');
 select is((select o.discount_amount from public.bot_orders d join public.orders o on o.id = d.order_id where d.id = 'dd000000-0000-0000-0000-000000000007'),
   40::numeric, 'and stays on the order at Paid');
@@ -116,6 +117,12 @@ select is((select customer_id from public.customer_coupons where id = 'ce000000-
 update public.customers set messenger_psid = null where id = 'cd000000-0000-0000-0000-000000000001';
 update public.customers set messenger_psid = 'p-b' where id = 'cd000000-0000-0000-0000-000000000002';
 select ok((public.stamp_status('p-b') ->> 'stamps')::int >= 5, 'a chat moved to another customer keeps the stamps it earned');
+select is((public.stamp_status_of('cd000000-0000-0000-0000-000000000001') ->> 'stamps')::int
+          + (public.stamp_status_of('cd000000-0000-0000-0000-000000000002') ->> 'stamps')::int,
+          (select sum(floor(o.subtotal / 100))::int from public.bot_orders d join public.orders o on o.id = d.order_id
+           where d.source = 'page' and o.pos_order_status <> 'cancelled'
+             and o.customer_id in ('cd000000-0000-0000-0000-000000000001', 'cd000000-0000-0000-0000-000000000002')),
+  'and no order counts for both customers');
 
 select * from finish();
 rollback;

@@ -20,7 +20,7 @@ alter table public.bot_orders add column given_coupon uuid references public.cus
 
 -- The one rule for a given coupon: this customer's, not past its end date (Bangkok), and not used, or used on an
 -- order that was really cancelled (an order combined into another still carries the discount). Its amount, or null.
--- p_paying: the customer already saw (or paid) the discounted total, so the end date no longer counts.
+-- p_paying: the request was sent with the discounted total (Pillow marks it placed before placing), so the end date no longer counts.
 create function public.coupon_amount(p_coupon uuid, p_customer uuid, p_paying boolean default false) returns numeric
 language sql stable security definer set search_path = '' as $$
   select c.amount from public.customer_coupons c
@@ -43,10 +43,11 @@ create function public.stamp_status_of(p_customer uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   with s as (select value from public.app_settings where key = 'order_page'),
   placed as (
-    -- The customer's orders, plus those of the chat they have now (a chat moved off another customer keeps its stamps).
+    -- Each app order counts once: for the customer its chat is on now, else for the customer it was placed for
+    -- (a chat moved off another customer takes its stamps along).
     select d.coupon, o.subtotal from public.bot_orders d join public.orders o on o.id = d.order_id
     where p_customer is not null and d.source = 'page' and o.pos_order_status <> 'cancelled'
-      and (o.customer_id = p_customer or d.psid = (select c.messenger_psid from public.customers c where c.id = p_customer))
+      and coalesce((select c.id from public.customers c where c.messenger_psid = d.psid), o.customer_id) = p_customer
   ),
   n as (
     select coalesce(sum(floor(p.subtotal / ((select value from s) ->> 'stamp_per')::numeric)), 0)::int as stamps,
@@ -175,7 +176,7 @@ begin
       perform pg_advisory_xact_lock(hashtext('coupon:' || v_customer));
       if d.given_coupon is not null then
         select * into v_gift from public.customer_coupons c
-        where c.id = d.given_coupon and public.coupon_amount(c.id, v_customer, d.status in ('pay_wait', 'slip_wait')) is not null;
+        where c.id = d.given_coupon and public.coupon_amount(c.id, v_customer, d.status <> 'collecting') is not null;
         update public.bot_orders set coupon = false, given_coupon = v_gift.id where id = d.id returning * into d;
       elsif coalesce((public.stamp_status_of(v_customer) ->> 'coupons')::int, 0) < 1 then
         update public.bot_orders set coupon = false where id = d.id returning * into d;
@@ -251,7 +252,7 @@ begin
               where not d.sold_out @> to_jsonb(i.ordinality - 1)),
     'delivery_fee', coalesce(d.fee, 0),
     'discount_amount', case when d.given_coupon is not null
-                              then coalesce(public.coupon_amount(d.given_coupon, (select c.id from public.customers c where c.messenger_psid = d.psid), d.status in ('pay_wait', 'slip_wait')), 0)
+                              then coalesce(public.coupon_amount(d.given_coupon, (select c.id from public.customers c where c.messenger_psid = d.psid), d.status <> 'collecting'), 0)
                             when d.coupon then (select (value ->> 'coupon_value')::numeric from public.app_settings where key = 'order_page') else 0 end
                        + coalesce(d.discount, 0)));
 exception when others then
