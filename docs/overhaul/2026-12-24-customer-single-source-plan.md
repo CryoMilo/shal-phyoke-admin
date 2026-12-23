@@ -259,3 +259,27 @@
 - [ ] **Step 3:** Update `PROJECT-CONTEXT.md`: built locally, the two migrations and the `messenger` deploy waiting for production, plus the deploy order (migrations → `messenger` → POS and Order App).
 - [ ] **Step 4:** Run the full checks: `npx vitest run`, `npx eslint src --quiet`, `npx vite build`, the no-undef check, and pgTAP for `customer_match`, `given_coupons`, `order_page`, `order_requests`, `order_history`, `pickup`, `known_name`, `link_messenger`, `messenger_status`. Expected: all pass (the known time-dependent failures in combine_orders, dashboard and telegram_alerts are not from this branch).
 - [ ] **Step 5: Commit** `docs: customer single source built` (`--no-verify`).
+
+### Task 8: Send again after a stock check (mockup section 4, approved 2026-12-24)
+
+Damian: "Don't touch the existing UI components. I'm just approving the new additions." The cart, its lines, totals and button styles stay as they are; only the details card is added and the button's label and action change in this one case.
+
+**Files:**
+- Create: `src/order/screens/ResendDetails.jsx`
+- Modify: `src/order/screens/Flow.jsx` (Cart renders the card), `src/order/App.jsx` (send path), `src/order/i18n.js`, `src/order/order.css` (`.det` from the mockup), `supabase/functions/messenger/index.ts` (`pagePlace`)
+- Test: `src/order/__tests__/resend.test.jsx`, `supabase/functions/messenger/page.test.ts`
+
+**Interfaces:**
+- Produces:
+  - `resendOf(draft): { fulfilment, address, phone, name } | null` in `src/order/logic.js`: non-null when the page draft is `collecting` and already has `fulfilment` (it was sent once and the stock count sent it back).
+  - `ResendDetails({ t, details, onEdit })`: label `t("resend_delivery")` / `t("resend_pickup")`, the card with Deliver or Pick up at the shop, name, phone, address (delivery only), and an Edit link (`t("name_edit")`).
+  - Cart: with `resend` set, the card sits under the totals; the button reads `t("send")` and calls `onResend`; Edit calls the old Continue path (address step). Delivery line shows `฿fee` when the draft's fee is known.
+  - `App.jsx` `resendCart()`: the same `cart` and `coupon` calls as `continueCart`, then `act("place", token, { fulfilment, address, phone, name })`, then the waiting screen; an `over` answer stays on the cart as today.
+  - `samePlace(d, fulfilment, address): boolean` in `page.ts`: true for pickup again, or delivery to the same `address` when `d.fee_done === true`. `pagePlace` with `samePlace`: keeps `d.fee`, `fee_done: true`, skips the phone rule; matches are only looked up when `d.matches` is empty (a decided match is never reopened).
+  - i18n: `resend_delivery` "Delivery details" / `ပို့ရမယ့် အချက်အလက် // draft`; `resend_pickup` "Pickup details" / `လာယူမယ့် အချက်အလက် // draft`; `resend_pick` "Pick up at the shop" / `ဆိုင်မှာ လာယူမယ် // draft`.
+
+- [ ] **Step 1: Failing tests:** `resendOf` null for a fresh draft (`fulfilment: null`) and for `approval_wait`; non-null for `collecting` + `fulfilment: "delivery"`. Cart with `resend` shows "Delivery details", the address and "Send order"; clicking it calls `onResend`, Edit calls `onContinue`. `samePlace({ fulfilment: "delivery", address: "Rich Park, Building B", fee_done: true }, "delivery", "Rich Park, Building B")` true; different address false; `fee_done: null` false; pickup → pickup true.
+- [ ] **Step 2:** `npx vitest run src/order supabase/functions/messenger` → FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** `npx vitest run && npx eslint src --quiet && npx vite build` and the no-undef check → pass.
+- [ ] **Step 5: Commit** `feat: send again after a stock check with the same details`.
