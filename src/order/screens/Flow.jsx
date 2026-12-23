@@ -238,101 +238,100 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 					{nameBox}
 				</>
 			) : (
-				<div role="radiogroup">
-					{saved && (
-						<>
-							<div className="lbl">{t("saved")}</div>
-							<button className="place" role="radio" aria-checked={where === "saved"} onClick={() => setWhere("saved")}>
-								<span className="ic">
-									<Icon name="home" />
-								</span>
-								<div>
-									<div className="mmn">{saved.address}</div>
-									{saved.phone && <div className="sub num">{saved.phone}</div>}
-								</div>
-								<span className="fee mm num">{savedHit ? `฿${savedHit.place.fee}` : t("admin_fee")}</span>
-							</button>
-						</>
-					)}
-					{places.length > 0 && where === "new" && !showNear ? (
-						<button type="button" className="fold" aria-expanded="false" onClick={() => setShowNear(true)}>
-							<span className="mm">{t("nearby")}</span>
-							<small className="mm num">{t("nearby_fold", { n: places.length, fee: Math.min(...places.map((p) => Number(p.fee))) })}</small>
-							<Icon name="down" />
-						</button>
-					) : (
-						places.length > 0 && <div className="lbl">{t("nearby")}</div>
-					)}
-					{(where !== "new" || showNear) &&
-						places.map((p) => {
-						const on = where === `near:${p.place}`;
-						return (
-							<div key={p.place} className={`pgrp${on ? " on" : ""}`}>
-								<button className="pg-h" role="radio" aria-checked={on} aria-expanded={p.buildings?.length ? on : undefined} onClick={() => pickPlace(p)}>
-									<span className="mmn">{p.place}</span>
-									<span className="num">฿{p.fee}</span>
-								</button>
-								{on && p.buildings?.length > 0 && (
-									<>
-										<div className="sub mm">{t("which_building")}</div>
-										<div className="bchips" role="radiogroup" aria-label={t("which_building")}>
-											{p.buildings.map((b) => (
-												<button key={b} role="radio" aria-checked={building === b} onClick={() => setBuilding(b)}>
-													{b}
-												</button>
-											))}
-										</div>
-										{tried && !building && <p className="err mm">{t("building_need")}</p>}
-									</>
-								)}
-							</div>
-						);
-					})}
-					<button
-						className="else"
-						role="radio"
-						aria-checked={where === "new"}
-						onClick={() => {
-							setWhere("new");
-							setShowNear(false);
-						}}
-					>
-						<Icon name="pin" />
-						<span>
-							<span className="mmn mm">{t("new_place")}</span>
-							<small className="mm">{t("other_desc")}</small>
-						</span>
-					</button>
-					{where === "new" && <div className="lbl">{t("address_lbl")}</div>}
-					{where === "new" && (
-						<textarea
-							className={`input${tried && !address.trim() ? " bad" : ""}`}
-							value={address}
-							maxLength={300}
-							placeholder={t("address_ph")}
-							onChange={(e) => setAddress(e.target.value)}
-							aria-label={t("address_ph")}
-						/>
-					)}
+				<>
+					{/* Name and phone first, places after (Damian, 2026-12-23). The phone is still optional for nearby places. */}
 					{nameBox}
-					{needPhone && (
-						<>
-							<div className="lbl">{t("phone")}</div>
-							<input
-								className={`input num${tried && !phoneOk ? " bad" : ""}`}
-								type="tel"
-								inputMode="tel"
-								autoComplete="tel"
-								value={phone}
-								placeholder={t("phone_ph")}
-								onChange={(e) => setPhone(e.target.value)}
-								aria-label={t("phone")}
+					<div className="lbl">{t("phone")}</div>
+					<input
+						className={`input num${tried && needPhone && !phoneOk ? " bad" : ""}`}
+						type="tel"
+						inputMode="tel"
+						autoComplete="tel"
+						value={phone}
+						placeholder={t("phone_ph")}
+						onChange={(e) => setPhone(e.target.value)}
+						aria-label={t("phone")}
+					/>
+					{tried && needPhone && !phoneOk && <p className="err mm">{t("phone_need")}</p>}
+					<div role="radiogroup">
+						{saved && (
+							<>
+								<div className="lbl">{t("saved")}</div>
+								<button className="place" role="radio" aria-checked={where === "saved"} onClick={() => setWhere("saved")}>
+									<span className="ic">
+										<Icon name="home" />
+									</span>
+									<div>
+										<div className="mmn">{saved.address}</div>
+										{saved.phone && <div className="sub num">{saved.phone}</div>}
+									</div>
+									<span className="fee mm num">{savedHit ? `฿${savedHit.place.fee}` : t("admin_fee")}</span>
+								</button>
+							</>
+						)}
+						{places.length > 0 && where === "new" && !showNear ? (
+							<button type="button" className="fold" aria-expanded="false" onClick={() => setShowNear(true)}>
+								<span className="mm">{t("nearby")}</span>
+								<small className="mm num">{t("nearby_fold", { n: places.length, fee: Math.min(...places.map((p) => Number(p.fee))) })}</small>
+								<Icon name="down" />
+							</button>
+						) : (
+							places.length > 0 && <div className="lbl">{t("nearby")}</div>
+						)}
+						{(where !== "new" || showNear) &&
+							places.map((p) => {
+							const on = where === `near:${p.place}`;
+							return (
+								<div key={p.place} className={`pgrp${on ? " on" : ""}`}>
+									<button className="pg-h" role="radio" aria-checked={on} aria-expanded={p.buildings?.length ? on : undefined} onClick={() => pickPlace(p)}>
+										<span className="mmn">{p.place}</span>
+										<span className="num">฿{p.fee}</span>
+									</button>
+									{on && p.buildings?.length > 0 && (
+										<>
+											<div className="sub mm">{t("which_building")}</div>
+											<div className="bchips" role="radiogroup" aria-label={t("which_building")}>
+												{p.buildings.map((b) => (
+													<button key={b} role="radio" aria-checked={building === b} onClick={() => setBuilding(b)}>
+														{b}
+													</button>
+												))}
+											</div>
+											{tried && !building && <p className="err mm">{t("building_need")}</p>}
+										</>
+									)}
+								</div>
+							);
+						})}
+						<button
+							className="else"
+							role="radio"
+							aria-checked={where === "new"}
+							onClick={() => {
+								setWhere("new");
+								setShowNear(false);
+							}}
+						>
+							<Icon name="pin" />
+							<span>
+								<span className="mmn mm">{t("new_place")}</span>
+								<small className="mm">{t("other_desc")}</small>
+							</span>
+						</button>
+						{where === "new" && <div className="lbl">{t("address_lbl")}</div>}
+						{where === "new" && (
+							<textarea
+								className={`input${tried && !address.trim() ? " bad" : ""}`}
+								value={address}
+								maxLength={300}
+								placeholder={t("address_ph")}
+								onChange={(e) => setAddress(e.target.value)}
+								aria-label={t("address_ph")}
 							/>
-							{tried && !phoneOk && <p className="err mm">{t("phone_need")}</p>}
-						</>
-					)}
-					{tried && where === "" && <p className="err mm">{t("place_need")}</p>}
-				</div>
+						)}
+						{tried && where === "" && <p className="err mm">{t("place_need")}</p>}
+					</div>
+				</>
 			)}
 			<div className="btmcta">
 				<button className={`cta${busy ? " busy" : ""}`} disabled={busy} onClick={go}>
