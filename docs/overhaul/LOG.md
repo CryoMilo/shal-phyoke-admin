@@ -1071,3 +1071,5 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-23: PR #100 → develop: cart bar's rolling numbers used the class "tick" (the page's green check box) → renamed "roll" (that was the green box); Placed screen no longer keeps the 96px cart-bar space (beige band under the yellow).
 - 2026-12-23 · My orders mockup canvas created (4 boards); Damian: "Build it".
 - 2026-12-23 · PR #101 → develop: order_page_history (migration 20261225101000, pgTAP 9/9), reorderLines (+5 tests), My orders screen + AgainSheet (+3 tests), clock nav button, drafts in i18n. vitest 1096, lint clean. Not on production.
+- 2026-12-23 · Other place mockup canvas created (3 boards), nearby fold added on Damian's ask; "Build it".
+- 2026-12-23 · PR #103 → develop: plus codes (pluscode.js, 3 tests), PinMap (Leaflet + OSM, lazy), Other + fold in Place (+2 tests), bot_orders.plus_code + order_requests (migration 20261225101100, pgTAP 4/4), plusCodeOf in Pillow (+2 tests), staff Copy / Open in Maps (+2 tests). vitest 1105, lint clean. Not on production.
