@@ -140,6 +140,19 @@ const my = {
 	coupons_used: "သုံးပြီးသား {n} ခု",
 	lang: "ဘာသာစကား",
 	view_menu_only: "ဆိုင်ပိတ်ချိန်မို့ ကြည့်ရုံပဲ ရပါတယ်",
+	// My orders (2026-12-23), drafts
+	my_orders: "မှာခဲ့တဲ့ Order များ", // draft
+	my_orders_sub: "ဒီနေ့ဈေးနဲ့ ထပ်မှာလို့ရပါတယ်", // draft
+	my_orders_closed: "ဆိုင်ဖွင့်ချိန်မှာ ထပ်မှာလို့ရပါမယ်", // draft
+	more_dishes: "+ နောက်ထပ် {n} မျိုး", // draft
+	order_again: "ထပ်မှာမယ်", // draft
+	again_has: "ခြင်းတောင်းထဲမှာ {n} မျိုး ရှိနေပါတယ်", // draft
+	again_which: "{num} ကို အစားထိုးမလား ပေါင်းထည့်မလား", // draft
+	again_replace: "အသစ်နဲ့ အစားထိုးမယ်", // draft
+	again_add: "ထပ်ပေါင်းထည့်မယ်", // draft
+	again_left: "{names} ဒီနေ့ မရနိုင်လို့ ချန်ထားပါတယ်", // draft
+	again_dropped: "{names} အပိုမရတော့လို့ ဖယ်ထားပါတယ်", // draft
+	again_none: "ဒီ Order ထဲက ဟင်းတွေ ဒီနေ့ မရနိုင်ပါ", // draft
 };
 
 const en = {
@@ -279,6 +292,18 @@ const en = {
 	coupons_used: "{n} used",
 	lang: "Language",
 	view_menu_only: "We're closed, so the menu is to look at only",
+	my_orders: "My orders",
+	my_orders_sub: "Order any of them again at today's prices",
+	my_orders_closed: "You can order again when we're open",
+	more_dishes: "+ {n} more",
+	order_again: "Order again",
+	again_has: "Your cart has {n} dishes",
+	again_which: "Replace them with {num}, or add it to them?",
+	again_replace: "Replace",
+	again_add: "Add to it",
+	again_left: "Left out, not available today: {names}",
+	again_dropped: "Add-ons no longer offered: {names}",
+	again_none: "None of these dishes is available today",
 };
 
 export const STRINGS = { my, en };

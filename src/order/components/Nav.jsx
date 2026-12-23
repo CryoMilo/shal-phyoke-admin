@@ -3,7 +3,7 @@ import { Icon } from "./Icon";
 import { LANGS } from "../i18n";
 
 // A plain top bar in the page's colours: Back or Coupons on the left, the shop in the middle, the language globe on the right.
-export function Nav({ t, lang, setLang, onBack, onCoupons, coupons = 0 }) {
+export function Nav({ t, lang, setLang, onBack, onCoupons, coupons = 0, onHistory }) {
 	const [open, setOpen] = useState(false);
 	const box = useRef(null);
 	useEffect(() => {
@@ -19,15 +19,23 @@ export function Nav({ t, lang, setLang, onBack, onCoupons, coupons = 0 }) {
 					<Icon name="left" />
 				</button>
 			) : (
-				<button className="nbtn" onClick={onCoupons} aria-label={t("coupons")}>
-					<Icon name="ticket" />
-					{coupons > 0 && <b>{coupons}</b>}
-				</button>
+				<>
+					<button className="nbtn" onClick={onCoupons} aria-label={t("coupons")}>
+						<Icon name="ticket" />
+						{coupons > 0 && <b>{coupons}</b>}
+					</button>
+					{onHistory && (
+						<button className="nbtn" onClick={onHistory} aria-label={t("my_orders")}>
+							<Icon name="clock" />
+						</button>
+					)}
+				</>
 			)}
 			<div className="brand">
 				<img src="/logo.svg" alt="" />
 				<span>Shal Phyoke</span>
 			</div>
+			{!onBack && onHistory && <span className="nspace" aria-hidden="true" />}
 			<div className="langbox" ref={box}>
 				<button className="nbtn" onClick={() => setOpen((o) => !o)} aria-label={t("lang")} aria-expanded={open} aria-haspopup="menu">
 					<Icon name="globe" />
