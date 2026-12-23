@@ -420,8 +420,15 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const matches = (pd.matches ?? []).length ? pd.matches : known ? [] : ((await rpc<string[]>(db, "customer_matches", { p_name: name, p_address: near?.place ?? address ?? "", p_phone: phone ?? "" })) ?? []);
 	const match_done = (pd.matches ?? []).length ? pd.match_done : matches.length === 0;
 	const first = !match_done && matches.length ? (await db.from("customers").select("name, delivery_address").eq("id", matches[0]).maybeSingle()).data : null;
+	// A given coupon is checked again when the request is sent: one past its end date (or used) comes off here,
+	// since after this the end date no longer counts (the customer sees the discounted total).
+	let given_coupon = pd.given_coupon ?? null;
+	if (given_coupon) {
+		const free = known ? ((await rpc<{ id: string }[]>(db, "coupons_free", { p_customer: known.id })) ?? []) : [];
+		if (!free.some((c) => c.id === given_coupon)) given_coupon = null;
+	}
 	await guarded(db, d, {
-		matches, match_done,
+		matches, match_done, given_coupon,
 		messenger_name: name, fulfilment, address, phone, fee, fee_done, asks: list, stock_done: counting ? null : true,
 		status: "approval_wait", stage_at: now, count_with: counting ? "staff" : null, count_at: counting ? now : null,
 		sounded: counting ? 1 : 0, nudged_at: null, ask_cancel: false, extended: false, reminded_at: null, cancel_reason: null, cancelled_by: null,
