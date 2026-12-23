@@ -1204,3 +1204,26 @@ He asked where stamps and coupons live. My answer: in the one Supabase database.
 After testing, he said yes to deleting old pictures, and asked for four things: no tilt on the Pay ticket; fix the banner carousel (broken, with a rounded top); a text colour on Home cards; menu tags as Home cards. The carousel cause: its scroller used the class `track`, which the page already styles as the dark rounded "track order" button (rounded corners, dark background, an 8px gap, centred). That made the rounded top, the black bar and the half slides. I renamed it to `slides`. Tag cards: every menu tag with dishes except night and day (those pick the menu by time of day). They start off, open a list of the tagged dishes like Popular, and use the picture `tag-<tag>.webp` unless one is uploaded. Burmese tag titles are drafts. Text colour: dark or white dots, or any colour. Picture clean-up: after each App home save, anything in `home/` that the saved setting doesn't use is deleted, which also catches pictures picked and never saved. PR #95 merged into develop. Migration 20261225100900 was edited in place (still not in production) to send `text`; locally I only reloaded that function so his test data stays. pgTAP: app_home 7/7. Three other database tests (printer queue, late delivery, combine) fail only because of his local test orders and an unprinted job; they passed on a clean reset.
 
 Follow-up the same day: the automated security review flagged that the clean-up worked from the page's own copy of the setting. Fixed in PR #97: it re-reads the stored setting, leaves files under a day old (a sheet may be open elsewhere), and saving no longer drops saved cards for a category or tag that has no dishes right now.
+
+## 2026-12-23 — Order App mini animations
+
+Damian asked where light animations would help. I suggested putting them where a tap gets no answer yet. He picked:
+- the add-to-order bounce, with the cart bar's count and total ticking;
+- the cart bar sliding up;
+- the Home cards fading up on the first visit;
+- dots bursting from the Placed/Approved moment;
+- presses that give a little.
+
+He also added:
+- the Pay ticket fading in upwards;
+- a "liquid" switch on the category tabs and on Deliver/Pickup;
+- the Waiting screen's special request opening as a sheet right there, instead of taking him to the request screen.
+
+Built through the impeccable animate playbook, all short ease-out CSS:
+- **Liquid pill:** a dark pill moves its leading edge first and the trailing edge catches up 60 ms later. On the tabs it's measured from the picked tab. On Deliver/Pickup it's pure CSS (`:has`); older browsers keep the plain switch.
+- **Press give:** uses the `scale` property, so the cart bar's own centring transform stays intact.
+- **Approved has no seal:** approval goes straight to Pay, so the dots burst from Pay's total there.
+- **Request sheet:** reuses the request screen's fields (now `RequestFields`); it sits as tall as its content.
+- **Reduced motion:** movement off, fades kept.
+
+I skipped the motion-capture review and the browser click-through, per his rule on browser checks. A quick look did catch the tab pill measuring its right edge from the scroll width, which I fixed. PR #98 merged into develop.
