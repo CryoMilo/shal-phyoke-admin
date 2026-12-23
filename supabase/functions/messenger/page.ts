@@ -221,9 +221,18 @@ export function pageStatus(d: { fulfilment: string | null; stock_done: boolean |
 }
 
 // Page mode: the button on the first message, once more, then quiet for 12 hours.
+// The second greeting waits 3 minutes: customers often send two or three messages at once (Damian, 2026-12-24).
 export function buttonPlan(sent: { at: string }[], now: Date): "first" | "second" | "quiet" {
-	const recent = sent.filter((s) => now.getTime() - new Date(s.at).getTime() < 12 * 3600_000).length;
-	return recent === 0 ? "first" : recent === 1 ? "second" : "quiet";
+	const recent = sent.filter((s) => now.getTime() - new Date(s.at).getTime() < 12 * 3600_000);
+	if (recent.length === 0) return "first";
+	return recent.length === 1 && now.getTime() - new Date(recent[0].at).getTime() >= 3 * 60_000 ? "second" : "quiet";
+}
+
+// What a customer's message gets: a Thai message pings the admins only, at any hour (Damian, 2026-12-24).
+export function customerPlan(c: { enabled: boolean; open: boolean; thai: boolean }): "greet" | "thai" | "silent" {
+	if (!c.enabled) return "silent";
+	if (c.thai) return "thai";
+	return c.open ? "greet" : "silent";
 }
 
 // The special request, as it lands in the POS General notes.
@@ -232,8 +241,6 @@ export function notesText(ticks: string[], usual: string[], text: string): strin
 	return [...new Set(parts)].join(" · ").slice(0, 300);
 }
 
-// The slip message warns admins when a counted item has run short since the customer was held.
-export const overStockLine = (names: string[]) => (names.length ? `\n⚠️ Over stock: ${names.join(", ")}. Check before tapping Paid.` : "");
 
 // 32 random characters for a page link.
 export function newToken(): string {
@@ -271,4 +278,17 @@ export function nearbyAddress(places: Place[], name: unknown, building: unknown)
 	if (!place.buildings?.length) return { place, address: place.place };
 	const b = place.buildings.find((x) => x === building);
 	return b ? { place, address: `${place.place}, ${b}` } : null;
+}
+
+// The Admins ping for a new request (Damian, 2026-12-24): only the name until stock and fee are settled; then the
+// details and an Approve button.
+export function requestPing(
+	d: { id: string; name: string; items: { name: string; quantity: number }[]; fulfilment: "delivery" | "pickup"; address: string | null; fee: number | null; total: number },
+	ready: boolean,
+): { text: string; buttons: { text: string; callback_data: string }[][] | null } {
+	const head = `🆕 New request · ${d.name}`;
+	if (!ready) return { text: head, buttons: null };
+	const way = d.fulfilment === "pickup" ? "Pickup" : `Delivery · ${d.address ?? ""} · ฿${d.fee ?? 0}`;
+	const text = [head, ...d.items.map((i) => `${i.name} ×${i.quantity}`), way, `Total ฿${d.total}`].join("\n");
+	return { text, buttons: [[{ text: "Approve", callback_data: `a:${d.id}` }]] };
 }
