@@ -130,4 +130,4 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
 ## Order App touches (2026-12-25, branch `feat/order-app-touches`, on top of the security branch, NOT released)
 - Sliding pill removed from the category tabs and Delivery/Pickup; no white bar under places without buildings; buildings slide down.
 - Stock checks: live setting `PILLOW_STAFF_CHAT_ID` points at Staff already; the new code reads `STAFF_CHAT_ID` and also sends "Stock count not done" there (after the messenger deploy the old setting can go).
-- Loading screen mockup `mockups/2026-12-25-order-loading.html` (Damian picked A, the speech bubble; now with a deeper blurred backdrop and a floor shadow) waits for his OK to build; mascot cutout `assets/pillow-mascot.webp`.
+- Loading screen mockup `mockups/2026-12-25-order-loading.html` (Damian picked A, the speech bubble; now with a deeper blurred backdrop and a floor shadow) is BUILT (`Loading` in `src/order/App.jsx`, `.pload` in order.css); mascot `public/pillow.webp`.

@@ -1162,3 +1162,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-25: automatic review of the commit found two gaps, both fixed: uploads are capped by bytes read (`_shared/body.ts`), and inactive staff can't renew a session by changing their PIN. Prompt injection question: no AI in the app, so nothing to inject.
 - 2026-12-25 ~01:20 Bangkok: Order App touches on `feat/order-app-touches` (tabs, preset buttons, building slide-down, stock messages to Staff); production secret PILLOW_STAFF_CHAT_ID set to the Staff group on Damian's request; loading screen mockup with 3 loaders sent.
 - 2026-12-25: Damian picked loader A (speech bubble); mockup updated with blurred, deeper backdrop and floor shadow under Pillow. Not built yet.
+- 2026-12-25: Loading screen built into the Order App on `feat/order-app-touches` (Damian: "Build it"); picture public/pillow.webp, preloaded in order.html. Not released.
