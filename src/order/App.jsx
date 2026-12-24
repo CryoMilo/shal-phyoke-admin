@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readHistory, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
+import { cartExtras, tapExtra, dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -124,6 +124,9 @@ export default function App({ token }) {
 	const byId = useMemo(() => Object.fromEntries((menu?.items ?? []).map((i) => [i.id, i])), [menu]);
 	const cats = useMemo(() => categories(items), [items]);
 	const popular = useMemo(() => (menu?.popular ?? []).map((id) => items.find((i) => i.id === id)).filter(Boolean), [menu, items]);
+	// Your Picks: at most 8 of the customer's frequent dishes that are on the menu right now.
+	const picks = useMemo(() => (menu?.picks ?? []).map((id) => items.find((i) => i.id === id)).filter(Boolean).slice(0, 8), [menu, items]);
+	const extras = useMemo(() => cartExtras(local.cart, items, menu?.cart_extras, local.gone), [local.cart, local.gone, items, menu]);
 	const open = menu ? isOpen(menu, now) : false;
 	// Browsing while the payment is checked fills a second cart (Damian, 2026-12-21); browsing when closed is look only.
 	const canOrder = open && (!local.browse || checking);
@@ -269,9 +272,9 @@ export default function App({ token }) {
 	if (screen === "expired" || screen === "in_chat" || screen === "closed" || screen === "paused")
 		body = <Notice t={t} kind={screen} reopen={reopenAt(menu?.pause)} onBrowse={() => patch({ browse: true, screen: "home" })} />;
 	else if (screen === "home")
-		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
+		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} picks={picks} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
 	else if (screen === "category")
-		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
+		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} picks={picks} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
 	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} given={state?.given ?? []} />;
 	else if (screen === "orders") body = <Orders t={t} lang={lang} history={history} items={items} byId={byId} canOrder={canOrder} onAgain={(o) => (local.cart.length ? setAgain(o) : orderAgain(o, false))} />;
 	else if (screen === "cart")
@@ -286,6 +289,8 @@ export default function App({ token }) {
 				stamps={state?.stamps}
 				given={state?.given ?? []}
 				resend={resend}
+				extras={extras}
+				onExtra={(e) => (e.dish ? patch((cur) => ({ cart: tapExtra(cur.cart, e, items, cur.gone) })) : pick(e.item))}
 				onResend={resendCart}
 				coupon={local.coupon}
 				busy={busy}

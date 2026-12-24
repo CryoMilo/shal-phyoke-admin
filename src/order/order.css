@@ -489,3 +489,17 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .det .rows div{display:flex;gap:8px}
 .det .rows span{width:62px;flex:none;color:#6d6252}
 .det .rows em{font-style:normal}
+
+/* ---------- extras above the cart button (2026-12-24) ---------- */
+.page.withxs{padding-bottom:96px}
+.btmcta.dock{width:min(480px,100%);bottom:0;padding:26px 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(to top,#ece4d6 82%,rgba(236,228,214,0))}
+.xs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin:0 -18px 12px;padding:8px 28px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-mask:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 44px),transparent 100%);mask:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 44px),transparent 100%)}
+.xs::-webkit-scrollbar{display:none}
+.xs:active{cursor:grabbing}
+.xc{flex:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 8px 6px 14px;border-radius:16px;background:#fffaf0;box-shadow:0 3px 8px rgba(60,40,10,.1);text-align:left}
+.xc span>b{display:block;font-size:14px;line-height:1.5;white-space:nowrap}
+.xc small{display:block;font-size:13px;font-weight:700;color:#6d6252}
+.xc .pl{position:relative;width:36px;height:36px;border-radius:50%;border:1.5px solid #1c1a17;display:grid;place-items:center;flex:none}
+.xc .pl svg{width:18px;height:18px}
+.xc.on .pl{background:#1c1a17;color:#ffc21a}
+.xc .pl .cnt{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;border-radius:10px;background:#f39c12;color:#1c1a17;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px}

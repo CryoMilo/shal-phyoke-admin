@@ -3,6 +3,7 @@ import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
 import { ResendDetails } from "./ResendDetails";
+import { CartExtras } from "./CartExtras";
 import { addCap, dishName, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
 
 const Progress = ({ at }) => (
@@ -19,7 +20,7 @@ const lineSub = (l, byId, lang) =>
 		.join(" · ");
 
 // coupon: false, "stamp", or the id of a coupon the shop gave (one per order, 2026-12-24).
-export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coupon, busy, block, resend = null, onCoupon, onRemove, onSetQty, onContinue, onResend }) {
+export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coupon, busy, block, resend = null, extras = [], onExtra, onCoupon, onRemove, onSetQty, onContinue, onResend }) {
 	const live = cart.filter((l) => !gone.includes(l.key));
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
 	const gift = given.find((g) => g.id === coupon);
@@ -27,7 +28,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 	const goneNames = cart.filter((l) => gone.includes(l.key)).map((l) => dishName(byId[l.menu_item_id] ?? { name_burmese: "?" }, lang));
 	const blocked = goneNames.length > 0 || overStock(over) || !live.length;
 	return (
-		<main className="page">
+		<main className={`page${extras.length ? " withxs" : ""}`}>
 			<Progress at={1} />
 			<h1 className="h">{t("cart")}</h1>
 			{goneNames.length > 0 && (
@@ -131,7 +132,8 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 				</div>
 			</div>
 			{resend && <ResendDetails t={t} details={resend} onEdit={onContinue} />}
-			<div className="btmcta">
+			<div className={`btmcta${extras.length ? " dock" : ""}`}>
+				<CartExtras t={t} lang={lang} extras={extras} onTap={onExtra} />
 				{block && <p className="waitline mm">{t(block)}</p>}
 				<button className={`cta${busy ? " busy" : ""}`} disabled={blocked || busy || !!block} onClick={resend ? onResend : onContinue}>
 					<span className="mm">{t(resend ? "send" : "continue")}</span>

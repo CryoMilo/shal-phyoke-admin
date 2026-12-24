@@ -16,6 +16,7 @@ const my = {
 	on_hold: "ခဏ ချန်ထားပါတယ်",
 	continue: "ဆက်သွားမယ်", // Damian
 	add: "ထည့်မယ်",
+	extras: "အပိုထည့်စရာ", // draft
 	includes: "Set ထဲမှာ ပါတာ", // draft
 	add_ons_title: "ထပ်ထည့်စရာ",
 	note_title: "မှတ်ချက်",
@@ -182,6 +183,7 @@ const en = {
 	on_hold: "On hold for a moment",
 	continue: "Continue",
 	add: "Add",
+	extras: "Extras",
 	includes: "Comes with",
 	add_ons_title: "Add-ons",
 	note_title: "Note",

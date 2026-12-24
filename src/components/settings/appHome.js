@@ -1,10 +1,11 @@
-import { categories, tagOf } from "../../order/logic";
+import { categories, placePicks, tagOf } from "../../order/logic";
 
 // The App home card list (mockup H1): every category with dishes, in the saved order, then any new one in the app's order.
 export const cardRows = (cats, saved = []) => {
 	const ordered = categories(cats.map((c) => ({ category: c, is_combo: c === "Combos" })));
 	const kept = saved.filter((c) => ordered.includes(c.cat));
-	return [...kept, ...ordered.filter((c) => !kept.some((k) => k.cat === c)).map((cat) => ({ cat, on: !tagOf(cat) }))]; // tag cards start off
+	const fresh = ordered.filter((c) => !kept.some((k) => k.cat === c)).map((cat) => ({ cat, on: !tagOf(cat) })); // tag cards start off
+	return placePicks([...kept, ...fresh], saved);
 };
 
 // Pictures in the bucket's home/ folder that no banner or card uses any more: replaced, deleted, or picked and never saved.

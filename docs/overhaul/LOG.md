@@ -1100,3 +1100,10 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 
 - 2026-12-24 (~14:00): branch `feat/app-fixes`: a request sent back by the stock check keeps its name (Order App shows it without Edit, Pillow ignores a changed one); a changed address looks for customer matches again; `order_page_state` now returns the draft's name (migration 20261225101900_sent_name, local only). Found: the live details card after a stock check showed no name since the 05:50 release. No-carry-over stamps pinned by a test (already the rule). vitest 988, given_coupons pgTAP 19.
 - 2026-12-24: mockup "Your Picks and cart extras" published for approval, not built. ZKTeco ZK9500 + print-bridge check running in a subagent.
+
+- 2026-12-24: ZK9500 check (subagent, read-only): possible via a helper program, not recommended (USB reader, no clock or log, nothing recorded when the laptop is off, SDK marked EOL). Better fit: a networked ZKTeco clock read by a new print-bridge process. Nothing built or bought.
+
+- 2026-12-24 Built Your Picks, cart extras, their App home settings, combined-order stamps (`20261225102000_picks_extras.sql`, loaded locally only). 1,005 vitest passed, lint and build OK, pgTAP picks_extras 11/11; combine_orders 15 still fails as before.
+- 2026-12-24 Fixed missing `sentName`/`keepsMatches` import in `messenger/index.ts` (never released). Local send and resend checked.
+- 2026-12-24 Local DB: 2 sample orders added for the linked test customer so Your Picks shows.
+- 2026-12-24 Staff check-in brainstorm (subagent): QR on a shop screen recommended; waiting for Damian.

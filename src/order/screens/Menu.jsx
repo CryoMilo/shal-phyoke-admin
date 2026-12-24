@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { foldGroups } from "../../utils/menuGroups";
 import { pictureUrl } from "../../api/orderPage";
-import { addCap, catOf, catTitle, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
+import { PICKS, addCap, catOf, catTitle, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
 
 // A picture Damian uploads later: until then (or if it fails), the warm placeholder colour.
 function Picture({ name }) {
@@ -57,7 +57,7 @@ function Banners({ list }) {
 // The cards fade up in turn the first time Home shows in a visit, not on every return (Damian, 2026-12-23).
 let homeSeen = false;
 
-export function Home({ t, lang, items, cats, popular, stamps, open, part, browse, home, onCategory, onCoupons }) {
+export function Home({ t, lang, items, cats, popular, picks = [], stamps, open, part, browse, home, onCategory, onCoupons }) {
 	const per = stamps?.per ?? 10;
 	const [first] = useState(() => !homeSeen);
 	useEffect(() => {
@@ -92,12 +92,12 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 				</button>
 			)}
 			{/* Solid colour behind the title, the picture on the right untouched, a soft blend joining them (mockup O1). */}
-			{homeCards([...cats, ...homeTags(items)], home, lang).map((c, i) => (
+			{homeCards([...cats, ...homeTags(items), ...(picks.length ? [PICKS] : [])], home, lang).map((c, i) => (
 				<button key={c.cat} className="cat" style={{ "--c": c.colour, "--i": Math.min(i, 8), ...(c.text && { "--t": c.text }) }} onClick={() => onCategory(c.cat)}>
 					<Picture name={c.path ?? c.picture} />
 					<div className="tt">
 						<b>{c.title}</b>
-						<em className="mm">{t("dishes", { n: tagOf(c.cat) ? tagItems(c.cat, items).length : items.filter((x) => catOf(x) === c.cat).length })}</em>
+						<em className="mm">{t("dishes", { n: c.cat === PICKS ? picks.length : tagOf(c.cat) ? tagItems(c.cat, items).length : items.filter((x) => catOf(x) === c.cat).length })}</em>
 					</div>
 				</button>
 			))}
@@ -105,12 +105,12 @@ export function Home({ t, lang, items, cats, popular, stamps, open, part, browse
 	);
 }
 
-export function Category({ t, lang, cat, cats, items, popular, cart, canOrder, onCategory, onPick, onDrop }) {
+export function Category({ t, lang, cat, cats, items, popular, picks = [], cart, canOrder, onCategory, onPick, onDrop }) {
 	// Menu groups fold into one row in a category (2026-12-23); Popular lists real dishes.
 	// A tag card (2026-12-23) lists the real dishes carrying the tag, like Popular; its tab shows while it is open.
-	const list = cat === "popular" ? popular : tagOf(cat) ? tagItems(cat, items) : foldGroups(items.filter((i) => catOf(i) === cat));
+	const list = cat === PICKS ? picks : cat === "popular" ? popular : tagOf(cat) ? tagItems(cat, items) : foldGroups(items.filter((i) => catOf(i) === cat));
 	const title = (c) => (c === "popular" ? t("popular") : catTitle(c, lang));
-	const tabs = [...(popular.length ? ["popular"] : []), ...(tagOf(cat) ? [cat] : []), ...cats];
+	const tabs = [...(cat === PICKS ? [PICKS] : []), ...(popular.length ? ["popular"] : []), ...(tagOf(cat) ? [cat] : []), ...cats];
 	const nav = useRef(null);
 	const [pill, setPill] = useState(null); // {l, r, dir}: where the dark pill sits under the open tab
 	// The pill slides like a drop of liquid: its leading edge goes first, the trailing edge catches up (Damian, 2026-12-23).

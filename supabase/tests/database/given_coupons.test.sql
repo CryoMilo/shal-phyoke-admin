@@ -87,7 +87,7 @@ reset role;
 insert into public.customer_coupons (id, customer_id, amount, given_by, used_order) values
   ('ce000000-0000-0000-0000-000000000003', 'cd000000-0000-0000-0000-000000000001', 30, 'damian',
    (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000005'));
-update public.orders set pos_order_status = 'cancelled', combined_into = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000006')
+update public.orders set pos_order_status = 'cancelled', subtotal = 0, total_amount = 0, discount_amount = 0, combined_into = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000006')
 where id = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000005');
 select is(public.coupon_amount('ce000000-0000-0000-0000-000000000003', 'cd000000-0000-0000-0000-000000000001'), null, 'a coupon on a combined order is not free again');
 

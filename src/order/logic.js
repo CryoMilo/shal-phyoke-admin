@@ -112,8 +112,19 @@ export const tagOf = (key) => (typeof key === "string" && key.startsWith("tag:")
 const hasTag = (i, tag) => (i.tags ?? []).includes(tag);
 export const homeTags = (items) => Object.keys(TAGS).filter((t) => items.some((i) => hasTag(i, t))).map((t) => `tag:${t}`);
 export const tagItems = (key, items) => items.filter((i) => hasTag(i, tagOf(key)));
+// Your Picks (Damian, 2026-12-24): the customer's own frequent dishes. Not a category or a tag: the database picks them per chat.
+export const PICKS = "picks";
+export const PICKS_COLOUR = "#9cc46b";
+// Until an admin places it, it sits right above Recommended, or on top when Recommended is off.
+export function placePicks(cards, saved) {
+	if (!cards.some((c) => c.cat === PICKS) || (saved ?? []).some((s) => s.cat === PICKS)) return cards;
+	const rest = cards.filter((c) => c.cat !== PICKS);
+	const at = Math.max(0, rest.findIndex((c) => c.cat === "tag:recommend" && c.on !== false));
+	return [...rest.slice(0, at), cards.find((c) => c.cat === PICKS), ...rest.slice(at)];
+}
 export const cardPicture = (key) => (tagOf(key) ? `tag-${tagOf(key)}.webp` : `cat-${key.toLowerCase()}.webp`);
 export const catTitle = (key, lang, home = false) => {
+	if (key === PICKS) return lang === "my" ? "သင် မှာနေကျ" : "Your Picks"; // draft
 	const tag = tagOf(key);
 	if (tag) return TAGS[tag]?.[lang === "my" ? "my" : "en"] ?? tag;
 	const c = CATS[ALIAS[key] ?? key];
@@ -132,13 +143,13 @@ export const categoryColour = (i) => COLOURS[i % COLOURS.length];
 export function homeCards(cats, home, lang) {
 	const saved = (home?.cards ?? []).filter((c) => cats.includes(c.cat));
 	const rest = cats.filter((c) => !saved.some((s) => s.cat === c)).map((cat) => ({ cat, on: !tagOf(cat) })); // tag cards start off
-	return [...saved, ...rest]
+	return placePicks([...saved, ...rest], home?.cards)
 		.map((c) => ({ ...c, i: cats.indexOf(c.cat) }))
 		.filter((c) => c.on !== false)
 		.map(({ cat, i, my, en, color, text, path }) => ({
 			cat,
 			title: (lang === "my" ? my : en)?.trim() || catTitle(cat, lang, true),
-			colour: color || categoryColour(i),
+			colour: color || (cat === PICKS ? PICKS_COLOUR : categoryColour(i)),
 			...(text && { text }),
 			path: path || null,
 			picture: cardPicture(cat),
@@ -291,3 +302,54 @@ export const dropOne = (cart, itemId) => {
 	if (i < 0) return cart;
 	return cart[i].quantity > 1 ? cart.map((l, j) => (j === i ? { ...l, quantity: l.quantity - 1 } : l)) : cart.filter((_, j) => j !== i);
 };
+
+// The extras row above the cart button (Damian, 2026-12-24): the extras of the dishes in the cart at their add-on price,
+// then the shop's fixed ones at menu price. Sold-out ones are left out; one in both lists shows once, as the dish's.
+const sellable = (i) => !!i && i.is_active !== false && i.left !== 0 && !i.held;
+export function cartExtras(cart, items, fixed = [], gone = []) {
+	const byId = new Map(items.map((i) => [i.id, i]));
+	const live = cart.filter((l) => !gone.includes(l.key));
+	if (!live.length) return [];
+	const out = new Map();
+	for (const l of live)
+		for (const e of byId.get(l.menu_item_id)?.extras ?? [])
+			if (!out.has(e.id) && sellable(byId.get(e.id) ?? e)) out.set(e.id, { id: e.id, item: e, price: Number(e.price), dish: true });
+	for (const id of fixed) if (!out.has(id) && sellable(byId.get(id))) out.set(id, { id, item: byId.get(id), price: Number(byId.get(id).price), dish: false });
+	return [...out.values()].map((e) => ({
+		...e,
+		count: live.reduce((n, l) => n + l.quantity * ((l.menu_item_id === e.id ? 1 : 0) + l.extras.filter((x) => x.menu_item_id === e.id).reduce((s, x) => s + (x.quantity ?? 1), 0)), 0),
+	}));
+}
+
+// A dish's extra tapped: it goes on one portion of the first dish that offers it and doesn't have it yet
+// (two Mohinga: one gets the egg). When every one has it, the tap takes it off.
+export function tapExtra(cart, extra, items, gone = []) {
+	const offers = new Map(items.map((i) => [i.id, new Map((i.extras ?? []).map((e) => [e.id, Number(e.price)]))]));
+	const has = (l) => l.extras.some((x) => x.menu_item_id === extra.id);
+	const at = cart.findIndex((l) => !gone.includes(l.key) && offers.get(l.menu_item_id)?.has(extra.id) && !has(l));
+	let next;
+	if (at < 0)
+		next = cart.map((l) => {
+			const price = offers.get(l.menu_item_id)?.get(extra.id);
+			if (gone.includes(l.key) || !has(l) || price == null) return l;
+			const n = l.extras.filter((x) => x.menu_item_id === extra.id).reduce((s, x) => s + (x.quantity ?? 1), 0);
+			return { ...l, extras: l.extras.filter((x) => x.menu_item_id !== extra.id), unit: l.unit - price * n };
+		});
+	else {
+		const l = cart[at];
+		const one = {
+			...l,
+			key: l.quantity > 1 ? `${l.menu_item_id}:${Date.now()}:${Math.random().toString(36).slice(2, 6)}` : l.key,
+			quantity: 1,
+			extras: [...l.extras, { menu_item_id: extra.id, quantity: 1 }],
+			unit: l.unit + offers.get(l.menu_item_id).get(extra.id),
+		};
+		next = [...cart.slice(0, at), ...(l.quantity > 1 ? [{ ...l, quantity: l.quantity - 1 }] : []), one, ...cart.slice(at + 1)];
+	}
+	// The same dish with the same extras is one line again.
+	const sig = (l) => JSON.stringify([l.menu_item_id, l.note, l.choices, l.extras.map((x) => [x.menu_item_id, x.quantity]).sort()]);
+	return next.reduce((out, l) => {
+		const same = gone.includes(l.key) ? -1 : out.findIndex((o) => !gone.includes(o.key) && sig(o) === sig(l));
+		return same < 0 ? [...out, l] : out.map((o, i) => (i === same ? { ...o, quantity: o.quantity + l.quantity } : o));
+	}, []);
+}
