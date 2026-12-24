@@ -1107,3 +1107,5 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-24 Fixed missing `sentName`/`keepsMatches` import in `messenger/index.ts` (never released). Local send and resend checked.
 - 2026-12-24 Local DB: 2 sample orders added for the linked test customer so Your Picks shows.
 - 2026-12-24 Staff check-in brainstorm (subagent): QR on a shop screen recommended; waiting for Damian.
+- 2026-12-24 Staff check-in: Damian chose fixed QR + Wi-Fi + location precheck + logout detection. Design doc written, not built, waiting for approval.
+- 2026-12-24 Staff check-in design approved; mockup `mockups/2026-12-24-staff-check-in.html` made and published privately. Not built.
