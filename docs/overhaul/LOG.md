@@ -1126,3 +1126,7 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 
 - 2026-12-24: Staff penalties plan written and built on `feat/staff-penalties` (local). Migrations 20261225104000 and 20261225105000 loaded on the local stack only.
 - 2026-12-24: Checks: staff_mistakes 35/35 and staff_lateness 84/84 pgTAP; whole pgTAP suite only the 5 known failures; vitest 1,089 passed; eslint and build OK; local API run 19/19, its rows removed. One vitest run failed from overload (timeouts); passed when run alone.
+
+- 2026-12-24: lateness notice PNGs rewritten in natural Burmese with the new rules (assets/lateness-rules-*.png). 3-minute allowance not shown to staff. Not sent.
+
+- 2026-12-24: Lateness rules changed in the unreleased migration 20261225105000 and the screens (see design). Checks: staff_lateness 88/88; vitest 1,093 passed; whole pgTAP suite only the 5 known failures; eslint and build OK; local API run passed, its rows removed.

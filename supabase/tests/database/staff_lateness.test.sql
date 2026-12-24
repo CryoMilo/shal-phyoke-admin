@@ -1,7 +1,7 @@
 -- Lateness: steps, owed time, automatic check-out, excusing, and who may see or do what.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(84);
+select plan(88);
 
 insert into auth.users (id, email) values
   ('be000000-0000-0000-0000-000000000001', 'l1@local.test'), ('be000000-0000-0000-0000-000000000002', 'l2@local.test'),
@@ -45,8 +45,8 @@ update public.check_in_settings set lateness_from = '2025-01-01';
 
 -- ── What is late (October 2026: the 4th, 11th, 18th and 25th are Sundays) ──
 select pg_temp.day(1, '2026-10-01', '08:50', '18:00');
-select pg_temp.day(1, '2026-10-02', '09:00:59', '18:00');
-select pg_temp.day(1, '2026-10-03', '09:01', '18:00');
+select pg_temp.day(1, '2026-10-02', '09:03:59', '18:00');
+select pg_temp.day(1, '2026-10-03', '09:04', '18:00');
 select pg_temp.day(1, '2026-10-05', '09:10:59', '18:00');
 select pg_temp.day(1, '2026-10-06', '09:11', '18:00');
 select pg_temp.day(1, '2026-10-07', '09:45', '18:00');
@@ -54,8 +54,8 @@ select pg_temp.day(1, '2026-10-08', '09:46', '18:00');
 select pg_temp.day(1, '2026-10-04', '09:30', '18:00');
 select pg_temp.day(4, '2026-10-05', '11:00', '12:00');
 select pg_temp.day(5, '2026-10-05', '19:00', '20:00');
-select is((select count(*)::int from public.late_steps(pg_temp.emp(1)) where work_date <= '2026-10-02'), 0, 'early or under a minute is not late');
-select is(pg_temp.late(1, '2026-10-03'), 'small 1 1', '1 minute');
+select is((select count(*)::int from public.late_steps(pg_temp.emp(1)) where work_date <= '2026-10-02'), 0, 'early, or up to 3 minutes, is not late');
+select is(pg_temp.late(1, '2026-10-03'), 'small 1 4', '4 minutes');
 select is(pg_temp.late(1, '2026-10-05'), 'small 2 10', '10 minutes');
 select is(pg_temp.late(1, '2026-10-06'), 'mid 1 11', '11 minutes');
 select is(pg_temp.late(1, '2026-10-07'), 'mid 2 45', '45 minutes');
@@ -63,9 +63,9 @@ select is(pg_temp.late(1, '2026-10-08'), 'long 1 46', '46 minutes, its own count
 select is(pg_temp.late(1, '2026-10-04'), null, 'a closed day never counts');
 select is(pg_temp.late(4, '2026-10-05'), null, 'no shift times, never late');
 select is(pg_temp.late(5, '2026-10-05'), null, 'a shift past midnight is left alone');
-select is(pg_temp.owes(1), 11 + 45 + 46, 'small lates owe nothing, the others their minutes');
+select is(pg_temp.owes(1), 11 + 45 + 46, 'the first small lates owe nothing, the others their minutes');
 update public.employees set shift_start = '08:00' where id = pg_temp.emp(1);
-select is(pg_temp.late(1, '2026-10-03'), 'small 1 1', 'a new shift time leaves old days alone');
+select is(pg_temp.late(1, '2026-10-03'), 'small 1 4', 'a new shift time leaves old days alone');
 update public.employees set shift_start = '09:00' where id = pg_temp.emp(1);
 
 insert into public.employee_absences (employee_id, absence_date, points, kind, status) values
@@ -84,19 +84,30 @@ create function pg_temp.step(n int, d date) returns text language sql as $$
   select concat_ws(' ', nth, case when needs_talk then 'talk' end, case when warned then case when last then 'last' else 'warning' end end, duty, until::text)
   from public.late_steps(pg_temp.emp(n)) where work_date = d $$;
 select is(pg_temp.step(1, '2026-10-02'), '2', '2nd: only the count');
-select is(pg_temp.step(1, '2026-10-05'), '3 cleanup 2026-10-11', '3rd: closing cleanup for a week');
-select is(pg_temp.step(1, '2026-10-06'), '4', '4th: only the count');
+select is(pg_temp.step(1, '2026-10-05'), '3', '3rd: only the count');
+select is(pg_temp.step(1, '2026-10-06'), '4 cleanup 2026-10-08', '4th: closing cleanup for 3 days');
 select is(pg_temp.step(1, '2026-10-07'), '5 talk', '5th: a talk first');
-select is(pg_temp.step(1, '2026-10-08'), '6', '6th: only the count');
+select is(pg_temp.step(1, '2026-10-08'), '6', '6th: no talk');
 select is(pg_temp.step(1, '2026-11-02'), '1', 'a new month starts again');
-select is(pg_temp.owes(1), 60, 'the 5th owes one hour');
+select is(pg_temp.owes(1), 30, 'the 5th owes that month''s 25 minutes, the 6th its own 5');
+insert into public.staff_late_marks (employee_id, work_date, talked_nth) values (pg_temp.emp(1), '2026-10-07', 5);
+select is(pg_temp.step(1, '2026-10-07'), '5', 'after the talk: no written warning');
+insert into public.staff_late_marks (employee_id, work_date, excused_at) values (pg_temp.emp(1), '2026-10-01', now());
+select is(pg_temp.owes(1), 25, 'one excused: the 5th is now the old 6th, and owes the 25 that count');
+select pg_temp.reset();
+select pg_temp.day(1, d::date, '09:05', '18:00') from unnest(array['2026-10-01', '2026-10-02', '2026-10-05', '2026-10-10']::date[]) d;
+select is(pg_temp.step(1, '2026-10-10'), '4 cleanup 2026-10-13', 'the 3 days skip the closed Sunday');
+select pg_temp.reset();
+select pg_temp.day(1, '2026-10-01', '09:03', '18:20');
+select is(pg_temp.owes(1), 0, '3 minutes owes nothing');
+select is((select extra from public.lateness_days(pg_temp.emp(1))), 20, 'and the day can still earn extra time');
 select pg_temp.reset();
 
 -- ── Over 45 minutes, by 12 months ──
 select pg_temp.day(1, d::date, '10:00', '18:00') from unnest(array['2025-10-01', '2026-01-05', '2026-03-02', '2026-04-01', '2026-05-01', '2026-06-01', '2026-06-02', '2026-10-01']::date[]) d;
 select is(pg_temp.step(1, '2025-10-01'), '1', '1st: no warning');
-select is(pg_temp.step(1, '2026-01-05'), '2 warning grease', '2nd: warning and grease filter');
-select is(pg_temp.step(1, '2026-03-02'), '3 warning grease', '3rd: the same');
+select is(pg_temp.step(1, '2026-01-05'), '2 warning alley', '2nd: warning and back alley');
+select is(pg_temp.step(1, '2026-03-02'), '3 warning fans', '3rd: warning and wall fans');
 select is(pg_temp.step(1, '2026-04-01'), '4 talk', '4th: talk first');
 select is(pg_temp.step(1, '2026-05-01'), '5 talk', '5th: talk first');
 select is(pg_temp.step(1, '2026-06-01'), '6', '6th: the admins decide');
@@ -159,8 +170,8 @@ select pg_temp.who(1, 'staff');
 select is((public.my_lateness() ->> 'owes')::int, 5 * 52, 'staff see what they owe');
 select is(public.my_lateness() ->> 'long', '6', 'and their count');
 select is(jsonb_array_length(public.my_lateness() -> 'warnings'), 2, 'two warnings to read, the talks come first');
-select is(public.my_lateness() -> 'warnings' -> 0 ->> 'text' like '%This is the 2nd time over 45 minutes in 12 months. Please make up the 52 minutes and clean the grease filter, alone.%', true, 'the approved wording');
-select is(jsonb_array_length(public.my_lateness() -> 'duties'), 2, 'two grease filters');
+select is(public.my_lateness() -> 'warnings' -> 0 ->> 'text' like '%This is the 2nd time over 45 minutes in 12 months. Please make up the 52 minutes and clean the back alley, alone.%', true, 'the approved wording');
+select is(jsonb_array_length(public.my_lateness() -> 'duties'), 2, 'back alley and wall fans');
 select throws_ok($$select public.read_warning(pg_temp.d('l2'), 3)$$, 'P0001', 'This warning changed. Read it again', 'only the warning they saw');
 select throws_ok($$select public.read_warning(pg_temp.d('l1'), 1)$$, 'P0001', null, 'no warning at the 1st');
 select throws_ok($$select public.read_warning(pg_temp.d('l4'), 4)$$, 'P0001', null, 'nor before the talk');
@@ -168,7 +179,7 @@ select lives_ok($$select public.read_warning(pg_temp.d('l2'), 2)$$, 'read');
 select lives_ok($$select public.read_warning(pg_temp.d('l2'), 2)$$, 'twice is fine');
 select is(jsonb_array_length(public.my_lateness() -> 'warnings'), 1, 'one left');
 select throws_ok($$select public.excuse_late(pg_temp.emp(1), pg_temp.d('l1'), true, null)$$, '42501', null, 'staff can''t excuse');
-select throws_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l4'), 'fridge')$$, '42501', null, 'nor tick a talk');
+select throws_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l4'))$$, '42501', null, 'nor tick a talk');
 select throws_ok($$select public.late_duty_done(pg_temp.emp(1), pg_temp.d('l2'))$$, '42501', null, 'nor a duty');
 select throws_ok($$select public.lateness_overview()$$, '42501', null, 'nor see everyone');
 select throws_ok($$select public.set_lateness(false)$$, '42501', null, 'nor switch it off');
@@ -177,21 +188,20 @@ select throws_ok($$select * from public.staff_warnings$$, '42501', null, 'nor re
 select throws_ok($$select public.auto_check_out()$$, '42501', null, 'nor check people out');
 
 select pg_temp.who(9, 'admin');
-select throws_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l4'), null)$$, 'P0001', 'Choose the cleaning', 'the 4th needs a cleaning');
-select throws_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l3'), null)$$, 'P0001', 'Nothing to do for that day', 'the 3rd has no talk');
+select throws_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l3'))$$, 'P0001', 'Nothing to do for that day', 'the 3rd has no talk');
 select throws_ok($$select public.late_duty_done(pg_temp.emp(1), pg_temp.d('l4'))$$, 'P0001', 'Nothing to do for that day', 'no duty before the talk');
-select lives_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l4'), 'ice_bucket')$$, 'talked');
-select lives_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l5'), null)$$, 'the 5th needs no choice');
+select lives_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l4'))$$, 'talked');
+select lives_ok($$select public.late_talk(pg_temp.emp(1), pg_temp.d('l5'))$$, 'the 5th too');
 select lives_ok($$select public.late_duty_done(pg_temp.emp(1), pg_temp.d('l2'))$$, 'a duty done');
 reset role;
-select is(pg_temp.step(1, pg_temp.d('l4')), '4 warning ice_bucket', 'the 4th: warning and the chosen cleaning');
+select is(pg_temp.step(1, pg_temp.d('l4')), '4 warning fridge', 'the 4th: warning, fridge and grease filter');
 select is(pg_temp.step(1, pg_temp.d('l5')), '5 last', 'the 5th: last warning');
 set local role authenticated;
 select throws_ok($$select public.excuse_late(pg_temp.emp(1), pg_temp.today() - 30, true, null)$$, 'P0001', 'They weren''t late that day', 'only a late can be excused');
 select lives_ok($$select public.excuse_late(pg_temp.emp(1), pg_temp.d('l1'), true, ' Flooded road ')$$, 'excused');
 reset role;
 select is(pg_temp.step(1, pg_temp.d('l2')), '1', 'later ones move down');
-select is(pg_temp.step(1, pg_temp.d('l5')), '4 talk', 'the old 5th needs its cleaning chosen');
+select is(pg_temp.step(1, pg_temp.d('l5')), '4 warning fridge', 'the old 5th, already talked, gets the 4th''s cleaning');
 select is((select withdrawn from jsonb_to_recordset((select p -> 'warnings' from jsonb_array_elements((select public.lateness_overview())-> 'people') p
   where p ->> 'employee_id' = pg_temp.emp(1)::text)) as w (withdrawn boolean)), true, 'the read warning is kept, marked withdrawn');
 select is((select concat_ws('|', excused_by, reason) from public.late_steps(pg_temp.emp(1)) where excused), 'lboss|Flooded road', 'who and why');

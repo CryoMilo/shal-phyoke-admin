@@ -9,9 +9,9 @@
 **Spec:** `2026-12-24-staff-penalties-design.md`. **Mockup (exact):** `mockups/2026-12-24-staff-penalties.html`. Branch `feat/staff-penalties`, on top of `feat/staff-check-in`.
 
 ## Global constraints
-- Levels, in whole minutes late: small 1–10, mid 11–45, long over 45. Small counts per calendar month, long over the 12 months up to that day.
-- Long: 1st time owed; 2nd–3rd warning + grease filter; 4th talk, warning, fridge or ice bucket + grease filter; 5th talk, last warning; 6th notice only, nothing owed.
-- Small: 3rd closing cleanup for 7 days; 5th 60 minutes owed, talk, warning. Mid: time owed only.
+- Levels, in whole minutes late: small 4–10 (up to 3 doesn't count), mid 11–45, long over 45. Small counts per calendar month, long over the 12 months up to that day.
+- Long: 1st time owed; 2nd warning + back alley; 3rd warning + wall mounted fans; 4th talk, warning, fridge + grease filter; 5th talk, last warning; 6th notice only, nothing owed.
+- Small (changed 2026-12-24): 3rd reminder; 4th closing cleanup for 3 days; 5th talk, that month's small minutes owed; 6th on, its own minutes owed. No warning. Mid: time owed only.
 - Missed check-out: out at shift end − 30 minutes, via `auto`, after midnight. Leaving early owes the missing minutes.
 - Extra time: after shift end, 15 minutes or more, on days not late; unused extra ends with the month; owed time carries on.
 - Nothing about where mistake money goes, anywhere in the app. No agree step. No Telegram. No automatic firing.
@@ -24,7 +24,7 @@
 - Switching lateness off and on starts every count again, so off asks first. Old warnings stay on record.
 - A warning is stored when the person reads it, in the words they saw. It counts as withdrawn when that day no longer has the same step.
 - The 6th-time notice stays on the Lateness view for 30 days; the person's history always shows it.
-- Closing cleanup runs 7 days, the late day included.
+- Closing cleanup runs 3 days the shop opens, the late day included.
 - A payslip can't be marked paid while its mistake lines differ from the saved shares: the admin opens it and saves first. Otherwise a share could be lost.
 
 ## Review focus

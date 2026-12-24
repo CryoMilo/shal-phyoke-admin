@@ -33,7 +33,7 @@ const Todo = ({ title, sub, end }) => (
 	</div>
 );
 const day = (ymd) => dayLabel(ymd).replace(",", "");
-const CLEAN = { grease: "Clean the grease filter, alone", fridge: "Clean the fridge and the grease filter, alone", ice_bucket: "Clean the ice bucket and the grease filter, alone" };
+const CLEAN = { alley: "Clean the back alley, alone", fans: "Clean the wall mounted fans, alone", fridge: "Clean the fridge and the grease filter, alone" };
 
 // What they see is kept word for word once they say they have read it.
 const WarningSheet = ({ warning, onClose }) => {
@@ -100,6 +100,7 @@ const MyLateness = () => {
 			<Line label={`Up to 10 min · ${new Date(`${today}T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}`} value={me.small} />
 			<Line label="Over 45 min · 12 months" value={me.long} />
 			<Line label="Time you owe" value={minutesText(me.owes)} />
+			{me.small === 3 && <p className="mt-1 text-[13px] text-muted">Late 3 times this month. Next time is closing cleanup for 3 days.</p>}
 		</Card>
 	);
 	return (

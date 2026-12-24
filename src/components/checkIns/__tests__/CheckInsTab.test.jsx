@@ -43,7 +43,7 @@ const ask = { id: "r1", employee_id: "a", kind: "in", status: "waiting", work_da
 const theirs = { ...ask, id: "r2", employee_id: "s", at: at("09:02"), wifi_ok: true, distance_m: null, other_phone: true, phone_owner: "m" };
 const late = (level, nth, minutes, extra = {}) => ({
 	work_date: today, in_at: at("09:52"), shift_start: "09:00:00", minutes, level, nth, excused: false, excused_by: null, reason: null,
-	needs_talk: false, warned: false, last: false, cleaning: null, duty: null, until: null, done: false, read_at: null, ...extra,
+	needs_talk: false, warned: false, last: false, duty: null, until: null, done: false, read_at: null, ...extra,
 });
 const person = (employee_id, lates = [], extra = {}) => ({ employee_id, owes: 0, since: null, missed: false, auto: null, lates, warnings: [], ...extra });
 beforeEach(() => {
@@ -164,7 +164,7 @@ describe("Employees › Check-ins, lateness", () => {
 		fireEvent.click(screen.getByRole("button", { name: /Min Khant.*52 min late/ }));
 		expect(await screen.findByText("Min Khant, 52 min late")).toBeTruthy();
 		expect(screen.getByText("2nd time")).toBeTruthy();
-		expect(screen.getByText("Warning, grease filter")).toBeTruthy();
+		expect(screen.getByText("Warning, back alley")).toBeTruthy();
 		fireEvent.change(screen.getByLabelText("Reason, optional"), { target: { value: "Flooded road" } });
 		fireEvent.click(screen.getByRole("button", { name: "Excuse" }));
 		await waitFor(() => expect(l.excuse).toHaveBeenCalledWith({ employeeId: "m", date: today, on: true, reason: "Flooded road" }));
@@ -174,7 +174,7 @@ describe("Employees › Check-ins, lateness", () => {
 		show([
 			person("m", [late("long", 6, 50)]),
 			person("a", [late("long", 4, 65, { needs_talk: true })], { owes: 65, since: today }),
-			person("s", [late("long", 2, 52, { warned: true, duty: "grease" })], { owes: 52, since: yesterday, missed: true }),
+			person("s", [late("long", 2, 52, { warned: true, duty: "alley" })], { owes: 52, since: yesterday, missed: true }),
 		]);
 		lateness();
 		expect(screen.getByText("Min Khant was late over 45 minutes for the 6th time.")).toBeTruthy();
@@ -188,24 +188,25 @@ describe("Employees › Check-ins, lateness", () => {
 	it("the 4th time needs the talk ticked", async () => {
 		show([person("a", [late("long", 4, 65, { needs_talk: true })])]);
 		lateness();
-		fireEvent.click(screen.getByRole("button", { name: /Talk with warning, choose cleaning/ }));
+		fireEvent.click(screen.getByRole("button", { name: /Talk with warning/ }));
 		expect(await screen.findByText("Aung Ko, 4th time")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Save" }).disabled).toBe(true);
-		fireEvent.click(screen.getByRole("radio", { name: "Ice bucket" }));
+		expect(screen.getByText("Cleans the fridge and the grease filter, alone.")).toBeTruthy();
+		expect(screen.queryByRole("radio")).toBeNull();
 		fireEvent.click(screen.getByRole("checkbox", { name: "I have talked with Aung Ko" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
-		await waitFor(() => expect(l.talk).toHaveBeenCalledWith({ employeeId: "a", date: today, cleaning: "ice_bucket" }));
+		await waitFor(() => expect(l.talk).toHaveBeenCalledWith({ employeeId: "a", date: today }));
 	});
 
-	it("the 5th has no cleaning to choose", async () => {
+	it("the 5th has no cleaning", async () => {
 		show([person("a", [late("long", 5, 65, { needs_talk: true })])]);
 		lateness();
 		fireEvent.click(screen.getByRole("button", { name: /Talk with last warning/ }));
 		await screen.findByText("Aung Ko, 5th time");
-		expect(screen.queryByRole("radio", { name: "Fridge" })).toBeNull();
+		expect(screen.queryByText(/Cleans the/)).toBeNull();
 		fireEvent.click(screen.getByRole("checkbox", { name: "I have talked with Aung Ko" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
-		await waitFor(() => expect(l.talk).toHaveBeenCalledWith({ employeeId: "a", date: today, cleaning: null }));
+		await waitFor(() => expect(l.talk).toHaveBeenCalledWith({ employeeId: "a", date: today }));
 	});
 
 	it("opens one person's history, with Excuse and Undo", async () => {

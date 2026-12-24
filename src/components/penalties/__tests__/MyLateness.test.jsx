@@ -33,8 +33,8 @@ describe("My Profile, lateness", () => {
 		expect(screen.queryByText("For you to do")).toBeNull();
 	});
 	it("shows a warning to read, and says it was read", async () => {
-		show({ warnings: [{ date: today, minutes: 52, nth: 2, last: false, text: "Su Su, you were late.\n\nThis is the 2nd time." }], duties: [{ date: today, duty: "grease", until: null }] });
-		expect(screen.getByText("Clean the grease filter, alone")).toBeTruthy();
+		show({ warnings: [{ date: today, minutes: 52, nth: 2, last: false, text: "Su Su, you were late.\n\nThis is the 2nd time." }], duties: [{ date: today, duty: "alley", until: null }] });
+		expect(screen.getByText("Clean the back alley, alone")).toBeTruthy();
 		expect(screen.getByText("During your shift. An admin ticks it off.")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Read" }));
 		expect(await screen.findByText("Written warning")).toBeTruthy();
@@ -42,17 +42,26 @@ describe("My Profile, lateness", () => {
 		fireEvent.click(screen.getByRole("button", { name: "I have read this" }));
 		await waitFor(() => expect(l.read).toHaveBeenCalledWith({ date: today, nth: 2 }));
 	});
+	it("reminds them at the 3rd small late only", () => {
+		const reminder = "Late 3 times this month. Next time is closing cleanup for 3 days.";
+		show({ small: 3 });
+		expect(screen.getByText(reminder)).toBeTruthy();
+		cleanup();
+		show({ small: 4, duties: [{ date: today, duty: "fans", until: null }] });
+		expect(screen.queryByText(reminder)).toBeNull();
+		expect(screen.getByText("Clean the wall mounted fans, alone")).toBeTruthy();
+	});
 	it("names a last warning", async () => {
 		show({ warnings: [{ date: today, minutes: 52, nth: 5, last: true, text: "x" }] });
 		fireEvent.click(screen.getByRole("button", { name: "Read" }));
 		expect(await screen.findByText("Last warning")).toBeTruthy();
 	});
 	it("explains an automatic check-out", () => {
-		show({ auto: { date: yesterday, at: `${yesterday}T17:30:00+07:00` }, duties: [{ date: yesterday, duty: "cleanup", until: "2026-12-26" }, { date: yesterday, duty: "ice_bucket", until: null }] });
+		show({ auto: { date: yesterday, at: `${yesterday}T17:30:00+07:00` }, duties: [{ date: yesterday, duty: "cleanup", until: "2026-12-26" }, { date: yesterday, duty: "fridge", until: null }] });
 		expect(screen.getByText("Yesterday")).toBeTruthy();
 		expect(screen.getByText("17:30")).toBeTruthy();
 		expect(screen.getByText("You didn’t check out, so you owe 30 minutes. If you worked later, tell an admin.")).toBeTruthy();
 		expect(screen.getByText("Every shift until Sat 26 Dec")).toBeTruthy();
-		expect(screen.getByText("Clean the ice bucket and the grease filter, alone")).toBeTruthy();
+		expect(screen.getByText("Clean the fridge and the grease filter, alone")).toBeTruthy();
 	});
 });

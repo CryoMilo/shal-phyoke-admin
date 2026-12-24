@@ -1361,3 +1361,9 @@ Damian removed the "I agree" step: admins always tell people in person before de
 Damian approved the mockup: "Approve. Write plan. Then build. don't ask for me again". Claude wrote the plan and built it on `feat/staff-penalties`, local only: order mistakes (new tab, split by salary, payslip line) and lateness (steps, owed time, automatic check-out, warnings, excuses, the switch).
 Claude's own calls: shift times are copied onto each check-in; warnings are kept in the words the person read; the 6th-time notice shows for 30 days; a payslip with outdated mistakes must be saved before it is marked paid; switching lateness off asks first; mistakes, lates and warnings also show on each employee's page.
 Not done: final review (offered), hand check, release.
+
+**Lateness notice rewritten (side chat, 2026-12-24).** Damian changed the rules in the main chat and asked for the notice in clear, natural Burmese. Claude rewrote it in everyday spoken style with the new steps (up to 10 min: 4th 3 days of closing cleanup, 5th talk and that month's minutes, 6th on the minutes each time; over 45 min: back alley, wall fans, fridge and grease filter). English updated to match. The 3-minute allowance is left out on purpose, for admins only. Nothing sent.
+
+### 2026-12-24, lateness rules softened
+Damian felt the rules were too strict on people under 10 minutes late. Claude pointed out that the 5th time cost an hour and a written warning for a few minutes missed, and suggested softer steps. Damian took all of them, and set the cleaning for over 45 minutes: 2nd back alley, 3rd wall mounted fans, 4th fridge and grease filter; 5th and 6th stay. Built on `feat/staff-penalties`, local only.
+Claude's own calls: the 3 cleanup days are days the shop opens, that day included; the fridge or ice bucket choice is gone; "same" for the 5th and 6th means over 45 minutes. The staff notice images still show the old rules.

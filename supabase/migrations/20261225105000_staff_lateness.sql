@@ -30,7 +30,6 @@ create table public.staff_late_marks (
   talked_nth int,
   talked_by text,
   talked_at timestamptz,
-  cleaning text check (cleaning in ('fridge', 'ice_bucket')),
   done_nth int,
   done_by text,
   done_at timestamptz,
@@ -69,18 +68,20 @@ language sql stable security definer set search_path = '' as $$
       and not exists (select 1 from public.employee_absences a
         where a.employee_id = i.employee_id and a.absence_date = i.work_date and a.status = 'approved')
   ), l as (
-    select d.*, case when d.minutes > 45 then 'long' when d.minutes > 10 then 'mid' when d.minutes > 0 then 'small' end as level from d
+    select d.*, case when d.minutes > 45 then 'long' when d.minutes > 10 then 'mid' when d.minutes > 3 then 'small' end as level from d -- up to 3 minutes is waiting to scan
   ), c as (
     select l.*, case when l.excused or l.level is null then null
       when l.level = 'long' then count(*) filter (where not l.excused)
         over (partition by l.employee_id, l.level order by l.work_date range between interval '1 year -1 day' preceding and current row)
       else count(*) filter (where not l.excused) over (partition by l.employee_id, l.level, date_trunc('month', l.work_date) order by l.work_date)
-      end::int as nth
+      end::int as nth,
+      sum(l.minutes) filter (where not l.excused) over (partition by l.employee_id, l.level, date_trunc('month', l.work_date) order by l.work_date)::int as month_minutes
     from l
   )
   select c.employee_id, c.work_date, c.in_at, c.shift_start, c.minutes, c.level, c.excused, c.nth, c.after_end, c.missed,
     case when c.level = 'mid' and not c.excused or c.level = 'long' and c.nth < 6 then c.minutes
-         when c.level = 'small' and c.nth = 5 then 60 else 0 end
+         when c.level = 'small' and c.nth = 5 then c.month_minutes -- every small late so far that month
+         when c.level = 'small' and c.nth > 5 then c.minutes else 0 end
       + case when c.missed then 30 else greatest(-coalesce(c.after_end, 0), 0) end,
     case when c.after_end >= 15 and c.nth is null then c.after_end else 0 end
   from c
@@ -109,57 +110,57 @@ begin
   return next;
 end $$;
 
--- Every late with its step. 4th and 5th over 45 minutes, and the 5th up to 10: the warning waits for the talk.
+-- Every late with its step. The 4th and 5th over 45 minutes: the warning waits for the talk. The 5th up to 10: a talk only.
 create function public.late_steps(p_employee uuid) returns table (employee_id uuid, work_date date, in_at timestamptz, shift_start time,
   minutes int, level text, nth int, excused boolean, excused_by text, reason text, needs_talk boolean, warned boolean, last boolean,
-  cleaning text, duty text, until date, done boolean, read_at timestamptz)
+  duty text, until date, done boolean, read_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   with a as (
-    select d.*, m.excused_by, m.reason, m.cleaning, m.done_nth,
+    select d.*, m.excused_by, m.reason, m.done_nth,
       coalesce(d.level = 'small' and d.nth = 5 or d.level = 'long' and d.nth in (4, 5), false) as has_talk,
-      coalesce(m.talked_nth >= d.nth and (d.level <> 'long' or d.nth <> 4 or m.cleaning is not null), false) as talked
+      coalesce(m.talked_nth >= d.nth, false) as talked
     from public.lateness_days(p_employee) d
     left join public.staff_late_marks m on m.employee_id = d.employee_id and m.work_date = d.work_date
     where d.level is not null
   ), b as (
-    select a.*, coalesce(a.has_talk and a.talked or a.level = 'long' and a.nth in (2, 3), false) as warned,
-      case when a.level = 'small' and a.nth = 3 then 'cleanup'
-           when a.level = 'long' and a.nth in (2, 3) then 'grease'
-           when a.level = 'long' and a.nth = 4 and a.talked then a.cleaning end as duty
+    select a.*, coalesce(a.level = 'long' and (a.nth in (2, 3) or a.nth in (4, 5) and a.talked), false) as warned,
+      case when a.level = 'small' and a.nth = 4 then 'cleanup'
+           when a.level = 'long' and a.nth = 2 then 'alley'
+           when a.level = 'long' and a.nth = 3 then 'fans'
+           when a.level = 'long' and a.nth = 4 and a.talked then 'fridge' end as duty -- with the grease filter
     from a
   )
   select b.employee_id, b.work_date, b.in_at, b.shift_start, b.minutes, b.level, b.nth, b.excused,
     case when b.excused then b.excused_by end, case when b.excused then b.reason end,
-    b.has_talk and not b.talked, b.warned, coalesce(b.level = 'long' and b.nth = 5, false), b.cleaning, b.duty,
-    case when b.duty = 'cleanup' then b.work_date + 6 end, coalesce(b.duty is not null and b.done_nth >= b.nth, false),
+    b.has_talk and not b.talked, b.warned, coalesce(b.level = 'long' and b.nth = 5, false), b.duty,
+    -- 3 days the shop opens, that day included.
+    case when b.duty = 'cleanup' then (select max(x.day) from (select g::date as day from generate_series(b.work_date, b.work_date + 20, interval '1 day') g
+      where public.is_shop_day(g::date) order by g limit 3) x) end, coalesce(b.duty is not null and b.done_nth >= b.nth, false),
     w.read_at
   from b left join public.staff_warnings w on b.warned and w.employee_id = b.employee_id and w.work_date = b.work_date and w.level = b.level and w.nth = b.nth
 $$;
 
 -- The warning's words, English then Burmese. The Burmese is a draft for Damian to check.
-create function public.warning_text(p_name text, p_date date, p_in timestamptz, p_start time, p_minutes int, p_level text, p_nth int, p_cleaning text) returns text
+create function public.warning_text(p_name text, p_date date, p_in timestamptz, p_start time, p_minutes int, p_nth int) returns text
 language sql stable set search_path = '' as $$
   with t as (select to_char(p_date, 'Dy FMDD Mon') as day, to_char(p_start, 'HH24:MI') as start,
     to_char(p_in at time zone 'Asia/Bangkok', 'HH24:MI') as came,
-    case p_nth when 2 then '2nd' when 3 then '3rd' else p_nth || 'th' end as nth)
+    case p_nth when 2 then '2nd' when 3 then '3rd' else p_nth || 'th' end as nth,
+    case p_nth when 2 then 'the back alley' when 3 then 'the wall mounted fans' else 'the fridge and the grease filter' end as job,
+    case p_nth when 2 then 'နောက်ဖေးလမ်းကြား' when 3 then 'နံရံကပ် ပန်ကာတွေ' else 'ရေခဲသေတ္တာနဲ့ grease filter' end as job_my) -- draft
   select concat_ws(E'\n\n',
     format('%s, you were %s minutes late on %s. Your shift starts at %s and you checked in at %s.', p_name, p_minutes, t.day, t.start, t.came),
-    case when p_level = 'small' then 'This is the 5th time up to 10 minutes this month. Please work one extra hour.'
-         when p_nth = 5 then format('This is the 5th time over 45 minutes in 12 months, and your last warning. Please make up the %s minutes.', p_minutes)
-         when p_nth = 4 then format('This is the 4th time over 45 minutes in 12 months. Please make up the %s minutes and clean the %s and the grease filter, alone.',
-           p_minutes, replace(p_cleaning, '_', ' '))
-         else format('This is the %s time over 45 minutes in 12 months. Please make up the %s minutes and clean the grease filter, alone.', t.nth, p_minutes) end,
-    case when p_level = 'long' then case when p_nth = 5 then 'At the 6th time you can lose your job.'
-         else 'At the 5th time you get a last warning. At the 6th you can lose your job.' end end,
+    case when p_nth = 5 then format('This is the 5th time over 45 minutes in 12 months, and your last warning. Please make up the %s minutes.', p_minutes)
+         else format('This is the %s time over 45 minutes in 12 months. Please make up the %s minutes and clean %s, alone.', t.nth, p_minutes, t.job) end,
+    case when p_nth = 5 then 'At the 6th time you can lose your job.'
+         else 'At the 5th time you get a last warning. At the 6th you can lose your job.' end,
     -- draft
     format(E'%s၊ %s မှာ %s မိနစ် နောက်ကျခဲ့ပါတယ်\nအလုပ်ချိန်က %s ဖြစ်ပြီး %s မှာ ရောက်ခဲ့ပါတယ်', p_name, t.day, p_minutes, t.start, t.came),
-    case when p_level = 'small' then E'ဒီလထဲမှာ ၁၀ မိနစ်အထိ နောက်ကျတာ ၅ ကြိမ်မြောက်ပါ\nအချိန်ပို ၁ နာရီ လုပ်ပေးပါ'
-         when p_nth = 5 then format(E'၁၂ လအတွင်း ၄၅ မိနစ်ကျော် နောက်ကျတာ ၅ ကြိမ်မြောက်ဖြစ်ပြီး နောက်ဆုံး သတိပေးစာပါ\nနောက်ကျတဲ့ %s မိနစ်ကို ပြန်လုပ်ပေးပါ', p_minutes)
-         else format(E'၁၂ လအတွင်း ၄၅ မိနစ်ကျော် နောက်ကျတာ %s ကြိမ်မြောက်ပါ\nနောက်ကျတဲ့ %s မိနစ်ကို ပြန်လုပ်ပေးပြီး %sgrease filter ကို တစ်ယောက်တည်း သန့်ရှင်းပေးပါ',
-           translate(p_nth::text, '234', '၂၃၄'), p_minutes,
-           case when p_nth = 4 then case p_cleaning when 'fridge' then 'ရေခဲသေတ္တာ' else 'ရေခဲပုံး' end || 'နဲ့ ' else '' end) end,
-    case when p_level = 'long' then case when p_nth = 5 then '၆ ကြိမ်မြောက်ဆိုရင် အလုပ်ပြုတ်နိုင်ပါတယ်'
-         else E'၅ ကြိမ်မြောက်ဆိုရင် နောက်ဆုံး သတိပေးစာ ရပါမယ်\n၆ ကြိမ်မြောက်ဆိုရင် အလုပ်ပြုတ်နိုင်ပါတယ်' end end)
+    case when p_nth = 5 then format(E'၁၂ လအတွင်း ၄၅ မိနစ်ကျော် နောက်ကျတာ ၅ ကြိမ်မြောက်ဖြစ်ပြီး နောက်ဆုံး သတိပေးစာပါ\nနောက်ကျတဲ့ %s မိနစ်ကို ပြန်လုပ်ပေးပါ', p_minutes)
+         else format(E'၁၂ လအတွင်း ၄၅ မိနစ်ကျော် နောက်ကျတာ %s ကြိမ်မြောက်ပါ\nနောက်ကျတဲ့ %s မိနစ်ကို ပြန်လုပ်ပေးပြီး %s ကို တစ်ယောက်တည်း သန့်ရှင်းပေးပါ',
+           translate(p_nth::text, '234', '၂၃၄'), p_minutes, t.job_my) end,
+    case when p_nth = 5 then '၆ ကြိမ်မြောက်ဆိုရင် အလုပ်ပြုတ်နိုင်ပါတယ်'
+         else E'၅ ကြိမ်မြောက်ဆိုရင် နောက်ဆုံး သတိပေးစာ ရပါမယ်\n၆ ကြိမ်မြောက်ဆိုရင် အလုပ်ပြုတ်နိုင်ပါတယ်' end)
   from t
 $$;
 
@@ -192,7 +193,7 @@ begin
       'duties', coalesce(jsonb_agg(jsonb_build_object('date', s.work_date, 'duty', s.duty, 'until', s.until) order by s.work_date)
         filter (where s.duty is not null and not s.done and (s.until is null or s.until >= v_today)), '[]'::jsonb),
       'warnings', coalesce(jsonb_agg(jsonb_build_object('date', s.work_date, 'minutes', s.minutes, 'nth', s.nth, 'last', s.last,
-          'text', public.warning_text(v_name, s.work_date, s.in_at, s.shift_start, s.minutes, s.level, s.nth, s.cleaning)) order by s.work_date)
+          'text', public.warning_text(v_name, s.work_date, s.in_at, s.shift_start, s.minutes, s.nth)) order by s.work_date)
         filter (where s.warned and s.read_at is null), '[]'::jsonb))
     from public.late_steps(v_me) s);
 end $$;
@@ -201,7 +202,7 @@ create function public.read_warning(p_date date, p_nth int) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.staff_warnings (employee_id, work_date, level, nth, body)
-  select s.employee_id, s.work_date, s.level, s.nth, public.warning_text(e.name, s.work_date, s.in_at, s.shift_start, s.minutes, s.level, s.nth, s.cleaning)
+  select s.employee_id, s.work_date, s.level, s.nth, public.warning_text(e.name, s.work_date, s.in_at, s.shift_start, s.minutes, s.nth)
   from public.late_steps(public.my_employee_id()) s join public.employees e on e.id = s.employee_id
   where s.employee_id = public.my_employee_id() and s.work_date = p_date and s.nth = p_nth and s.warned
   on conflict (employee_id, work_date, level, nth) do update set read_at = public.staff_warnings.read_at;
@@ -239,18 +240,17 @@ begin
   on conflict (employee_id, work_date) do update set excused_by = excluded.excused_by, excused_at = excluded.excused_at, reason = excluded.reason;
 end $$;
 
-create function public.late_talk(p_employee uuid, p_date date, p_cleaning text) returns void
+create function public.late_talk(p_employee uuid, p_date date) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  s record;
+  v_nth int;
 begin
   perform public.require_admin();
-  select * into s from public.late_steps(p_employee) x where x.employee_id = p_employee and x.work_date = p_date and x.needs_talk;
+  select x.nth into v_nth from public.late_steps(p_employee) x where x.employee_id = p_employee and x.work_date = p_date and x.needs_talk;
   if not found then raise exception 'Nothing to do for that day'; end if;
-  if s.level = 'long' and s.nth = 4 and p_cleaning is null then raise exception 'Choose the cleaning'; end if;
-  insert into public.staff_late_marks as m (employee_id, work_date, talked_nth, talked_by, talked_at, cleaning)
-  values (p_employee, p_date, s.nth, public.my_sign_in_name(), now(), case when s.level = 'long' and s.nth = 4 then p_cleaning end)
-  on conflict (employee_id, work_date) do update set talked_nth = excluded.talked_nth, talked_by = excluded.talked_by, talked_at = excluded.talked_at, cleaning = excluded.cleaning;
+  insert into public.staff_late_marks as m (employee_id, work_date, talked_nth, talked_by, talked_at)
+  values (p_employee, p_date, v_nth, public.my_sign_in_name(), now())
+  on conflict (employee_id, work_date) do update set talked_nth = excluded.talked_nth, talked_by = excluded.talked_by, talked_at = excluded.talked_at;
 end $$;
 
 create function public.late_duty_done(p_employee uuid, p_date date) returns void
@@ -301,8 +301,8 @@ begin
 end $$;
 
 revoke execute on function public.keep_shift(), public.lateness_days(uuid), public.lateness_balance(uuid), public.late_steps(uuid),
-  public.warning_text(text, date, timestamptz, time, int, text, int, text), public.last_auto_out(uuid), public.auto_check_out(),
+  public.warning_text(text, date, timestamptz, time, int, int), public.last_auto_out(uuid), public.auto_check_out(),
   public.my_lateness(), public.read_warning(date, int), public.lateness_overview(), public.excuse_late(uuid, date, boolean, text),
-  public.late_talk(uuid, date, text), public.late_duty_done(uuid, date), public.set_lateness(boolean) from public, anon, authenticated;
+  public.late_talk(uuid, date), public.late_duty_done(uuid, date), public.set_lateness(boolean) from public, anon, authenticated;
 grant execute on function public.my_lateness(), public.read_warning(date, int), public.lateness_overview(), public.excuse_late(uuid, date, boolean, text),
-  public.late_talk(uuid, date, text), public.late_duty_done(uuid, date), public.set_lateness(boolean) to authenticated;
+  public.late_talk(uuid, date), public.late_duty_done(uuid, date), public.set_lateness(boolean) to authenticated;

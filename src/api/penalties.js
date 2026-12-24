@@ -15,7 +15,7 @@ export const listPersonMistakes = (employeeId) =>
 // ── Lateness: every count, step and balance comes from the database ──
 export const getLateness = () => run(supabase.rpc("lateness_overview"));
 export const excuseLate = ({ employeeId, date, on, reason }) => run(supabase.rpc("excuse_late", { p_employee: employeeId, p_date: date, p_on: on, p_reason: reason || null }));
-export const lateTalk = ({ employeeId, date, cleaning }) => run(supabase.rpc("late_talk", { p_employee: employeeId, p_date: date, p_cleaning: cleaning ?? null }));
+export const lateTalk = ({ employeeId, date }) => run(supabase.rpc("late_talk", { p_employee: employeeId, p_date: date }));
 export const lateDutyDone = ({ employeeId, date }) => run(supabase.rpc("late_duty_done", { p_employee: employeeId, p_date: date }));
 export const setLateness = (on) => run(supabase.rpc("set_lateness", { p_on: on }));
 

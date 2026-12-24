@@ -57,22 +57,13 @@ export const ExcuseSheet = ({ person, late, onClose }) => {
 	);
 };
 
-const Choice = ({ type, checked, onChange, name, children }) => (
-	<label className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px] font-semibold">
-		<input type={type} name={name} checked={checked} onChange={onChange} className={type === "radio" ? "radio radio-primary radio-sm" : "checkbox checkbox-primary checkbox-sm"} />
-		{children}
-	</label>
-);
-
-// A talk to have. Saving sends the warning to their phone; the 4th time over 45 minutes also needs a cleaning.
+// A talk to have. Over 45 minutes, saving sends the warning to their phone.
 export const TalkSheet = ({ person, late, onClose }) => {
 	const talk = useLateTalk();
-	const choose = late.level === "long" && late.nth === 4;
-	const [cleaning, setCleaning] = useState("fridge");
 	const [talked, setTalked] = useState(false);
 	const go = async () => {
 		try {
-			await talk.mutateAsync({ employeeId: person.id, date: late.work_date, cleaning: choose ? cleaning : null });
+			await talk.mutateAsync({ employeeId: person.id, date: late.work_date });
 			onClose();
 		} catch {
 			// the shared handler has shown the error
@@ -94,20 +85,11 @@ export const TalkSheet = ({ person, late, onClose }) => {
 					</Button>
 				</>
 			}>
-			{choose && (
-				<fieldset className="mb-1">
-					<legend className="mb-1 text-[13px] font-medium">Clean alone, with the grease filter</legend>
-					<Choice type="radio" name="cleaning" checked={cleaning === "fridge"} onChange={() => setCleaning("fridge")}>
-						Fridge
-					</Choice>
-					<Choice type="radio" name="cleaning" checked={cleaning === "ice_bucket"} onChange={() => setCleaning("ice_bucket")}>
-						Ice bucket
-					</Choice>
-				</fieldset>
-			)}
-			<Choice type="checkbox" checked={talked} onChange={(e) => setTalked(e.target.checked)}>
+			{late.level === "long" && late.nth === 4 && <p className="mb-1 text-[15px]">Cleans the fridge and the grease filter, alone.</p>}
+			<label className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px] font-semibold">
+				<input type="checkbox" checked={talked} onChange={(e) => setTalked(e.target.checked)} className="checkbox checkbox-primary checkbox-sm" />
 				I have talked with {person.name}
-			</Choice>
+			</label>
 		</Sheet>
 	);
 };

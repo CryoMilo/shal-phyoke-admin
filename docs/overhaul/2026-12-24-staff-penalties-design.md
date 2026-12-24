@@ -25,17 +25,17 @@ Lateness, how it is counted:
 6. The admin gets a notice when a share is over 10% of that person's pay for the month. It doesn't block. [C]
 
 ## 2. Lateness
-Minutes late = check-in time minus shift start. Any late counts from the first full minute.
+Minutes late = check-in time minus shift start. Up to 3 minutes doesn't count: that is waiting to scan. Admins know this; the staff notice doesn't mention it. [D, changed 2026-12-24 after the first build]
 
-**Up to 10 minutes** (count restarts each month [C])
+**4 to 10 minutes** (count restarts each month [C]; softened by Damian 2026-12-24, no written warning)
 
 | Time | What happens |
 |---|---|
 | 1st, 2nd | They see their own count, nothing more [D] |
-| 3rd | Closing cleanup for a week, within their shift [D] |
-| 4th | Count only [C] |
-| 5th | One full hour of extra time, a private talk and a written warning [D] |
-| 6th and later | Count only, admins see it [C] |
+| 3rd | Count only, with a reminder on their profile [D] |
+| 4th | Closing cleanup for 3 days the shop opens, that day included, within their shift [D, which days C] |
+| 5th | A private talk, and they make up the minutes of that month's five lates [D] |
+| 6th and later | They make up those minutes each time [D] |
 
 **Over 10, up to 45 minutes:** they owe the same time back. No warnings. [D]
 
@@ -44,8 +44,9 @@ Minutes late = check-in time minus shift start. Any late counts from the first f
 | Time | Extra time | Also |
 |---|---|---|
 | 1st | Time owed | No warning |
-| 2nd, 3rd | Time owed | Warning, grease filter cleaning alone |
-| 4th | Time owed | Talk with warning, fridge or ice-bucket cleaning alone (admin picks), grease filter cleaning alone |
+| 2nd | Time owed | Warning, back alley cleaning alone |
+| 3rd | Time owed | Warning, wall mounted fan cleaning alone |
+| 4th | Time owed | Talk with warning, fridge and grease filter cleaning alone |
 | 5th | Time owed | Talk with last warning |
 | 6th | – | Fire: the app tells admins, who decide. It never fires anyone or closes a login by itself |
 
@@ -79,7 +80,7 @@ Staff can read only their own rows, and can only mark a warning read. Everything
 ## Legal points to confirm before staff are told
 Labour Department (1546) or a labour lawyer:
 - Damage deductions need serious carelessness and the person's written consent for that incident. Telling them in person isn't written consent, so a signed paper is needed outside the app. Is a wrong order serious enough?
-- The one-hour penalty (5th small late) is longer than the time missed, so it may count as overtime: agreement each time and 1.5x pay. The same goes for the 30 minutes on a missed check-out when they really worked them.
+- There is no longer an extra hour (removed 2026-12-24). Time longer than what was missed may count as overtime: agreement each time and 1.5x pay. That goes for the 30 minutes on a missed check-out when they really worked them.
 - Dismissal at the 6th: each warning should be a proper letter about the same offence, less than a year old.
 Based on articles, not the law's own text.
 
