@@ -37,6 +37,10 @@ Deno.serve(async (req) => {
 
 		if (action === "change_own_pin") {
 			if (role !== "staff" && role !== "device") fail(403, "Only PIN accounts have a PIN.");
+			// Their old token lives up to an hour after they are made inactive: it must not buy a fresh session.
+			const { data: own, error } = await db.from("shop_accounts").select("employees(is_active)").eq("id", caller!.id).maybeSingle();
+			// deno-lint-ignore no-explicit-any
+			if (error || !own || (own as any).employees?.is_active === false) fail(403, "This account is closed.");
 			return json(await changeOwnPin(db, caller!.id, body.old_pin, body.new_pin));
 		}
 

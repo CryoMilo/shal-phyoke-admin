@@ -1,7 +1,8 @@
 // POST { username, pin } -> { access_token, refresh_token }
 // Public on purpose (the sign-in screen has no session yet). 5 wrong PINs lock the account for 15 minutes;
-// only an admin can unlock early (staff-accounts "unlock").
-import { cors, isPin, isUsername, json, normUsername, pinSignIn, serviceClient, WRONG } from "../_shared/pin.ts";
+// only an admin can unlock early (staff-accounts "unlock"). One internet address gets 30 tries in 15 minutes (the whole
+// shop shares one), so nobody can walk through usernames. Inactive employees can't sign in.
+import { cors, isPin, isUsername, json, normUsername, pinSignIn, rateOk, serviceClient, WRONG } from "../_shared/pin.ts";
 
 const lockedMessage = (until: string) =>
 	`Too many wrong PINs. Try again after ${new Date(until).toLocaleTimeString("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" })}, or ask an admin to unlock.`;
@@ -17,13 +18,17 @@ Deno.serve(async (req) => {
 		if (!isUsername(username) || !isPin(pin)) return json({ error: WRONG }, 401);
 
 		const db = serviceClient();
+		// Set by Cloudflare in front of Supabase; a caller can't fake it.
+		const ip = req.headers.get("cf-connecting-ip");
+		if (ip && !(await rateOk(db, `login:${ip}`, 30, 900))) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429);
 		const { data: account, error } = await db
 			.from("shop_accounts")
-			.select("id")
+			.select("id, employees(is_active)")
 			.eq("username", username)
 			.maybeSingle();
 		if (error) throw error;
-		if (!account) return json({ error: WRONG }, 401);
+		// deno-lint-ignore no-explicit-any
+		if (!account || (account as any).employees?.is_active === false) return json({ error: WRONG }, 401);
 
 		// Claim the attempt before checking the PIN, so parallel guesses can't get past 5.
 		const { data: attempt, error: attemptError } = await db.rpc("shop_account_attempt", { account_id: account.id });

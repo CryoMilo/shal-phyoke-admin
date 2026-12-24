@@ -1413,3 +1413,26 @@ Damian asked whether moving the picture and removing backgrounds in the admin wo
 Damian: works perfectly, keep this colour and design, swap rice to fatty chicken 2 thighs, drink to tea, salad to tea leaf salad, noodles to shan noodles, and carry it to production. Claude made it the built-in design, so production gets it at release without any setup.
 
 Damian said to merge to develop; Claude committed the tiles and merged them by PR.
+
+Damian asked for a neo-brutalism staff handout on customer app orders, showing what to do in each situation. Claude drew six pages from the real POS steps, in Burmese and English; the Burmese wording is a draft for Damian to check.
+
+Damian asked for the handout without the overview and problems sheets, with the real Stock Check card explained part by part. Claude was redrawing it when Damian paused the work to clean up background tasks and restart the development servers.
+
+Damian said to finish it; Claude finished the six handout sheets in both languages and sent them for a wording check.
+
+## 2026-12-24: Facebook poster for the Order App
+Damian asked for a square Facebook poster of the Order App with the stamp card and the Samoyed mascot. The first mascot (vidIQ) was wrong; they gave the right Samoyed and said to make it without vidIQ. A 3D version and four drafts followed, then Damian sent the picture they actually wanted and asked only to swap the circled items for our real dishes and forget the 3D look. Done: Shal Phyoke mohinga card at ฿119, fritters plate, coconut noodle bowl; the pen marks removed and the words under them rewritten. Wrong text elsewhere in that picture (apron logo, "$69 OFF", small print on the stamp card) was pointed out, not changed.
+
+## 2026-12-24 (night): release
+Damian asked to stop the dev servers and Docker, then release. Backup and tests ran before Docker was stopped. Seven database changes, Pillow and both websites went live just before midnight: the new Order App look and Home tiles, Your Picks and cart extras, ongoing orders, staff check-in, mistakes and lateness (lateness off). Left for Damian: check-in setup in the shop, the laptop's print-bridge update, and trying it all on a phone.
+
+## 2026-12-25: security check of the whole app
+Damian asked for every security check before the app goes public, above all that the admin panel can't be reached from the Order App, plus dead code and old tests removed, with my calls explained at the end. An outsider could read no shop data, but the order site served the whole admin program file, and tracking links showed customers the admin address. Claude split the two sites, added browser security headers, closed unused database rights, added try limits, made inactive employees lose their sign-in, updated packages, and removed dead files, scripts and about 70 low-value tests. Built and tested locally; nothing released.
+
+Damian asked whether the app is safe from prompt injections. Answer: the app has no AI since Pillow's was removed, so customer text is only shown, never obeyed. The care point is AI tools (Claude) that read shop data.
+
+Damian asked for the Pillow mascot on the Order App's loading screen (mockup first), no more liquid sliding on the category and Delivery/Pickup tabs, no white bar on places without buildings, a slide-down for buildings, and stock checks sent to the Staff group instead of Admins. The last four are built (stock checks already switched live by a setting); the mockup shows a speech bubble, a steaming bowl and a bar above Pillow.
+
+Damian picked A, the speech bubble, and said Pillow blended into the background. The mockup now has a warmer tone and out-of-focus dots behind Pillow, plus a soft shadow on the floor. Waiting for his OK to build.
+
+Damian said to build the Pillow loading screen, and it is in the Order App exactly as in the mockup. Not released yet; it goes out with the security update when Damian gives the go.

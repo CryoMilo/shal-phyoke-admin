@@ -41,6 +41,5 @@ npm run dev
 | `npm test` | Vitest unit tests |
 | `npm run test:db` | Resets the local database from the migrations, then runs the pgTAP and account end-to-end tests |
 | `npm run build` | Production build into `dist/` (not committed; Netlify builds its own) |
-| `npm run types:gen` | Regenerates `src/types/database.types.ts` from production |
 
 Database changes go in a new migration, are tested with `npm run test:db`, and reach production only during shop-closed hours with Damian's OK (see `CLAUDE.md`).

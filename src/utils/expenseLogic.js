@@ -61,21 +61,5 @@ export const paidFromLabel = (v) => (v === "cash_drawer" ? "Cash drawer" : "Admi
 
 export const expenseName = (r) => (r.description || r.category || "Expense").trim();
 
-// The Dashboard's breakdown: by name (case and spaces ignored), the top 5, then Other.
-export const expenseBreakdown = (rows, top = 5) => {
-	const byKey = new Map();
-	for (const r of rows) {
-		const key = expenseName(r).toLowerCase();
-		const e = byKey.get(key) ?? { name: expenseName(r), total: 0 };
-		e.total += amount(r);
-		byKey.set(key, e);
-	}
-	const sorted = [...byKey.values()].sort((a, b) => b.total - a.total);
-	const out = Object.fromEntries(sorted.slice(0, top).map((e) => [e.name, e.total]));
-	const rest = sorted.slice(top).reduce((s, e) => s + e.total, 0);
-	if (rest > 0) out.Other = rest;
-	return out;
-};
-
 export const dayTitle = (date, today = toBangkokDateString()) =>
 	date === today ? "Today" : date === shiftAnchor("day", today, -1) ? "Yesterday" : format(parseISO(date), "EEE d MMM");

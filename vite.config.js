@@ -12,7 +12,7 @@ const versionFile = {
 	},
 };
 
-// The customer's order page is its own small app: /track/<token> serves track.html (prod: public/_redirects).
+// The customer's order page is its own small app: /track/<token> serves track.html (prod: scripts/sites.mjs).
 const trackPage = {
 	name: "track-page",
 	configureServer(server) {
@@ -23,6 +23,11 @@ const trackPage = {
 		});
 	},
 };
+
+// Each site ships only its own pages: the Order App's site never holds the admin panel (SITE_NAME is set by Netlify).
+const ADMIN = { main: "index.html" };
+const CUSTOMER = { track: "track.html", order: "order.html" };
+const pages = { "shal-phyoke-customer-portal": CUSTOMER, "shal-phyoke-admin": ADMIN }[process.env.SITE_NAME] ?? { ...ADMIN, ...CUSTOMER };
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -35,7 +40,7 @@ export default defineConfig({
 	},
 	build: {
 		rollupOptions: {
-			input: { main: "index.html", track: "track.html", order: "order.html" },
+			input: pages,
 		},
 		commonjsOptions: {
 			include: [/react-is/, /node_modules/], // Ensures CommonJS modules are converted

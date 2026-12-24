@@ -38,6 +38,22 @@ function useLocal(token) {
 	return [local, patch];
 }
 
+// Pillow "typing" while the menu loads (approved mockup A, 2026-12-25).
+const Loading = () => (
+	<div className="pload" aria-busy="true">
+		<div className="load">
+			<div className="bub" aria-hidden="true">
+				{[0, 1, 2].map((n) => (
+					<i key={n} style={{ "--n": n }} />
+				))}
+			</div>
+			<div className="dog">
+				<img src="/pillow.webp" alt="Pillow" width="462" height="620" />
+			</div>
+		</div>
+	</div>
+);
+
 export default function App({ token }) {
 	const { lang, setLang, t } = useLang();
 	const [menu, setMenu] = useState(undefined); // undefined: loading, null: expired
@@ -173,7 +189,7 @@ export default function App({ token }) {
 			readMenu(token).then((m) => m && setMenu(m));
 			return setToast(t(e.body.code));
 		}
-		setToast(t("error"));
+		setToast(t(e?.body?.code === "slow" ? "slow" : "error"));
 	};
 	const run = async (fn) => {
 		setBusy(true);
@@ -272,7 +288,7 @@ export default function App({ token }) {
 		});
 	const asking = (screen === "waiting" || screen === "confirming") && d?.ask_cancel && !d?.extended;
 
-	if (screen === "loading") return failed ? <Notice t={t} kind="error" onRetry={load} /> : <div className="loading" aria-busy="true" />;
+	if (screen === "loading") return failed ? <Notice t={t} kind="error" onRetry={load} /> : <Loading />;
 	const back = {
 		category: () => go("home"),
 		cart: () => go(local.cat ? "category" : "home"),

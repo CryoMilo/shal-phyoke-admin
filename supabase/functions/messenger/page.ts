@@ -107,17 +107,7 @@ export function asks(items: PageItem[], sources: Record<string, Source[]>, left:
 	return [...out.values()].map(({ bits, ...a }) => ({ ...a, parts: bits.join(", "), numbers: Array.from({ length: Math.min(a.need - 1, 6) }, (_, i) => i + 1) }));
 }
 
-// Only the asks not already sent for this draft (a second Continue asks nothing twice).
-export const newAsks = (prev: { kind: string; source_id: string }[], next: Ask[]) => next.filter((a) => !prev.some((p) => key(p) === key(a)));
-
-// The cart changed: Telegram buttons carry each question's position, so the list only grows. A question the
-// cart no longer needs is marked "dropped" (its button then does nothing); new questions go at the end.
 export type StoredAsk = Ask & { message_id: number | null; answer: null | "yes" | number | "dropped" };
-export function mergeAsks(prev: StoredAsk[], all: Ask[]) {
-	const kept = prev.map((a) => (a.answer === null && !all.some((x) => key(x) === key(a)) ? { ...a, answer: "dropped" as const } : a));
-	const fresh: StoredAsk[] = newAsks(kept.filter((a) => a.answer === null), all).map((a) => ({ ...a, message_id: null, answer: null }));
-	return { list: [...kept, ...fresh], fresh };
-}
 
 // Pause app orders (Settings › Pillow): until its end time, or until turned off (until: null). Same rule as logic.js.
 export const pausedNow = (menu: { pause?: { until?: string | null } | null }, now = new Date()) =>

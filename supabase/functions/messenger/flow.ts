@@ -1,6 +1,4 @@
-// Pillow's pure parts: the order summary, Telegram routing, feedback and the delivered steps.
-// The order summary is the POS's own "Copy order" text, so customers get the receipt they already know.
-import { generateOrderDetailsText } from "../../../src/utils/orderUtils.js";
+// Pillow's pure parts: the order total, Telegram routing, feedback and the delivered steps.
 import { lineTotal } from "../../../src/utils/orderMath.js";
 import { SAY } from "./lines.ts";
 export type { PayWay } from "./lines.ts";
@@ -37,20 +35,6 @@ const cartLine = (i: Item) => ({
 const subtotalOf = (d: Draft) => d.items.reduce((s, i) => s + lineTotal(cartLine(i)), 0);
 export const total = (d: Draft) => subtotalOf(d) + Number(d.fee ?? 0);
 
-export function summaryText(d: Draft) {
-	const delivery = d.fulfilment === "delivery";
-	const subtotal = subtotalOf(d);
-	return generateOrderDetailsText({
-		cart: d.items.map(cartLine),
-		customerInfo: { name: d.messenger_name, address: delivery ? d.address : null },
-		orderType: delivery ? "delivery" : "pickup",
-		subtotal,
-		discountAmount: 0,
-		deliveryFee: delivery ? Number(d.fee ?? 0) : 0,
-		totalAmount: total(d),
-	});
-}
-
 // Telegram buttons: Approve on a ready request, ✅ Paid on a slip (Damian, 2026-12-24). Nothing else.
 export function parseCallback(data: string) {
 	const m = /^([ap]):([\w-]+)$/.exec(data);
@@ -63,10 +47,7 @@ export function tapPlan(tap: { kind: "approve" | "paid" }, chat: string, admins:
 	return status === (tap.kind === "approve" ? "approval_wait" : "slip_wait") ? tap.kind : "handled";
 }
 
-// A stock count question for the order page (one per shared item or dish whose count is unknown).
-
 export const countApplies = (d: { status: string; source?: string | null }) => d.source === "page" && ["approval_wait", "stock_wait", "fee_wait"].includes(d.status);
-// How many is a typed answer to "how many are left": a whole number, or "-" for unknown again.
 
 export type ChatKind = "stock" | "fee" | "slip" | "cod" | "handover" | "addon" | "feedback" | "kpay";
 export const chatFor = (kind: ChatKind, ids: { admins: string; staff: string }) => (kind === "stock" ? ids.staff : ids.admins);
@@ -79,8 +60,6 @@ export function parseFeedback(payload: string) {
 	const m = /^fb:([\w-]+):(up|down)$/.exec(payload);
 	return m ? { draft: m[1], vote: m[2] as "up" | "down" } : null;
 }
-
-// A new place needs a new fee; an add-on that moves somewhere else is no longer riding with the first order.
 
 export const addonStillOpen = (o: { pos_order_status: string; delivered_at: string | null; combined_into: string | null } | null) =>
 	!!o && !o.delivered_at && !o.combined_into && ["pending", "preparing", "ready"].includes(o.pos_order_status);
