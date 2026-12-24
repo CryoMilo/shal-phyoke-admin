@@ -1,4 +1,4 @@
-// Outside services for the Messenger bot: Gemini (reads the customer), Meta (sends to Messenger), Telegram (the Pillow bot; Mint only for the QR placeholder).
+// Outside services for the Messenger bot: Meta (sends to Messenger), Telegram (the Pillow bot; Mint only for the QR placeholder).
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 

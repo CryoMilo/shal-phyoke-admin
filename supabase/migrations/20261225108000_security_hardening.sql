@@ -85,6 +85,9 @@ revoke execute on function public.employees_inactive_sign_out() from public, ano
 create trigger employees_inactive_sign_out after update of is_active on public.employees
   for each row when (old.is_active is distinct from new.is_active and new.is_active is not true)
   execute function public.employees_inactive_sign_out();
+-- Anyone already inactive.
+delete from auth.sessions s using public.shop_accounts a, public.employees e
+where a.id = s.user_id and e.id = a.employee_id and e.is_active is not true;
 
 -- 7. Pillow is no longer an AI: its Gemini key functions and the settings note about the key go.
 drop function if exists public.pillow_set_gemini_key(text);

@@ -169,6 +169,17 @@ await step("10 parallel wrong PINs get at most 4 plain refusals, then the accoun
 	assert.equal((await pinLogin("race-1", "222222")).status, 423);
 });
 
+await step("an inactive employee loses every way in: refresh, sign-in and changing the PIN", async () => {
+	const before = await pinLogin("mya", "111111");
+	const setActive = (is_active) => call(`/rest/v1/employees?id=eq.${employeeId}`, { method: "PATCH", token: admin, body: { is_active }, headers: { Prefer: "return=minimal" } });
+	assert.equal((await setActive(false)).status, 204);
+	assert.notEqual((await call("/auth/v1/token?grant_type=refresh_token", { body: { refresh_token: before.json.refresh_token } })).status, 200, "session ended");
+	assert.equal((await pinLogin("mya", "111111")).status, 401);
+	assert.ok([401, 403].includes((await accounts(before.json.access_token, { action: "change_own_pin", old_pin: "111111", new_pin: "333333" })).status));
+	assert.equal((await setActive(true)).status, 204);
+	assert.equal((await pinLogin("mya", "111111")).status, 200, "active again: the PIN works");
+});
+
 await step("deleting an employee who has delivery trips fails cleanly and keeps the account", async () => {
 	const trip = await call("/rest/v1/delivery_trips", { token: admin, body: { employee_id: employeeId }, headers: { Prefer: "return=minimal" } });
 	assert.equal(trip.status, 201, JSON.stringify(trip.json));

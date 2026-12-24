@@ -4,6 +4,7 @@
 //   /messenger/event     From the database (pg_net): an order's status, proof photo or delivery (x-telegram-secret).
 // Pillow is no longer an AI: customers order in the Order App (/page), the shop acts in the POS (/pos).
 import { cors, json, rateOk, serviceClient } from "../_shared/pin.ts";
+import { capped } from "../_shared/body.ts";
 import { sameSecret } from "../_shared/secret.ts";
 import { language } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
@@ -261,16 +262,17 @@ const statusOf = (d: Pick<PageRow, "fulfilment" | "stock_done" | "fee_done">) =>
 
 async function onPage(req: Request, route: string) {
 	const db = serviceClient();
-	// Refused before it is read: a slip is at most 8 MB, everything else is small.
-	if (Number(req.headers.get("content-length") ?? 0) > (route === "slip" ? 9 * 1024 * 1024 : 100_000)) return json({ code: "file" }, 413);
+	// A slip is at most 8 MB, everything else is small; a bigger body is refused and never kept in memory.
+	const input = capped(req, route === "slip" ? 9 * 1024 * 1024 : 100_000);
 	let body: Record<string, unknown> = {};
 	let file: File | null = null;
 	if (route === "slip") {
-		const form = await req.formData().catch(() => null);
+		const form = await input.formData().catch(() => null);
+		if (!form) return json({ code: "file" }, 413);
 		body = { token: form?.get("token"), pay: form?.get("pay") };
 		const f = form?.get("file");
 		file = f instanceof File ? f : null;
-	} else body = await req.json().catch(() => ({}));
+	} else body = await input.json().catch(() => ({}));
 	const token = typeof body.token === "string" ? body.token : "";
 	const psid = token ? await rpc<string | null>(db, "order_page_psid", { p_token: token }) : null;
 	if (!psid) return json({ code: "link" }, 401);
