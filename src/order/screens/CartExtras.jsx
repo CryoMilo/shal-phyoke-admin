@@ -31,7 +31,7 @@ export function CartExtras({ t, lang, extras, onTap }) {
 				e.stopPropagation(); // the end of a drag is not a tap
 			}}>
 			{extras.map((e) => (
-				<button key={e.id} type="button" className={`xc${e.count ? " on" : ""}`} onClick={() => onTap(e)}>
+				<button key={e.id} type="button" className={`xc${e.count ? " on" : ""}`} disabled={e.full} onClick={() => onTap(e)}>
 					<span>
 						<b className="mm">{dishName(e.item, lang)}</b>
 						<small className="num">฿{e.price}</small>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readHistory, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { cartExtras, tapExtra, dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
+import { cartExtras, cartLine, dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -188,8 +188,8 @@ export default function App({ token }) {
 
 	const addLine = (line) => {
 		patch((cur) => {
-			// The same plain dish again: one line with a bigger count.
-			const same = !line.extras.length && !line.choices.length && !line.note && cur.cart.find((l) => l.menu_item_id === line.menu_item_id && !l.extras.length && !l.choices.length && !l.note);
+			// The same plain dish again: one line with a bigger count, but never onto a line marked sold out.
+			const same = !line.extras.length && !line.choices.length && !line.note && cur.cart.find((l) => !cur.gone.includes(l.key) && l.menu_item_id === line.menu_item_id && !l.extras.length && !l.choices.length && !l.note);
 			return { cart: same ? cur.cart.map((l) => (l === same ? { ...l, quantity: l.quantity + line.quantity } : l)) : [...cur.cart, line] };
 		});
 		setSheet(null);
@@ -197,7 +197,7 @@ export default function App({ token }) {
 	const pick = (item) => {
 		if (item.isGroup) return setSheet(item);
 		const plain = !item.extras.length && !item.steps.length && !item.requires_addon;
-		if (plain) return addLine({ key: `${item.id}:p`, menu_item_id: item.id, quantity: 1, note: null, extras: [], choices: [], unit: Number(item.price) });
+		if (plain) return addLine(cartLine(item, {}));
 		setSheet(item);
 	};
 
@@ -306,7 +306,7 @@ export default function App({ token }) {
 				given={state?.given ?? []}
 				resend={resend}
 				extras={extras}
-				onExtra={(e) => (e.dish ? patch((cur) => ({ cart: tapExtra(cur.cart, e, items, cur.gone) })) : pick(e.item))}
+				onExtra={(e) => pick(e.item)}
 				onResend={resendCart}
 				coupon={local.coupon}
 				busy={busy}

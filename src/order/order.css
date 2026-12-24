@@ -440,6 +440,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .xc small{display:block;font-size:13px;font-weight:700}
 .xc .pl{position:relative;display:grid;place-items:center;flex:none}
 .xc .pl svg{width:18px;height:18px}
+.xc:disabled .pl{opacity:.35}
 .xc .pl .cnt{position:absolute;top:-7px;right:-7px;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px}
 
 /* ========== the look: the status link's ink, outlines and hard shadows (Damian, 2026-12-24) ==========

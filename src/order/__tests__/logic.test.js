@@ -88,6 +88,11 @@ describe("dish sheet", () => {
 		expect(addCap({ id: "x", left: 3, held: true }, cart)).toBe(0);
 		expect(addCap({ id: "x", left: null, is_active: false }, [])).toBe(0);
 	});
+	it("those inside other dishes use up what's left too", () => {
+		const cart = [{ menu_item_id: "m", quantity: 2, extras: [{ menu_item_id: "x", quantity: 1 }], choices: [{ step_id: "s", menu_item_id: "y" }] }];
+		expect(addCap({ id: "x", left: 3 }, cart)).toBe(1);
+		expect(addCap({ id: "y", left: 2 }, cart)).toBe(0);
+	});
 	it("turns picks into a POS line", () => {
 		expect(cartLine(plate, { steps: { s1: ["chicken"], s2: ["a"] }, extras: ["egg"], qty: 2, note: " less spicy " })).toMatchObject({
 			menu_item_id: "plate", quantity: 2, note: "less spicy", unit: 109,
