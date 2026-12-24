@@ -265,7 +265,28 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .notice p{margin:6px 0 0;font-size:13.5px;font-weight:600;line-height:1.5}
 .waitline{margin:0 0 10px;font-size:13px;line-height:1.6;text-align:center;color:var(--mut)}
 .ghost{margin-top:18px;min-height:50px;padding:0 20px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
-.loading{min-height:100dvh;display:grid;place-items:center}
+.loading{min-height:100dvh;display:grid;place-items:center} /* the live order's text while it loads */
+/* Loading: Pillow under his typing bubble. Mockup: docs/overhaul/mockups/2026-12-25-order-loading.html */
+.pload{position:relative;min-height:100dvh;overflow:hidden;display:grid;place-items:center;background:var(--paper)}
+/* depth of field: the dots are sharp at the edges and melt out of focus behind him, over a deeper tone that lifts white fur */
+.pload::before,.pload::after{content:"";position:absolute;inset:0;background:radial-gradient(#d8c8ad 1.2px,transparent 1.3px) 0 0/14px 14px}
+.pload::before{-webkit-mask:radial-gradient(330px 380px at 50% 54%,transparent 55%,#000);mask:radial-gradient(330px 380px at 50% 54%,transparent 55%,#000)}
+.pload::after{background:radial-gradient(#bfa678 2.6px,transparent 3.4px) 0 0/28px 28px,radial-gradient(300px 330px at 50% 54%,#d3b57f,rgba(222,199,156,.75) 48%,transparent 100%);filter:blur(3px);-webkit-mask:radial-gradient(320px 360px at 50% 54%,#000 40%,transparent 88%);mask:radial-gradient(320px 360px at 50% 54%,#000 40%,transparent 88%)}
+.load{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;animation:loadin .5s cubic-bezier(.16,1,.3,1)}
+@keyframes loadin{from{transform:translateY(14px);opacity:0}}
+.dog{position:relative}
+.dog img{position:relative;display:block;height:230px;width:auto;filter:drop-shadow(0 6px 9px rgba(58,38,10,.3))}
+/* the floor: a wide soft shadow, and a dark one right under each paw */
+.dog::before,.dog::after{content:"";position:absolute;border-radius:50%}
+.dog::before{left:6%;right:4%;bottom:-15px;height:34px;background:rgba(58,38,10,.42);filter:blur(10px)}
+.dog::after{left:24%;right:26%;bottom:-5px;height:14px;background:rgba(31,20,6,.62);filter:blur(4px)}
+/* A: his speech bubble, dots hopping */
+.bub{position:relative;display:flex;gap:9px;padding:17px 20px;margin-bottom:20px;background:var(--card);border:2.5px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink)}
+.bub::after{content:"";position:absolute;left:50%;bottom:-10.5px;width:16px;height:16px;margin-left:-8px;background:var(--card);border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.bub i{width:13px;height:13px;border-radius:50%;background:var(--y);border:2px solid var(--ink);animation:dothop 1.1s calc(var(--n)*.14s) infinite}
+@keyframes dothop{0%,55%,100%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.7,.4,1)}26%{transform:translateY(-9px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}}
+@media (prefers-reduced-motion:reduce){.load{animation:none}.bub i{animation:dim 1.4s calc(var(--n)*.2s) ease-in-out infinite alternate}}
+@keyframes dim{to{opacity:.35}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:50;padding:10px 14px;font-size:13px;font-weight:600;max-width:calc(100% - 32px);animation:fade .2s ease-out}
 
 @media (prefers-reduced-motion:reduce){
@@ -311,7 +332,12 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .pg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:0 14px;text-align:left}
 .pg-h .mmn{font-weight:800;font-size:14.5px;line-height:1.45}
 .pg-h .num{font-weight:800;font-size:13.5px;color:var(--mut)}
-.pgrp>.sub{font-size:12px;padding:0 14px}
+/* A place's buildings slide down under it (Damian, 2026-12-25). */
+.bopen{display:grid;grid-template-rows:1fr;animation:unfold .3s cubic-bezier(.16,1,.3,1)}
+.bopen>div{min-height:0;overflow:hidden}
+.bopen .sub{font-size:12px;padding:8px 14px 0}
+@keyframes unfold{from{grid-template-rows:0fr;opacity:0}}
+@media (prefers-reduced-motion:reduce){.bopen{animation:fade .2s ease-out}}
 .bchips{display:flex;flex-wrap:wrap;gap:8px;padding:6px 14px 14px}
 .bchips button{min-height:44px;padding:0 16px;font-size:14px}
 .pgrp .err{padding:0 14px 12px;margin:0}
@@ -360,17 +386,6 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 /* A category's dishes fade in when its tab is picked. */
 @keyframes fadeup{from{transform:translateY(6px);opacity:0}}
 .listbox{animation:fadeup .24s cubic-bezier(.16,1,.3,1)}
-/* Liquid pills: the dark pill slides to the picked tab, leading edge first, the trailing edge catching up. */
-.tabpill{position:absolute;transition:left .3s cubic-bezier(.16,1,.3,1),right .3s cubic-bezier(.16,1,.3,1)}
-.tabpill.right{transition-delay:.06s,0s}
-.tabpill.left{transition-delay:0s,.06s}
-.tabs.pilled button{position:relative;transition:color .2s,scale .12s ease-out}
-@supports selector(:has(*)){
-  .seg.dark{position:relative;isolation:isolate}
-  .seg.dark::before{content:"";position:absolute;z-index:-1;transition:left .3s cubic-bezier(.16,1,.3,1),right .3s cubic-bezier(.16,1,.3,1) .06s}
-  .seg.dark:has(button:nth-child(2)[aria-checked="true"])::before{transition-delay:.06s,0s}
-  .seg.dark button{transition:color .2s,scale .12s ease-out}
-}
 /* Placed and approved: a few dots fly out once. */
 .seal2,.burstwrap{position:relative}
 .payhead b.burstwrap{display:inline-block}
@@ -384,7 +399,6 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .lrow .lstep .pl.plus,.lrow .cnt,.cartbar,.cartbar .roll,.home.first .cat,.listbox,.burst{animation:none}
   .burst{display:none}
   .tkw{animation:fade .2s ease-out both}
-  .tabpill,.seg.dark::before{transition:none}
 }
 
 /* My orders (2026-12-23) */
@@ -485,25 +499,21 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 
   /* choices: cream with an outline, yellow when picked, like the status link's language buttons */
   .tabs{top:62px;background:var(--paper) radial-gradient(#d8c8ad 1.2px,transparent 1.3px) 0 0/14px 14px;padding:6px 16px 14px;gap:8px}
-  /* the sliding pill stays, now yellow with an outline */
-  .tabpill{top:6px;bottom:14px;background:var(--y);border:var(--b2);border-radius:8px;box-shadow:var(--sh2)}
   .tabs button,.ptabs button,.chips button,.chip,.bchips button{background:var(--card);color:var(--ink);border:var(--b2);border-radius:8px;box-shadow:var(--sh2);font-weight:600}
   .chip{border-radius:10px;min-height:44px}
   .tabs button[aria-pressed="true"],.ptabs button[aria-checked="true"],.chips button[aria-pressed="true"],.chip[aria-checked="true"],.bchips button[aria-checked="true"]{background:var(--y);color:var(--ink);border-color:var(--ink)}
   .tabs button,.ptabs button{min-height:40px}
-  .tabs.pilled button[aria-pressed="true"]{background:none;border-color:transparent;box-shadow:none}
   .chip:disabled{box-shadow:none}
   .seg,.seg.dark{background:var(--card);border:var(--b);border-radius:12px;box-shadow:var(--sh);padding:0;overflow:hidden;gap:0}
-  .seg.dark::before{top:0;bottom:0;left:0;right:50%;border-radius:0;background:var(--y)}
-  .seg.dark:has(button:nth-child(2)[aria-checked="true"])::before{left:50%;right:0}
   .seg button,.seg.dark button{border-radius:0;min-height:50px;box-shadow:none}
   .seg button+button{border-left:var(--b)}
-  .seg.dark button[aria-checked="true"]{background:none;color:var(--ink)}
+  .seg.dark button[aria-checked="true"]{background:var(--y);color:var(--ink)}
   .place[aria-checked="true"]{outline:0;background:var(--y)}
   .place[aria-checked="true"] .sub{color:#3b2f22}
   .pgrp{margin-top:10px}
   .pgrp.on{border-color:var(--ink)}
-  .pgrp.on .pg-h{background:var(--y);border-bottom:var(--b);border-radius:13px 13px 0 0;margin-bottom:8px}
+  .pgrp.on .pg-h{background:var(--y);border-radius:13px}
+  .pgrp.on .pg-h:not(:only-child){border-bottom:var(--b);border-radius:13px 13px 0 0}
   .else{border:2.5px dashed var(--ink);border-radius:16px;margin-top:14px}
   .else[aria-checked="true"]{background:var(--y);border-style:solid;box-shadow:var(--sh)}
   .else svg,.else small{color:var(--mut)}

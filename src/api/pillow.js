@@ -15,7 +15,6 @@ export const savePillow = (value) => saveSetting("pillow", value);
 // One Bangkok day of Pillow's numbers (admins only): chats, replies, placed, hands_free, handovers by reason, feedback, tokens.
 export const getPillowDay = (day) => run(supabase.rpc("pillow_day", { p_day: day }));
 
-// ---- The Gemini key: replaced through pillow_set_gemini_key (kept in Vault); settings show only { last4, at, by }.
 // The order page: delivery places (presets), the special request ticks, stamps and coupons. One row, saved whole.
 export const getOrderPage = () => getSetting("order_page");
 export const saveOrderPage = (value) => saveSetting("order_page", value);

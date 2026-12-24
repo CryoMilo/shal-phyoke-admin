@@ -139,13 +139,16 @@ export const BoltLink = ({ order }) => {
 	);
 };
 
+// Customers get links to their own site, never the admin panel's address.
+const CUSTOMER_SITE = import.meta.env.DEV ? window.location.origin : "https://shal-phyoke-customer-portal.netlify.app";
+
 // Copies /track/<token> for the customer. Safari needs the copy started inside the tap (copyTextFrom).
 export const CopyLinkButton = ({ order }) => {
 	const getLink = useOrderLink();
 	const [copied, setCopied] = useState(false);
 	const copy = async () => {
 		try {
-			await copyTextFrom(getLink.mutateAsync(order.id).then((token) => `${window.location.origin}/track/${token}`));
+			await copyTextFrom(getLink.mutateAsync(order.id).then((token) => `${CUSTOMER_SITE}/track/${token}`));
 			setCopied(true);
 			setTimeout(() => setCopied(false), 2000);
 		} catch (e) {

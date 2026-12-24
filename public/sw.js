@@ -31,6 +31,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
+  // Other sites (Supabase, fonts, photos) go straight to the browser: this file's own security rules would block them.
+  if (url.origin !== self.location.origin) return;
+
   // The deploy check must always reach the network (useVersionCheck).
   if (url.pathname === "/version.json") return;
 

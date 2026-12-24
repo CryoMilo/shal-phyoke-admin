@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dayTitle, rangeFor, shiftAnchor, groupByDay, monthGrid, dayPills, paidFromLabel, expenseBreakdown, rangeTotals } from "../expenseLogic";
+import { dayTitle, rangeFor, shiftAnchor, groupByDay, monthGrid, dayPills, paidFromLabel, rangeTotals } from "../expenseLogic";
 
 describe("expense ranges", () => {
 	it("day, week (Monday first) and month around an anchor day", () => {
@@ -47,7 +47,7 @@ describe("calendar", () => {
 	});
 });
 
-describe("labels and dashboard", () => {
+describe("labels", () => {
 	it("day headers: Today, Yesterday, then the date", () => {
 		expect(dayTitle("2026-12-12", "2026-12-12")).toBe("Today");
 		expect(dayTitle("2026-12-11", "2026-12-12")).toBe("Yesterday");
@@ -57,11 +57,6 @@ describe("labels and dashboard", () => {
 	it("paid from: cash drawer, anything else is an admin transfer", () => {
 		expect(paidFromLabel("cash_drawer")).toBe("Cash drawer");
 		expect(paidFromLabel("bank")).toBe("Admin transfer");
-	});
-
-	it("dashboard breakdown: by name, top 5 then Other", () => {
-		const many = ["Gas", "Ice", "Egg", "Oil", "Rice", "Salt", "Soap"].map((d, i) => ({ description: d, amount: 70 - i * 10 }));
-		expect(expenseBreakdown([...many, { description: "gas ", amount: 5 }])).toEqual({ Gas: 75, Ice: 60, Egg: 50, Oil: 40, Rice: 30, Other: 30 });
 	});
 });
 

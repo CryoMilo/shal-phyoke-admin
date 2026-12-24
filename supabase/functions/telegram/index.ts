@@ -2,6 +2,7 @@
 // Says what happened in Telegram as the right bot (Latte, Cocoa, Mint, Wobble). Guarded by a shared secret, not a user JWT.
 // The bot tokens and group ids live only here, as function secrets.
 import { json, serviceClient } from "../_shared/pin.ts";
+import { sameSecret } from "../_shared/secret.ts";
 import { buildMessages, ownPhoto, redact } from "./messages.ts";
 
 const TOKENS = { latte: "LATTE_TOKEN", cocoa: "COCOA_TOKEN", mint: "MINT_TOKEN", wobble: "WOBBLE_TOKEN" } as const;
@@ -9,8 +10,7 @@ const CHATS = { admin: "ADMIN_CHAT_ID", staff: "STAFF_CHAT_ID" } as const;
 
 Deno.serve(async (req) => {
 	if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-	const secret = Deno.env.get("TELEGRAM_SECRET");
-	if (!secret || req.headers.get("x-telegram-secret") !== secret) return json({ error: "Not allowed" }, 401);
+	if (!sameSecret(req.headers.get("x-telegram-secret"), Deno.env.get("TELEGRAM_SECRET") ?? "")) return json({ error: "Not allowed" }, 401);
 
 	try {
 		const event = await req.json();
