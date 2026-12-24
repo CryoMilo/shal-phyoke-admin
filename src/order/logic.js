@@ -4,7 +4,7 @@ import { hoursOf, isAnswering } from "../utils/pillowHours.js";
 
 // stock_wait / fee_wait: page drafts sent before order requests (2026-12-22).
 const OPEN_STEPS = ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
-const BROWSE = ["home", "category", "coupons", "cart", "orders"];
+const BROWSE = ["home", "category", "coupons", "cart", "orders", "live"];
 
 // Which screen to show. `local` is what this visit knows: its screen, the draft it made, browse mode, a 409.
 export function screenFor(state, menu, local, now = new Date()) {
@@ -30,6 +30,8 @@ export function screenFor(state, menu, local, now = new Date()) {
 		if (d.status === "cancelled" && d.cancelled_by !== "customer") return "cancelled";
 		if (d.status === "expired") return "lapsed";
 	}
+	// An order on its way can be followed after hours too.
+	if (local.screen === "live") return "live";
 	if (!isOpen(menu, now) && !local.browse) return "closed";
 	if (pausedNow(menu, now) && !local.browse) return "paused";
 	return local.screen;

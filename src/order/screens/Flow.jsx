@@ -38,7 +38,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 				</div>
 			)}
 			{cart.length === 0 ? (
-				<p className="mm" style={{ marginTop: 18, color: "#6d6252", fontWeight: 600 }}>
+				<p className="mm" style={{ marginTop: 18, color: "#5d5145", fontWeight: 600 }}>
 					{t("empty_cart")}
 				</p>
 			) : (
@@ -62,7 +62,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 									)}
 									{max != null && (
 										<>
-											<div className="sub mm" style={{ color: "#8a3d0c", fontWeight: 700 }}>
+											<div className="sub mm" style={{ color: "#a2400f", fontWeight: 700 }}>
 												{t("over", { name: dishName(item, lang), n: max })}
 											</div>
 											{max > 0 && (
@@ -521,7 +521,7 @@ export function Confirming({ t, canRemind, busy, onBrowse, onRemind }) {
 			<h1 className="h" style={{ marginTop: 8 }}>
 				{t("confirm_title")}
 			</h1>
-			<p className="mm" style={{ margin: "4px 0 0", fontSize: 13.5, fontWeight: 600, color: "#4a4237" }}>
+			<p className="mm" style={{ margin: "4px 0 0", fontSize: 13.5, fontWeight: 600, color: "#5d5145" }}>
 				{t("confirm_sub")}
 			</p>
 			{/* After 3 minutes the customer can nudge the shop; Pillow re-sends the slip check to Telegram. */}
@@ -744,7 +744,7 @@ const Burst = () => (
 	</span>
 );
 
-export function Placed({ t, lang, state, trackUrl, onMenu }) {
+export function Placed({ t, lang, state, onTrack, onMenu }) {
 	const d = state.draft;
 	const q = state.quote ?? {};
 	return (
@@ -803,10 +803,10 @@ export function Placed({ t, lang, state, trackUrl, onMenu }) {
 				</div>
 			</div>
 			{d.track_token && (
-				<a className="track" href={`${trackUrl}/track/${d.track_token}`}>
+				<button className="track" onClick={onTrack}>
 					<Icon name="bag" />
 					<span className="mm">{t("track")}</span>
-				</a>
+				</button>
 			)}
 			<button className="ghost mm" onClick={onMenu}>
 				{t("back_menu")} <Icon name="right" />
@@ -852,7 +852,7 @@ export function Coupons({ t, stamps, given = [] }) {
 				</p>
 			)}
 			{stamps?.used > 0 && (
-				<p className="mm" style={{ fontSize: 12.5, color: "#6d6252", fontWeight: 600, textAlign: "center", marginTop: 14 }}>
+				<p className="mm" style={{ fontSize: 12.5, color: "#5d5145", fontWeight: 600, textAlign: "center", marginTop: 14 }}>
 					{t("coupons_used", { n: stamps.used })}
 				</p>
 			)}

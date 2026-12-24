@@ -1130,3 +1130,16 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-24: lateness notice PNGs rewritten in natural Burmese with the new rules (assets/lateness-rules-*.png). 3-minute allowance not shown to staff. Not sent.
 
 - 2026-12-24: Lateness rules changed in the unreleased migration 20261225105000 and the screens (see design). Checks: staff_lateness 88/88; vitest 1,093 passed; whole pgTAP suite only the 5 known failures; eslint and build OK; local API run passed, its rows removed.
+
+- 2026-12-24: lateness notice PNGs: added check-in/check-out by Telegram group message, footer now "Effective Immediately". Not sent by Claude.
+
+- 2026-12-24: New notice images checked against the built rules: they match. PROJECT-CONTEXT corrected.
+- 2026-12-24 Order App restyle mockup made: `docs/overhaul/mockups/2026-12-24-order-app-neo.html` (35 screens, new look/today, my/en), private artifact Se32b7PxpeLEVta4TDsJD3. Rendered from the real components with a temporary test file, since removed. Checked in Chrome at 1660 and 400 px. No app code changed; not committed; awaiting approval.
+- 2026-12-24 Order App restyle mockup round 2: brush name removed (logo 50 px), bottom bars black with yellow button (cart bar, .btmcta, sheet footers); same artifact link updated. No app code changed.
+- 2026-12-24 Order App restyle mockup round 3: bottom strips removed; bottom buttons black with yellow text, outline and yellow hard shadow; cart bar in the same style with a yellow Continue half. Same link. No app code changed.
+- 2026-12-24 Order App restyle mockup round 4: blur and feathered fade behind floating bottom buttons and the cart bar. Same link. No app code changed.
+- 2026-12-24 Order App restyle mockup round 5: stamp card yellow (top wave and OFF burst) changed from lemon #ece04c to the shared yellow #f2c12e. Same link. No app code changed.
+- 2026-12-24 Order App restyle mockup round 6: new screens for ongoing orders (in-app status page, clock count, Ongoing section in My orders); 39 screens. Same link. No app code changed.
+- 2026-12-24 Order App restyle mockup approved (39 screens). Plan written: docs/overhaul/2026-12-24-order-app-neo-plan.md (5 tasks, branch feat/order-app-neo on top of feat/staff-penalties, one migration 20261225106000). Nothing built.
+- 2026-12-24 Order App new look built on `feat/order-app-neo` (local): order.css rewritten, old look deleted; brush name off the status link; shared OrderStatus/hero/status.css; Live screen; ongoing orders in My orders and on the clock; migration 20261225106000 (local only).
+- 2026-12-24 Checks: vitest 1,108 passed; order_history 15/15; pgTAP only the 5 known failures; eslint clean; build OK, no nested CSS; 78 screens compared with the mockup. employees.test.sql now clears mistake shares first (a hand-test record blocked its setup).

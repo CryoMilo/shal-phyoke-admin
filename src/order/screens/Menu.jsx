@@ -202,17 +202,20 @@ export function CartBar({ t, cart, onOpen }) {
 	const count = cart.reduce((s, l) => s + l.quantity, 0);
 	const total = cart.reduce((s, l) => s + l.unit * l.quantity, 0);
 	return (
-		<button className="cartbar" onClick={onOpen}>
-			{/* The count and total roll in on every change, so an add always answers (Damian, 2026-12-23). */}
-			<span className="n num roll" key={`n${count}`}>
-				{count}
-			</span>
-			<span className="t num roll" key={`t${total}`}>
-				฿{total}
-			</span>
-			<span className="b mm">
-				{t("continue")} <Icon name="right" />
-			</span>
-		</button>
+		<>
+			<div className="barfade" aria-hidden="true" />
+			<button className="cartbar" onClick={onOpen}>
+				{/* The count and total roll in on every change, so an add always answers (Damian, 2026-12-23). */}
+				<span className="n num roll" key={`n${count}`}>
+					{count}
+				</span>
+				<span className="t num roll" key={`t${total}`}>
+					฿{total}
+				</span>
+				<span className="b mm">
+					{t("continue")} <Icon name="right" />
+				</span>
+			</button>
+		</>
 	);
 }
