@@ -173,7 +173,7 @@ export default function App({ token }) {
 			readMenu(token).then((m) => m && setMenu(m));
 			return setToast(t(e.body.code));
 		}
-		setToast(t("error"));
+		setToast(t(e?.body?.code === "slow" ? "slow" : "error"));
 	};
 	const run = async (fn) => {
 		setBusy(true);

@@ -34,6 +34,13 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 export const serviceClient = () => createClient(url(), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, noSession);
 export const anonClient = () => createClient(url(), Deno.env.get("SUPABASE_ANON_KEY")!, noSession);
 
+// Counts a try (rate_hits); true while the key is within its limit. If counting fails, people can still get in.
+export async function rateOk(db: ReturnType<typeof serviceClient>, key: string, max: number, seconds: number) {
+	const { data, error } = await db.rpc("rate_ok", { p_key: key, p_max: max, p_seconds: seconds });
+	if (error) console.error("rate_ok", error.message);
+	return data !== false;
+}
+
 export const cors = {
 	"Access-Control-Allow-Origin": "*",
 	"Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",

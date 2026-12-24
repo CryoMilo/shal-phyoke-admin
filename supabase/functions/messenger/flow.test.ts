@@ -1,33 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { parseCallback, tapPlan, greetingPicture, countApplies, summaryText, total, parseCallback, chatFor, isHandsFree, parseFeedback, deliveredPlan, type Draft, statusPlan } from "./flow";
-
-const dishes = [
-	{ id: "a", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: "59.00", aliases: ["mohinga"], is_active: true, requires_stock_check: false },
-	{ id: "b", name_burmese: "နန်းကြီးသုပ်", name_english: "Burmese Spaghetti", price: 69, aliases: [], is_active: true, requires_stock_check: true },
-	{ id: "c", name_burmese: "ပဲကြော်", name_english: "Bean fried", price: 10, aliases: [], is_active: false, requires_stock_check: false },
-];
+import { parseCallback, tapPlan, greetingPicture, countApplies, total, chatFor, isHandsFree, parseFeedback, deliveredPlan, type Draft, statusPlan } from "./flow";
 
 const base: Draft = { id: "d1", status: "collecting", items: [], fulfilment: null, address: null, fee: null, messenger_name: "Ko Test" };
 const item = (over = {}) => ({ menu_item_id: "a", name: "မုန့်ဟင်းခါး", quantity: 2, price: 59, note: null, stock_check: false, ...over });
 
-describe("summary", () => {
+describe("total", () => {
 	const d = { ...base, items: [item({ english: "Mohinga" }), item({ menu_item_id: "b", name: "နန်းကြီးသုပ်", english: null, quantity: 1, price: 69, note: "less spicy" })], fulfilment: "delivery" as const, address: "The Rich", fee: 29 };
 	it("totals dishes and fee", () => expect(total(d)).toBe(59 * 2 + 69 + 29));
-	it("is the POS's own order copy (Copy order button), not text of the bot's own", () => {
-		expect(summaryText({ ...d, messenger_name: "Ko Test" })).toBe(
-			"📦 *ORDER DETAILS*\n--------------------------\n👤 *Customer:* Ko Test\n📍 *Address:* The Rich\n🍴 *Type:* DELIVERY\n--------------------------\n\n" +
-				"1. *မုန့်ဟင်းခါး*\n   (Mohinga)\n   2 x ฿59 = *฿118*\n\n" +
-				"2. *နန်းကြီးသုပ်*\n   📝 Note: less spicy_\n   1 x ฿69 = *฿69*\n\n" +
-				"--------------------------\nSubtotal: ฿187.00\nDelivery Fee: +฿29.00\n--------------------------\n💰 *TOTAL: ฿216.00*\n",
-		);
-	});
-	it("pickup has no fee line and no address", () => {
-		const t = summaryText({ ...base, items: [item()], fulfilment: "pickup", fee: 0 });
-		expect(t).toContain("🍴 *Type:* PICKUP");
-		expect(t).not.toContain("Delivery Fee");
-		expect(t).not.toContain("Address");
-		expect(t).toContain("💰 *TOTAL: ฿118.00*");
-	});
 });
 
 describe("chatFor", () => {

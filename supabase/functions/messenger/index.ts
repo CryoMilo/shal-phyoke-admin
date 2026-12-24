@@ -3,10 +3,11 @@
 //   /messenger/telegram  The Pillow Telegram bot's webhook: button taps and replies in the Admins group (Telegram secret-token header).
 //   /messenger/event     From the database (pg_net): an order's status, proof photo or delivery (x-telegram-secret).
 // Pillow is no longer an AI: customers order in the Order App (/page), the shop acts in the POS (/pos).
-import { cors, json, serviceClient } from "../_shared/pin.ts";
+import { cors, json, rateOk, serviceClient } from "../_shared/pin.ts";
+import { sameSecret } from "../_shared/secret.ts";
 import { language } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
-import { parseEvents, sameSecret, verifySignature, type BotEvent } from "./bot.ts";
+import { parseEvents, verifySignature, type BotEvent } from "./bot.ts";
 import { statusPlan, parseCallback, tapPlan, greetingPicture, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
 import { SAY, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
@@ -250,6 +251,9 @@ const rpc = async <T,>(db: Db, fn: string, args: Record<string, unknown>) => {
 	if (error) throw error;
 	return data as T;
 };
+// Order App limits per customer: [tries, seconds]. Each request pings Telegram and each slip stores a photo.
+const LIMITS: Record<string, [number, number]> = { place: [10, 3600], slip: [10, 3600] };
+const ANY_ACTION: [number, number] = [40, 60];
 const lineIds = (items: PageItem[]) => [...new Set(items.flatMap((i) => [i.menu_item_id, ...(i.extras ?? []).map((e) => e.menu_item_id), ...(i.choices ?? []).map((c) => c.menu_item_id)]))];
 // Before the customer picked pickup or delivery there is nothing to wait for but stock.
 const statusOf = (d: Pick<PageRow, "fulfilment" | "stock_done" | "fee_done">) =>
@@ -257,6 +261,8 @@ const statusOf = (d: Pick<PageRow, "fulfilment" | "stock_done" | "fee_done">) =>
 
 async function onPage(req: Request, route: string) {
 	const db = serviceClient();
+	// Refused before it is read: a slip is at most 8 MB, everything else is small.
+	if (Number(req.headers.get("content-length") ?? 0) > (route === "slip" ? 9 * 1024 * 1024 : 100_000)) return json({ code: "file" }, 413);
 	let body: Record<string, unknown> = {};
 	let file: File | null = null;
 	if (route === "slip") {
@@ -268,6 +274,10 @@ async function onPage(req: Request, route: string) {
 	const token = typeof body.token === "string" ? body.token : "";
 	const psid = token ? await rpc<string | null>(db, "order_page_psid", { p_token: token }) : null;
 	if (!psid) return json({ code: "link" }, 401);
+	if (route !== "state") {
+		const own = LIMITS[route];
+		if (!(await rateOk(db, `page:${psid}`, ...ANY_ACTION)) || (own && !(await rateOk(db, `${route}:${psid}`, ...own)))) return json({ code: "slow" }, 429);
+	}
 	try {
 		if (route === "cart") await pageCart(db, token, psid, body.lines as PageLine[]);
 		if (route === "place") await pagePlace(db, psid, body);
@@ -489,7 +499,7 @@ async function placeDraft(db: Db, d: Row, by: string) {
 	const { data: humans } = await db.from("bot_messages").select("created_at").eq("psid", d.psid).eq("role", "human").gte("created_at", created);
 	await logEvent(db, d.psid, "placed", { draft_id: d.id, hands_free: isHandsFree(created, new Date().toISOString(), (humans ?? []).map((h) => h.created_at)) });
 	await say(db, d.psid, placed("my"));
-	await say(db, d.psid, `${env("APP_URL") || "http://localhost:5173"}/track/${res.token}`);
+	await say(db, d.psid, `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/track/${res.token}`);
 	return res as { order_number: string };
 }
 

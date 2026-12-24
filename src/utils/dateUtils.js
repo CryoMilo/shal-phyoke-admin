@@ -28,19 +28,6 @@ export const getBangkokDayRange = (date = new Date()) => {
 	};
 };
 
-/**
- * Format date for UI display (e.g., Thu, Feb 5, 2026)
- */
-export const formatDisplayDate = (date) => {
-	return new Intl.DateTimeFormat("en-US", {
-		timeZone: "Asia/Bangkok",
-		weekday: "short",
-		year: "numeric",
-		month: "short",
-		day: "numeric",
-	}).format(new Date(date));
-};
-
 /** "21:41" in Bangkok time. */
 export const formatBangkokTime = (date) =>
 	new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(date));

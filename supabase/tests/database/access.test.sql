@@ -23,17 +23,16 @@ grant execute on function pg_temp.claims(jsonb, jsonb) to anon, authenticated;
 -- ── anon ────────────────────────────────────────────────────────────────
 set local role anon;
 select pg_temp.claims('{}');
-select is((select count(*) from public.customers)::int, 0, 'anon: no customers');
-select is((select count(*) from public.print_jobs)::int, 0, 'anon: no print_jobs');
-select is((select count(*) from public.orders)::int, 0, 'anon: no orders');
-select is((select count(*) from public.menu_items)::int, 0, 'anon: no menu_items');
-select is((select count(*) from public.employees)::int, 0, 'anon: no employees');
+select throws_ok($$select 1 from public.customers$$, '42501', null, 'anon: no customers');
+select throws_ok($$select 1 from public.print_jobs$$, '42501', null, 'anon: no print_jobs');
+select throws_ok($$select 1 from public.orders$$, '42501', null, 'anon: no orders');
+select throws_ok($$select 1 from public.menu_items$$, '42501', null, 'anon: no menu_items');
+select throws_ok($$select 1 from public.employees$$, '42501', null, 'anon: no employees');
 select throws_ok($$insert into public.customers (name) values ('x')$$, '42501', null, 'anon: cannot insert customers');
 select throws_ok($$insert into public.orders (order_number) values ('x')$$, '42501', null, 'anon: cannot insert orders');
 select throws_ok($$select public.search_customers('a')$$, '42501', null, 'anon: cannot call search_customers');
-update public.print_jobs set status = 'done';
+select throws_ok($$update public.print_jobs set status = 'done'$$, '42501', null, 'anon: cannot update print_jobs');
 reset role;
-select is((select count(*) from public.print_jobs where status = 'done' and order_no = 'T-0001')::int, 0, 'anon: cannot update print_jobs');
 
 -- ── authenticated, role only in user_metadata (user-editable: must count for nothing) ──
 set local role authenticated;

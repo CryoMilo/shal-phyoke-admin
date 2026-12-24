@@ -146,6 +146,7 @@ const my = {
 	expired: "ဒီ link သက်တမ်းကုန်သွားပါပြီ",
 	expired_sub: "Messenger မှာ စာတစ်ကြောင်း ပို့ရင် link အသစ် ပို့ပေးပါမယ်",
 	error: "ချိတ်ဆက်လို့ မရသေးပါ ထပ်ကြိုးစားပေးပါ",
+	slow: "ခဏလေးစောင့်ပြီးမှ ထပ်ကြိုးစားပေးပါ", // draft
 	retry: "ပြန်ကြိုးစားမယ်",
 	coupons: "Coupons",
 	coupons_none: "Coupon မရှိသေးပါ stamp {left} ခု ထပ်စုရင် ရပါမယ်",
@@ -315,6 +316,7 @@ const en = {
 	expired: "This link has expired",
 	expired_sub: "Send us a message in Messenger and we'll send a new one",
 	error: "Couldn't connect. Please try again.",
+	slow: "Too many tries. Please wait a little and try again.",
 	retry: "Try again",
 	coupons: "Coupons",
 	coupons_none: "No coupons yet: {left} more stamps to go",

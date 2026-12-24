@@ -1,21 +1,4 @@
-// Shop facts Pillow needs, as pure functions: the day/night menu, the fee list, the language of a message.
-// Bangkok is UTC+7 all year (no daylight saving).
-
-const NIGHT_FROM = 18 * 60;
-
-export function bangkokNow(now: Date) {
-	const t = new Date(now.getTime() + 7 * 3600_000);
-	return { day: t.getUTCDay(), minutes: t.getUTCHours() * 60 + t.getUTCMinutes() };
-}
-
-export const menuPart = (now: Date): "day" | "night" => (bangkokNow(now).minutes >= NIGHT_FROM ? "night" : "day");
-
-// A dish tagged only for the other part of the day isn't on now; untagged dishes are on all day.
-export function availableNow(tags: string[] | null, part: "day" | "night") {
-	const t = tags ?? [];
-	const other = part === "day" ? "night" : "day";
-	return !(t.includes(other) && !t.includes(part));
-}
+// Shop facts Pillow needs, as pure functions: the fee list and the language of a message.
 
 // The places the bot quotes a fee for itself (Damian, 2026-12-21). Anywhere else, an admin sets the fee.
 export const FEES = [
@@ -33,7 +16,7 @@ export const FEES = [
 
 const fee = (place: string) => FEES.find((f) => f.place === place) ?? null;
 
-export function feeFor(address: string | null) {
+function feeFor(address: string | null) {
 	const s = ` ${String(address ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 	if (!s.trim()) return null;
 	// The building letter is a word of its own: "building b", "bldg b", "b".
@@ -55,11 +38,6 @@ export function language(text: string): "my" | "en" | "th" {
 	if (/[\u1000-\u109F]/.test(text)) return "my";
 	return /[A-Za-z]/.test(text) ? "en" : "my";
 }
-
-// A money amount in any form customers or admins write it: ฿20, 20 baht, 20 ဘတ်, 5000 ကျပ်. Plain numbers (dates, times) pass.
-const DIGITS = "[0-9၀-၉][0-9၀-၉,.]*";
-const AMOUNT = new RegExp(`฿\\s*${DIGITS}|${DIGITS}\\s*(฿|baht\\b|thb\\b|บาท|ဘတ်|kyats?\\b|ks\\b|mmk\\b|ကျပ်)`, "i");
-export const hasAmount = (text: string) => AMOUNT.test(text);
 
 // Two addresses name the same place: the same known building, or the same words however they are spaced
 // ("Rich Park", "richpark", "Rich Park condo"). Not word for word (Damian, 2026-12-21).

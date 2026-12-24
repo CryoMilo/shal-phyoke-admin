@@ -1,8 +1,9 @@
 // The Messenger webhook's pure parts: checking Meta's signature and reading webhook events. index.ts does the I/O.
 
+import { sameSecret } from "../_shared/secret.ts";
+
 // ShalPhyoke Reply Buddy (Meta app id, public). Echoes carrying it are the bot's own replies.
 export const APP_ID = "1913077090077677";
-// After a person replies from the Page, the bot stays out of that chat this long.
 
 export async function verifySignature(body: string, header: string | null, secret: string | undefined) {
 	if (!secret || !header?.startsWith("sha256=")) return false;
@@ -12,19 +13,11 @@ export async function verifySignature(body: string, header: string | null, secre
 	return sameSecret(header.slice(7), want);
 }
 
-// Constant-time comparison, so a secret can't be guessed from response times.
-export function sameSecret(got: string | null, want: string) {
-	if (!want || got == null || got.length !== want.length) return false;
-	let diff = 0;
-	for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
-	return diff === 0;
-}
-
 export type EventKind = "text" | "image" | "sticker" | "audio" | "payment";
 export type BotEvent = { kind: "customer" | "human"; psid: string; mid: string; text: string; kinds?: EventKind[]; images?: string[]; payload?: string };
 
 // Messenger's own line when a customer pays through Messenger: "<name> sent a ฿128.00 payment." (export, 2026-12-21).
-export const PAYMENT_MESSAGE = /\bsent a (?:฿\s?[\d,.]+ )?payment\.?$/;
+const PAYMENT_MESSAGE = /\bsent a (?:฿\s?[\d,.]+ )?payment\.?$/;
 
 type Attachment = { type?: string; payload?: { url?: string; sticker_id?: number } };
 const kindOf = (a: Attachment): EventKind => (a.payload?.sticker_id ? "sticker" : a.type === "audio" ? "audio" : a.type === "image" ? "image" : "text");

@@ -3,11 +3,11 @@
 // app order slips 30 days after the request ended, and Pillow's replaced greeting pictures 7 days after the change. Storage files can only be
 // deleted through the Storage API, hence this function. Guarded by a shared secret, not a user JWT.
 import { json, serviceClient } from "../_shared/pin.ts";
+import { sameSecret } from "../_shared/secret.ts";
 
 Deno.serve(async (req) => {
 	if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-	const secret = Deno.env.get("PURGE_PROOFS_SECRET");
-	if (!secret || req.headers.get("x-purge-secret") !== secret) return json({ error: "Not allowed" }, 401);
+	if (!sameSecret(req.headers.get("x-purge-secret"), Deno.env.get("PURGE_PROOFS_SECRET") ?? "")) return json({ error: "Not allowed" }, 401);
 
 	try {
 		const db = serviceClient();
