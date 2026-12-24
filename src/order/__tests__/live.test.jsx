@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
 const placed = { id: "d1", source: "page", status: "placed", fulfilment: "delivery", address: "Lumpini, B", items: [], sold_out: [], order_number: "ORD-9", track_token: "tok-9" };
 const old = { id: "h1", at: "2026-12-24T12:08", order_number: "ORD-9", fulfilment: "delivery", total: 99, lines: [], track_token: "tok-9" };
@@ -17,6 +17,10 @@ vi.mock("../../api/track", () => ({
 	proofUrl: (p) => p,
 }));
 import App from "../App";
+
+// A Thursday at noon in Bangkok: after hours the app opens on the closed screen.
+beforeAll(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T12:00:00+07:00") }));
+afterAll(() => vi.useRealTimers());
 
 afterEach(() => {
 	cleanup();
