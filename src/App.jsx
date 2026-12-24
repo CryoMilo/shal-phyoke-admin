@@ -26,7 +26,7 @@ export const NewVersionBanner = () => (
 function App() {
 	const { user, loading } = useAuth();
 	const location = useLocation();
-	const isLoginPage = location.pathname === "/login" || location.pathname.startsWith("/payslips/"); // the payslip prints bare
+	const isLoginPage = ["/login", "/check-in-qr"].includes(location.pathname) || location.pathname.startsWith("/payslips/"); // the payslip and the check-in QR print bare
 	const newVersion = useVersionCheck();
 
 	if (loading) {

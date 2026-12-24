@@ -1334,3 +1334,5 @@ Damian changed the check-in: staff must not be told about the Wi-Fi or location 
 Damian confirmed: when Wi-Fi fails but location passes, the check-in counts and is marked "Location only". The mark is now in the mockup.
 
 Damian approved the check-in mockup; build plan written (9 tasks: database check, admin functions, app calls, scanner, Today card, Check-ins tab, settings and printed QR, print-bridge report, full check). Found while planning: a phone can fake `x-forwarded-for`, so only `cf-connecting-ip` is trusted. Two small additions to tell him: an "Out" group, and a line in settings saying whether this phone is on the shop's internet. Waiting for his go and the "what is my IP" screenshots.
+
+"Build it": staff check-in built on `feat/staff-check-in` (database, Today card, scanner, Check-ins tab, Settings page, printed QR) and print-bridge `feat/shop-ping`. Tests caught a made-up distance when location was missing. An automated security review flagged "Location only" and first-phone-wins; both are Damian's own rules, kept. Not released; needs the Wi-Fi screenshots, his phone test and his go.

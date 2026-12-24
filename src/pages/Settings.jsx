@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, Clock, MessageSquare, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, Clock, MessageSquare, QrCode, ShieldCheck, Smartphone } from "lucide-react";
 import { useSaveStaffAccess, useScheduled, useStaffAccess, useTelegramSettings } from "../queries/settings";
 import { useAccounts } from "../queries/accounts";
 import { usePillow, useSavePillow } from "../queries/pillow";
@@ -82,6 +82,7 @@ const Settings = () => {
 					sub={access ? `Admin ${access.permissions.admin.length} pages · Staff ${access.permissions.staff.length} pages` : " "}
 					onClick={() => go({ to: "/settings/access" })}
 				/>
+				<Row lead={<IconTile icon={QrCode} />} title="Staff check-in" sub="Shop internet, QR code, phones" onClick={() => go({ to: "/settings/check-in" })} />
 			</Group>
 			<Group title="Deliveries">
 				<Row lead={<IconTile icon={MessageSquare} />} title="Dispatch message" sub="Pickup directions, drop off, call" onClick={() => go({ to: "/settings/dispatch" })} />

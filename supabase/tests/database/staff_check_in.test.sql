@@ -2,7 +2,7 @@
 -- admins can learn why a check-in was refused.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(66);
+select plan(67);
 
 insert into auth.users (id, email) values
   ('bc000000-0000-0000-0000-000000000001', 'c1@local.test'),
@@ -208,6 +208,12 @@ select public.add_check_in(pg_temp.emp(2), 'out', pg_temp.yday(), '22:05', 'Phon
 select results_eq($$select to_char(at at time zone 'Asia/Bangkok', 'HH24:MI'), via, note, decided_name from public.staff_check_ins where employee_id = pg_temp.emp(2) and kind = 'out'$$,
   $$values ('22:05', 'admin', 'Phone was flat', 'boss')$$, 'adding again replaces the time');
 select is((select count(*)::int from public.check_ins_missing_out() where employee_id = pg_temp.emp(2)), 0, 'no longer missing');
+reset role;
+insert into public.staff_check_ins (employee_id, work_date, kind, at, status, wifi_ok, distance_m) values (pg_temp.emp(3), pg_temp.yday(), 'in', now() - interval '1 day', 'waiting', false, 4000);
+set local role authenticated;
+select public.add_check_in(pg_temp.emp(3), 'in', pg_temp.yday(), '09:00', null);
+select results_eq($$select status, via, wifi_ok, distance_m from public.staff_check_ins where employee_id = pg_temp.emp(3) and work_date = pg_temp.yday()$$,
+  $$values ('ok', 'admin', null::boolean, null::int)$$, 'a time by hand settles a request and drops its reasons');
 select throws_ok($$select public.add_check_in(pg_temp.emp(2), 'in', pg_temp.yday() + 2, '09:00', null)$$, 'P0001', 'That time hasn''t come yet', 'not in the future');
 
 -- Setup.

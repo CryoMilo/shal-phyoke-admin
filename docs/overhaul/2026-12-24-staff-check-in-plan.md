@@ -1,6 +1,6 @@
 # Staff check-in Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task (Damian's standing choice: native, no subagents). Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task (Damian's standing choice: native, no subagents). Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Staff check in and out on their own phone at the shop, and admins see the day and approve what the checks refuse.
 
@@ -36,6 +36,8 @@
 
 ## Before Task 1 (gate, Damian)
 
+**Ruling 2026-12-24:** built before the screenshots came, on his "Build it"; the rule sits in `on_shop_wifi()` / `same_network()`, so a change is small. The test is now a gate before release.
+
 "What is my IP" screenshots from the shop laptop and 2–3 staff phones on the shop Wi-Fi. All the same: go. Different, or some with `:` (IPv6) and some without: stop and change the Wi-Fi rule in the design first.
 
 ---
@@ -67,7 +69,7 @@
 7. No `p_code`: return `scan`. Wrong code: return `wrong_code`.
 8. Save the phone if they have none, save the `ok` row, return `done`. Inserts use `on conflict do nothing`.
 
-- [ ] **Step 1: Write the failing tests.** Set the address with `set_config('request.headers', '{"cf-connecting-ip": "203.0.113.5"}', true)`. Assert:
+- [x] **Step 1: Write the failing tests.** Set the address with `set_config('request.headers', '{"cf-connecting-ip": "203.0.113.5"}', true)`. Assert:
   - shop Wi-Fi: `scan` without a code, `done` with it, one `ok` row with `via = 'wifi'`, and their phone saved
   - the same call again: `done`, still one row, same `at`
   - wrong code: `wrong_code` and no row
@@ -80,10 +82,10 @@
   - IPv6 in the same /64 passes, in another /64 fails
   - as staff: select on all three tables is refused, `shop_ping()` is refused, and `my_check_in_today()` has only `at` and `status`
   - a device account: refused
-- [ ] **Step 2: Run it.** `supabase test db supabase/tests/database/staff_check_in.test.sql` Expected: FAIL, `staff_check_in` does not exist.
-- [ ] **Step 3: Write the migration** and load it: `docker exec -i supabase_db_shal-phyoke-admin psql -U postgres -1 -v ON_ERROR_STOP=1 -q < supabase/migrations/20261225103000_staff_check_in.sql`. Distance: haversine in SQL, no extension.
-- [ ] **Step 4: Run it again.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: staff check-in checks in the database`
+- [x] **Step 2: Run it.** `supabase test db supabase/tests/database/staff_check_in.test.sql` Expected: FAIL, `staff_check_in` does not exist.
+- [x] **Step 3: Write the migration** and load it: `docker exec -i supabase_db_shal-phyoke-admin psql -U postgres -1 -v ON_ERROR_STOP=1 -q < supabase/migrations/20261225103000_staff_check_in.sql`. Distance: haversine in SQL, no extension.
+- [x] **Step 4: Run it again.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: staff check-in checks in the database`
 
 ### Task 2: What admins can do, in the database
 
@@ -98,11 +100,11 @@
 - `check_in_setup() returns jsonb`: `{seen_at, working, spot_set, radius_m, code, here_ok}`. `here_ok`: the admin's own phone is on the shop's internet now, so Damian can test in the shop.
 - `check_ins_missing_out() returns table (employee_id uuid, work_date date)`: `ok` in, no active out, from the last 7 days, not today.
 
-- [ ] **Step 1: Write the failing tests:** approve keeps the asked time; decline lets them ask again; a decided row can't be decided twice; add, then add again changes the time; the two error messages; missing out appears, then goes after `add_check_in`; a new code makes the old one `wrong_code`; deleting a phone lets the next check-in save a new one; staff are refused on every function.
-- [ ] **Step 2: Run it.** Expected: FAIL, `decide_check_in` does not exist.
-- [ ] **Step 3: Add the functions.** Locally, drop what Task 1 created, then load the file again.
-- [ ] **Step 4: Run it, and `employees.test.sql` and `lockdown.test.sql` in the same command.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: admins approve and correct check-ins`
+- [x] **Step 1: Write the failing tests:** approve keeps the asked time; decline lets them ask again; a decided row can't be decided twice; add, then add again changes the time; the two error messages; missing out appears, then goes after `add_check_in`; a new code makes the old one `wrong_code`; deleting a phone lets the next check-in save a new one; staff are refused on every function.
+- [x] **Step 2: Run it.** Expected: FAIL, `decide_check_in` does not exist.
+- [x] **Step 3: Add the functions.** Locally, drop what Task 1 created, then load the file again.
+- [x] **Step 4: Run it, and `employees.test.sql` and `lockdown.test.sql` in the same command.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: admins approve and correct check-ins`
 
 ### Task 3: The app's calls and day list
 
@@ -117,11 +119,11 @@
 - `groupDay({ date, today, employees, rows, off, missing }) -> { waiting, in, out, notIn, off }`. Waiting: requests, then missing check-outs (today's view only). Active employees only. Off: approved absences. Someone waiting also stays in "Not in yet", as in the mockup.
 - Hooks: `useMyCheckIn()` (every 30 s while something is waiting), `useCheckInDay(date)` (every 60 s), `useCheckInWaiting()` (the tab's count), `useCheckInSetup()`, `useStaffPhones()`, and writes through one helper like `useWrite` in `src/queries/employees.js`.
 
-- [ ] **Step 1: Write the failing tests:** `phoneId` is stable and survives a throwing `localStorage`; `runCheckIn` with `scan` makes one call and never reads the place; `locate` with a place, and with null; a second `locate` ends as `ask`; `groupDay` for each group, checked out people under `out`, an inactive employee left out, an absent person not in "Not in yet".
-- [ ] **Step 2: Run** `npx vitest run src/components/checkIns`. Expected: FAIL, module not found.
-- [ ] **Step 3: Write the three files.**
-- [ ] **Step 4: Run it.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: check-in calls and day grouping`
+- [x] **Step 1: Write the failing tests:** `phoneId` is stable and survives a throwing `localStorage`; `runCheckIn` with `scan` makes one call and never reads the place; `locate` with a place, and with null; a second `locate` ends as `ask`; `groupDay` for each group, checked out people under `out`, an inactive employee left out, an absent person not in "Not in yet".
+- [x] **Step 2: Run** `npx vitest run src/components/checkIns`. Expected: FAIL, module not found.
+- [x] **Step 3: Write the three files.**
+- [x] **Step 4: Run it.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: check-in calls and day grouping`
 
 ### Task 4: The scanner
 
@@ -134,11 +136,11 @@
 - `<QrScanner onRead={(text) => void} />`: back camera (`facingMode: "environment"`), a look every 250 ms, calls `onRead` once per different text. `BarcodeDetector` when it supports `qr_code`, else `import("jsqr")` on a canvas frame. Stops the camera on unmount.
 - Camera refused or missing: "The camera is off. Allow it for this site, then try again." with **Try again**.
 
-- [ ] **Step 1: Write the failing tests** with a fake `getUserMedia` and `BarcodeDetector`: reads once; stops every track on unmount; a refusal shows the message, and Try again asks again.
-- [ ] **Step 2: Run it.** Expected: FAIL, module not found.
-- [ ] **Step 3: Install the two packages and write the component.** Look: the camera box in the mockup.
-- [ ] **Step 4: Run it.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: QR scanner for check-in`
+- [x] **Step 1: Write the failing tests** with a fake `getUserMedia` and `BarcodeDetector`: reads once; stops every track on unmount; a refusal shows the message, and Try again asks again.
+- [x] **Step 2: Run it.** Expected: FAIL, module not found.
+- [x] **Step 3: Install the two packages and write the component.** Look: the camera box in the mockup.
+- [x] **Step 4: Run it.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: QR scanner for check-in`
 
 ### Task 5: Staff: the Today card
 
@@ -151,11 +153,11 @@
 
 **Copy, exact:** "Not checked in" / "Check in"; "In since 08:56" / "Check out"; "Waiting for an admin" / "Asked to check in at 08:51" (or "Asked to check out at 18:04"); "Out at 18:04"; sheet "Scan the shop QR"; sheet "Contact an admin" with "We couldn’t check you in. An admin can approve it." ("check you out" for out) and **OK**; toasts "Checked in at 08:56" and "Checked out at 18:04"; wrong QR: "That’s not the shop’s QR."
 
-- [ ] **Step 1: Write the failing tests:** each state's text and button; `scan` opens the scanner, a read sends the code and `done` closes it; `ask` opens no camera and shows the message; `wrong_code` keeps the camera open; the button is busy while checking; a network error uses the usual error toast and leaves the button ready; no text on the card or sheets matches `/wi-?fi|location/i`.
-- [ ] **Step 2: Run it.** Expected: FAIL, module not found.
-- [ ] **Step 3: Write the card and place it.**
-- [ ] **Step 4: Run it.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: staff check in from My Profile`
+- [x] **Step 1: Write the failing tests:** each state's text and button; `scan` opens the scanner, a read sends the code and `done` closes it; `ask` opens no camera and shows the message; `wrong_code` keeps the camera open; the button is busy while checking; a network error uses the usual error toast and leaves the button ready; no text on the card or sheets matches `/wi-?fi|location/i`.
+- [x] **Step 2: Run it.** Expected: FAIL, module not found.
+- [x] **Step 3: Write the card and place it.**
+- [x] **Step 4: Run it.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: staff check in from My Profile`
 
 ### Task 6: Admins: the Check-ins tab
 
@@ -166,11 +168,11 @@
 
 **Details:** rows and sheets as in the mockup. Approve sheet facts: Asked, Shop Wi-Fi (Connected / Not connected), Location ("About 4 km away", "Not shared", or no row when it wasn't checked), Phone (Their own / Another phone / "Min Khant’s"). A missing check-out opens Add a time filled in with that person, day and Check out. Hand-added times say "Added by an admin". People who have checked out move to an "Out" group with both times (the mockup shows a morning, so it has no such group; told to Damian). The next-day arrow is off on today.
 
-- [ ] **Step 1: Write the failing tests:** the groups and counts; the "Location only" badge only on `via = 'location'`; Approve and Decline send the right id and answer; each fact wording; a missing check-out opens the filled-in sheet; Save sends the values; the arrows change the day and never pass today; the tab count.
-- [ ] **Step 2: Run it.** Expected: FAIL, module not found.
-- [ ] **Step 3: Write the tab and sheets.**
-- [ ] **Step 4: Run it, with the existing employees tests.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: Check-ins tab on Employees`
+- [x] **Step 1: Write the failing tests:** the groups and counts; the "Location only" badge only on `via = 'location'`; Approve and Decline send the right id and answer; each fact wording; a missing check-out opens the filled-in sheet; Save sends the values; the arrows change the day and never pass today; the tab count.
+- [x] **Step 2: Run it.** Expected: FAIL, module not found.
+- [x] **Step 3: Write the tab and sheets.**
+- [x] **Step 4: Run it, with the existing employees tests.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: Check-ins tab on Employees`
 
 ### Task 7: Settings and the printed QR
 
@@ -181,11 +183,11 @@
 
 **Details:** as in the mockup. Shop internet: "Laptop reported 1 minute ago" + Working, or "No report for 25 minutes" + a warning badge "Off"; below it "This phone is on the shop’s internet" or "This phone isn’t on the shop’s internet" from `here_ok` (added for the shop test; not in the mockup, told to Damian). Set here uses `readPlace()` and refuses an accuracy worse than 100 m: "Your phone can’t place itself well enough. Step near the door and try again." Make a new QR and Remove ask first. Print page: A5, `renderSVG` from `uqr`, the mockup's text.
 
-- [ ] **Step 1: Write the failing tests:** both laptop states; both `here_ok` lines; Set here saves, and refuses 300 m accuracy; a new QR and Remove wait for the confirm; "No phone yet" has no Remove; the print page draws an SVG for the code.
-- [ ] **Step 2: Run it.** Expected: FAIL, module not found.
-- [ ] **Step 3: Write the pages, routes and row.**
-- [ ] **Step 4: Run it.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat: staff check-in settings and printed QR`
+- [x] **Step 1: Write the failing tests:** both laptop states; both `here_ok` lines; Set here saves, and refuses 300 m accuracy; a new QR and Remove wait for the confirm; "No phone yet" has no Remove; the print page draws an SVG for the code.
+- [x] **Step 2: Run it.** Expected: FAIL, module not found.
+- [x] **Step 3: Write the pages, routes and row.**
+- [x] **Step 4: Run it.** Expected: PASS.
+- [x] **Step 5: Commit** `feat: staff check-in settings and printed QR`
 
 ### Task 8: print-bridge reports the shop's address
 
@@ -195,18 +197,18 @@
 
 **Interfaces:** `startShopPing(supabase, { every = 60000, log = console }) -> stop()`: calls `supabase.rpc("shop_ping")` at once and then every minute. It never throws and never touches the printer. A failure is logged once, and again only after it has worked in between.
 
-- [ ] **Step 1: Write the failing tests** with a fake client and `mock.timers`: called at once and each minute; a returned error and a thrown error are both swallowed and logged once; `stop()` ends it.
-- [ ] **Step 2: Run** `node --test shop-ping.test.js`. Expected: FAIL, module not found.
-- [ ] **Step 3: Write it.** Do not run `index.js`.
-- [ ] **Step 4: Run the test and `node --check index.js`.** Expected: PASS, no output.
-- [ ] **Step 5: Commit** there: `feat: report the shop's internet address for staff check-in`. Pushing or merging it waits for Damian.
+- [x] **Step 1: Write the failing tests** with a fake client and `mock.timers`: called at once and each minute; a returned error and a thrown error are both swallowed and logged once; `stop()` ends it.
+- [x] **Step 2: Run** `node --test shop-ping.test.js`. Expected: FAIL, module not found.
+- [x] **Step 3: Write it.** Do not run `index.js`.
+- [x] **Step 4: Run the test and `node --check index.js`.** Expected: PASS, no output.
+- [x] **Step 5: Commit** there: `feat: report the shop's internet address for staff check-in`. Pushing or merging it waits for Damian.
 
 ### Task 9: Check everything together
 
-- [ ] **Step 1: In one command, side by side:** vitest in 3 shards, `npx eslint src --quiet`, `npx vite build`; the pgTAP files in one `supabase test db` call. Expected: all pass, except the known `combine_orders` 15, `dashboard` 17 and `telegram_alerts` 17–19.
-- [ ] **Step 2: Through the local API** with a local staff account: set the address header, then `scan`, `done`, `locate`, `ask`, approve, and read `my_check_in_today`. Expected: as in Task 1.
-- [ ] **Step 3: Compare each screen with the mockup's code.** Damian checks on real phones himself.
-- [ ] **Step 4: Update the logs and PROJECT-CONTEXT.md, commit.**
+- [x] **Step 1: In one command, side by side:** vitest in 3 shards, `npx eslint src --quiet`, `npx vite build`; the pgTAP files in one `supabase test db` call. Expected: all pass, except the known `combine_orders` 15, `dashboard` 17 and `telegram_alerts` 17–19.
+- [x] **Step 2: Through the local API** with a local staff account: set the address header, then `scan`, `done`, `locate`, `ask`, approve, and read `my_check_in_today`. Expected: as in Task 1.
+- [x] **Step 3: Compare each screen with the mockup's code.** Damian checks on real phones himself.
+- [x] **Step 4: Update the logs and PROJECT-CONTEXT.md, commit.**
 
 ## Release (separate, only on Damian's go, shop closed)
 

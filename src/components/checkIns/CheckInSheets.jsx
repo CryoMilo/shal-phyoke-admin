@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { useAddCheckIn, useDecideCheckIn } from "../../queries/checkIns";
+import { toBangkokDateString } from "../../utils/dateUtils";
+import { Button } from "../ui/Button";
+import { Field } from "../ui/Field";
+import { DateField, TimeField } from "../ui/PickerFields";
+import { Segmented } from "../ui/Segmented";
+import { Sheet } from "../ui/Sheet";
+import { factsOf } from "./checkInLogic";
+
+// The reasons, for admins only, and the decision. Approving keeps the time they asked.
+export const DecideSheet = ({ row, person, people, onClose }) => {
+	const decide = useDecideCheckIn();
+	const [answer, setAnswer] = useState(null);
+	const go = async (ok) => {
+		setAnswer(ok);
+		await decide.mutateAsync({ id: row.id, ok }).catch(() => {}); // the shared handler has shown the error
+		onClose();
+	};
+	return (
+		<Sheet
+			open
+			onOpenChange={(o) => !o && onClose()}
+			title={`Approve ${person.name}’s check-${row.kind}?`}
+			footer={
+				<>
+					<Button variant="danger" loading={decide.isPending && answer === false} disabled={decide.isPending} onClick={() => go(false)}>
+						Decline
+					</Button>
+					<Button loading={decide.isPending && answer === true} disabled={decide.isPending} onClick={() => go(true)}>
+						Approve
+					</Button>
+				</>
+			}>
+			<dl className="text-[15px]">
+				{factsOf(row, people).map(([label, value]) => (
+					<div key={label} className="flex justify-between gap-4 border-t border-base-300 py-2.5 first:border-0">
+						<dt className="text-muted">{label}</dt>
+						<dd className="text-right font-medium tabular-nums">{value}</dd>
+					</div>
+				))}
+			</dl>
+		</Sheet>
+	);
+};
+
+// start: { employeeId, kind, date } to fill the form in.
+export const AddTimeSheet = ({ start, employees, onClose }) => {
+	const add = useAddCheckIn();
+	const [v, setV] = useState({ employeeId: "", kind: "in", time: "", note: "", ...start });
+	const [error, setError] = useState("");
+	const set = (k) => (value) => {
+		setV((s) => ({ ...s, [k]: value }));
+		setError("");
+	};
+	const save = async () => {
+		if (!v.employeeId) return setError("Choose who");
+		if (!v.time) return setError("Set the time");
+		try {
+			await add.mutateAsync({ ...v, note: v.note.trim() });
+			onClose();
+		} catch {
+			// the shared handler has shown the error
+		}
+	};
+	return (
+		<Sheet
+			open
+			onOpenChange={(o) => !o && onClose()}
+			title="Add a time"
+			footer={
+				<>
+					<Button variant="danger" onClick={onClose} disabled={add.isPending}>
+						Cancel
+					</Button>
+					<Button onClick={save} loading={add.isPending}>
+						Save
+					</Button>
+				</>
+			}>
+			<label className="mb-3 block">
+				<span className="mb-1.5 block text-[13px] font-medium">Who</span>
+				<select className="select w-full" value={v.employeeId} onChange={(e) => set("employeeId")(e.target.value)}>
+					<option value="">Choose…</option>
+					{employees.map((e) => (
+						<option key={e.id} value={e.id}>
+							{e.name}
+						</option>
+					))}
+				</select>
+			</label>
+			<div className="mb-3">
+				<div className="mb-1.5 text-[13px] font-medium">What</div>
+				<Segmented
+					options={[
+						{ value: "in", label: "Check in" },
+						{ value: "out", label: "Check out" },
+					]}
+					value={v.kind}
+					onChange={set("kind")}
+				/>
+			</div>
+			<div className="grid grid-cols-2 gap-3">
+				<DateField label="Day" value={v.date} max={toBangkokDateString()} onChange={set("date")} />
+				<TimeField label="Time" value={v.time} step={1} initial={v.kind === "in" ? "09:00" : "18:00"} onChange={set("time")} />
+			</div>
+			<Field label="Note, optional" maxLength={120} value={v.note} onChange={(e) => set("note")(e.target.value)} />
+			{error && (
+				<p role="alert" className="text-sm text-error-content">
+					{error}
+				</p>
+			)}
+		</Sheet>
+	);
+};

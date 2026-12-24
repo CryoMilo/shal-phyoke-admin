@@ -1112,3 +1112,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-24 Staff check-in design and mockup changed: silent checks, admin approval when both fail, one phone per account. Not built.
 - 2026-12-24 Staff check-in: "Location only" check-ins count and are marked (Damian). Mockup updated; its approval still open.
 - 2026-12-24 Staff check-in plan written (`2026-12-24-staff-check-in-plan.md`). Local test: the first `x-forwarded-for` value is whatever the caller sends. Nothing built.
+- 2026-12-24 Staff check-in built locally: pgTAP 67/67, local API run 18/18, vitest 1,043, lint and build OK (combine_orders 15, dashboard 17, telegram_alerts 17-19 fail as before). print-bridge `feat/shop-ping` e128282 (2/2 tests, not run for real). New packages: uqr 0.1.3, jsqr 1.4.0.

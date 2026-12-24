@@ -211,7 +211,8 @@ begin
   insert into public.staff_check_ins as c (employee_id, work_date, kind, at, status, via, note, decided_name, decided_at)
   values (p_employee, p_date, p_kind, v_at, 'ok', 'admin', nullif(trim(p_note), ''), public.my_sign_in_name(), now())
   on conflict (employee_id, work_date, kind) where status <> 'declined'
-  do update set at = excluded.at, status = 'ok', via = 'admin', note = excluded.note, decided_name = excluded.decided_name, decided_at = excluded.decided_at;
+  do update set at = excluded.at, status = 'ok', via = 'admin', note = excluded.note, decided_name = excluded.decided_name, decided_at = excluded.decided_at,
+    wifi_ok = null, distance_m = null, other_phone = false, phone_owner = null;
 end $$;
 
 create function public.set_shop_spot(p_lat float8, p_lng float8) returns void
