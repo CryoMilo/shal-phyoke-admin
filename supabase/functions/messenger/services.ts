@@ -110,6 +110,6 @@ async function bot(tokenKey: string, method: string, body: Record<string, unknow
 }
 export const tg = (method: string, body: Record<string, unknown>) => bot("PILLOW_TOKEN", method, body);
 export const adminChat = () => env("ADMIN_CHAT_ID");
-// Pillow's own setting: STAFF_CHAT_ID is the shop's Staff group, which Pillow is not in yet. Unset: Admins.
-export const staffChat = () => env("PILLOW_STAFF_CHAT_ID") || env("ADMIN_CHAT_ID");
+// Stock checks go to the Staff group (Damian, 2026-12-25).
+export const staffChat = () => env("STAFF_CHAT_ID") || env("ADMIN_CHAT_ID");
 

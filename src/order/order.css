@@ -311,7 +311,12 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .pg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:0 14px;text-align:left}
 .pg-h .mmn{font-weight:800;font-size:14.5px;line-height:1.45}
 .pg-h .num{font-weight:800;font-size:13.5px;color:var(--mut)}
-.pgrp>.sub{font-size:12px;padding:0 14px}
+/* A place's buildings slide down under it (Damian, 2026-12-25). */
+.bopen{display:grid;grid-template-rows:1fr;animation:unfold .3s cubic-bezier(.16,1,.3,1)}
+.bopen>div{min-height:0;overflow:hidden}
+.bopen .sub{font-size:12px;padding:8px 14px 0}
+@keyframes unfold{from{grid-template-rows:0fr;opacity:0}}
+@media (prefers-reduced-motion:reduce){.bopen{animation:fade .2s ease-out}}
 .bchips{display:flex;flex-wrap:wrap;gap:8px;padding:6px 14px 14px}
 .bchips button{min-height:44px;padding:0 16px;font-size:14px}
 .pgrp .err{padding:0 14px 12px;margin:0}
@@ -360,17 +365,6 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 /* A category's dishes fade in when its tab is picked. */
 @keyframes fadeup{from{transform:translateY(6px);opacity:0}}
 .listbox{animation:fadeup .24s cubic-bezier(.16,1,.3,1)}
-/* Liquid pills: the dark pill slides to the picked tab, leading edge first, the trailing edge catching up. */
-.tabpill{position:absolute;transition:left .3s cubic-bezier(.16,1,.3,1),right .3s cubic-bezier(.16,1,.3,1)}
-.tabpill.right{transition-delay:.06s,0s}
-.tabpill.left{transition-delay:0s,.06s}
-.tabs.pilled button{position:relative;transition:color .2s,scale .12s ease-out}
-@supports selector(:has(*)){
-  .seg.dark{position:relative;isolation:isolate}
-  .seg.dark::before{content:"";position:absolute;z-index:-1;transition:left .3s cubic-bezier(.16,1,.3,1),right .3s cubic-bezier(.16,1,.3,1) .06s}
-  .seg.dark:has(button:nth-child(2)[aria-checked="true"])::before{transition-delay:.06s,0s}
-  .seg.dark button{transition:color .2s,scale .12s ease-out}
-}
 /* Placed and approved: a few dots fly out once. */
 .seal2,.burstwrap{position:relative}
 .payhead b.burstwrap{display:inline-block}
@@ -384,7 +378,6 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .lrow .lstep .pl.plus,.lrow .cnt,.cartbar,.cartbar .roll,.home.first .cat,.listbox,.burst{animation:none}
   .burst{display:none}
   .tkw{animation:fade .2s ease-out both}
-  .tabpill,.seg.dark::before{transition:none}
 }
 
 /* My orders (2026-12-23) */
@@ -485,25 +478,21 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 
   /* choices: cream with an outline, yellow when picked, like the status link's language buttons */
   .tabs{top:62px;background:var(--paper) radial-gradient(#d8c8ad 1.2px,transparent 1.3px) 0 0/14px 14px;padding:6px 16px 14px;gap:8px}
-  /* the sliding pill stays, now yellow with an outline */
-  .tabpill{top:6px;bottom:14px;background:var(--y);border:var(--b2);border-radius:8px;box-shadow:var(--sh2)}
   .tabs button,.ptabs button,.chips button,.chip,.bchips button{background:var(--card);color:var(--ink);border:var(--b2);border-radius:8px;box-shadow:var(--sh2);font-weight:600}
   .chip{border-radius:10px;min-height:44px}
   .tabs button[aria-pressed="true"],.ptabs button[aria-checked="true"],.chips button[aria-pressed="true"],.chip[aria-checked="true"],.bchips button[aria-checked="true"]{background:var(--y);color:var(--ink);border-color:var(--ink)}
   .tabs button,.ptabs button{min-height:40px}
-  .tabs.pilled button[aria-pressed="true"]{background:none;border-color:transparent;box-shadow:none}
   .chip:disabled{box-shadow:none}
   .seg,.seg.dark{background:var(--card);border:var(--b);border-radius:12px;box-shadow:var(--sh);padding:0;overflow:hidden;gap:0}
-  .seg.dark::before{top:0;bottom:0;left:0;right:50%;border-radius:0;background:var(--y)}
-  .seg.dark:has(button:nth-child(2)[aria-checked="true"])::before{left:50%;right:0}
   .seg button,.seg.dark button{border-radius:0;min-height:50px;box-shadow:none}
   .seg button+button{border-left:var(--b)}
-  .seg.dark button[aria-checked="true"]{background:none;color:var(--ink)}
+  .seg.dark button[aria-checked="true"]{background:var(--y);color:var(--ink)}
   .place[aria-checked="true"]{outline:0;background:var(--y)}
   .place[aria-checked="true"] .sub{color:#3b2f22}
   .pgrp{margin-top:10px}
   .pgrp.on{border-color:var(--ink)}
-  .pgrp.on .pg-h{background:var(--y);border-bottom:var(--b);border-radius:13px 13px 0 0;margin-bottom:8px}
+  .pgrp.on .pg-h{background:var(--y);border-radius:13px}
+  .pgrp.on .pg-h:not(:only-child){border-bottom:var(--b);border-radius:13px 13px 0 0}
   .else{border:2.5px dashed var(--ink);border-radius:16px;margin-top:14px}
   .else[aria-checked="true"]{background:var(--y);border-style:solid;box-shadow:var(--sh)}
   .else svg,.else small{color:var(--mut)}

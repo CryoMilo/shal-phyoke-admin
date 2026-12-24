@@ -654,7 +654,7 @@ async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
 	}
 	if (a === "handover") {
 		await guarded(db, d, { count_with: "admin" } as Partial<PageRow>);
-		return notice(`🔢 Stock count not done · ${who(d)}`);
+		return notice(`🔢 Stock count not done · ${who(d)}`, "stock");
 	}
 	if (a === "nudge") {
 		await guarded(db, d, { nudged_at: now.toISOString() } as Partial<PageRow>);

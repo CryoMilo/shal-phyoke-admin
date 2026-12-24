@@ -314,17 +314,19 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 										<span className="num">฿{p.fee}</span>
 									</button>
 									{on && p.buildings?.length > 0 && (
-										<>
-											<div className="sub mm">{t("which_building")}</div>
-											<div className="bchips" role="radiogroup" aria-label={t("which_building")}>
-												{p.buildings.map((b) => (
-													<button key={b} role="radio" aria-checked={building === b} onClick={() => setBuilding(b)}>
-														{b}
-													</button>
-												))}
+										<div className="bopen">
+											<div>
+												<div className="sub mm">{t("which_building")}</div>
+												<div className="bchips" role="radiogroup" aria-label={t("which_building")}>
+													{p.buildings.map((b) => (
+														<button key={b} role="radio" aria-checked={building === b} onClick={() => setBuilding(b)}>
+															{b}
+														</button>
+													))}
 											</div>
-											{tried && !building && <p className="err mm">{t("building_need")}</p>}
-										</>
+												{tried && !building && <p className="err mm">{t("building_need")}</p>}
+												</div>
+										</div>
 									)}
 								</div>
 							);
