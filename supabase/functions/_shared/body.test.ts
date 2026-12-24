@@ -9,13 +9,13 @@ const chunked = (pieces: number) => {
 };
 
 it("reads a body within the limit and refuses a bigger one, without Content-Length", async () => {
-	expect(await capped(chunked(2), 200).text()).toHaveLength(200);
-	await expect(capped(chunked(3), 200).text()).rejects.toThrow("body too large");
+	expect(await (await capped(chunked(2), 200))!.text()).toHaveLength(200);
+	expect(await capped(chunked(3), 200)).toBeNull();
 });
 
 it("still reads an uploaded photo", async () => {
 	const form = new FormData();
 	form.set("file", new File(["photo"], "slip.jpg", { type: "image/jpeg" }));
-	const got = await capped(new Request("http://x", { method: "POST", body: form }), 5000).formData();
+	const got = await (await capped(new Request("http://x", { method: "POST", body: form }), 5000))!.formData();
 	expect(await (got.get("file") as File).text()).toBe("photo");
 });

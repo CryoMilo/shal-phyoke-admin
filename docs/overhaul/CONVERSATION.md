@@ -1428,3 +1428,5 @@ Damian asked to stop the dev servers and Docker, then release. Backup and tests 
 
 ## 2026-12-25: security check of the whole app
 Damian asked for every security check before the app goes public, above all that the admin panel can't be reached from the Order App, plus dead code and old tests removed, with my calls explained at the end. An outsider could read no shop data, but the order site served the whole admin program file, and tracking links showed customers the admin address. Claude split the two sites, added browser security headers, closed unused database rights, added try limits, made inactive employees lose their sign-in, updated packages, and removed dead files, scripts and about 70 low-value tests. Built and tested locally; nothing released.
+
+Damian asked whether the app is safe from prompt injections. Answer: the app has no AI since Pillow's was removed, so customer text is only shown, never obeyed. The care point is AI tools (Claude) that read shop data.

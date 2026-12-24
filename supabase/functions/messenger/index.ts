@@ -263,12 +263,12 @@ const statusOf = (d: Pick<PageRow, "fulfilment" | "stock_done" | "fee_done">) =>
 async function onPage(req: Request, route: string) {
 	const db = serviceClient();
 	// A slip is at most 8 MB, everything else is small; a bigger body is refused and never kept in memory.
-	const input = capped(req, route === "slip" ? 9 * 1024 * 1024 : 100_000);
+	const input = await capped(req, route === "slip" ? 9 * 1024 * 1024 : 100_000).catch(() => null); // null too when the phone drops off
+	if (!input) return json({ code: "file" }, 413);
 	let body: Record<string, unknown> = {};
 	let file: File | null = null;
 	if (route === "slip") {
 		const form = await input.formData().catch(() => null);
-		if (!form) return json({ code: "file" }, 413);
 		body = { token: form?.get("token"), pay: form?.get("pay") };
 		const f = form?.get("file");
 		file = f instanceof File ? f : null;
