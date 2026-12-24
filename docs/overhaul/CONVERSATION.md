@@ -1432,3 +1432,5 @@ Damian asked for every security check before the app goes public, above all that
 Damian asked whether the app is safe from prompt injections. Answer: the app has no AI since Pillow's was removed, so customer text is only shown, never obeyed. The care point is AI tools (Claude) that read shop data.
 
 Damian asked for the Pillow mascot on the Order App's loading screen (mockup first), no more liquid sliding on the category and Delivery/Pickup tabs, no white bar on places without buildings, a slide-down for buildings, and stock checks sent to the Staff group instead of Admins. The last four are built (stock checks already switched live by a setting); the mockup shows a speech bubble, a steaming bowl and a bar above Pillow.
+
+Damian picked A, the speech bubble, and said Pillow blended into the background. The mockup now has a warmer tone and out-of-focus dots behind Pillow, plus a soft shadow on the floor. Waiting for his OK to build.
