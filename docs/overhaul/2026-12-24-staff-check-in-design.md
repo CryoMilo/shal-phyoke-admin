@@ -1,4 +1,4 @@
-# Staff check-in: design (approved by Damian 2026-12-24, rules changed since; mockup waiting)
+# Staff check-in: design (approved by Damian 2026-12-24, rules changed since; mockup approved, plan written)
 
 **Why:** know when each employee arrives and leaves, without a colleague checking in for someone at home.
 

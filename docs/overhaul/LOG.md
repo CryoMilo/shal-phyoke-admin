@@ -1111,3 +1111,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-24 Staff check-in design approved; mockup `mockups/2026-12-24-staff-check-in.html` made and published privately. Not built.
 - 2026-12-24 Staff check-in design and mockup changed: silent checks, admin approval when both fail, one phone per account. Not built.
 - 2026-12-24 Staff check-in: "Location only" check-ins count and are marked (Damian). Mockup updated; its approval still open.
+- 2026-12-24 Staff check-in plan written (`2026-12-24-staff-check-in-plan.md`). Local test: the first `x-forwarded-for` value is whatever the caller sends. Nothing built.

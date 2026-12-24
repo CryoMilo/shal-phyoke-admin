@@ -1332,3 +1332,5 @@ Damian approved the check-in design ("Yes, mockup next"). Mockup made: a Today c
 Damian changed the check-in: staff must not be told about the Wi-Fi or location check; Wi-Fi is always checked and location is optional; if both fail they are only told to contact an admin, which creates an approval in Employees > Check-ins. No new-phone case: one device per staff account. Design and mockup updated. My reading to confirm: Wi-Fi failing with location passing still counts, marked "Location only"; the one-device rule covers check-in, not POS login.
 
 Damian confirmed: when Wi-Fi fails but location passes, the check-in counts and is marked "Location only". The mark is now in the mockup.
+
+Damian approved the check-in mockup; build plan written (9 tasks: database check, admin functions, app calls, scanner, Today card, Check-ins tab, settings and printed QR, print-bridge report, full check). Found while planning: a phone can fake `x-forwarded-for`, so only `cf-connecting-ip` is trusted. Two small additions to tell him: an "Out" group, and a line in settings saying whether this phone is on the shop's internet. Waiting for his go and the "what is my IP" screenshots.
