@@ -14,6 +14,9 @@ describe("screenFor", () => {
 		expect(screenFor({}, menu(), { ...local, browse: true, screen: "category" }, SUN_NOON)).toBe("category");
 	});
 	it("an order in progress carries on even after hours", () => expect(screenFor(page("pay_wait"), menu(), local, SUN_NOON)).toBe("pay"));
+	it("an ongoing order opens even when the shop is closed", () => expect(screenFor({}, menu(), { ...local, screen: "live" }, SUN_NOON)).toBe("live"));
+	it("and while a second order waits for approval", () => expect(screenFor(page("approval_wait"), menu(), { ...local, browse: true, screen: "live" }, MON_NOON)).toBe("live"));
+	it("but a payment still comes first", () => expect(screenFor(page("pay_wait"), menu(), { ...local, screen: "live" }, MON_NOON)).toBe("pay"));
 	it("in chat after a 409", () => expect(screenFor({}, menu(), { ...local, error: "in_chat" }, MON_NOON)).toBe("in_chat"));
 	it("follows the draft's step", () => {
 		expect(screenFor(page("stock_wait", { fulfilment: "pickup" }), menu(), local, MON_NOON)).toBe("waiting");
@@ -84,6 +87,11 @@ describe("dish sheet", () => {
 		expect(addCap({ id: "x", left: null }, cart)).toBe(Infinity);
 		expect(addCap({ id: "x", left: 3, held: true }, cart)).toBe(0);
 		expect(addCap({ id: "x", left: null, is_active: false }, [])).toBe(0);
+	});
+	it("those inside other dishes use up what's left too", () => {
+		const cart = [{ menu_item_id: "m", quantity: 2, extras: [{ menu_item_id: "x", quantity: 1 }], choices: [{ step_id: "s", menu_item_id: "y" }] }];
+		expect(addCap({ id: "x", left: 3 }, cart)).toBe(1);
+		expect(addCap({ id: "y", left: 2 }, cart)).toBe(0);
 	});
 	it("turns picks into a POS line", () => {
 		expect(cartLine(plate, { steps: { s1: ["chicken"], s2: ["a"] }, extras: ["egg"], qty: 2, note: " less spicy " })).toMatchObject({

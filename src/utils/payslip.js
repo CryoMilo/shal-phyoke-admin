@@ -47,6 +47,7 @@ export const cashNotes = (amount) => {
  * @param {object[]} p.absences  that month's employee_absences rows for this person
  * @param {object[]} p.trips     that month's delivery_trips rows (trip_fee, order_count)
  * @param {object[]} p.advances  that month's employee_advances rows
+ * @param {object[]} [p.mistakes]  their shares that come off this month: { amount, mistake: { id, what, happened_on } }
  * @param {{label: string, amount: number}[]} [p.manualLines]
  * @param {number|null} [p.workingDays]  daily rate only: overrides the shop days
  * @param {boolean|null} [p.reward]      null/undefined = default (earned → ticked)
@@ -59,6 +60,7 @@ export const computePayslip = ({
 	absences = [],
 	trips = [],
 	advances = [],
+	mistakes = [],
 	manualLines = [],
 	workingDays = null,
 	reward = null,
@@ -119,6 +121,11 @@ export const computePayslip = ({
 
 	for (const a of advances) {
 		lines.push({ kind: "advance", id: a.id, date: a.paid_on, note: a.note ?? null, amount: -Math.round(Number(a.amount)) });
+	}
+
+	// mark_payslip_paid checks these against the shares (payslip_mistakes_match).
+	for (const s of mistakes) {
+		if (s.amount > 0) lines.push({ kind: "mistake", id: s.mistake.id, date: s.mistake.happened_on, note: s.mistake.what, amount: -s.amount });
 	}
 
 	const earnings = lines.filter((l) => l.amount > 0).reduce((n, l) => n + l.amount, 0);

@@ -19,6 +19,7 @@ const LINE_TEXT = {
 	reward: () => ["ရက်မပျက်ဆု", null],
 	manual: (l) => [l.label, null],
 	absence: (l) => [`${l.absenceKind === "absent" ? "ပျက်ကွက်" : "ခွင့်"}${Number(l.points) === 0.5 ? "၊ နေ့တစ်ဝက်" : ""}`, date(l.date)],
+	mistake: (l) => ["အမှားအတွက် နုတ်ငွေ", [date(l.date), l.note].filter(Boolean).join(" · ")], // draft
 	advance: (l) => ["ကြိုတင်ငွေ", [date(l.date), l.note].filter(Boolean).join(" · ")],
 };
 

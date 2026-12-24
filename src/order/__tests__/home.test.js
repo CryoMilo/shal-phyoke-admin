@@ -51,3 +51,20 @@ describe("Tag cards and text colour (2026-12-23)", () => {
 		expect(catTitle("tag:recommend", "en")).toBe("Recommended");
 	});
 });
+
+describe("Your Picks card (2026-12-24)", () => {
+	const cats = ["Rice", "tag:recommend", "picks"];
+	const on = (cards) => homeCards(cats, { cards }, "en").map((c) => c.cat);
+	it("not placed yet: right above Recommended, or on top when Recommended is off", () => {
+		expect(on([{ cat: "Rice", on: true }, { cat: "tag:recommend", on: true }])).toEqual(["Rice", "picks", "tag:recommend"]);
+		expect(on([])).toEqual(["picks", "Rice"]);
+	});
+	it("follows the place, switch and title saved in App home", () => {
+		expect(on([{ cat: "Rice", on: true }, { cat: "picks", on: true }])).toEqual(["Rice", "picks"]);
+		expect(on([{ cat: "picks", on: false }])).toEqual(["Rice"]);
+		expect(homeCards(cats, null, "en")[0]).toMatchObject({ cat: "picks", title: "Your Picks", colour: "#9cc46b" });
+	});
+	it("a customer without picks has no card, even when it is saved on", () => {
+		expect(homeCards(["Rice"], { cards: [{ cat: "picks", on: true }] }, "en").map((c) => c.cat)).toEqual(["Rice"]);
+	});
+});

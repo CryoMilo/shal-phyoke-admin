@@ -10,6 +10,11 @@ describe("App home settings", () => {
 			["Rice", true],
 		]);
 	});
+	it("Your Picks sits above Recommended until it is placed", () => {
+		const cats = ["Rice", "tag:recommend", "picks"];
+		expect(cardRows(cats, [{ cat: "Rice", on: true }, { cat: "tag:recommend", on: true }]).map((r) => [r.cat, r.on])).toEqual([["Rice", true], ["picks", true], ["tag:recommend", true]]);
+		expect(cardRows(cats, [{ cat: "Rice", on: true }, { cat: "picks", on: false }]).map((r) => r.cat)).toEqual(["Rice", "picks", "tag:recommend"]);
+	});
 	it("moves an item to a new place", () => {
 		expect(moveItem(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
 		expect(moveItem(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);

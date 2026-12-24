@@ -4,7 +4,7 @@ import { hoursOf, isAnswering } from "../utils/pillowHours.js";
 
 // stock_wait / fee_wait: page drafts sent before order requests (2026-12-22).
 const OPEN_STEPS = ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
-const BROWSE = ["home", "category", "coupons", "cart", "orders"];
+const BROWSE = ["home", "category", "coupons", "cart", "orders", "live"];
 
 // Which screen to show. `local` is what this visit knows: its screen, the draft it made, browse mode, a 409.
 export function screenFor(state, menu, local, now = new Date()) {
@@ -30,6 +30,8 @@ export function screenFor(state, menu, local, now = new Date()) {
 		if (d.status === "cancelled" && d.cancelled_by !== "customer") return "cancelled";
 		if (d.status === "expired") return "lapsed";
 	}
+	// An order on its way can be followed after hours too.
+	if (local.screen === "live") return "live";
 	if (!isOpen(menu, now) && !local.browse) return "closed";
 	if (pausedNow(menu, now) && !local.browse) return "paused";
 	return local.screen;
@@ -112,8 +114,19 @@ export const tagOf = (key) => (typeof key === "string" && key.startsWith("tag:")
 const hasTag = (i, tag) => (i.tags ?? []).includes(tag);
 export const homeTags = (items) => Object.keys(TAGS).filter((t) => items.some((i) => hasTag(i, t))).map((t) => `tag:${t}`);
 export const tagItems = (key, items) => items.filter((i) => hasTag(i, tagOf(key)));
+// Your Picks (Damian, 2026-12-24): the customer's own frequent dishes. Not a category or a tag: the database picks them per chat.
+export const PICKS = "picks";
+export const PICKS_COLOUR = "#9cc46b";
+// Until an admin places it, it sits right above Recommended, or on top when Recommended is off.
+export function placePicks(cards, saved) {
+	if (!cards.some((c) => c.cat === PICKS) || (saved ?? []).some((s) => s.cat === PICKS)) return cards;
+	const rest = cards.filter((c) => c.cat !== PICKS);
+	const at = Math.max(0, rest.findIndex((c) => c.cat === "tag:recommend" && c.on !== false));
+	return [...rest.slice(0, at), cards.find((c) => c.cat === PICKS), ...rest.slice(at)];
+}
 export const cardPicture = (key) => (tagOf(key) ? `tag-${tagOf(key)}.webp` : `cat-${key.toLowerCase()}.webp`);
 export const catTitle = (key, lang, home = false) => {
+	if (key === PICKS) return lang === "my" ? "သင် မှာနေကျ" : "Your Picks"; // draft
 	const tag = tagOf(key);
 	if (tag) return TAGS[tag]?.[lang === "my" ? "my" : "en"] ?? tag;
 	const c = CATS[ALIAS[key] ?? key];
@@ -132,13 +145,13 @@ export const categoryColour = (i) => COLOURS[i % COLOURS.length];
 export function homeCards(cats, home, lang) {
 	const saved = (home?.cards ?? []).filter((c) => cats.includes(c.cat));
 	const rest = cats.filter((c) => !saved.some((s) => s.cat === c)).map((cat) => ({ cat, on: !tagOf(cat) })); // tag cards start off
-	return [...saved, ...rest]
+	return placePicks([...saved, ...rest], home?.cards)
 		.map((c) => ({ ...c, i: cats.indexOf(c.cat) }))
 		.filter((c) => c.on !== false)
 		.map(({ cat, i, my, en, color, text, path }) => ({
 			cat,
 			title: (lang === "my" ? my : en)?.trim() || catTitle(cat, lang, true),
-			colour: color || categoryColour(i),
+			colour: color || (cat === PICKS ? PICKS_COLOUR : categoryColour(i)),
 			...(text && { text }),
 			path: path || null,
 			picture: cardPicture(cat),
@@ -172,8 +185,12 @@ export function sheetState(item, picks) {
 export function addCap(item, cart) {
 	if (item.held || item.is_active === false) return 0;
 	if (item.left == null) return Infinity;
-	const inCart = cart.filter((l) => l.menu_item_id === item.id).reduce((s, l) => s + l.quantity, 0);
-	return Math.max(0, item.left - inCart);
+	// The ones inside other dishes (add-ons, combo picks) come from the same stock, as Pillow's overCount counts them.
+	const perDish = (l) =>
+		(l.menu_item_id === item.id ? 1 : 0) +
+		(l.extras ?? []).reduce((s, x) => s + (x.menu_item_id === item.id ? (x.quantity ?? 1) : 0), 0) +
+		(l.choices ?? []).filter((x) => x.menu_item_id === item.id).length;
+	return Math.max(0, item.left - cart.reduce((s, l) => s + l.quantity * perDish(l), 0));
 }
 
 // A cart line in the POS shape (write_order_lines), plus what the page shows.
@@ -291,3 +308,22 @@ export const dropOne = (cart, itemId) => {
 	if (i < 0) return cart;
 	return cart[i].quantity > 1 ? cart.map((l, j) => (j === i ? { ...l, quantity: l.quantity - 1 } : l)) : cart.filter((_, j) => j !== i);
 };
+
+// The extras row above the cart button (Damian, 2026-12-24): the extras of the dishes in the cart, then the shop's fixed ones.
+// Each is sold on its own: a line of its own at menu price, under its own stock. Sold-out and off-menu ones are left out.
+export function cartExtras(cart, items, fixed = [], gone = []) {
+	const byId = new Map(items.map((i) => [i.id, i]));
+	const live = cart.filter((l) => !gone.includes(l.key));
+	if (!live.length) return [];
+	const ids = new Set([...live.flatMap((l) => (byId.get(l.menu_item_id)?.extras ?? []).map((e) => e.id)), ...fixed]);
+	return [...ids]
+		.map((id) => byId.get(id))
+		.filter((i) => i && i.is_active !== false && i.left !== 0 && !i.held)
+		.map((item) => ({
+			id: item.id,
+			item,
+			price: Number(item.price),
+			count: live.filter((l) => l.menu_item_id === item.id).reduce((n, l) => n + l.quantity, 0),
+			full: addCap(item, cart) < 1,
+		}));
+}

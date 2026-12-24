@@ -72,7 +72,7 @@ export const useUpdateEmployee = () => useWrite(({ id, updates }) => api.updateE
 export const useUploadPhoto = () =>
 	useWrite(({ id, file, own }) => api.uploadPhoto(id, file, { own }), "Photo updated", ["employees"]);
 
-const TIME = ["timeOff", "employees", "payslips"];
+const TIME = ["timeOff", "employees", "payslips", "checkIns"];
 export const useAddTimeOff = () => useWrite(api.addTimeOff, "Time off added", TIME);
 export const useRequestDayOff = () => useWrite(api.requestDayOff, "Sent. Waiting for the shop", TIME);
 export const useDecideRequest = () =>
@@ -87,4 +87,4 @@ export const useDeleteAdvance = () => useWrite(api.deleteAdvance, "Advance remov
 
 export const useSavePayslip = () =>
 	useWrite(api.savePayslip, (_d, v) => (v.id ? "Payslip saved" : "Payslip generated"), ["payslips"]);
-export const useMarkPaid = () => useWrite(api.markPayslipPaid, "Paid. That month's trips are cleared", ["payslips", "trips"]);
+export const useMarkPaid = () => useWrite(api.markPayslipPaid, "Paid. That month's trips are cleared", ["payslips", "trips", "mistakes"]);

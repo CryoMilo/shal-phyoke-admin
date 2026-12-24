@@ -51,6 +51,16 @@ describe("Place: customer name", () => {
 		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "pickup", name: "Ma Thida" });
 	});
 
+	it("sent back by the stock check: the name it was sent with shows, with no Edit (Damian, 2026-12-24)", () => {
+		// The cart step has cleared stock_done by now; a cart that already has a fulfilment was sent before.
+		const onPlace = pickup({ draft: { status: "collecting", fulfilment: "pickup", stock_done: null, messenger_name: "Aye Aye" }, name: null });
+		expect(screen.getByText("Aye Aye")).toBeTruthy();
+		expect(screen.queryByLabelText("Name")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Edit name" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /Request order/ }));
+		expect(onPlace).toHaveBeenCalledWith({ fulfilment: "pickup", name: "Aye Aye" });
+	});
+
 	it("a typed name goes with a delivery to a new place", () => {
 		const onPlace = vi.fn();
 		render(<Place t={t} state={{ draft: {} }} menu={{ places: [] }} food={100} busy={false} onPlace={onPlace} />);

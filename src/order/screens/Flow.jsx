@@ -3,6 +3,7 @@ import { Icon } from "../components/Icon";
 import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
 import { ResendDetails } from "./ResendDetails";
+import { CartExtras } from "./CartExtras";
 import { addCap, dishName, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
 
 const Progress = ({ at }) => (
@@ -19,7 +20,7 @@ const lineSub = (l, byId, lang) =>
 		.join(" · ");
 
 // coupon: false, "stamp", or the id of a coupon the shop gave (one per order, 2026-12-24).
-export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coupon, busy, block, resend = null, onCoupon, onRemove, onSetQty, onContinue, onResend }) {
+export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coupon, busy, block, resend = null, extras = [], onExtra, onCoupon, onRemove, onSetQty, onContinue, onResend }) {
 	const live = cart.filter((l) => !gone.includes(l.key));
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
 	const gift = given.find((g) => g.id === coupon);
@@ -27,7 +28,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 	const goneNames = cart.filter((l) => gone.includes(l.key)).map((l) => dishName(byId[l.menu_item_id] ?? { name_burmese: "?" }, lang));
 	const blocked = goneNames.length > 0 || overStock(over) || !live.length;
 	return (
-		<main className="page">
+		<main className={`page${extras.length ? " withxs" : ""}`}>
 			<Progress at={1} />
 			<h1 className="h">{t("cart")}</h1>
 			{goneNames.length > 0 && (
@@ -37,7 +38,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 				</div>
 			)}
 			{cart.length === 0 ? (
-				<p className="mm" style={{ marginTop: 18, color: "#6d6252", fontWeight: 600 }}>
+				<p className="mm" style={{ marginTop: 18, color: "#5d5145", fontWeight: 600 }}>
 					{t("empty_cart")}
 				</p>
 			) : (
@@ -61,7 +62,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 									)}
 									{max != null && (
 										<>
-											<div className="sub mm" style={{ color: "#8a3d0c", fontWeight: 700 }}>
+											<div className="sub mm" style={{ color: "#a2400f", fontWeight: 700 }}>
 												{t("over", { name: dishName(item, lang), n: max })}
 											</div>
 											{max > 0 && (
@@ -131,7 +132,8 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 				</div>
 			</div>
 			{resend && <ResendDetails t={t} details={resend} onEdit={onContinue} />}
-			<div className="btmcta">
+			<div className={`btmcta${extras.length ? " dock" : ""}`}>
+				<CartExtras t={t} lang={lang} extras={extras} onTap={onExtra} />
 				{block && <p className="waitline mm">{t(block)}</p>}
 				<button className={`cta${busy ? " busy" : ""}`} disabled={blocked || busy || !!block} onClick={resend ? onResend : onContinue}>
 					<span className="mm">{t(resend ? "send" : "continue")}</span>
@@ -156,7 +158,9 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const [showNear, setShowNear] = useState(false);
 	const [phone, setPhone] = useState(saved?.phone ?? d.phone ?? "");
 	// A returning customer's name shows as text with Edit; a changed name renames them on approval (Damian, 2026-12-23).
-	const known = state?.name?.trim() || "";
+	// Sent back by the stock check: the name stays as sent, no Edit (Damian, 2026-12-24).
+	const sentAs = d.status === "collecting" && d.fulfilment ? d.messenger_name?.trim() || "" : "";
+	const known = sentAs || state?.name?.trim() || "";
 	const [name, setName] = useState(known);
 	const [editing, setEditing] = useState(!known);
 	const nameOk = !!name.trim();
@@ -187,10 +191,12 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 			<div className="lbl">{t("name")}</div>
 			<div className="namerow">
 				<span>{known}</span>
-				<button type="button" className="mm" aria-label={t("name_edit_label")} onClick={() => setEditing(true)}>
-					<Icon name="edit" />
-					{t("name_edit")}
-				</button>
+				{!sentAs && (
+					<button type="button" className="mm" aria-label={t("name_edit_label")} onClick={() => setEditing(true)}>
+						<Icon name="edit" />
+						{t("name_edit")}
+					</button>
+				)}
 			</div>
 		</>
 	) : (
@@ -515,7 +521,7 @@ export function Confirming({ t, canRemind, busy, onBrowse, onRemind }) {
 			<h1 className="h" style={{ marginTop: 8 }}>
 				{t("confirm_title")}
 			</h1>
-			<p className="mm" style={{ margin: "4px 0 0", fontSize: 13.5, fontWeight: 600, color: "#4a4237" }}>
+			<p className="mm" style={{ margin: "4px 0 0", fontSize: 13.5, fontWeight: 600, color: "#5d5145" }}>
 				{t("confirm_sub")}
 			</p>
 			{/* After 3 minutes the customer can nudge the shop; Pillow re-sends the slip check to Telegram. */}
@@ -738,7 +744,7 @@ const Burst = () => (
 	</span>
 );
 
-export function Placed({ t, lang, state, trackUrl, onMenu }) {
+export function Placed({ t, lang, state, onTrack, onMenu }) {
 	const d = state.draft;
 	const q = state.quote ?? {};
 	return (
@@ -797,10 +803,10 @@ export function Placed({ t, lang, state, trackUrl, onMenu }) {
 				</div>
 			</div>
 			{d.track_token && (
-				<a className="track" href={`${trackUrl}/track/${d.track_token}`}>
+				<button className="track" onClick={onTrack}>
 					<Icon name="bag" />
 					<span className="mm">{t("track")}</span>
-				</a>
+				</button>
 			)}
 			<button className="ghost mm" onClick={onMenu}>
 				{t("back_menu")} <Icon name="right" />
@@ -846,7 +852,7 @@ export function Coupons({ t, stamps, given = [] }) {
 				</p>
 			)}
 			{stamps?.used > 0 && (
-				<p className="mm" style={{ fontSize: 12.5, color: "#6d6252", fontWeight: 600, textAlign: "center", marginTop: 14 }}>
+				<p className="mm" style={{ fontSize: 12.5, color: "#5d5145", fontWeight: 600, textAlign: "center", marginTop: 14 }}>
 					{t("coupons_used", { n: stamps.used })}
 				</p>
 			)}

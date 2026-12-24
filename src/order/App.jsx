@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readHistory, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
+import { cartExtras, cartLine, dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
+import { Live } from "./screens/Live";
 import { AgainSheet, Orders } from "./screens/Orders";
 import { AskCancel, SureCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, Place, Placed, Request, RequestSheet, Waiting, Cancelled } from "./screens/Flow";
 
-const TRACK_URL = import.meta.env.VITE_ADMIN_URL || "https://shal-phyoke-admin.netlify.app";
 const POLL_MS = 3000;
 // The coupon the cart holds: false, "stamp", or a given coupon's id; the page route takes { on, given }.
 const couponBody = (c) => ({ on: c === "stamp", given: c && c !== "stamp" ? c : null });
-const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, coupon: false, gone: [], goneSig: null, over: {} };
+const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, coupon: false, gone: [], goneSig: null, over: {}, live: null };
 
 // What this visit knows, kept for a reload of the Messenger window (sessionStorage, per link).
 function useLocal(token) {
@@ -78,6 +78,18 @@ export default function App({ token }) {
 
 	const screen = menu === undefined ? "loading" : screenFor(state, menu, local, now);
 
+	// Ongoing orders move on their own: read the history again on Home and My orders, and on coming back to the window.
+	// shortcut: the count is read on open and return, not live; poll if customers leave Home open while waiting.
+	const loadHistory = useCallback(() => readHistory(token).then((h) => setHistory(h ?? []), () => {}), [token]);
+	const showsOngoing = screen === "home" || screen === "orders";
+	useEffect(() => {
+		if (!showsOngoing) return;
+		loadHistory();
+		const onVisible = () => document.visibilityState === "visible" && loadHistory();
+		document.addEventListener("visibilitychange", onVisible);
+		return () => document.removeEventListener("visibilitychange", onVisible);
+	}, [showsOngoing, screen, loadHistory]);
+
 	// While the shop is answering, read again every 3 s, and when the customer comes back to the window.
 	// Waiting on the shop (approval, or the slip check once the note is sent): the customer may browse and fill a second cart.
 	const shopStep = state?.draft?.source === "page" ? state.draft.status : null;
@@ -124,6 +136,9 @@ export default function App({ token }) {
 	const byId = useMemo(() => Object.fromEntries((menu?.items ?? []).map((i) => [i.id, i])), [menu]);
 	const cats = useMemo(() => categories(items), [items]);
 	const popular = useMemo(() => (menu?.popular ?? []).map((id) => items.find((i) => i.id === id)).filter(Boolean), [menu, items]);
+	// Your Picks: at most 8 of the customer's frequent dishes that are on the menu right now.
+	const picks = useMemo(() => (menu?.picks ?? []).map((id) => items.find((i) => i.id === id)).filter(Boolean).slice(0, 8), [menu, items]);
+	const extras = useMemo(() => cartExtras(local.cart, items, menu?.cart_extras, local.gone), [local.cart, local.gone, items, menu]);
 	const open = menu ? isOpen(menu, now) : false;
 	// Browsing while the payment is checked fills a second cart (Damian, 2026-12-21); browsing when closed is look only.
 	const canOrder = open && (!local.browse || checking);
@@ -134,6 +149,8 @@ export default function App({ token }) {
 		patch({ ...FRESH, cart, screen: cart.length ? "cart" : "home" });
 		window.scrollTo(0, 0);
 	};
+	// An ongoing order: the status link's page inside the app. `from` is where Back goes.
+	const openLive = (o, from, extra = {}) => go("live", { ...extra, screen: "live", live: { token: o.track_token, order_number: o.order_number, fulfilment: o.fulfilment, from } });
 	// Order again: the past order's dishes at today's prices, then the cart; say what was left out.
 	const orderAgain = (o, keep) => {
 		setAgain(null);
@@ -171,8 +188,8 @@ export default function App({ token }) {
 
 	const addLine = (line) => {
 		patch((cur) => {
-			// The same plain dish again: one line with a bigger count.
-			const same = !line.extras.length && !line.choices.length && !line.note && cur.cart.find((l) => l.menu_item_id === line.menu_item_id && !l.extras.length && !l.choices.length && !l.note);
+			// The same plain dish again: one line with a bigger count, but never onto a line marked sold out.
+			const same = !line.extras.length && !line.choices.length && !line.note && cur.cart.find((l) => !cur.gone.includes(l.key) && l.menu_item_id === line.menu_item_id && !l.extras.length && !l.choices.length && !l.note);
 			return { cart: same ? cur.cart.map((l) => (l === same ? { ...l, quantity: l.quantity + line.quantity } : l)) : [...cur.cart, line] };
 		});
 		setSheet(null);
@@ -180,7 +197,7 @@ export default function App({ token }) {
 	const pick = (item) => {
 		if (item.isGroup) return setSheet(item);
 		const plain = !item.extras.length && !item.steps.length && !item.requires_addon;
-		if (plain) return addLine({ key: `${item.id}:p`, menu_item_id: item.id, quantity: 1, note: null, extras: [], choices: [], unit: Number(item.price) });
+		if (plain) return addLine(cartLine(item, {}));
 		setSheet(item);
 	};
 
@@ -262,18 +279,20 @@ export default function App({ token }) {
 		place: () => go("cart"),
 		coupons: () => go("home"),
 		orders: () => go("home"),
+		live: () => go(local.live.from),
 	}[screen];
-	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: (state?.stamps?.coupons ?? 0) + (state?.given?.length ?? 0), onHistory: history.length && screen === "home" ? () => go("orders") : undefined };
+	const navProps = { t, lang, setLang, onBack: back, onCoupons: () => go("coupons"), coupons: (state?.stamps?.coupons ?? 0) + (state?.given?.length ?? 0), onHistory: history.length && screen === "home" ? () => go("orders") : undefined, ongoing: history.filter((o) => o.track_token).length };
 
 	let body;
 	if (screen === "expired" || screen === "in_chat" || screen === "closed" || screen === "paused")
 		body = <Notice t={t} kind={screen} reopen={reopenAt(menu?.pause)} onBrowse={() => patch({ browse: true, screen: "home" })} />;
 	else if (screen === "home")
-		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
+		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} picks={picks} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
 	else if (screen === "category")
-		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
+		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} picks={picks} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
 	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} given={state?.given ?? []} />;
-	else if (screen === "orders") body = <Orders t={t} lang={lang} history={history} items={items} byId={byId} canOrder={canOrder} onAgain={(o) => (local.cart.length ? setAgain(o) : orderAgain(o, false))} />;
+	else if (screen === "orders") body = <Orders t={t} lang={lang} history={history} items={items} byId={byId} canOrder={canOrder} onAgain={(o) => (local.cart.length ? setAgain(o) : orderAgain(o, false))} onOpen={(o) => openLive(o, "orders")} onEnded={loadHistory} />;
+	else if (screen === "live") body = <Live t={t} lang={lang} order={local.live} />;
 	else if (screen === "cart")
 		body = (
 			<Cart
@@ -286,6 +305,8 @@ export default function App({ token }) {
 				stamps={state?.stamps}
 				given={state?.given ?? []}
 				resend={resend}
+				extras={extras}
+				onExtra={(e) => pick(e.item)}
 				onResend={resendCart}
 				coupon={local.coupon}
 				busy={busy}
@@ -374,7 +395,7 @@ export default function App({ token }) {
 				}
 			/>
 		);
-	else if (screen === "placed") body = <Placed t={t} lang={lang} state={state} trackUrl={TRACK_URL} onMenu={() => nextOrder(local.second ? local.cart : [])} />;
+	else if (screen === "placed") body = <Placed t={t} lang={lang} state={state} onTrack={() => openLive(state.draft, "home", { ...FRESH, cart: local.second ? local.cart : [] })} onMenu={() => nextOrder(local.second ? local.cart : [])} />;
 	else if (screen === "cancelled") body = <Cancelled t={t} reason={state?.draft?.cancel_reason ?? null} byClock={state?.draft?.cancelled_by === "Pillow"} onMenu={() => nextOrder(local.cart)} />;
 	else if (screen === "lapsed") body = <Lapsed t={t} onMenu={() => nextOrder(local.cart)} />;
 	else body = <Notice t={t} kind="error" onRetry={load} />;

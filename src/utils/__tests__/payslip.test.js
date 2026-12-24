@@ -116,3 +116,12 @@ describe("cashNotes", () => {
 		expect(cashNotes(9637)).toEqual({ notes: [[1000, 9], [500, 1], [100, 1], [20, 1]], coins: 17 });
 	});
 });
+
+describe("mistakes", () => {
+	it("take each share off the month, under their own line", () => {
+		const mistakes = [{ amount: 208, mistake: { id: "m1", what: "Wrong order sent", happened_on: "2026-11-23" } }, { amount: 0, mistake: { id: "m2", what: "x", happened_on: "2026-11-24" } }];
+		const s = computePayslip({ ...base, employee: salaried, mistakes });
+		expect(s.lines.filter((l) => l.kind === "mistake")).toEqual([{ kind: "mistake", id: "m1", date: "2026-11-23", note: "Wrong order sent", amount: -208 }]);
+		expect(s.net).toBe(16000 - 208);
+	});
+});

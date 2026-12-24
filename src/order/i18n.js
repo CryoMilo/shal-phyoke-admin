@@ -16,6 +16,7 @@ const my = {
 	on_hold: "ခဏ ချန်ထားပါတယ်",
 	continue: "ဆက်သွားမယ်", // Damian
 	add: "ထည့်မယ်",
+	extras: "အပိုထည့်စရာ", // draft
 	includes: "Set ထဲမှာ ပါတာ", // draft
 	add_ons_title: "ထပ်ထည့်စရာ",
 	note_title: "မှတ်ချက်",
@@ -155,6 +156,9 @@ const my = {
 	view_menu_only: "ဆိုင်ပိတ်ချိန်မို့ ကြည့်ရုံပဲ ရပါတယ်",
 	// My orders (2026-12-23), drafts
 	my_orders: "မှာခဲ့တဲ့ Order များ", // draft
+	my_orders_n: "မှာခဲ့တဲ့ Order များ · လက်ရှိ {n} ခု", // draft
+	ongoing: "လက်ရှိ Order များ", // draft
+	past_orders: "ပြီးခဲ့တဲ့ Order များ", // draft
 	my_orders_sub: "ဒီနေ့ဈေးနဲ့ ထပ်မှာလို့ရပါတယ်", // draft
 	my_orders_closed: "ဆိုင်ဖွင့်ချိန်မှာ ထပ်မှာလို့ရပါမယ်", // draft
 	more_dishes: "+ နောက်ထပ် {n} မျိုး", // draft
@@ -182,6 +186,7 @@ const en = {
 	on_hold: "On hold for a moment",
 	continue: "Continue",
 	add: "Add",
+	extras: "Extras",
 	includes: "Comes with",
 	add_ons_title: "Add-ons",
 	note_title: "Note",
@@ -319,6 +324,9 @@ const en = {
 	lang: "Language",
 	view_menu_only: "We're closed, so the menu is to look at only",
 	my_orders: "My orders",
+	my_orders_n: "My orders, {n} ongoing",
+	ongoing: "Ongoing",
+	past_orders: "Past orders",
 	my_orders_sub: "Order any of them again at today's prices",
 	my_orders_closed: "You can order again when we're open",
 	more_dishes: "+ {n} more",
