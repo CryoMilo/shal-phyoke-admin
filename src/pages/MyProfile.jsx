@@ -13,6 +13,7 @@ import TimeOffForm from "../components/employees/TimeOffForm";
 import ChangePinModal from "../components/accounts/ChangePinModal";
 import PayslipList from "../components/employees/PayslipList";
 import TodayCard from "../components/checkIns/TodayCard";
+import MyLateness from "../components/penalties/MyLateness";
 import { groupRequests, maskAccount, requestDates, shiftText, thisMonth } from "../components/employees/employeeLogic";
 import { formatBaht } from "../utils/money";
 
@@ -98,6 +99,7 @@ const MyProfile = () => {
 				</div>
 			</Card>
 			<TodayCard />
+			<MyLateness />
 
 			<div className="mb-3 grid grid-cols-3 gap-2.5">
 				{[

@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const api = vi.hoisted(() => ({ staffCheckIn: vi.fn(), myCheckInToday: vi.fn() }));
 vi.mock("../../../api/checkIns", () => api);
+const late = vi.hoisted(() => ({ myLateness: vi.fn() }));
+vi.mock("../../../api/penalties", () => late);
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("../../../utils/toastUtils", () => ({ showToast: toast }));
 const scanner = vi.hoisted(() => ({ read: null }));
@@ -30,6 +32,7 @@ const words = () => document.body.textContent;
 beforeEach(() => {
 	for (const f of [...Object.values(api), ...Object.values(toast)]) f.mockReset();
 	scanner.read = null;
+	late.myLateness.mockReset().mockResolvedValue(null);
 });
 afterEach(() => {
 	expect(words()).not.toMatch(/wi-?fi|location/i); // staff are never told what is checked
@@ -40,7 +43,7 @@ describe("Today card", () => {
 	it.each([
 		[day(), "Not checked in", "Check in"],
 		[day("ok"), "In since 08:56", "Check out"],
-		[day("ok", "ok"), "Out at 18:04", null],
+		[day("ok", "ok"), "08:56–18:04", null],
 		[day("waiting"), "Asked to check in at 08:56", null],
 		[day("ok", "waiting"), "Asked to check out at 18:04", null],
 	])("shows %o", async (d, text, button) => {
@@ -94,6 +97,42 @@ describe("Today card", () => {
 		await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Network problem, try again"));
 		await waitFor(() => expect(screen.queryByText("camera")).toBeNull());
 		expect(screen.getByRole("button", { name: "Check in", hidden: true }).disabled).toBe(false);
+	});
+
+	const lateness = (over) => ({ small: 0, long: 0, owes: 0, late_today: 0, extra_today: 0, auto: null, duties: [], warnings: [], ...over });
+	it("says how late they were, and the extra time", async () => {
+		late.myLateness.mockResolvedValue(lateness({ late_today: 52 }));
+		await show(day("ok"));
+		expect(await screen.findByText("52 min late")).toBeTruthy();
+		cleanup();
+		late.myLateness.mockResolvedValue(lateness({ extra_today: 40 }));
+		await show(day("ok", "ok"));
+		expect(await screen.findByText("40 min extra")).toBeTruthy();
+	});
+
+	it.each([
+		[52, 12, "Checked out. 40 min paid off, 12 min to go."],
+		[40, 0, "Checked out. 40 min paid off."],
+		[0, 0, "Checked out at 18:04"],
+	])("owing %i, then %i: %s", async (before, after, text) => {
+		late.myLateness.mockResolvedValue(lateness({ owes: before }));
+		await show(day("ok"));
+		const button = await screen.findByRole("button", { name: "Check out" });
+		await waitFor(() => expect(late.myLateness).toHaveBeenCalled());
+		late.myLateness.mockResolvedValue(lateness({ owes: after, extra_today: 40 }));
+		api.staffCheckIn.mockResolvedValueOnce("done");
+		api.myCheckInToday.mockResolvedValue(day("ok", "ok"));
+		fireEvent.click(button);
+		await waitFor(() => expect(toast.success).toHaveBeenCalledWith(text));
+	});
+
+	it("checks out even when lateness can't load", async () => {
+		late.myLateness.mockRejectedValue(new Error("x"));
+		await show(day("ok"));
+		api.staffCheckIn.mockResolvedValueOnce("done");
+		api.myCheckInToday.mockResolvedValue(day("ok", "ok"));
+		fireEvent.click(await screen.findByRole("button", { name: "Check out" }));
+		await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Checked out at 18:04"));
 	});
 
 	it("offers a retry when today can't load", async () => {

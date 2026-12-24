@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useEmployees, useTimeOff, usePayTrips, useAdvances, usePayslips } from "../../queries/employees";
+import { useMistakeShares } from "../../queries/penalties";
 import { useStaffAccess } from "../../queries/settings";
 import { computePayslip, daysInMonth } from "../../utils/payslip";
 import { DEFAULT_OPENING_DAYS } from "../../constants";
@@ -19,9 +20,10 @@ export const usePayDrafts = (month) => {
 	const timeOff = useTimeOff(month);
 	const trips = usePayTrips(month);
 	const advances = useAdvances(month);
+	const mistakes = useMistakeShares(month);
 	const payslips = usePayslips(month);
 	const openingDays = useStaffAccess().data?.openingDays ?? DEFAULT_OPENING_DAYS;
-	const queries = [employees, timeOff, trips, advances, payslips];
+	const queries = [employees, timeOff, trips, advances, mistakes, payslips];
 
 	const rows = useMemo(() => {
 		if (queries.some((q) => !q.data)) return [];
@@ -39,6 +41,7 @@ export const usePayDrafts = (month) => {
 					absences: by(timeOff.data, employee.id),
 					trips: by(trips.data, employee.id),
 					advances: by(advances.data, employee.id),
+					mistakes: by(mistakes.data, employee.id),
 				};
 				// recompute: the editor's live preview as its inputs change.
 				const recompute = (inputs) => computePayslip({ ...base, ...slipInputs(payslip), ...inputs });

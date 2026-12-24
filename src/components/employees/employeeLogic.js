@@ -29,6 +29,8 @@ export const shiftMonth = (month, by) => {
 export const dayLabel = (ymd) =>
 	new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
+export const shortDate = (ymd) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
 const daysUntil = (ymd) => Math.round((new Date(`${ymd}T12:00:00Z`) - new Date(`${toBangkokDateString()}T12:00:00Z`)) / 864e5);
 
 // { tone, label } for a document's expiry: Expired, n days left (≤ 30), Valid, No expiry.

@@ -1,75 +1,63 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useCheckInDay, useMissingOut, useOffOn, useWaitingCheckIns } from "../../queries/checkIns";
 import { useEmployees, usePhotoUrls } from "../../queries/employees";
+import { useLateness } from "../../queries/penalties";
 import { toBangkokDateString } from "../../utils/dateUtils";
-import { Avatar } from "../employees/Avatar";
 import { dayLabel, shiftText } from "../employees/employeeLogic";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { ErrorState } from "../ui/ErrorState";
+import { Segmented } from "../ui/Segmented";
 import { Skeleton } from "../ui/Skeleton";
+import { ExcuseSheet } from "../penalties/LateSheets";
+import LatenessView from "../penalties/LatenessView";
+import { minutesText } from "../penalties/lateLogic";
 import { AddTimeSheet, DecideSheet } from "./CheckInSheets";
+import { Group, PersonRow } from "./dayParts";
 import { groupDay, timeOf } from "./checkInLogic";
 
 const NONE = [];
 const stepDay = (date, n) => toBangkokDateString(new Date(new Date(`${date}T12:00:00+07:00`).getTime() + n * 864e5));
 
-const Group = ({ title, items, render }) => {
-	const id = useId();
-	if (!items.length) return null;
-	return (
-		<section aria-labelledby={id} className="mb-3">
-			<h3 id={id} className="mx-1 mb-1.5 text-[13.5px] font-semibold text-muted">
-				{title} · {items.length}
-			</h3>
-			<div className="overflow-hidden rounded-box bg-base-100 shadow-card">{items.map(render)}</div>
-		</section>
-	);
-};
-
-const PersonRow = ({ person, url, sub, end, onClick }) => {
-	const body = (
-		<>
-			<Avatar person={person} url={url} size="sm" />
-			<span className="min-w-0 flex-1">
-				<span className="block text-[15px] font-semibold">{person.name}</span>
-				{sub && <span className="block text-[13px] tabular-nums text-muted">{sub}</span>}
-			</span>
-			{end}
-			{onClick && <ChevronRight size={18} className="shrink-0 text-base-content/30" aria-hidden />}
-		</>
-	);
-	const look = "flex min-h-[52px] w-full items-center gap-3 border-t border-base-200 px-4 py-2 text-left first:border-0";
-	return onClick ? (
-		<button type="button" onClick={onClick} className={`press outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${look}`}>
-			{body}
-		</button>
-	) : (
-		<div className={look}>{body}</div>
-	);
-};
-
 const added = (row) => row?.via === "admin" && row.wifi_ok === null && [`Added by ${row.decided_name ?? "an admin"}`, row.note].filter(Boolean).join(" · ");
 
-// Employees › Check-ins (approved mockup 2026-12-24): what needs an admin first, then the day.
+const LateTag = ({ late }) =>
+	late && (late.excused ? <Badge>Excused</Badge> : <Badge tone={late.level === "long" ? "error" : "warning"}>{minutesText(late.minutes)} late</Badge>);
+
+// Employees › Check-ins (approved mockups 2026-12-24): what needs an admin first, then the day; and lateness.
 const CheckInsTab = () => {
 	const today = toBangkokDateString();
+	const [view, setView] = useState("day");
 	const [date, setDate] = useState(today);
 	const [deciding, setDeciding] = useState(null);
 	const [adding, setAdding] = useState(null);
+	const [excusing, setExcusing] = useState(null);
 	const employeesQ = useEmployees();
 	const employees = employeesQ.data ?? NONE;
 	const dayQ = useCheckInDay(date);
 	const offQ = useOffOn(date);
 	const waitingQ = useWaitingCheckIns();
 	const missingQ = useMissingOut();
+	const latenessQ = useLateness(); // the day still shows without it
 	const photos = usePhotoUrls(employees.map((e) => e.photo_path));
 	const people = Object.fromEntries(employees.map((e) => [e.id, e]));
 	const queries = [employeesQ, dayQ, offQ, waitingQ, missingQ];
 	const failed = queries.filter((q) => q.isError && !q.data);
 	const isToday = date === today;
 	const url = (p) => photos[p.photo_path];
+
+	const entries = Object.fromEntries((latenessQ.data?.people ?? NONE).map((p) => [p.employee_id, p]));
+	const lateOn = (person) => entries[person.id]?.lates.find((l) => l.work_date === date);
+	// A late person opens the excuse sheet.
+	const lateTap = (person) => {
+		const late = lateOn(person);
+		return late && { onClick: () => setExcusing({ person, late }), chevron: false };
+	};
+	const autoText = (person) => {
+		const auto = isToday && entries[person.id]?.auto;
+		return auto && `${auto.date === stepDay(today, -1) ? "Yesterday" : dayLabel(auto.date)}: checked out by the app, ${timeOf(auto.at)}`;
+	};
 
 	const askText = (row) => {
 		const when = `${row.work_date === date ? "" : `${dayLabel(row.work_date)} `}${timeOf(row.at)}`;
@@ -105,8 +93,10 @@ const CheckInsTab = () => {
 							person={person}
 							url={url(person)}
 							sub={added(row) || shiftText(person)}
+							{...lateTap(person)}
 							end={
 								<>
+									<LateTag late={lateOn(person)} />
 									{row.via === "location" && <Badge tone="warning">Location only</Badge>}
 									{!isToday && <Badge tone="warning">No check-out</Badge>}
 									<b className="text-[15px] tabular-nums">{timeOf(row.at)}</b>
@@ -124,8 +114,11 @@ const CheckInsTab = () => {
 							person={person}
 							url={url(person)}
 							sub={added(b) || added(a) || shiftText(person)}
+							{...lateTap(person)}
 							end={
 								<>
+									<LateTag late={lateOn(person)} />
+									{b.via === "auto" && <Badge tone="warning">Auto</Badge>}
 									{[a, b].some((r) => r.via === "location") && <Badge tone="warning">Location only</Badge>}
 									<b className="text-[15px] tabular-nums">
 										{timeOf(a.at)}–{timeOf(b.at)}
@@ -135,7 +128,13 @@ const CheckInsTab = () => {
 						/>
 					)}
 				/>
-				<Group title={isToday ? "Not in yet" : "Not in"} items={g.notIn} render={({ person }) => <PersonRow key={person.id} person={person} url={url(person)} sub={shiftText(person)} />} />
+				<Group
+					title={isToday ? "Not in yet" : "Not in"}
+					items={g.notIn}
+					render={({ person }) => (
+						<PersonRow key={person.id} person={person} url={url(person)} sub={autoText(person) || shiftText(person)} end={autoText(person) && <Badge tone="warning">Auto</Badge>} />
+					)}
+				/>
 				<Group
 					title={isToday ? "Off today" : "Off"}
 					items={g.off}
@@ -154,8 +153,8 @@ const CheckInsTab = () => {
 	};
 
 	const square = "btn btn-square btn-sm size-10 border-base-300 bg-base-100 press";
-	return (
-		<div className="mx-auto max-w-xl">
+	const dayView = () => (
+		<>
 			<div className="mb-3.5 flex items-center gap-2">
 				<button type="button" aria-label="Previous day" className={square} onClick={() => setDate(stepDay(date, -1))}>
 					<ChevronLeft size={18} />
@@ -172,8 +171,23 @@ const CheckInsTab = () => {
 				</Button>
 			</div>
 			{list()}
+		</>
+	);
+	return (
+		<div className="mx-auto max-w-xl">
+			<Segmented
+				options={[
+					{ value: "day", label: "Day" },
+					{ value: "lateness", label: "Lateness" },
+				]}
+				value={view}
+				onChange={setView}
+				className="mb-3"
+			/>
+			{view === "lateness" ? <LatenessView q={latenessQ} people={people} url={url} /> : dayView()}
 			{deciding && <DecideSheet {...deciding} people={people} onClose={() => setDeciding(null)} />}
 			{adding && <AddTimeSheet start={adding} employees={employees.filter((e) => e.is_active || e.id === adding.employeeId)} onClose={() => setAdding(null)} />}
+			{excusing && <ExcuseSheet {...excusing} onClose={() => setExcusing(null)} />}
 		</div>
 	);
 };

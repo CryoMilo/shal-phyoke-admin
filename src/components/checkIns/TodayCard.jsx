@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMyCheckIn } from "../../queries/checkIns";
+import { useMyLateness } from "../../queries/penalties";
 import { staffCheckIn } from "../../api/checkIns";
 import { showToast } from "../../utils/toastUtils";
 import { toBangkokDateString } from "../../utils/dateUtils";
@@ -8,6 +9,7 @@ import { ErrorState } from "../ui/ErrorState";
 import { Sheet } from "../ui/Sheet";
 import { Skeleton } from "../ui/Skeleton";
 import { dayLabel } from "../employees/employeeLogic";
+import { minutesText } from "../penalties/lateLogic";
 import QrScanner from "./QrScanner";
 import { runCheckIn, timeOf } from "./checkInLogic";
 
@@ -16,10 +18,12 @@ const CLOSED = { open: false, step: "scan", kind: "in", wrong: false };
 // My Profile: check in and out (approved mockup 2026-12-24). Never says what was checked or why it failed.
 export default function TodayCard() {
 	const q = useMyCheckIn();
+	const late = useMyLateness(); // never needed to check in or out
 	const [busy, setBusy] = useState(false);
 	const [sheet, setSheet] = useState(CLOSED);
 	const close = () => setSheet((s) => ({ ...s, open: false })); // keeps its text while it slides away
 	const day = q.data;
+	const note = late.data?.late_today ? `${minutesText(late.data.late_today)} late` : late.data?.extra_today ? `${minutesText(late.data.extra_today)} extra` : null;
 	const waiting = day && ["in", "out"].find((k) => day[k]?.status === "waiting");
 	const kind = day?.in ? "out" : "in";
 
@@ -34,7 +38,12 @@ export default function TodayCard() {
 				if (answer === "ask") setSheet({ open: true, step: "ask", kind: which, wrong: false });
 				else close();
 				const now = (await q.refetch()).data;
-				if (answer === "done") showToast.success(now?.[which] ? `Checked ${which} at ${timeOf(now[which].at)}` : `Checked ${which}`);
+				const before = late.data?.owes ?? 0;
+				const after = (await late.refetch()).data;
+				const paid = which === "out" && after?.extra_today ? before - after.owes : 0;
+				if (answer !== "done") return;
+				if (paid > 0) showToast.success(`Checked out. ${minutesText(paid)} paid off${after.owes ? `, ${minutesText(after.owes)} to go` : ""}.`);
+				else showToast.success(now?.[which] ? `Checked ${which} at ${timeOf(now[which].at)}` : `Checked ${which}`);
 			}
 		} catch (e) {
 			close(); // the camera won't read the same QR twice, so start again from the button
@@ -62,8 +71,9 @@ export default function TodayCard() {
 			) : (
 				<>
 					<p className="mt-2 text-[23px] font-bold leading-tight tabular-nums">
-						{day.out ? `Out at ${timeOf(day.out.at)}` : day.in ? `In since ${timeOf(day.in.at)}` : "Not checked in"}
+						{day.out ? `${day.in ? timeOf(day.in.at) : ""}–${timeOf(day.out.at)}` : day.in ? `In since ${timeOf(day.in.at)}` : "Not checked in"}
 					</p>
+					{day.in && note && <p className="mt-1 text-sm tabular-nums text-muted">{note}</p>}
 					{!day.out && (
 						<Button block className="mt-3" variant={day.in ? "secondary" : "primary"} loading={busy} onClick={() => go(kind)}>
 							Check {kind}

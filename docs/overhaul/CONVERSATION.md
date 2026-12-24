@@ -1336,3 +1336,28 @@ Damian confirmed: when Wi-Fi fails but location passes, the check-in counts and 
 Damian approved the check-in mockup; build plan written (9 tasks: database check, admin functions, app calls, scanner, Today card, Check-ins tab, settings and printed QR, print-bridge report, full check). Found while planning: a phone can fake `x-forwarded-for`, so only `cf-connecting-ip` is trusted. Two small additions to tell him: an "Out" group, and a line in settings saying whether this phone is on the shop's internet. Waiting for his go and the "what is my IP" screenshots.
 
 "Build it": staff check-in built on `feat/staff-check-in` (database, Today card, scanner, Check-ins tab, Settings page, printed QR) and print-bridge `feat/shop-ping`. Tests caught a made-up distance when location was missing. An automated security review flagged "Location only" and first-phone-wins; both are Damian's own rules, kept. Not released; needs the Wi-Fi screenshots, his phone test and his go.
+
+## 2026-12-24 (afternoon): testing check-in on a phone, then an internet problem
+
+Damian asked to test on his phone over the shop Wi-Fi, so the app was served over https on the Mac's Wi-Fi address. He then asked to stop everything and said he would try again at home; all of it was stopped. Later he asked for the normal servers on the Mac only (admin and Order App), not the https Wi-Fi one. Those are running, with the local database and dummy tokens.
+
+He then reported that the Mac and iPhone were connected to the shop Wi-Fi but had no internet, and thought the phone testing caused it. Read-only checks at 16:51: the Mac's internet worked, with no packets lost, and no proxy, manual DNS or internet sharing was set. The Mac had rejoined Wi-Fi at 16:47 with a new address. The cause of the outage was not found; the iPhone could not be checked from here. No network settings were changed.
+
+## 2026-12-24 (evening): staff penalties, brainstorm started
+
+Damian wants a penalty system. (1) Order casualty: admins enter the cost of damage or a wrong order, and the system splits it across all employees by salary and takes it off the month's payslip. (2) Lateness: a penalty that isn't money; he asked what it should be. Claude checked the payslip code and Thai wage rules (articles, not the law's own text): deducting for damage needs that employee's wilful act or gross negligence plus written consent, so a split over everyone's wages is risky. Claude proposed the same salary split taken from a monthly team bonus, and for lateness a grace period, then closing duty, then a written warning. Nothing decided or built.
+
+Damian then set the rules. Order casualty: an admin picks the responsible person or group and the amount is split between them by salary. Lateness has three bands. Up to 10 minutes: 1st and 2nd time only their own count, 3rd closing cleanup for a week, 5th one full hour of extra time. Over 10 minutes: they owe the late time, and extra time on days they weren't late cancels it. Over 45 minutes: 1st owes the time; 2nd and 3rd warning plus 2x time; 4th the same plus fridge cleaning alone; 5th private talk with warning, 2x time and fridge cleaning; 6th talk with last warning, no penalty; 7th fired. Admins can excuse lates in the Check-ins tab. Open: over what period the counts run.
+
+Damian accepted Claude's calls and the "I agree" step. A missed check-out now checks the person out automatically at 30 minutes before shift end, every time, so they learn to check out. He replaced the over-45 table: 1st time owed; 2nd and 3rd 1x, warning, grease filter; 4th 1x, talk with warning, fridge or ice bucket plus grease filter; 5th 1x, talk with last warning; 6th fire. No more double time. Claude wrote the design (2026-12-24-staff-penalties-design.md) with its own calls marked, waiting for approval.
+
+Damian approved the penalties design. Claude made the mockup (16 phone screens: staff, admin lateness, mistakes, payslip, settings) in the check-in mockup style; it waits for his approval. Added by Claude and flagged: the Mistakes tab, the "you can lose your job" line in warnings, the on switch and the shift list.
+
+Damian removed the "I agree" step: admins always tell people in person before deducting. The money is kept for a staff buffet party later, which staff are not told; it must not appear in the app. Claude updated the design and mockup and repeated that Thai rules ask for written consent, so a signed paper is the safe way.
+
+**Lateness notice for the group chat (side chat, 2026-12-24).** Damian asked for the formal lateness rules as a PNG for the staff group chat. Claude drafted a Burmese and an English version from the approved design: `assets/lateness-rules-burmese.png` and `assets/lateness-rules-english.png`. Order mistakes are left out, and the start date is "to be announced". The Burmese is a draft for him to check. Nothing was sent.
+
+### 2026-12-24, staff penalties: plan and build
+Damian approved the mockup: "Approve. Write plan. Then build. don't ask for me again". Claude wrote the plan and built it on `feat/staff-penalties`, local only: order mistakes (new tab, split by salary, payslip line) and lateness (steps, owed time, automatic check-out, warnings, excuses, the switch).
+Claude's own calls: shift times are copied onto each check-in; warnings are kept in the words the person read; the 6th-time notice shows for 30 days; a payslip with outdated mistakes must be saved before it is marked paid; switching lateness off asks first; mistakes, lates and warnings also show on each employee's page.
+Not done: final review (offered), hand check, release.

@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Laptop, MapPin, Printer, RefreshCw } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Clock, Laptop, MapPin, Printer, RefreshCw } from "lucide-react";
 import { useCheckInSetup, useNewCheckInCode, useRemoveStaffPhone, useSetShopSpot, useStaffPhones } from "../../queries/checkIns";
 import { useEmployees, usePhotoUrls } from "../../queries/employees";
+import { useLateness, useSetLateness } from "../../queries/penalties";
 import { readPlace, reported } from "../../components/checkIns/checkInLogic";
 import { Avatar } from "../../components/employees/Avatar";
-import { Group, IconTile, Row, SettingsPage } from "../../components/settings/parts";
+import { shiftText } from "../../components/employees/employeeLogic";
+import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/settings/parts";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
@@ -15,7 +18,12 @@ import { showToast } from "../../utils/toastUtils";
 const TOO_VAGUE = 100; // metres; a worse reading would put the shop in the wrong place
 const since = (at) => `Since ${new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}`;
 
+const onSince = (ymd) => `On since ${new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(",", "")}`;
+
 const CheckInPage = () => {
+	const navigate = useNavigate();
+	const latenessQ = useLateness();
+	const setLateness = useSetLateness();
 	const setupQ = useCheckInSetup();
 	const phonesQ = useStaffPhones();
 	const employees = (useEmployees().data ?? []).filter((e) => e.is_active);
@@ -39,14 +47,20 @@ const CheckInPage = () => {
 		setAsking(null);
 	};
 
+	const from = latenessQ.data?.from;
+	const switchLateness = (on) => {
+		if (on) return void setLateness.mutateAsync(true).catch(() => {}); // the shared handler has shown the error
+		setAsking({ title: "Stop counting lateness?", text: "If you switch it on again, every count and the time owed start from zero.", yes: "Switch off", run: () => setLateness.mutateAsync(false) });
+	};
+
 	const setup = setupQ.data;
-	const failed = [setupQ, phonesQ].find((q) => q.isError && !q.data);
+	const failed = [setupQ, phonesQ, latenessQ].find((q) => q.isError && !q.data);
 	const phones = Object.fromEntries((phonesQ.data ?? []).map((p) => [p.employee_id, p]));
 	return (
 		<SettingsPage title="Staff check-in">
 			{failed ? (
 				<ErrorState title="Couldn’t load this page" onRetry={failed.refetch} />
-			) : !setup || !phonesQ.data ? (
+			) : !setup || !phonesQ.data || !latenessQ.data ? (
 				<Skeleton lines={8} />
 			) : (
 				<>
@@ -107,6 +121,26 @@ const CheckInPage = () => {
 							/>
 						))}
 					</Group>
+					<Group title="Lateness" help="Days before you switch it on never count.">
+						<Row
+							lead={<IconTile icon={Clock} />}
+							title="Count lateness"
+							sub={from ? onSince(from) : "Off"}
+							end={<Switch on={!!from} label="Count lateness" disabled={setLateness.isPending} onChange={switchLateness} />}
+						/>
+					</Group>
+					<Group title="Shifts">
+						{employees.map((e) => (
+							<Row
+								key={e.id}
+								lead={<Avatar person={e} url={photos[e.photo_path]} size="sm" />}
+								title={e.name}
+								sub={shiftText(e) ? e.position : "No shift times, never counted late"}
+								value={shiftText(e)}
+								onClick={shiftText(e) ? undefined : () => navigate({ to: "/employees/$employeeId", params: { employeeId: e.id } })}
+							/>
+						))}
+					</Group>
 				</>
 			)}
 			{asking && (
@@ -120,7 +154,7 @@ const CheckInPage = () => {
 							<Button variant="danger" onClick={() => setAsking(null)}>
 								Cancel
 							</Button>
-							<Button loading={newCode.isPending || removePhone.isPending} onClick={confirm}>
+							<Button loading={newCode.isPending || removePhone.isPending || setLateness.isPending} onClick={confirm}>
 								{asking.yes}
 							</Button>
 						</>

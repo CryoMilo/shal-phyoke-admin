@@ -33,6 +33,7 @@ import DecideDialog from "../components/employees/DecideDialog";
 import PinAccountModal from "../components/accounts/PinAccountModal";
 import PayslipList from "../components/employees/PayslipList";
 import { usePayDrafts } from "../components/employees/usePayDrafts";
+import { LatenessRecord, MistakesRecord } from "../components/penalties/PersonRecord";
 import { birthdayIn, ageOn } from "../components/employees/birthdays";
 import { dayLabel, docStatus, groupRequests, lengthLabel, maskAccount, monthLabel, payText, requestDates, shiftText, thisMonth } from "../components/employees/employeeLogic";
 import { formatBaht } from "../utils/money";
@@ -248,6 +249,7 @@ const MoneySection = ({ employee, month, advances }) => {
 					</div>
 				))}
 			</Card>
+			<MistakesRecord employeeId={employee.id} />
 			<Card title="Payslips">
 				<PayslipList payslips={payslips} />
 			</Card>
@@ -435,7 +437,12 @@ const EmployeeProfile = () => {
 							<DocumentsList employeeId={employee.id} documents={docs} canUpload />
 						</Card>
 					)}
-					{section === "time" && <TimeSection employee={employee} month={month} timeOff={timeOff} />}
+					{section === "time" && (
+						<>
+							<TimeSection employee={employee} month={month} timeOff={timeOff} />
+							<LatenessRecord person={employee} url={photos[employee.photo_path]} />
+						</>
+					)}
 					{section === "trips" && (
 						<Card title={`Trips · ${monthLabel(month)}`} action={<span className="text-sm text-muted tabular-nums">{trips.length} trips · {formatBaht(trips.reduce((n, t) => n + Number(t.trip_fee), 0))}</span>}>
 							<TripsByDay trips={trips} />

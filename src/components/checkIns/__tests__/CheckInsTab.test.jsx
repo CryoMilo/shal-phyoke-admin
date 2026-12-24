@@ -17,6 +17,13 @@ vi.mock("../../../queries/checkIns", () => ({
 	useDecideCheckIn: () => ({ mutateAsync: q.decide, isPending: false }),
 	useAddCheckIn: () => ({ mutateAsync: q.add, isPending: false }),
 }));
+const l = vi.hoisted(() => ({ data: {}, excuse: vi.fn(() => Promise.resolve()), talk: vi.fn(() => Promise.resolve()), done: vi.fn(() => Promise.resolve()) }));
+vi.mock("../../../queries/penalties", () => ({
+	useLateness: () => l.data,
+	useExcuseLate: () => ({ mutateAsync: l.excuse, isPending: false }),
+	useLateTalk: () => ({ mutateAsync: l.talk, isPending: false }),
+	useLateDutyDone: () => ({ mutateAsync: l.done, isPending: false }),
+}));
 vi.mock("../../../queries/employees", () => ({
 	useEmployees: () =>
 		ok([
@@ -34,7 +41,13 @@ import CheckInsTab from "../CheckInsTab";
 
 const ask = { id: "r1", employee_id: "a", kind: "in", status: "waiting", work_date: today, at: at("08:51"), wifi_ok: false, distance_m: 4012, other_phone: false, phone_owner: null };
 const theirs = { ...ask, id: "r2", employee_id: "s", at: at("09:02"), wifi_ok: true, distance_m: null, other_phone: true, phone_owner: "m" };
+const late = (level, nth, minutes, extra = {}) => ({
+	work_date: today, in_at: at("09:52"), shift_start: "09:00:00", minutes, level, nth, excused: false, excused_by: null, reason: null,
+	needs_talk: false, warned: false, last: false, cleaning: null, duty: null, until: null, done: false, read_at: null, ...extra,
+});
+const person = (employee_id, lates = [], extra = {}) => ({ employee_id, owes: 0, since: null, missed: false, auto: null, lates, warnings: [], ...extra });
 beforeEach(() => {
+	l.data = { data: { from: yesterday, people: [] }, refetch: () => {} };
 	q.dayArgs = [];
 	q.day = {
 		rows: [
@@ -52,8 +65,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
-	q.decide.mockClear();
-	q.add.mockClear();
+	vi.clearAllMocks();
 });
 const group = (name) => within(screen.getByRole("region", { name }));
 
@@ -121,5 +133,102 @@ describe("Employees › Check-ins", () => {
 		q.day.error = true;
 		render(<CheckInsTab />);
 		expect(screen.getByText("Couldn’t load check-ins")).toBeTruthy();
+	});
+});
+
+describe("Employees › Check-ins, lateness", () => {
+	const show = (people, from = yesterday) => {
+		l.data = { data: { from, people }, refetch: () => {} };
+		render(<CheckInsTab />);
+	};
+	const lateness = () => fireEvent.click(screen.getByRole("radio", { name: "Lateness" }));
+
+	it("tags late people and yesterday's automatic check-outs on the day", () => {
+		show([person("m", [late("long", 2, 52)]), person("t", [late("small", 1, 7)]), person("h", [late("mid", null, 20, { excused: true })]), person("z", [], { auto: { date: yesterday, at: at("17:30", yesterday) } })]);
+		expect(screen.getByRole("button", { name: /Min Khant.*52 min late/ })).toBeTruthy();
+		expect(screen.getByText("7 min late")).toBeTruthy();
+		expect(group("Out · 1").getByText("Excused")).toBeTruthy();
+		const notIn = group("Not in yet · 3");
+		expect(notIn.getByText("Yesterday: checked out by the app, 17:30")).toBeTruthy();
+		expect(notIn.getByText("Auto")).toBeTruthy();
+	});
+
+	it("still shows the day when lateness can't load", () => {
+		l.data = { isError: true, refetch: () => {} };
+		render(<CheckInsTab />);
+		expect(group("In · 2").getByText("08:47")).toBeTruthy();
+	});
+
+	it("excuses a late", async () => {
+		show([person("m", [late("long", 2, 52)])]);
+		fireEvent.click(screen.getByRole("button", { name: /Min Khant.*52 min late/ }));
+		expect(await screen.findByText("Min Khant, 52 min late")).toBeTruthy();
+		expect(screen.getByText("2nd time")).toBeTruthy();
+		expect(screen.getByText("Warning, grease filter")).toBeTruthy();
+		fireEvent.change(screen.getByLabelText("Reason, optional"), { target: { value: "Flooded road" } });
+		fireEvent.click(screen.getByRole("button", { name: "Excuse" }));
+		await waitFor(() => expect(l.excuse).toHaveBeenCalledWith({ employeeId: "m", date: today, on: true, reason: "Flooded road" }));
+	});
+
+	it("lists what to do and who owes time", async () => {
+		show([
+			person("m", [late("long", 6, 50)]),
+			person("a", [late("long", 4, 65, { needs_talk: true })], { owes: 65, since: today }),
+			person("s", [late("long", 2, 52, { warned: true, duty: "grease" })], { owes: 52, since: yesterday, missed: true }),
+		]);
+		lateness();
+		expect(screen.getByText("Min Khant was late over 45 minutes for the 6th time.")).toBeTruthy();
+		const owed = group("Time owed");
+		expect(owed.getByText("1 h 5 min")).toBeTruthy();
+		expect(owed.getByText("Includes a missed check-out")).toBeTruthy();
+		fireEvent.click(group("To do · 2").getByRole("button", { name: /^Done/ }));
+		await waitFor(() => expect(l.done).toHaveBeenCalledWith({ employeeId: "s", date: today }));
+	});
+
+	it("the 4th time needs the talk ticked", async () => {
+		show([person("a", [late("long", 4, 65, { needs_talk: true })])]);
+		lateness();
+		fireEvent.click(screen.getByRole("button", { name: /Talk with warning, choose cleaning/ }));
+		expect(await screen.findByText("Aung Ko, 4th time")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Save" }).disabled).toBe(true);
+		fireEvent.click(screen.getByRole("radio", { name: "Ice bucket" }));
+		fireEvent.click(screen.getByRole("checkbox", { name: "I have talked with Aung Ko" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(l.talk).toHaveBeenCalledWith({ employeeId: "a", date: today, cleaning: "ice_bucket" }));
+	});
+
+	it("the 5th has no cleaning to choose", async () => {
+		show([person("a", [late("long", 5, 65, { needs_talk: true })])]);
+		lateness();
+		fireEvent.click(screen.getByRole("button", { name: /Talk with last warning/ }));
+		await screen.findByText("Aung Ko, 5th time");
+		expect(screen.queryByRole("radio", { name: "Fridge" })).toBeNull();
+		fireEvent.click(screen.getByRole("checkbox", { name: "I have talked with Aung Ko" }));
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(l.talk).toHaveBeenCalledWith({ employeeId: "a", date: today, cleaning: null }));
+	});
+
+	it("opens one person's history, with Excuse and Undo", async () => {
+		show([person("m", [late("long", 6, 50), late("long", 1, 58, { work_date: yesterday }), late("long", null, 80, { work_date: shift(-2), excused: true, excused_by: "damian", reason: "Hospital with a parent" })])]);
+		lateness();
+		fireEvent.click(screen.getByRole("button", { name: /for the 6th time/ }));
+		const page = within(await screen.findByRole("dialog"));
+		expect(page.getByText("Over 45 min · 2 in 12 months")).toBeTruthy();
+		expect(page.getByText("6th · your decision")).toBeTruthy();
+		expect(page.getByText("“Hospital with a parent” · damian")).toBeTruthy();
+		fireEvent.click(page.getByRole("button", { name: "Undo" }));
+		await waitFor(() => expect(l.excuse).toHaveBeenCalledWith({ employeeId: "m", date: shift(-2), on: false }));
+		fireEvent.click(page.getAllByRole("button", { name: "Excuse" })[0]);
+		expect(await screen.findByText("Min Khant, 50 min late")).toBeTruthy();
+	});
+
+	it("says when it is off, or quiet", () => {
+		show([], null);
+		lateness();
+		expect(screen.getByText("Lateness is off. Switch it on in Settings › Staff check-in.")).toBeTruthy();
+		cleanup();
+		show([person("m")]);
+		lateness();
+		expect(screen.getByText("Nothing to do, and nobody owes time.")).toBeTruthy();
 	});
 });

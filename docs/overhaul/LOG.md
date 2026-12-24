@@ -1113,3 +1113,16 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-24 Staff check-in: "Location only" check-ins count and are marked (Damian). Mockup updated; its approval still open.
 - 2026-12-24 Staff check-in plan written (`2026-12-24-staff-check-in-plan.md`). Local test: the first `x-forwarded-for` value is whatever the caller sends. Nothing built.
 - 2026-12-24 Staff check-in built locally: pgTAP 67/67, local API run 18/18, vitest 1,043, lint and build OK (combine_orders 15, dashboard 17, telegram_alerts 17-19 fail as before). print-bridge `feat/shop-ping` e128282 (2/2 tests, not run for real). New packages: uqr 0.1.3, jsqr 1.4.0.
+- 2026-12-24: Phone test servers (https, Wi-Fi) started, then stopped at Damian's request. No test results yet.
+- 2026-12-24: Normal local servers started on the Mac (admin and Order App on 5173, local functions with dummy tokens).
+- 2026-12-24: Damian reported no internet on Mac and iPhone on shop Wi-Fi. At 16:51 the Mac was fine (0% loss, no proxy/manual DNS/sharing). Cause not found; nothing changed.
+- 2026-12-24: Staff penalties brainstorm started (order casualty split by salary; lateness without money). Proposed team bonus and late steps. Undecided, nothing built.
+- 2026-12-24: Damian decided: casualty cost split by salary between the responsible people an admin picks; three lateness bands (to 10 min, over 10, over 45) with extra time, warnings, duties and firing at the 7th over 45. Counting period still open.
+- 2026-12-24: Staff penalties rules updated by Damian (no 2x, fire at 6th, auto check-out 30 min before shift end, I agree step). Design written: 2026-12-24-staff-penalties-design.md, waiting for approval. Not committed.
+- 2026-12-24: Staff penalties design approved; mockup made (mockups/2026-12-24-staff-penalties.html), waiting for approval. Not committed.
+- 2026-12-24: "I agree" step removed from the penalties design and mockup (Damian). Mistake money is for a staff party, never mentioned in the app.
+
+- 2026-12-24: drafted the staff lateness notice (Burmese, English) in docs/overhaul/assets/lateness-rules-*.png. Not sent; Burmese is a draft.
+
+- 2026-12-24: Staff penalties plan written and built on `feat/staff-penalties` (local). Migrations 20261225104000 and 20261225105000 loaded on the local stack only.
+- 2026-12-24: Checks: staff_mistakes 35/35 and staff_lateness 84/84 pgTAP; whole pgTAP suite only the 5 known failures; vitest 1,089 passed; eslint and build OK; local API run 19/19, its rows removed. One vitest run failed from overload (timeouts); passed when run alone.

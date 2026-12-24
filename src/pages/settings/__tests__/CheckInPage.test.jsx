@@ -10,10 +10,15 @@ vi.mock("../../../queries/checkIns", () => ({
 	useNewCheckInCode: () => ({ mutateAsync: q.code, isPending: false }),
 	useRemoveStaffPhone: () => ({ mutateAsync: q.remove, isPending: false }),
 }));
+const l = vi.hoisted(() => ({ from: null, go: vi.fn(), set: vi.fn(() => Promise.resolve()) }));
+vi.mock("../../../queries/penalties", () => ({
+	useLateness: () => ({ data: { from: l.from, people: [] }, refetch: () => {} }),
+	useSetLateness: () => ({ mutateAsync: l.set, isPending: false }),
+}));
 vi.mock("../../../queries/employees", () => ({
 	useEmployees: () => ({
 		data: [
-			{ id: "a", name: "Aung Ko", is_active: true },
+			{ id: "a", name: "Aung Ko", position: "Kitchen", is_active: true, shift_start: "09:00:00", shift_end: "18:00:00" },
 			{ id: "s", name: "Su Su", is_active: true },
 			{ id: "x", name: "Left", is_active: false },
 		],
@@ -21,7 +26,7 @@ vi.mock("../../../queries/employees", () => ({
 	usePhotoUrls: () => ({}),
 }));
 vi.mock("../../../components/shell/useShellHeader", () => ({ useShellHeader: () => {} }));
-vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}</a> }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}</a>, useNavigate: () => l.go }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("../../../utils/toastUtils", () => ({ showToast: toast }));
 import CheckInPage from "../CheckInPage";
@@ -55,7 +60,7 @@ describe("Settings › Staff check-in", () => {
 		q.setup = { ...q.setup, seen_at: at(25), working: false, spot_set: false, here_ok: false };
 		render(<CheckInPage />);
 		expect(screen.getByText("No report for 25 minutes")).toBeTruthy();
-		expect(screen.getByText("Off")).toBeTruthy();
+		expect(screen.getAllByText("Off")).toHaveLength(2); // the laptop, and lateness
 		expect(screen.getByText("This phone isn’t on the shop’s internet.")).toBeTruthy();
 		expect(screen.getByText("Not set yet")).toBeTruthy();
 	});
@@ -92,6 +97,33 @@ describe("Settings › Staff check-in", () => {
 		expect(q.remove).not.toHaveBeenCalled();
 		fireEvent.click(screen.getByRole("button", { name: "Remove" }));
 		await waitFor(() => expect(q.remove).toHaveBeenCalledWith("a"));
+	});
+});
+
+describe("Settings › Staff check-in, lateness", () => {
+	const toggle = () => screen.getByRole("switch", { name: "Count lateness" });
+	it("switches on straight away", async () => {
+		l.from = null;
+		render(<CheckInPage />);
+		expect(toggle().getAttribute("aria-checked")).toBe("false");
+		fireEvent.click(toggle());
+		await waitFor(() => expect(l.set).toHaveBeenCalledWith(true));
+	});
+	it("says since when, and asks before switching off", async () => {
+		l.from = "2026-06-01";
+		render(<CheckInPage />);
+		expect(screen.getByText("On since Mon 1 Jun 2026")).toBeTruthy();
+		fireEvent.click(toggle());
+		expect(await screen.findByText("Stop counting lateness?")).toBeTruthy();
+		expect(l.set).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Switch off" }));
+		await waitFor(() => expect(l.set).toHaveBeenCalledWith(false));
+	});
+	it("lists shifts, and opens someone without one", () => {
+		render(<CheckInPage />);
+		expect(screen.getByText("09:00–18:00")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: /No shift times, never counted late/ }));
+		expect(l.go).toHaveBeenCalledWith({ to: "/employees/$employeeId", params: { employeeId: "s" } });
 	});
 });
 
