@@ -1393,3 +1393,23 @@ Damian: the mockup is so good, build it exactly like that, reuse the existing co
 
 ### 2026-12-24 · Cart extras stand alone
 Damian: extras tapped in the cart should go in as their own items, not onto a dish, with stock limits and availability applied. Claude removed the code that attached them; a tap now adds a separate line at menu price (add-on prices stay inside the dish sheet), and the card greys out when none are left. Also fixed: stock left now counts the ones already inside dishes, and an added dish no longer joins a line marked sold out. The server already checked standalone lines, so nothing changed there.
+
+### 2026-12-24 · Merged to develop
+Damian: merge to develop. The branch sat on top of app fixes, staff check-in and penalties, so all four went in together as PR #128. Production untouched. Merged while GitHub's own check was still running; the same lint, tests and build had passed locally on that commit.
+
+### 2026-12-24 · Category card pictures, first two
+Damian: from "Latest Menu Photos", cut the dishes out and make a grouped 45-degree picture per category on a flat plain colour, for the home cards; noodles and rice first. Claude cut them out on the Mac (nothing uploaded), grouped four dishes each, and set the background to the card's own colour so the card's fade leaves no edge: noodles sky blue #9fd3e6, rice soft coral #f4a58a. Waiting for Damian's view before the other categories.
+
+### 2026-12-24 · Home menu images, three directions
+Damian took back the grouped-dishes idea and asked how a professional designer would do the menu images. Claude mocked the whole home screen three ways with his photos: A one big cropped dish per card, B poster tiles in two columns, C close-up photos with a label. Claude recommends B. The grouped drafts were deleted. Waiting for his pick.
+
+### 2026-12-24 · Poster tiles built
+Damian chose B and said no generated images are needed: the admin panel sets the layout (one or two cards per row) and a background colour, and Damian uploads pictures with the background already removed. Banners are out of scope. Claude built it to the mockup: width per card, flat colours, transparent uploads trimmed to the dish, short tiles for cards without a picture, and the approved layout as default. Popular left Home, as in the mockup.
+
+Damian asked for the cut-out dishes to try uploading; Claude exported all 18 to `docs/overhaul/assets/dish-cutouts`.
+
+Damian asked whether moving the picture and removing backgrounds in the admin would make it heavy. Claude: moving no, removal yes (about 40 MB model, estimate). Damian: make the uploaded picture movable in the preview. Built with a size slider, Reset and a whole-Home preview.
+
+Damian: works perfectly, keep this colour and design, swap rice to fatty chicken 2 thighs, drink to tea, salad to tea leaf salad, noodles to shan noodles, and carry it to production. Claude made it the built-in design, so production gets it at release without any setup.
+
+Damian said to merge to develop; Claude committed the tiles and merged them by PR.

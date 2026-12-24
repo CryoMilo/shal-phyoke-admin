@@ -1144,3 +1144,11 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-24 Order App new look built on `feat/order-app-neo` (local): order.css rewritten, old look deleted; brush name off the status link; shared OrderStatus/hero/status.css; Live screen; ongoing orders in My orders and on the clock; migration 20261225106000 (local only).
 - 2026-12-24 Checks: vitest 1,108 passed; order_history 15/15; pgTAP only the 5 known failures; eslint clean; build OK, no nested CSS; 78 screens compared with the mockup. employees.test.sql now clears mistake shares first (a hand-test record blocked its setup).
 - 2026-12-24 Order App cart extras: standalone lines at menu price (tapExtra removed), disabled at the stock limit; addCap counts add-ons and combo picks; addLine skips lines marked sold out. On `feat/order-app-neo`, local.
+- 2026-12-24 PR #128 merged into develop (app fixes, staff check-in, penalties, Order App new look, cart extras). Not released: 6 migrations (20261225101900–106000) + `messenger` deploy wait for Damian's go.
+- 2026-12-24 Category card pictures drafted: docs/overhaul/assets/category-cards/{noodles,rice}.png (1600x800, uncommitted, not uploaded); card colours #9fd3e6 and #f4a58a. Originals in /Applications/Shal Phyoke/Latest Menu Photos untouched.
+- 2026-12-24 Home menu image mockups A/B/C made (docs/overhaul/mockups/2026-12-24-home-menu-images*); grouped category-card drafts deleted; no app code changed.
+- 2026-12-24 Home poster tiles built on feat/home-tiles (uncommitted): migration 20261225107000 (local only), Order App tiles, App home width/background colour, cut-out uploads. Production untouched.
+- 2026-12-24 Exported 18 cut-out dishes to docs/overhaul/assets/dish-cutouts (uncommitted) for Damian to try uploading.
+- 2026-12-24 App home: drag and resize the dish in the preview, whole-Home preview (uncommitted, feat/home-tiles). Migration 20261225107000 now also carries pos.
+- 2026-12-24 Damian approved the tiles and swapped four dishes; the five pictures now ship in public/dishes as defaults. Local home.cards cleared (backup in scratchpad). Production read only: home.cards is null, 0 banners.
+- 2026-12-24 Damian: merge to develop. Home poster tiles committed and merged by PR; dish-cutouts folder kept out of git (30 MB).

@@ -287,7 +287,7 @@ export default function App({ token }) {
 	if (screen === "expired" || screen === "in_chat" || screen === "closed" || screen === "paused")
 		body = <Notice t={t} kind={screen} reopen={reopenAt(menu?.pause)} onBrowse={() => patch({ browse: true, screen: "home" })} />;
 	else if (screen === "home")
-		body = <Home t={t} lang={lang} items={items} cats={cats} popular={popular} picks={picks} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
+		body = <Home t={t} lang={lang} items={items} cats={cats} picks={picks} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} />;
 	else if (screen === "category")
 		body = <Category t={t} lang={lang} cat={local.cat ?? cats[0]} cats={cats} items={items} popular={popular} picks={picks} cart={local.cart} canOrder={canOrder} onCategory={(c) => patch({ cat: c })} onPick={pick} onDrop={drop} />;
 	else if (screen === "coupons") body = <Coupons t={t} stamps={state?.stamps} given={state?.given ?? []} />;

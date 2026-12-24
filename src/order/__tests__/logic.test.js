@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropOne, pausedNow, reopenAt, savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, categoryColour, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
+import { dropOne, pausedNow, reopenAt, savedNear, payLeft, restoresCart, soldOutMarks, catOf, startPicks, overStock, watches, remindIn, addCap, catTitle, categories, cartLine, holdLine, isOpen, partOf, screenFor, sheetState, ticketRows, visibleItems, dishName, newStamps } from "../logic";
 
 const menu = (over = {}) => ({ hours: null, pillow_on: true, places: [], popular: [], items: [], ...over });
 const page = (status, over = {}) => ({ draft: { id: "d1", source: "page", status, fulfilment: null, ...over } });
@@ -54,15 +54,13 @@ describe("day and night", () => {
 
 describe("categories", () => {
 	it("translates the English names; home adds Menu များ", () => {
-		expect(catTitle("Rice", "my", true)).toBe("ထမင်း Menu များ");
-		expect(catTitle("Rice", "my", false)).toBe("ထမင်း");
-		expect(catTitle("Noodles", "en", true)).toBe("Noodles");
-		expect(catTitle("Comfort", "my", false)).toBe("ထမင်း");
-		expect(catTitle("Dessert", "my", false)).toBe("Dessert");
+		expect(catTitle("Rice", "my")).toBe("ထမင်း");
+		expect(catTitle("Noodles", "en")).toBe("Noodles");
+		expect(catTitle("Comfort", "my")).toBe("ထမင်း");
+		expect(catTitle("Dessert", "my")).toBe("Dessert");
 	});
-	it("orders them and colours them in turn", () => {
+	it("orders them", () => {
 		expect(categories([{ category: "Drink" }, { category: "Rice" }, { category: "Salad" }, { category: "Rice" }])).toEqual(["Rice", "Salad", "Drink"]);
-		expect([0, 1, 2, 3, 4].map(categoryColour)).toEqual(["#ffc21a", "#f39c12", "#9cc46b", "#e8a77a", "#ffc21a"]);
 	});
 	it("English dish names fall back to Burmese", () => {
 		expect(dishName({ name_burmese: "မုန့်", name_english: null }, "en")).toBe("မုန့်");
@@ -245,7 +243,6 @@ describe("combos", () => {
 		expect(categories([{ category: "Rice" }, { category: "Noodles", is_combo: true }, { category: "Noodles" }])).toEqual(["Combos", "Rice", "Noodles"]);
 		expect(catTitle("Combos", "en")).toBe("Combos");
 		expect(catTitle("Combos", "my")).toBe("Set Menu များ");
-		expect(catTitle("Combos", "my", true)).toBe("Set Menu များ");
 	});
 	it("start with their fixed dishes and defaults picked, so nothing has to be stepped through", () => {
 		const item = {

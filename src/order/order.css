@@ -44,17 +44,24 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .stamps p{margin:0;font-size:12.5px;line-height:1.35;font-weight:700}
 .stamps p span{display:block;font-weight:500;font-size:11px;margin-top:1px}
 .stamps>svg{margin-left:auto}
-.pic{background:linear-gradient(160deg,#d9c3a0,#c7a97c);position:relative;overflow:hidden}
-.pic img{width:100%;height:100%;object-fit:cover;display:block}
-.pop{display:block;width:100%;height:150px;overflow:hidden;position:relative}
-.pop .pic{height:100%}
-.pop span{position:absolute;left:14px;bottom:12px;font-weight:800;font-size:13px;padding:6px 12px}
-.cat{position:relative;display:flex;width:100%;height:118px;overflow:hidden;align-items:center;padding:0 18px;text-align:left}
-/* App home cards (mockup O1, 2026-12-23): solid colour, the picture on the right untouched, a blend over its left 42%. */
-.cat .pic{position:absolute;right:0;top:0;bottom:0;width:62%;-webkit-mask:linear-gradient(to right,transparent 0,#000 42%);mask:linear-gradient(to right,transparent 0,#000 42%)}
-.cat .tt{position:relative;z-index:1;color:var(--t,var(--ink))}
-.cat .tt b{display:block;line-height:1.45}
-.cat .tt em{display:block;font-style:normal;font-size:12px;font-weight:600;margin-top:2px}
+/* Home cards: poster tiles, two in a row or one across (approved mockup B, 2026-12-24) */
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;margin-top:16px}
+.cat{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-width:0;min-height:64px;overflow:hidden;padding:14px;text-align:left;color:var(--t)}
+.cat.wide{grid-column:1/-1}
+.cat .tt{position:relative;z-index:1;display:block}
+.cat .tt b{display:block;font-size:18px;line-height:1.5}
+.cat .tt em{display:block;font-style:normal;font-size:13px;font-weight:600;line-height:1.5}
+.cat.has{height:196px;padding-top:10px}
+.cat.has .tt b{font-size:24px}
+.cat.has.long .tt b{font-size:18px}
+.cat .pic{position:relative;flex:1;min-height:0;margin:4px -24px -30px -8px}
+.cat .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:75% bottom;filter:drop-shadow(5px 6px 0 rgba(31,26,20,.32))}
+.cat.wide.has{height:184px}
+.cat.wide.has .tt b{font-size:32px}
+.cat.wide.has .pic{position:absolute;top:14px;right:-24px;bottom:-14px;width:76%;margin:0}
+.cat.wide.has.long .tt{max-width:46%}
+.cat.wide.has.long .tt b{font-size:20px}
+.cat.wide.has.long .pic{width:58%}
 .browse{padding:10px 12px;font-size:12.5px;font-weight:600;text-align:center}
 
 /* ---------- category list ---------- */
@@ -347,7 +354,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .cartbar .t.roll{display:inline-block} /* a plain span can't move */
 /* Home: the cards fade up in turn, the first time only. */
 @keyframes rise2{from{transform:translateY(14px);opacity:0}}
-.home.first .cat,.home.first .pop{animation:rise2 .42s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 40ms + 60ms)}
+.home.first .cat{animation:rise2 .42s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 40ms + 60ms)}
 /* Pay: the order ticket fades in upwards. */
 .tkw{animation:rise2 .45s .12s cubic-bezier(.16,1,.3,1) both}
 /* A category's dishes fade in when its tab is picked. */
@@ -374,7 +381,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 /* The request sheet over the wait sits as tall as its content. */
 .sh2.fit{top:auto;max-height:calc(100% - 72px)}
 @media (prefers-reduced-motion:reduce){
-  .lrow .lstep .pl.plus,.lrow .cnt,.cartbar,.cartbar .roll,.home.first .cat,.home.first .pop,.listbox,.burst{animation:none}
+  .lrow .lstep .pl.plus,.lrow .cnt,.cartbar,.cartbar .roll,.home.first .cat,.listbox,.burst{animation:none}
   .burst{display:none}
   .tkw{animation:fade .2s ease-out both}
   .tabpill,.seg.dark::before{transition:none}
@@ -460,17 +467,14 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .checking{background:var(--ink);color:var(--y);top:62px}
 
   /* cards: one border, one shadow */
-  .stamps,.pop,.cat,.listbox,.card,.det,.place,.pgrp,.fold,.acct,.alt,.namerow,.xc,.cp{background:var(--card);border:var(--b);border-radius:16px;box-shadow:var(--sh)}
+  .stamps,.cat,.listbox,.card,.det,.place,.pgrp,.fold,.acct,.alt,.namerow,.xc,.cp{background:var(--card);border:var(--b);border-radius:16px;box-shadow:var(--sh)}
   .card,.det{margin-top:14px;padding:12px 16px}
   .stamps .dots i{border:1.5px solid var(--ink);background:var(--card)}
   .stamps .dots i.on{background:var(--y);border-color:var(--ink)}
   .stamps p span,.sub,.past .sub,.past .at,.namekeep,.past li.more,.past .ft span,.xc small,.fold small,.det .rows span{color:var(--mut)}
   .stamps>svg{color:var(--ink)}
-  .cat,.pop{margin-top:14px}
   .cat{background:var(--c)}
   .cat .tt b,.h,.cathead,.sh2 .hd h2,.ask h2,.again-ask h2{font-weight:800}
-  .cat .tt em{opacity:.85}
-  .pop span{background:var(--y);color:var(--ink);border:var(--b2);border-radius:8px;box-shadow:var(--sh2)}
   .bnr{border-bottom:var(--b)}
   .bnr .dots2 i{width:9px;height:9px;border:1.5px solid var(--ink);border-radius:5px;background:var(--card)}
   .bnr .dots2 i.on{width:22px;background:var(--y)}
@@ -553,8 +557,8 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .xs{margin-bottom:8px;padding:6px 28px 10px;gap:10px}
   .xc{border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
   .page.withxs{padding-bottom:110px}
-  .lrow .lmain,.lrow .lend .pl,.lrow .pl,.cta,.ghost,.remind,.track,.again,.alt,.cat,.pop,.stamps,.tabs button,.ptabs button,.chips button,.bchips button,.chip,.cartbar,.nbtn,.x,.rm,.place,.fold,.xc,.coupon{transition:translate .1s,box-shadow .1s}
-  :is(.lrow .pl,.cta,.ghost,.remind,.track,.again,.alt,.cat,.pop,.stamps,.tabs button,.ptabs button,.chips button,.bchips button,.chip,.cartbar,.nbtn,.x,.rm,.place,.fold,.xc,.coupon):not(:disabled):active{scale:1;translate:2px 2px;box-shadow:1px 1px 0 var(--ink)}
+  .lrow .lmain,.lrow .lend .pl,.lrow .pl,.cta,.ghost,.remind,.track,.again,.alt,.cat,.stamps,.tabs button,.ptabs button,.chips button,.bchips button,.chip,.cartbar,.nbtn,.x,.rm,.place,.fold,.xc,.coupon{transition:translate .1s,box-shadow .1s}
+  :is(.lrow .pl,.cta,.ghost,.remind,.track,.again,.alt,.cat,.stamps,.tabs button,.ptabs button,.chips button,.bchips button,.chip,.cartbar,.nbtn,.x,.rm,.place,.fold,.xc,.coupon):not(:disabled):active{scale:1;translate:2px 2px;box-shadow:1px 1px 0 var(--ink)}
 
   /* inputs */
   .input,.notein{background:#fff;border:var(--b);border-radius:12px;box-shadow:none}
@@ -612,7 +616,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .owhere,.notice p{color:var(--mut)}
   .toast{background:var(--ink);color:var(--y);border-radius:10px;box-shadow:none}
 
-  @media (prefers-reduced-motion:reduce){.lrow .pl,.cta,.ghost,.remind,.track,.again,.cat,.pop,.stamps,.chip,.nbtn,.place,.xc,.cartbar{transition:none}}
+  @media (prefers-reduced-motion:reduce){.lrow .pl,.cta,.ghost,.remind,.track,.again,.cat,.stamps,.chip,.nbtn,.place,.xc,.cartbar{transition:none}}
 
   /* the last row of a list has no line under it */
   :is(.lrow,.line,.ch,.part,.grp):last-child{border-bottom:0}
@@ -622,7 +626,6 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .rgrp button{padding:6px 10px;gap:8px;font-size:14px;line-height:1.45}
   .rgrp button svg{width:18px;height:18px}
   .done .card{margin-top:34px}
-  .cat .tt b{font-size:20px}
   .checking .spin{background:none;border:0}
   .browse{margin:12px 0 14px}
 
