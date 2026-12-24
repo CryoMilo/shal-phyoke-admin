@@ -19,7 +19,7 @@
 ## Rules (changed by Damian 2026-12-24)
 - **Staff are never told** about the Wi-Fi or location check, or why a check-in failed. Admins see the reasons.
 - **Wi-Fi is always checked:** the shop laptop reports in every minute, so the server knows the shop's current internet address. The phone's address must match. If the laptop has been silent for over 10 minutes this check can't pass.
-- **Location is optional, a backup:** asked for only when Wi-Fi fails, so most people never see the phone's own location box (we can't hide that box). Within about 150 m passes; the check-in is saved and marked "Location only" for admins. (My reading of "if both fail"; to confirm.)
+- **Location is optional, a backup:** asked for only when Wi-Fi fails, so most people never see the phone's own location box (we can't hide that box). Within about 150 m passes; the check-in is saved and marked "Location only" for admins. (Confirmed by Damian 2026-12-24.)
 - **Both fail:** a request with the time they asked. Approve saves that time; Decline saves nothing.
 - **One phone per staff account:** the first phone they check in with. Any other phone, or a phone that belongs to someone else, gives the same "Contact an admin" and a request. An admin removes the old phone when someone changes it. This limits check-in only, not logging in to the POS.
 - **Fixed QR:** one printed code, which an admin can replace. It can be photographed, so it proves nothing by itself.

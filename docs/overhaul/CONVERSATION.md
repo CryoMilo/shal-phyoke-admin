@@ -1330,3 +1330,5 @@ Damian asked how to stop staff scanning from home with a colleague's help, then 
 Damian approved the check-in design ("Yes, mockup next"). Mockup made: a Today card on My Profile, the two checks, the scan, the refused and new-phone screens, a Check-ins tab on Employees, a setup page and the printed QR. Waiting for his OK. Points put to him: tell staff the shop can see a refused try; a new phone still checks in and waits for approval; a phone left at the shop still works.
 
 Damian changed the check-in: staff must not be told about the Wi-Fi or location check; Wi-Fi is always checked and location is optional; if both fail they are only told to contact an admin, which creates an approval in Employees > Check-ins. No new-phone case: one device per staff account. Design and mockup updated. My reading to confirm: Wi-Fi failing with location passing still counts, marked "Location only"; the one-device rule covers check-in, not POS login.
+
+Damian confirmed: when Wi-Fi fails but location passes, the check-in counts and is marked "Location only". The mark is now in the mockup.

@@ -1110,3 +1110,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-24 Staff check-in: Damian chose fixed QR + Wi-Fi + location precheck + logout detection. Design doc written, not built, waiting for approval.
 - 2026-12-24 Staff check-in design approved; mockup `mockups/2026-12-24-staff-check-in.html` made and published privately. Not built.
 - 2026-12-24 Staff check-in design and mockup changed: silent checks, admin approval when both fail, one phone per account. Not built.
+- 2026-12-24 Staff check-in: "Location only" check-ins count and are marked (Damian). Mockup updated; its approval still open.
