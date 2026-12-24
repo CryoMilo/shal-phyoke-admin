@@ -1436,3 +1436,5 @@ Damian asked for the Pillow mascot on the Order App's loading screen (mockup fir
 Damian picked A, the speech bubble, and said Pillow blended into the background. The mockup now has a warmer tone and out-of-focus dots behind Pillow, plus a soft shadow on the floor. Waiting for his OK to build.
 
 Damian said to build the Pillow loading screen, and it is in the Order App exactly as in the mockup. Not released yet; it goes out with the security update when Damian gives the go.
+
+Damian said "Release it all". The security update, the Pillow loading screen, the tab and address fixes and the stock check routing all went live around 01:20 while the shop was closed. Everything checkable from outside works; Damian still needs to try signing in and one order on a phone.

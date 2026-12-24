@@ -1163,3 +1163,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-25 ~01:20 Bangkok: Order App touches on `feat/order-app-touches` (tabs, preset buttons, building slide-down, stock messages to Staff); production secret PILLOW_STAFF_CHAT_ID set to the Staff group on Damian's request; loading screen mockup with 3 loaders sent.
 - 2026-12-25: Damian picked loader A (speech bubble); mockup updated with blurred, deeper backdrop and floor shadow under Pillow. Not built yet.
 - 2026-12-25: Loading screen built into the Order App on `feat/order-app-touches` (Damian: "Build it"); picture public/pillow.webp, preloaded in order.html. Not released.
+- 2026-12-25 01:18-01:30 Bangkok: RELEASED (Damian's go: "Release it all"): migration 20261225108000, 5 functions, PR #132 and #133 (main 76e4bf8). Live checks fine; two signed test calls that send nothing; one made-up sign-in to prove the limit counts. No backup taken.
