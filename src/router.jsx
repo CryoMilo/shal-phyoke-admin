@@ -25,6 +25,7 @@ import DispatchPage from "./pages/settings/DispatchPage";
 import AlertsPage from "./pages/settings/AlertsPage";
 import ScheduledPage from "./pages/settings/ScheduledPage";
 import AccessPage from "./pages/settings/AccessPage";
+import CheckInPage from "./pages/settings/CheckInPage";
 import DevicesPage from "./pages/settings/DevicesPage";
 import PillowPage from "./pages/settings/PillowPage";
 import AppHomePage from "./pages/settings/AppHomePage";
@@ -40,6 +41,7 @@ import UiPreview from "./pages/UiPreview";
 
 // Only the payslip page needs the Burmese font; load it there.
 const PayslipPrint = lazy(() => import("./pages/PayslipPrint"));
+const CheckInPrint = lazy(() => import("./pages/CheckInPrint"));
 
 const rootRoute = createRootRoute({
 	component: () => <App />,
@@ -200,6 +202,13 @@ const settingsDispatchRoute = adminPage("/settings/dispatch", <DispatchPage />);
 const settingsAlertsRoute = adminPage("/settings/alerts", <AlertsPage />);
 const settingsScheduledRoute = adminPage("/settings/scheduled", <ScheduledPage />);
 const settingsAccessRoute = adminPage("/settings/access", <AccessPage />);
+const settingsCheckInRoute = adminPage("/settings/check-in", <CheckInPage />);
+const checkInPrintRoute = adminPage(
+	"/check-in-qr",
+	<Suspense fallback={null}>
+		<CheckInPrint />
+	</Suspense>,
+);
 const settingsDevicesRoute = adminPage("/settings/devices", <DevicesPage />);
 const settingsPillowRoute = adminPage("/settings/pillow", <PillowPage />);
 const appHomeRoute = adminPage("/order-requests/home", <AppHomePage />);
@@ -252,6 +261,8 @@ const routeTree = rootRoute.addChildren([
 	settingsAlertsRoute,
 	settingsScheduledRoute,
 	settingsAccessRoute,
+	settingsCheckInRoute,
+	checkInPrintRoute,
 	settingsDevicesRoute,
 	settingsPillowRoute,
 	appHomeRoute,

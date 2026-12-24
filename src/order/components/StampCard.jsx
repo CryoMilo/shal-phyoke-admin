@@ -7,7 +7,7 @@ export function StampCard({ t, stamps, fresh = 0, live = false }) {
 	return (
 		<div className={`sc${live ? " live" : ""}`} role="img" aria-label={t("stamps", { n: card, of: per })}>
 			<svg className="wave" viewBox="0 0 236 120" aria-hidden="true">
-				<path d="M0 0H236V86C204 84 176 116 122 116C70 116 42 94 0 98Z" fill="#ece04c" />
+				<path d="M0 0H236V86C204 84 176 116 122 116C70 116 42 94 0 98Z" fill="#f2c12e" />
 			</svg>
 			<img className="lgo" src="/logo.svg" alt="" />
 			<h3>{t("we_value")}</h3>

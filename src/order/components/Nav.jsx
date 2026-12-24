@@ -3,7 +3,7 @@ import { Icon } from "./Icon";
 import { LANGS } from "../i18n";
 
 // A plain top bar in the page's colours: Back or Coupons on the left, the shop in the middle, the language globe on the right.
-export function Nav({ t, lang, setLang, onBack, onCoupons, coupons = 0, onHistory }) {
+export function Nav({ t, lang, setLang, onBack, onCoupons, coupons = 0, onHistory, ongoing = 0 }) {
 	const [open, setOpen] = useState(false);
 	const box = useRef(null);
 	useEffect(() => {
@@ -25,15 +25,15 @@ export function Nav({ t, lang, setLang, onBack, onCoupons, coupons = 0, onHistor
 						{coupons > 0 && <b>{coupons}</b>}
 					</button>
 					{onHistory && (
-						<button className="nbtn" onClick={onHistory} aria-label={t("my_orders")}>
+						<button className="nbtn" onClick={onHistory} aria-label={ongoing ? t("my_orders_n", { n: ongoing }) : t("my_orders")}>
 							<Icon name="clock" />
+							{ongoing > 0 && <b>{ongoing}</b>}
 						</button>
 					)}
 				</>
 			)}
 			<div className="brand">
-				<img src="/logo.svg" alt="" />
-				<span>Shal Phyoke</span>
+				<img src="/logo.svg" alt="Shal Phyoke" />
 			</div>
 			{!onBack && onHistory && <span className="nspace" aria-hidden="true" />}
 			<div className="langbox" ref={box}>

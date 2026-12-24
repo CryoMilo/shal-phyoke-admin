@@ -1,7 +1,7 @@
 import { supabase } from "../services/supabase";
 import { run } from "./client";
 import { getSetting, saveSetting } from "./settings";
-import { compressImage } from "../utils/compressImage";
+import { compressCutout, compressImage } from "../utils/compressImage";
 import { unusedPictures } from "../components/settings/appHome";
 
 // Settings › Pillow: the Messenger bot's on/off switch and the Canva menu links it sends. Unset = on, no links.
@@ -56,7 +56,14 @@ export const uploadHomePicture = async (file, max = 1600, folder = "home") => {
 	await run(supabase.storage.from("order-page").upload(path, small, { cacheControl: "31536000", contentType: small.type || "image/jpeg" }));
 	return path;
 };
-export const homePictureUrl = (path) => supabase.storage.from("order-page").getPublicUrl(path).data.publicUrl;
+// A card's dish with its background removed: a JPEG would paint the background back in.
+export const uploadCardPicture = async (file) => {
+	const small = await compressCutout(file);
+	const path = `home/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${small.type === "image/webp" ? "webp" : "png"}`;
+	await run(supabase.storage.from("order-page").upload(path, small, { cacheControl: "31536000", contentType: small.type }));
+	return path;
+};
+export const homePictureUrl = (path) => (path.startsWith("/") ? path : supabase.storage.from("order-page").getPublicUrl(path).data.publicUrl); // "/…" ships with the app
 // After a save: delete the home/ pictures the setting as stored (read again, not this page's copy) no longer uses (Damian, 2026-12-23).
 export const pruneHomePictures = async () => {
 	const [files, page] = await Promise.all([run(supabase.storage.from("order-page").list("home", { limit: 1000 })), getOrderPage()]);

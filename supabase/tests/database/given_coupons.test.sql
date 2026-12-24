@@ -2,7 +2,7 @@
 -- customer, used only in the Order App (Damian, 2026-12-24).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(19);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000009', 'role', 'authenticated', 'email', 'pos@shop.test', 'app_metadata', app)::text, true);
@@ -87,7 +87,7 @@ reset role;
 insert into public.customer_coupons (id, customer_id, amount, given_by, used_order) values
   ('ce000000-0000-0000-0000-000000000003', 'cd000000-0000-0000-0000-000000000001', 30, 'damian',
    (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000005'));
-update public.orders set pos_order_status = 'cancelled', combined_into = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000006')
+update public.orders set pos_order_status = 'cancelled', subtotal = 0, total_amount = 0, discount_amount = 0, combined_into = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000006')
 where id = (select order_id from public.bot_orders where id = 'dd000000-0000-0000-0000-000000000005');
 select is(public.coupon_amount('ce000000-0000-0000-0000-000000000003', 'cd000000-0000-0000-0000-000000000001'), null, 'a coupon on a combined order is not free again');
 
@@ -123,6 +123,22 @@ select is((public.stamp_status_of('cd000000-0000-0000-0000-000000000001') ->> 's
            where d.source = 'page' and o.pos_order_status <> 'cancelled'
              and o.customer_id in ('cd000000-0000-0000-0000-000000000001', 'cd000000-0000-0000-0000-000000000002')),
   'and no order counts for both customers');
+
+-- What is left over after a stamp is not carried to the next order: ฿150 twice is 2 stamps, not 3 (Damian, 2026-12-24).
+insert into public.customers (id, name, messenger_psid) values ('cd000000-0000-0000-0000-000000000007', 'Ko Left', 'p-left');
+insert into public.menu_items (id, name_burmese, name_english, price, category, requires_stock_check, tags) values
+  ('fd000000-0000-0000-0000-000000000002', 'အသေး', 'Small plate', 150, 'Rice', false, '{day}');
+insert into public.bot_orders (id, psid, source, status, items, fulfilment, fee, pay, messenger_name) values
+  ('dd000000-0000-0000-0000-000000000071', 'p-left', 'page', 'collecting', '[{"menu_item_id":"fd000000-0000-0000-0000-000000000002","name":"x","quantity":1,"price":150,"note":null,"stock_check":false}]', 'pickup', 0, 'cod', 'Ko Left');
+select public.bot_place_order('dd000000-0000-0000-0000-000000000071');
+insert into public.bot_orders (id, psid, source, status, items, fulfilment, fee, pay, messenger_name) values
+  ('dd000000-0000-0000-0000-000000000072', 'p-left', 'page', 'collecting', '[{"menu_item_id":"fd000000-0000-0000-0000-000000000002","name":"x","quantity":1,"price":150,"note":null,"stock_check":false}]', 'pickup', 0, 'cod', 'Ko Left');
+select public.bot_place_order('dd000000-0000-0000-0000-000000000072');
+select is((public.stamp_status('p-left') ->> 'stamps')::int, 2, 'the amount left over does not carry to the next order');
+
+-- The page shows the name a request was sent with (its card after a stock check).
+insert into public.order_page_links (token, psid, expires_at) values ('tokleft0000000000000000000000001', 'p-left', now() + interval '12 hours');
+select is(public.order_page_state('tokleft0000000000000000000000001') -> 'draft' ->> 'messenger_name', 'Ko Left', 'the draft carries its name');
 
 select * from finish();
 rollback;

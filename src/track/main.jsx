@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import TrackPage from "./TrackPage";
+import "./status.css";
 import "./track.css";
 
 // /track/<token>: the token is the only thing the page knows (base64url, so nothing to decode).

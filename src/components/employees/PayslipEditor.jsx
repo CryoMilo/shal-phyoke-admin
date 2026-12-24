@@ -5,7 +5,7 @@ import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { useSavePayslip, useSetDeducted } from "../../queries/employees";
 import { payslipRow, slipInputs } from "./usePayDrafts";
-import { dayLabel, lengthLabel, monthLabel, payText } from "./employeeLogic";
+import { dayLabel, lengthLabel, monthLabel, payText, shortDate } from "./employeeLogic";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
 import { STATUS, copyAccount, statusOf } from "./payslipStatus";
@@ -161,9 +161,12 @@ const PayslipEditor = ({ row, month, onOpenChange, onDone }) => {
 			</Group>
 
 			<Group title="Taken off">
-				{!by("advance").length && <p className="py-2 text-sm text-muted">No advances this month.</p>}
+				{!by("advance").length && !by("mistake").length && <p className="py-2 text-sm text-muted">No advances or mistakes this month.</p>}
 				{by("advance").map((a) => (
-					<Line key={a.id} label={`Advance · ${dayLabel(a.date)}`} detail={a.note ? `“${a.note}”` : null} amount={a.amount} />
+					<Line key={a.id} label={`Advance · ${shortDate(a.date)}`} detail={a.note ? `“${a.note}”` : null} amount={a.amount} />
+				))}
+				{by("mistake").map((m) => (
+					<Line key={m.id} label={`Mistake · ${shortDate(m.date)}`} detail={m.note} amount={m.amount} />
 				))}
 			</Group>
 

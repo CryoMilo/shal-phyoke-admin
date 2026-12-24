@@ -1094,3 +1094,61 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 2026-12-24 customer single source: mockup approved; plan written docs/overhaul/2026-12-24-customer-single-source-plan.md (7 tasks)
 2026-12-24 resend after stock check: mockup section 4 (R1-R3) added to the customer artifact; not built, plan not yet updated
 - 2026-12-24 05:0x–05:35 — Built customer single source on Damian's go (feat/customer-single-source): T1 matching DB (bd5119b), T2 stamps per customer + given coupons (8daacb1, fix 4a17d3f after security review: coupon_amount one rule, combined orders keep coupon used, given_by hidden from app), T3 Pillow matches/match route/given coupons (537266a), T4 POS MatchRow (1934578; merge-on-Change reverted to unlink-first), T5 Order App note/Latest Address/given coupons (acb948f), T6 Give coupon (bbaba4c), T8 resend after stock check (5d8c7e8), T7 docs (44c898e). Production read-only: no "Name 1234" duplicates. Checks: vitest 984, eslint, vite build, no-undef, pgTAP neighbours all pass. Final review (opus) started.
+- 2026-12-24 05:36–05:55 — Final review (opus): no critical; fixed merge-deletes-coupons, stamps on Change (chat's orders count, then one owner per order after the security follow-up), coupon end date at Paid (drafts are placed before bot_place_order, so the end date stops counting once sent; pagePlace drops a coupon no longer free at send), plus minors. Production read-only: no chat with app orders on another customer. Released: backup exports/2026-12-24-release; db push 20261225101600/101700/101800; messenger deployed; PRs #124 #125 #126 into develop, #127 develop→main (CI green). Advisors: nothing new beyond customer_coupons (no policy, intended). Logs: no errors.
+
+- 2026-12-24 (13:20): started the local dev servers for Damian: app on :5173, edge functions on :54321 with dummy tokens, local database. Both test order links answered. No code changes.
+
+- 2026-12-24 (~14:00): branch `feat/app-fixes`: a request sent back by the stock check keeps its name (Order App shows it without Edit, Pillow ignores a changed one); a changed address looks for customer matches again; `order_page_state` now returns the draft's name (migration 20261225101900_sent_name, local only). Found: the live details card after a stock check showed no name since the 05:50 release. No-carry-over stamps pinned by a test (already the rule). vitest 988, given_coupons pgTAP 19.
+- 2026-12-24: mockup "Your Picks and cart extras" published for approval, not built. ZKTeco ZK9500 + print-bridge check running in a subagent.
+
+- 2026-12-24: ZK9500 check (subagent, read-only): possible via a helper program, not recommended (USB reader, no clock or log, nothing recorded when the laptop is off, SDK marked EOL). Better fit: a networked ZKTeco clock read by a new print-bridge process. Nothing built or bought.
+
+- 2026-12-24 Built Your Picks, cart extras, their App home settings, combined-order stamps (`20261225102000_picks_extras.sql`, loaded locally only). 1,005 vitest passed, lint and build OK, pgTAP picks_extras 11/11; combine_orders 15 still fails as before.
+- 2026-12-24 Fixed missing `sentName`/`keepsMatches` import in `messenger/index.ts` (never released). Local send and resend checked.
+- 2026-12-24 Local DB: 2 sample orders added for the linked test customer so Your Picks shows.
+- 2026-12-24 Staff check-in brainstorm (subagent): QR on a shop screen recommended; waiting for Damian.
+- 2026-12-24 Staff check-in: Damian chose fixed QR + Wi-Fi + location precheck + logout detection. Design doc written, not built, waiting for approval.
+- 2026-12-24 Staff check-in design approved; mockup `mockups/2026-12-24-staff-check-in.html` made and published privately. Not built.
+- 2026-12-24 Staff check-in design and mockup changed: silent checks, admin approval when both fail, one phone per account. Not built.
+- 2026-12-24 Staff check-in: "Location only" check-ins count and are marked (Damian). Mockup updated; its approval still open.
+- 2026-12-24 Staff check-in plan written (`2026-12-24-staff-check-in-plan.md`). Local test: the first `x-forwarded-for` value is whatever the caller sends. Nothing built.
+- 2026-12-24 Staff check-in built locally: pgTAP 67/67, local API run 18/18, vitest 1,043, lint and build OK (combine_orders 15, dashboard 17, telegram_alerts 17-19 fail as before). print-bridge `feat/shop-ping` e128282 (2/2 tests, not run for real). New packages: uqr 0.1.3, jsqr 1.4.0.
+- 2026-12-24: Phone test servers (https, Wi-Fi) started, then stopped at Damian's request. No test results yet.
+- 2026-12-24: Normal local servers started on the Mac (admin and Order App on 5173, local functions with dummy tokens).
+- 2026-12-24: Damian reported no internet on Mac and iPhone on shop Wi-Fi. At 16:51 the Mac was fine (0% loss, no proxy/manual DNS/sharing). Cause not found; nothing changed.
+- 2026-12-24: Staff penalties brainstorm started (order casualty split by salary; lateness without money). Proposed team bonus and late steps. Undecided, nothing built.
+- 2026-12-24: Damian decided: casualty cost split by salary between the responsible people an admin picks; three lateness bands (to 10 min, over 10, over 45) with extra time, warnings, duties and firing at the 7th over 45. Counting period still open.
+- 2026-12-24: Staff penalties rules updated by Damian (no 2x, fire at 6th, auto check-out 30 min before shift end, I agree step). Design written: 2026-12-24-staff-penalties-design.md, waiting for approval. Not committed.
+- 2026-12-24: Staff penalties design approved; mockup made (mockups/2026-12-24-staff-penalties.html), waiting for approval. Not committed.
+- 2026-12-24: "I agree" step removed from the penalties design and mockup (Damian). Mistake money is for a staff party, never mentioned in the app.
+
+- 2026-12-24: drafted the staff lateness notice (Burmese, English) in docs/overhaul/assets/lateness-rules-*.png. Not sent; Burmese is a draft.
+
+- 2026-12-24: Staff penalties plan written and built on `feat/staff-penalties` (local). Migrations 20261225104000 and 20261225105000 loaded on the local stack only.
+- 2026-12-24: Checks: staff_mistakes 35/35 and staff_lateness 84/84 pgTAP; whole pgTAP suite only the 5 known failures; vitest 1,089 passed; eslint and build OK; local API run 19/19, its rows removed. One vitest run failed from overload (timeouts); passed when run alone.
+
+- 2026-12-24: lateness notice PNGs rewritten in natural Burmese with the new rules (assets/lateness-rules-*.png). 3-minute allowance not shown to staff. Not sent.
+
+- 2026-12-24: Lateness rules changed in the unreleased migration 20261225105000 and the screens (see design). Checks: staff_lateness 88/88; vitest 1,093 passed; whole pgTAP suite only the 5 known failures; eslint and build OK; local API run passed, its rows removed.
+
+- 2026-12-24: lateness notice PNGs: added check-in/check-out by Telegram group message, footer now "Effective Immediately". Not sent by Claude.
+
+- 2026-12-24: New notice images checked against the built rules: they match. PROJECT-CONTEXT corrected.
+- 2026-12-24 Order App restyle mockup made: `docs/overhaul/mockups/2026-12-24-order-app-neo.html` (35 screens, new look/today, my/en), private artifact Se32b7PxpeLEVta4TDsJD3. Rendered from the real components with a temporary test file, since removed. Checked in Chrome at 1660 and 400 px. No app code changed; not committed; awaiting approval.
+- 2026-12-24 Order App restyle mockup round 2: brush name removed (logo 50 px), bottom bars black with yellow button (cart bar, .btmcta, sheet footers); same artifact link updated. No app code changed.
+- 2026-12-24 Order App restyle mockup round 3: bottom strips removed; bottom buttons black with yellow text, outline and yellow hard shadow; cart bar in the same style with a yellow Continue half. Same link. No app code changed.
+- 2026-12-24 Order App restyle mockup round 4: blur and feathered fade behind floating bottom buttons and the cart bar. Same link. No app code changed.
+- 2026-12-24 Order App restyle mockup round 5: stamp card yellow (top wave and OFF burst) changed from lemon #ece04c to the shared yellow #f2c12e. Same link. No app code changed.
+- 2026-12-24 Order App restyle mockup round 6: new screens for ongoing orders (in-app status page, clock count, Ongoing section in My orders); 39 screens. Same link. No app code changed.
+- 2026-12-24 Order App restyle mockup approved (39 screens). Plan written: docs/overhaul/2026-12-24-order-app-neo-plan.md (5 tasks, branch feat/order-app-neo on top of feat/staff-penalties, one migration 20261225106000). Nothing built.
+- 2026-12-24 Order App new look built on `feat/order-app-neo` (local): order.css rewritten, old look deleted; brush name off the status link; shared OrderStatus/hero/status.css; Live screen; ongoing orders in My orders and on the clock; migration 20261225106000 (local only).
+- 2026-12-24 Checks: vitest 1,108 passed; order_history 15/15; pgTAP only the 5 known failures; eslint clean; build OK, no nested CSS; 78 screens compared with the mockup. employees.test.sql now clears mistake shares first (a hand-test record blocked its setup).
+- 2026-12-24 Order App cart extras: standalone lines at menu price (tapExtra removed), disabled at the stock limit; addCap counts add-ons and combo picks; addLine skips lines marked sold out. On `feat/order-app-neo`, local.
+- 2026-12-24 PR #128 merged into develop (app fixes, staff check-in, penalties, Order App new look, cart extras). Not released: 6 migrations (20261225101900–106000) + `messenger` deploy wait for Damian's go.
+- 2026-12-24 Category card pictures drafted: docs/overhaul/assets/category-cards/{noodles,rice}.png (1600x800, uncommitted, not uploaded); card colours #9fd3e6 and #f4a58a. Originals in /Applications/Shal Phyoke/Latest Menu Photos untouched.
+- 2026-12-24 Home menu image mockups A/B/C made (docs/overhaul/mockups/2026-12-24-home-menu-images*); grouped category-card drafts deleted; no app code changed.
+- 2026-12-24 Home poster tiles built on feat/home-tiles (uncommitted): migration 20261225107000 (local only), Order App tiles, App home width/background colour, cut-out uploads. Production untouched.
+- 2026-12-24 Exported 18 cut-out dishes to docs/overhaul/assets/dish-cutouts (uncommitted) for Damian to try uploading.
+- 2026-12-24 App home: drag and resize the dish in the preview, whole-Home preview (uncommitted, feat/home-tiles). Migration 20261225107000 now also carries pos.
+- 2026-12-24 Damian approved the tiles and swapped four dishes; the five pictures now ship in public/dishes as defaults. Local home.cards cleared (backup in scratchpad). Production read only: home.cards is null, 0 banners.
+- 2026-12-24 Damian: merge to develop. Home poster tiles committed and merged by PR; dish-cutouts folder kept out of git (30 MB).
