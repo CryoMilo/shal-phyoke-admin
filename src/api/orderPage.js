@@ -50,4 +50,5 @@ export async function uploadSlip(token, file, pay) {
 }
 
 // Damian's pictures for the home cards, in the public "order-page" bucket: popular.webp, cat-<category>.webp.
-export const pictureUrl = (name) => client.storage.from("order-page").getPublicUrl(name).data.publicUrl;
+// A name starting with "/" is a picture that ships with the app.
+export const pictureUrl = (name) => (name.startsWith("/") ? name : client.storage.from("order-page").getPublicUrl(name).data.publicUrl);

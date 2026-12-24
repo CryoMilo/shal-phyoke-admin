@@ -2,12 +2,29 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { foldGroups } from "../../utils/menuGroups";
 import { pictureUrl } from "../../api/orderPage";
-import { PICKS, addCap, catOf, catTitle, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
+import { PICKS, addCap, catOf, catTitle, dishMove, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
 
-// A picture Damian uploads later: until then (or if it fails), the warm placeholder colour.
-function Picture({ name }) {
-	const [ok, setOk] = useState(true);
-	return <div className="pic">{ok && <img src={pictureUrl(name)} alt="" loading="lazy" onError={() => setOk(false)} />}</div>;
+// A poster tile (approved mockup B, 2026-12-24): title on top, the cut-out dish rising from the bottom, on one flat colour.
+// Without a picture (none set, or it fails to load) it is a short tile with only its title.
+function Tile({ card, count, i, onClick }) {
+	const [failed, setFailed] = useState(null);
+	const has = card.path && failed !== card.path;
+	return (
+		<button
+			className={`cat${card.wide ? " wide" : ""}${has ? " has" : ""}${card.title.length > 9 ? " long" : ""}`}
+			style={{ "--c": card.colour, "--t": card.text, "--i": Math.min(i, 8) }}
+			onClick={onClick}>
+			<span className="tt">
+				<b>{card.title}</b>
+				{has && <em className="mm">{count}</em>}
+			</span>
+			{has && (
+				<span className="pic">
+					<img src={pictureUrl(card.path)} alt="" style={{ transform: dishMove(card.pos) }} onError={() => setFailed(card.path)} />
+				</span>
+			)}
+		</button>
+	);
 }
 
 // Banners (mockup O1, 2026-12-23): edge to edge at the top of Home, a slide every 4 s, held while a finger is on them.
@@ -57,7 +74,7 @@ function Banners({ list }) {
 // The cards fade up in turn the first time Home shows in a visit, not on every return (Damian, 2026-12-23).
 let homeSeen = false;
 
-export function Home({ t, lang, items, cats, popular, picks = [], stamps, open, part, browse, home, onCategory, onCoupons }) {
+export function Home({ t, lang, items, cats, picks = [], stamps, open, part, browse, home, onCategory, onCoupons }) {
 	const per = stamps?.per ?? 10;
 	const [first] = useState(() => !homeSeen);
 	useEffect(() => {
@@ -85,22 +102,12 @@ export function Home({ t, lang, items, cats, popular, picks = [], stamps, open, 
 				</p>
 				<Icon name="right" />
 			</button>
-			{popular.length > 0 && (
-				<button className="pop" onClick={() => onCategory("popular")} aria-label={t("popular")}>
-					<Picture name="popular.webp" />
-					<span className="mm">{t("popular")}</span>
-				</button>
-			)}
-			{/* Solid colour behind the title, the picture on the right untouched, a soft blend joining them (mockup O1). */}
-			{homeCards([...cats, ...homeTags(items), ...(picks.length ? [PICKS] : [])], home, lang).map((c, i) => (
-				<button key={c.cat} className="cat" style={{ "--c": c.colour, "--i": Math.min(i, 8), ...(c.text && { "--t": c.text }) }} onClick={() => onCategory(c.cat)}>
-					<Picture name={c.path ?? c.picture} />
-					<div className="tt">
-						<b>{c.title}</b>
-						<em className="mm">{t("dishes", { n: c.cat === PICKS ? picks.length : tagOf(c.cat) ? tagItems(c.cat, items).length : items.filter((x) => catOf(x) === c.cat).length })}</em>
-					</div>
-				</button>
-			))}
+			<div className="cats">
+				{homeCards([...cats, ...homeTags(items), ...(picks.length ? [PICKS] : [])], home, lang).map((c, i) => {
+					const n = c.cat === PICKS ? picks.length : (tagOf(c.cat) ? tagItems(c.cat, items) : items.filter((x) => catOf(x) === c.cat)).length;
+					return <Tile key={c.cat} card={c} count={t("dishes", { n })} i={i} onClick={() => onCategory(c.cat)} />;
+				})}
+			</div>
 		</main>
 	);
 }

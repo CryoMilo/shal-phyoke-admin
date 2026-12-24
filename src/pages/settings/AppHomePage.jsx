@@ -1,16 +1,17 @@
 import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { GripVertical, Plus, X } from "lucide-react";
+import { Eye, GripVertical, Plus, X } from "lucide-react";
 import { useOrderPage, useSaveOrderPage } from "../../queries/pillow";
 import { useMenuItems } from "../../queries/menu";
 import { homePictureUrl, pruneHomePictures } from "../../api/pillow";
 import { useShellHeader } from "../../components/shell/useShellHeader";
 import { ErrorState } from "../../components/ui/ErrorState";
+import { Sheet } from "../../components/ui/Sheet";
 import { Group, Switch } from "../../components/settings/parts";
-import { BannerSheet, CardPreview, CardSheet } from "../../components/settings/AppHomeSheets";
+import { BannerSheet, CardSheet, CardThumb, HomePreview } from "../../components/settings/AppHomeSheets";
 import { CartExtraSheet } from "../../components/settings/CartExtraSheet";
-import { cardRows, moveItem } from "../../components/settings/appHome";
-import { PICKS, PICKS_COLOUR, cardPicture, catOf, catTitle, categoryColour, homeTags, tagItems, tagOf } from "../../order/logic";
+import { moveItem } from "../../components/settings/appHome";
+import { PICKS, cardLook, cardRows, catOf, catTitle, homeCards, homeTags, homeTitle, tagItems, tagOf } from "../../order/logic";
 
 const nth = (n) => {
 	const s = ["th", "st", "nd", "rd"];
@@ -66,12 +67,16 @@ const AppHomePage = () => {
 	const [banner, setBanner] = useState(null);
 	const [card, setCard] = useState(null);
 	const [adding, setAdding] = useState(false);
+	const [seeing, setSeeing] = useState(false);
 	const home = page.home ?? {};
 	const banners = home.banners ?? [];
 	const live = items.filter((i) => !i.archived_at && i.is_regular !== false);
 	const count = (cat) => (tagOf(cat) ? tagItems(cat, live) : live.filter((i) => catOf(i) === cat)).length;
 	const cats = [...new Set(live.map(catOf)), ...homeTags(live), PICKS];
 	const cards = cardRows(cats, home.cards);
+	const countLine = (cat) => (cat === PICKS ? "" : `${count(cat)} မျိုး`);
+	// Home as the app draws it, with a card still being edited in place of its saved self.
+	const draw = (draft) => homeCards(cats, { cards: cards.map((c) => (c.cat === draft?.cat ? draft : c)) }, "my").map((c) => ({ ...c, sub: countLine(c.cat) }));
 	const put = (patch) => {
 		const next = { ...home, ...patch };
 		// Saved cards for a category or tag with no dishes right now aren't listed; keep them for when it has dishes again.
@@ -85,7 +90,7 @@ const AppHomePage = () => {
 	const extras = (page.cart_extras ?? []).map((id) => live.find((i) => i.id === id)).filter(Boolean);
 	const putExtras = (list) => save.mutateAsync({ ...page, cart_extras: list.map((i) => i.id) });
 	const spare = live.filter((i) => catOf(i) === "Extra" && !extras.includes(i));
-	const fallbackOf = (cat) => ({ my: catTitle(cat, "my", true), en: catTitle(cat, "en"), colour: cat === PICKS ? PICKS_COLOUR : categoryColour(cards.filter((c) => c.cat !== PICKS).findIndex((c) => c.cat === cat)) });
+	const fallbackOf = (cat) => ({ my: homeTitle(cat, "my"), en: homeTitle(cat, "en") });
 
 	// Saving writes the whole order page setting: never from a failed read, or it would wipe the other keys.
 	if (error) return <ErrorState message={error.message} onRetry={refetch} />;
@@ -124,14 +129,15 @@ const AppHomePage = () => {
 				</button>
 			</Group>
 
-			<Group title="Cards" help="Drag to reorder. Off hides the card; its dishes stay on the menu. Tag cards start off. Your Picks hides itself for new and unlinked customers.">
+			<Group title="Cards" help="Drag to reorder. Two half cards share a row; one on its own fills it. Off hides the card; its dishes stay on the menu. Tag cards start off. Your Picks hides itself for new and unlinked customers.">
 				<SortRows items={cards} keyOf={(c) => c.cat} label={(c) => catTitle(c.cat, "en")} onMove={(a, b) => put({ cards: moveItem(cards, a, b) })}>
 					{(c, i) => {
 						const fb = fallbackOf(c.cat);
+						const look = cardLook(c);
 						return (
 							<>
 								<button type="button" onClick={() => setCard({ ...c, place: nth(i + 1) })} className="press flex min-w-0 flex-1 items-center gap-3 py-2 text-left">
-									<CardPreview small colour={c.color || fb.colour} picture={homePictureUrl(c.path || cardPicture(c.cat))} />
+									<CardThumb colour={look.colour} wide={look.width === "full"} picture={look.path && homePictureUrl(look.path)} />
 									<span className="min-w-0">
 										<span className={`block truncate text-[15px] ${c.on === false ? "text-muted" : ""}`}>{c.my?.trim() || fb.my}</span>
 										<span className="block text-[13px] text-muted">
@@ -144,7 +150,16 @@ const AppHomePage = () => {
 						);
 					}}
 				</SortRows>
+				<button type="button" onClick={() => setSeeing(true)} className="press flex w-full items-center justify-center gap-1.5 border-t border-base-200 py-3 text-[14px] font-semibold text-secondary">
+					<Eye className="size-4" aria-hidden />
+					Preview Home
+				</button>
 			</Group>
+			<Sheet open={seeing} onOpenChange={setSeeing} title="Home preview" description="The cards as customers see them">
+				<div className="pb-3">
+					<HomePreview cards={draw()} />
+				</div>
+			</Sheet>
 
 			<Group title="Extras in the cart" help="Shown to everyone in the cart, after the extras of the dishes they picked.">
 				<SortRows items={extras} keyOf={(i) => i.id} label={(i) => i.name_english || i.name_burmese} onMove={(a, b) => putExtras(moveItem(extras, a, b))}>
@@ -185,9 +200,9 @@ const AppHomePage = () => {
 			<CardSheet
 				card={card}
 				place={card?.place}
-				fallback={card ? fallbackOf(card.cat) : { my: "", en: "", colour: "" }}
-				sub={card && card.cat !== PICKS ? `${count(card.cat)} မျိုး` : ""}
-				defaultPicture={card ? homePictureUrl(cardPicture(card.cat)) : null}
+				fallback={card ? fallbackOf(card.cat) : { my: "", en: "" }}
+				sub={card ? countLine(card.cat) : ""}
+				draw={draw}
 				saving={save.isPending}
 				onClose={() => setCard(null)}
 				onSave={(saved) => {

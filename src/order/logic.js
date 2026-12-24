@@ -91,7 +91,7 @@ export const visibleItems = (menu, part) => {
 // Category names are English in the POS; the page says them in the customer's language (Damian, 2026-12-21).
 // "Comfort" is Rice: Damian's "ထမင်း Menu များ".
 const CATS = {
-	Combos: { my: "Set Menu များ", en: "Combos", whole: true }, // Damian, 2026-12-22
+	Combos: { my: "Set Menu များ", en: "Combos" }, // Damian, 2026-12-22
 	Rice: { my: "ထမင်း", en: "Rice" },
 	Noodles: { my: "ခေါက်ဆွဲ", en: "Noodles" },
 	Salad: { my: "အသုပ်", en: "Salads" },
@@ -116,7 +116,6 @@ export const homeTags = (items) => Object.keys(TAGS).filter((t) => items.some((i
 export const tagItems = (key, items) => items.filter((i) => hasTag(i, tagOf(key)));
 // Your Picks (Damian, 2026-12-24): the customer's own frequent dishes. Not a category or a tag: the database picks them per chat.
 export const PICKS = "picks";
-export const PICKS_COLOUR = "#9cc46b";
 // Until an admin places it, it sits right above Recommended, or on top when Recommended is off.
 export function placePicks(cards, saved) {
 	if (!cards.some((c) => c.cat === PICKS) || (saved ?? []).some((s) => s.cat === PICKS)) return cards;
@@ -124,38 +123,68 @@ export function placePicks(cards, saved) {
 	const at = Math.max(0, rest.findIndex((c) => c.cat === "tag:recommend" && c.on !== false));
 	return [...rest.slice(0, at), cards.find((c) => c.cat === PICKS), ...rest.slice(at)];
 }
-export const cardPicture = (key) => (tagOf(key) ? `tag-${tagOf(key)}.webp` : `cat-${key.toLowerCase()}.webp`);
-export const catTitle = (key, lang, home = false) => {
+export const catTitle = (key, lang) => {
 	if (key === PICKS) return lang === "my" ? "သင် မှာနေကျ" : "Your Picks"; // draft
 	const tag = tagOf(key);
 	if (tag) return TAGS[tag]?.[lang === "my" ? "my" : "en"] ?? tag;
 	const c = CATS[ALIAS[key] ?? key];
 	if (!c) return key;
-	return lang === "my" ? `${c.my}${home && !c.whole ? " Menu များ" : ""}` : c.en;
+	return lang === "my" ? c.my : c.en;
 };
 // Combos have their own category, first, like the POS (Damian, 2026-12-22), whatever category they are filed under.
 export const catOf = (i) => (i.is_combo ? "Combos" : i.category);
 export const categories = (items) =>
 	[...new Set(items.map(catOf))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
-const COLOURS = ["#ffc21a", "#f39c12", "#9cc46b", "#e8a77a"];
-export const categoryColour = (i) => COLOURS[i % COLOURS.length];
 
-// App home (2026-12-23): cards in the order saved in Order requests › App home, then any new category; off cards hidden.
-// An empty title, colour or picture falls back to the built-in one.
+// App home as poster tiles (approved mockup B; dishes picked by Damian, 2026-12-24): each card's own look and order until an admin
+// sets them. The pictures ship with the app (public/dishes); a changed one needs a new file name, browsers keep the old.
+const LOOKS = {
+	Rice: { colour: "#f0924c", width: "full", picture: "/dishes/rice.webp" },
+	Noodles: { colour: "#f2c12e", picture: "/dishes/noodles.webp" },
+	Salad: { colour: "#3b7d3e", text: "#ffffff", picture: "/dishes/salad.webp", pos: { x: -3, y: -22, z: 1.2 } },
+	Snack: { colour: "#ffd9b8", picture: "/dishes/snack.webp" },
+	Drink: { colour: "#bfe3c0", picture: "/dishes/drink.webp" },
+	Combos: {},
+	Extra: {},
+};
+const HOME_ORDER = Object.keys(LOOKS);
+const homeAt = (cat) => HOME_ORDER.indexOf(ALIAS[cat] ?? cat) + 1 || 99;
+// What a card looks like: the saved choices over its own defaults. The default text colour belongs to the default colour,
+// the default dish position to the default picture.
+export const cardLook = ({ cat, color, text, width, path, pos }) => {
+	const own = LOOKS[ALIAS[cat] ?? cat] ?? {};
+	return { colour: color || own.colour || "#fffaf0", text: text || (!color && own.text) || "#1c1a17", width: width || own.width || "half", path: path || own.picture || null, pos: pos || (!path && own.pos) || null };
+};
+// Where an admin dragged the dish to: x and y in % of its box, so it lands the same on every phone, and z its size. None: as it falls.
+const within = (n, lo, hi, own) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : own);
+export const dishPos = (pos) => ({ x: within(pos?.x, -100, 100, 0), y: within(pos?.y, -100, 100, 0), z: within(pos?.z, 0.5, 2, 1) });
+export const dishMove = (pos) => {
+	if (!pos) return undefined;
+	const { x, y, z } = dishPos(pos);
+	return `translate(${x}%, ${y}%) scale(${z})`;
+};
+export const homeTitle = (cat, lang) => (cat === "Combos" && lang === "my" ? "Set Menu" : catTitle(cat, lang));
+// Every card there is: the saved ones in their order, then any new one. Tag cards start off.
+export const cardRows = (cats, saved) => {
+	const kept = (saved ?? []).filter((c) => cats.includes(c.cat));
+	const fresh = cats.filter((c) => !kept.some((k) => k.cat === c)).sort((a, b) => homeAt(a) - homeAt(b));
+	return placePicks([...kept, ...fresh.map((cat) => ({ cat, on: !tagOf(cat) }))], saved);
+};
+// The tiles the app draws. A half card with no half next to it fills its row, so there is never a hole.
 export function homeCards(cats, home, lang) {
-	const saved = (home?.cards ?? []).filter((c) => cats.includes(c.cat));
-	const rest = cats.filter((c) => !saved.some((s) => s.cat === c)).map((cat) => ({ cat, on: !tagOf(cat) })); // tag cards start off
-	return placePicks([...saved, ...rest], home?.cards)
-		.map((c) => ({ ...c, i: cats.indexOf(c.cat) }))
+	const cards = cardRows(cats, home?.cards)
 		.filter((c) => c.on !== false)
-		.map(({ cat, i, my, en, color, text, path }) => ({
-			cat,
-			title: (lang === "my" ? my : en)?.trim() || catTitle(cat, lang, true),
-			colour: color || (cat === PICKS ? PICKS_COLOUR : categoryColour(i)),
-			...(text && { text }),
-			path: path || null,
-			picture: cardPicture(cat),
-		}));
+		.map((c) => {
+			const { width, ...look } = cardLook(c);
+			return { cat: c.cat, title: (lang === "my" ? c.my : c.en)?.trim() || homeTitle(c.cat, lang), ...look, wide: width === "full" };
+		});
+	let half = null; // a half card still waiting for its neighbour
+	for (const c of cards) {
+		if (c.wide && half) half.wide = true;
+		half = c.wide || half ? null : c;
+	}
+	if (half) half.wide = true;
+	return cards;
 }
 export const homeBanners = (home) => (home?.banners ?? []).filter((b) => b.on !== false && b.path);
 
