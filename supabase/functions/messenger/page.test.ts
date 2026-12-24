@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newAsks, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { sentName, keepsMatches, customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, mergeAsks, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newAsks, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -253,6 +253,21 @@ describe("nearby place address", () => {
 	it("a place with no buildings is the address itself; no room is taken", () => {
 		expect(nearbyAddress(places, "Rich Park", undefined)).toEqual({ place: places[1], address: "Rich Park" });
 		expect(nearbyAddress(places, "Nowhere", "A")).toBeNull();
+	});
+});
+
+describe("a request sent back by the stock count (Damian, 2026-12-24)", () => {
+	const back = { status: "collecting", fulfilment: "delivery", messenger_name: "Aye Aye", address: "Rich Park, B", matches: ["c1"], match_done: false };
+	it("keeps the name it was sent with", () => {
+		expect(sentName(back)).toBe("Aye Aye");
+		expect(sentName({ ...back, fulfilment: null })).toBeNull(); // a first cart: the name is still the customer's to type
+		expect(sentName({ ...back, messenger_name: null })).toBeNull();
+	});
+	it("a new address looks for matches again, unless an admin has decided", () => {
+		expect(keepsMatches(back, "Rich Park, B")).toBe(true);
+		expect(keepsMatches(back, "Lumpini, A")).toBe(false);
+		expect(keepsMatches({ ...back, match_done: true }, "Lumpini, A")).toBe(true);
+		expect(keepsMatches({ ...back, matches: [] }, "Rich Park, B")).toBe(false);
 	});
 });
 

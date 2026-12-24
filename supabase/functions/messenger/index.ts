@@ -388,7 +388,7 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	if (!fulfilment) throw new Http(422, { code: "fulfilment" });
 	const phone = String(body.phone ?? "").trim().slice(0, 20) || null;
 	// A page opened before the name field keeps the name we already have.
-	const name = customerName(body.name) ?? d.messenger_name;
+	const name = sentName(d) ?? customerName(body.name) ?? d.messenger_name;
 	if (!name) throw new Http(422, { code: "name" });
 	const { data: s } = await db.from("app_settings").select("value").eq("key", "order_page").maybeSingle();
 	const places = (s?.value?.places ?? []) as Place[];
@@ -414,11 +414,11 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const now = new Date().toISOString();
 	const counting = list.length > 0;
 	// A chat with no customer yet: old customers it may be, for an admin to settle before Approve (2026-12-24).
-	// A match already listed (sent back by the stock count) is never looked up again.
 	const pd = d as PageRow;
 	const { data: known } = await db.from("customers").select("id").eq("messenger_psid", psid).maybeSingle();
-	const matches = (pd.matches ?? []).length ? pd.matches : known ? [] : ((await rpc<string[]>(db, "customer_matches", { p_name: name, p_address: near?.place ?? address ?? "", p_phone: phone ?? "" })) ?? []);
-	const match_done = (pd.matches ?? []).length ? pd.match_done : matches.length === 0;
+	const keep = keepsMatches(pd, address);
+	const matches = keep ? pd.matches : known ? [] : ((await rpc<string[]>(db, "customer_matches", { p_name: name, p_address: near?.place ?? address ?? "", p_phone: phone ?? "" })) ?? []);
+	const match_done = keep ? pd.match_done : matches.length === 0;
 	const first = !match_done && matches.length ? (await db.from("customers").select("name, delivery_address").eq("id", matches[0]).maybeSingle()).data : null;
 	// A given coupon is checked again when the request is sent: one past its end date (or used) comes off here,
 	// since after this the end date no longer counts (the customer sees the discounted total).

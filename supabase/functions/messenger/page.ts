@@ -181,6 +181,14 @@ export function clockActions(d: ClockDraft, now: Date, handover: boolean, clock:
 export const samePlace = (d: { fulfilment: string | null; address: string | null; fee_done: boolean | null }, fulfilment: string, address: string | null) =>
 	d.fulfilment === fulfilment && (fulfilment === "pickup" || (d.fee_done === true && !!address && d.address === address));
 
+// Only the stock count puts a sent request back in the cart, so a cart with a fulfilment was sent before. Its name is
+// kept: an admin may be matching it to an old customer (Damian, 2026-12-24).
+export const sentName = (d: { status: string; fulfilment: string | null; messenger_name: string | null }) => (d.status === "collecting" && d.fulfilment ? d.messenger_name : null);
+
+// The matches already listed stay once an admin decided, or while the address is the same; a new address looks again.
+export const keepsMatches = (d: { matches?: string[] | null; match_done?: boolean | null; address: string | null }, address: string | null) =>
+	(d.matches ?? []).length > 0 && (d.match_done === true || d.address === address);
+
 // An old customer this chat may be, waiting for an admin's Link or New customer (2026-12-24).
 export const matchOpen = (d: { matches?: string[] | null; match_done?: boolean | null }) => (d.matches ?? []).length > 0 && d.match_done === false;
 

@@ -156,7 +156,9 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const [showNear, setShowNear] = useState(false);
 	const [phone, setPhone] = useState(saved?.phone ?? d.phone ?? "");
 	// A returning customer's name shows as text with Edit; a changed name renames them on approval (Damian, 2026-12-23).
-	const known = state?.name?.trim() || "";
+	// Sent back by the stock check: the name stays as sent, no Edit (Damian, 2026-12-24).
+	const sentAs = d.status === "collecting" && d.fulfilment ? d.messenger_name?.trim() || "" : "";
+	const known = sentAs || state?.name?.trim() || "";
 	const [name, setName] = useState(known);
 	const [editing, setEditing] = useState(!known);
 	const nameOk = !!name.trim();
@@ -187,10 +189,12 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 			<div className="lbl">{t("name")}</div>
 			<div className="namerow">
 				<span>{known}</span>
-				<button type="button" className="mm" aria-label={t("name_edit_label")} onClick={() => setEditing(true)}>
-					<Icon name="edit" />
-					{t("name_edit")}
-				</button>
+				{!sentAs && (
+					<button type="button" className="mm" aria-label={t("name_edit_label")} onClick={() => setEditing(true)}>
+						<Icon name="edit" />
+						{t("name_edit")}
+					</button>
+				)}
 			</div>
 		</>
 	) : (
