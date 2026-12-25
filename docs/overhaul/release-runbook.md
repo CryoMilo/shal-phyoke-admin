@@ -92,3 +92,14 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only. Needs P
 5. print-bridge: merge `feat/stock-check-sound` (placeholder sound = the phone clip), then on the shop laptop `git pull` and `pm2 restart all`.
 6. Tell staff: a black "Stock Check Request" box at the top of Active orders means count the listed dishes and Send; the first phone wins. Tell admins: app orders now live in Order requests (orange = approve, violet = slip to check, blue = waiting for the customer); Telegram only sends notices, with no buttons.
 7. Rollback: Settings › Pillow › Orders by back to "Gemini reads orders", or switch Pillow off. The tables and page can stay.
+
+## Stock check rebuild (feat/stock-check)
+
+Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
+
+1. `supabase db push --linked`: `20261226100000_stock_moves`, `101000_stock_states`, `102000_stock_reads`, `103000_stock_cleanup`.
+2. Deploy `messenger` right after: the old function and the new database don't fit together.
+3. Merge `develop` to `main`; both Netlify sites rebuild.
+4. Menu › Shared items: drumsticks "Count this item" and "Cooked again when it runs out"; Giant chicken and dough sticks "Count this item" only. Until then no shared item is counted.
+5. Reload the POS on every shop phone and tablet: an old page can't answer stock checks any more.
+6. Tell staff: a number replaces Enough / Fewer / None. "Ran out" asks for a cooking time or No more today. "Ready" means count the whole batch, also what is already ordered.

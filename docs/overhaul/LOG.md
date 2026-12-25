@@ -1172,3 +1172,6 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-25: Stock check mockup round 2 (preset times, ordering a cooking item with a longer wait). Waiting for approval.
 - 2026-12-25: Tables can order cooking items. Stock check design and plan written (7 tasks, 4 migrations). Waiting for approval.
 - 2026-12-25: Sign-in page mockup with three directions (A table, B Pillow, C cart). Stock check build waits for it.
+
+- 2026-12-25: feat/stock-check, plan tasks 1–7 built and committed locally (1825f84, 535503f, aa675ff, 153c049, f980fd8, 4f24d3b). 4 migrations, loaded on the local database only.
+- 2026-12-25: checks: 1,088 app tests, lint and build pass; database tests pass, with telegram_alerts, telegram_scheduled, dashboard and combine_orders affected by local demo rows; a local Pillow run against the local database passes. Screens compared with the mockup as static pictures. Not tried in a browser. No production change.
