@@ -1,21 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Clock, Laptop, MapPin, Printer, RefreshCw } from "lucide-react";
+import { Clock, MapPin, Printer, RefreshCw } from "lucide-react";
 import { useCheckInSetup, useNewCheckInCode, useRemoveStaffPhone, useSetShopSpot, useStaffPhones } from "../../queries/checkIns";
 import { useEmployees, usePhotoUrls } from "../../queries/employees";
 import { useLateness, useSetLateness } from "../../queries/penalties";
-import { readPlace, reported } from "../../components/checkIns/checkInLogic";
+import { readPlace } from "../../components/checkIns/checkInLogic";
 import { Avatar } from "../../components/employees/Avatar";
 import { shiftText } from "../../components/employees/employeeLogic";
 import { Group, IconTile, Row, SettingsPage, Switch } from "../../components/settings/parts";
-import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Sheet } from "../../components/ui/Sheet";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { showToast } from "../../utils/toastUtils";
 
-const TOO_VAGUE = 100; // metres; a worse reading would put the shop in the wrong place
+const TOO_VAGUE = 50; // metres; a worse reading would put the shop in the wrong place
 const since = (at) => `Since ${new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" })}`;
 
 const onSince = (ymd) => `On since ${new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(",", "")}`;
@@ -64,24 +63,11 @@ const CheckInPage = () => {
 				<Skeleton lines={8} />
 			) : (
 				<>
-					<Group
-						title="Where the shop is"
-						help={
-							<>
-								<span className="block">{setup.here_ok ? "This phone is on the shop’s internet." : "This phone isn’t on the shop’s internet."}</span>
-								Stand in the shop when you tap Set here.
-							</>
-						}>
-						<Row
-							lead={<IconTile icon={Laptop} />}
-							title="Shop internet"
-							sub={reported(setup.seen_at)}
-							end={<Badge tone={setup.working ? "success" : "warning"}>{setup.working ? "Working" : "Off"}</Badge>}
-						/>
+					<Group title="Where the shop is" help="Stand in the shop when you tap Set here.">
 						<Row
 							lead={<IconTile icon={MapPin} />}
 							title="Shop location"
-							sub={setup.spot_set ? `Backup check, within ${setup.radius_m} m` : "Not set yet"}
+							sub={setup.spot_set ? `Check-in works within ${setup.radius_m} m` : "Not set yet"}
 							end={
 								<Button variant="secondary" size="sm" loading={placing} onClick={setHere}>
 									Set here
@@ -90,7 +76,7 @@ const CheckInPage = () => {
 						/>
 					</Group>
 					<Group title="QR code">
-						<Row lead={<IconTile icon={Printer} />} title="Print the QR" sub="One A5 page for the wall" onClick={() => window.open("/check-in-qr", "_blank")} />
+						<Row lead={<IconTile icon={Printer} />} title="Print the QR" sub="One A4 page for the wall" onClick={() => window.open("/check-in-qr", "_blank")} />
 						<Row
 							lead={<IconTile icon={RefreshCw} />}
 							title="Make a new QR"

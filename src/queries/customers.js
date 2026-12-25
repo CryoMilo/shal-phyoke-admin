@@ -9,7 +9,7 @@ export const customerKeys = {
 	overview: ["customers", "overview"],
 	active: ["customers", "active"],
 	orders: (id) => ["customers", "orders", id],
-	messenger: ["customers", "messenger"],
+	lookAlikes: ["customers", "look-alikes"],
 	coupons: (id) => ["customers", "coupons", id],
 };
 
@@ -22,7 +22,7 @@ export const useCustomerSearch = (query) => {
 export const nextCustomerOffset = (lastPage, pages) =>
 	lastPage.length === api.CUSTOMER_PAGE ? pages.length * api.CUSTOMER_PAGE : undefined;
 
-// filters: { search, sortBy, onlyRepeat }; 50 a page.
+// filters: { search, sortBy, onlyRepeat, onlyApp }; 50 a page.
 export const useCustomers = (filters) =>
 	useInfiniteQuery({
 		queryKey: customerKeys.list(filters),
@@ -46,7 +46,24 @@ export const useUpdateCustomer = () => {
 	});
 };
 
-export const useMessengerChats = (enabled) => useQuery({ queryKey: customerKeys.messenger, queryFn: api.listMessengerChats, enabled });
+export const useLookAlikes = (enabled) => useQuery({ queryKey: customerKeys.lookAlikes, queryFn: api.listLookAlikes, enabled });
+
+export const useNotSame = () => {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: ({ a, b }) => api.markNotSame(a, b),
+		onSuccess: () => client.invalidateQueries({ queryKey: customerKeys.lookAlikes }),
+	});
+};
+
+// Resolves to the merged customer, fresh from the database.
+export const useMergeCustomers = () => {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: async ({ a, b, nameFrom }) => api.getCustomer(await api.mergeCustomers(a, b, nameFrom)),
+		onSuccess: () => client.invalidateQueries({ queryKey: customerKeys.all }),
+	});
+};
 
 export const useCustomerCoupons = (id, enabled) =>
 	useQuery({ queryKey: customerKeys.coupons(id), queryFn: () => api.listCustomerCoupons(id), enabled: !!id && enabled });

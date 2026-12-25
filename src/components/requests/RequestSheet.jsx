@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Bike, Check, Hand, Hourglass, MapPin, Phone, Tag } from "lucide-react";
+import { AlertCircle, Bell, Bike, Check, Hourglass, MapPin, Phone, Tag, Timer } from "lucide-react";
 import CopyableText from "../common/CopyableText";
 import ComboMembers from "../orders/ComboMembers";
 import { GeneralNotes } from "../orders/GeneralNotes";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { posAct } from "../../api/requests";
-import { useStockChecks } from "../../queries/requests";
 import { useOrderPage } from "../../queries/pillow";
 import { DEFAULT_FEES } from "../settings/orderPageSettings";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
-import { CountBar } from "./CountBar";
-import { LinkPicker, LinkRow, MatchRow } from "./LinkCustomer";
-import { linkMessenger } from "../../api/customers";
+import { NameTag } from "../customers/CustomerLine";
+import CustomerPicker from "../customers/CustomerPicker";
+import MergeStep from "../customers/MergeStep";
+import { AskWho, WhoRow } from "./RequestCustomer";
+import { linkMessenger, mergeCustomers, mergeError } from "../../api/customers";
 import { stockPending, tileOf } from "./requestLogic";
 import { StageTag } from "./RequestCard";
 
@@ -118,7 +119,38 @@ const Order = ({ r }) => {
 	);
 };
 
-// One request's sheet: to approve (stock count, fee, Approve), waiting for payment, slip to check (Confirm payment), and Cancel at any stage.
+// Approve found too few left: the request is back with the customer (approved mockup, 2026-12-25).
+export const ShortSheet = ({ r, items, onClose }) => (
+	<Sheet
+		open
+		onOpenChange={(o) => !o && onClose()}
+		title={r.messenger_name ?? "Customer"}
+		description={`${r.fulfilment === "pickup" ? "Pickup" : "Delivery"} · To approve`}
+		footer={
+			<Button variant="secondary" block onClick={onClose}>
+				Close
+			</Button>
+		}>
+		<div className="mb-3 mt-3.5 flex items-center gap-2.5 rounded-box bg-error/10 p-3">
+			<span className="grid size-7 flex-none place-items-center rounded-lg bg-error/25 text-error-content">
+				<AlertCircle className="size-4" aria-hidden />
+			</span>
+			<div className="min-w-0 flex-1">
+				<b>Not enough left</b>
+				{items.map((s) => (
+					<p key={s.name} className="text-[13px] text-base-content/70">
+						{s.name}: needs {s.need}, <b className="text-base-content">{s.left} left</b>.
+					</p>
+				))}
+			</div>
+		</div>
+		<p className="text-sm text-base-content/80">
+			Not approved. The customer is asked to change the cart, and nothing has been paid. The request comes back here when they send it again.
+		</p>
+	</Sheet>
+);
+
+// One request's sheet: to approve (stock, fee, Approve), waiting for payment, slip to check (Confirm payment), and Cancel at any stage.
 export function RequestSheet({ r, onClose }) {
 	const client = useQueryClient();
 	const now = useSeconds(!!r);
@@ -128,14 +160,17 @@ export function RequestSheet({ r, onClose }) {
 	const [fee, setFee] = useState("");
 	const [changeFee, setChangeFee] = useState(false);
 	const [disc, setDisc] = useState("");
-	const [linking, setLinking] = useState(false);
+	const [picking, setPicking] = useState(false);
+	const [other, setOther] = useState(null); // the saved customer about to be merged with this one
+	const [merged, setMerged] = useState(false);
 	const quickFees = useOrderPage().data?.fees ?? DEFAULT_FEES;
-	const handed = !!r && r.status === "approval_wait" && r.count_with === "admin" && stockPending(r);
-	const check = (useStockChecks(handed).data ?? []).find((c) => c.id === r?.id);
+	const [short, setShort] = useState(null); // { r, items }: kept here, as the request leaves the list when it goes back
 
 	useEffect(() => {
 		setCancelling(false);
-		setLinking(false);
+		setPicking(false);
+		setOther(null);
+		setMerged(false);
 		setReason("");
 		setFee("");
 		setChangeFee(false);
@@ -144,16 +179,27 @@ export function RequestSheet({ r, onClose }) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [r?.id]);
 
+	if (short)
+		return (
+			<ShortSheet
+				{...short}
+				onClose={() => {
+					setShort(null);
+					onClose();
+				}}
+			/>
+		);
 	if (!r) return <Sheet open={false} onOpenChange={onClose} title="" />;
 
 	const act = async (route, body) => {
 		setBusy(route);
 		try {
-			for (const b of Array.isArray(body) ? body : [body]) await posAct(route, { draft: r.id, ...b });
-			if (route !== "fee" && route !== "count" && route !== "match") onClose();
+			await posAct(route, { draft: r.id, ...body });
+			if (route !== "fee" && route !== "match") onClose();
 		} catch (e) {
-			if (e.code === "taken") showToast.error("That customer is on another Messenger now. Pick again.");
-			else if (e.code === "no_longer" || e.code === "not_yours") {
+			if (e.code === "short") setShort({ r, items: e.short });
+			else if (e.code === "taken") showToast.error(mergeError(e.code));
+			else if (e.code === "no_longer") {
 				showToast.error("Already handled");
 				onClose();
 			} else showToast.error(e.message);
@@ -165,41 +211,45 @@ export function RequestSheet({ r, onClose }) {
 
 	const t = tileOf(r, new Date(now));
 	const name = r.messenger_name ?? "Customer";
-	const sub = r.fulfilment === "pickup" ? "Pickup" : "Delivery";
+	const sub = r.fulfilment === "pickup" ? "Pickup" : ["Delivery", r.address].filter(Boolean).join(" · ");
 
-	// Put this Messenger on an old customer (mockup L2). "Change" first takes it off the customer it is on,
-	// so nobody is merged or deleted from here.
-	const link = async (c) => {
-		// Never take a customer off another Messenger from here: that customer's app would lose them.
-		if (c.messenger_psid && c.messenger_psid !== r.psid) return showToast.error(`${c.name} is on another Messenger. Unlink it in Customers first.`);
-		setBusy("link");
+	// The person on this request: their saved customer, or somebody who has none yet.
+	const me = r.customer ?? { pending: true, name, messenger_psid: r.psid, phone: r.phone, delivery_address: r.fulfilment === "delivery" ? r.address : null };
+	const merge = async (keep) => {
+		const keepOld = keep.id === other.id;
+		setBusy("merge");
 		try {
-			if (r.customer) await linkMessenger(r.customer.id, null);
-			await linkMessenger(c.id, r.psid);
-			showToast.success(`Linked to ${c.name}`);
-			setLinking(false);
+			if (r.match_open) await posAct("match", { draft: r.id, customer: other.id, keep_old: keepOld });
+			else if (r.customer) await mergeCustomers(r.customer.id, other.id, keep.id);
+			else await linkMessenger(other.id, r.psid, keepOld);
+			showToast.success(`Merged into ${keep.name}`);
+			setMerged(true);
+			setPicking(false);
 		} catch (e) {
-			showToast.error(e.message);
+			showToast.error(mergeError(e.code) ?? e.message);
 		} finally {
+			setOther(null);
 			setBusy(null);
 			client.invalidateQueries({ queryKey: ["requests"] });
 			client.invalidateQueries({ queryKey: ["customers"] });
 		}
 	};
 
-	if (linking)
+	if (other) return <MergeStep x={me} y={other} busy={busy === "merge"} onCancel={() => setOther(null)} onMerge={merge} />;
+
+	if (picking)
 		return (
 			<Sheet
 				open
 				onOpenChange={(o) => !o && onClose()}
-				title={`Link ${name} to a customer`}
-				description="Their Messenger goes on the customer you pick, with every past order."
+				title={`Who is ${me.name}?`}
+				description="Pick their other name"
 				footer={
-					<Button variant="secondary" disabled={busy === "link"} onClick={() => setLinking(false)}>
+					<Button variant="secondary" onClick={() => setPicking(false)}>
 						Back
 					</Button>
 				}>
-				<LinkPicker r={r} busy={busy === "link"} onPick={link} />
+				<CustomerPicker who={me} onPick={setOther} />
 			</Sheet>
 		);
 
@@ -235,15 +285,16 @@ export function RequestSheet({ r, onClose }) {
 		);
 
 	const pending = stockPending(r);
+	const uncounted = (r.asks ?? []).filter((a) => a.answer === null).length;
 	const delivery = r.fulfilment === "delivery";
 	const approvable = !r.match_open && !pending && (!delivery || r.fee_done === true);
 	const why = r.match_open
-		? "Waiting for the customer match"
+		? "Settle the customer first"
 		: !approvable && `Waiting for ${[pending && "the stock count", delivery && !r.fee_done && "the fee"].filter(Boolean).join(" and ")}`;
 	const done = t.tone === "done";
 	const cancelBtn = !done && (
 		<Button variant="danger" disabled={!!busy} onClick={() => setCancelling(true)}>
-			Cancel…
+			Cancel
 		</Button>
 	);
 
@@ -251,7 +302,7 @@ export function RequestSheet({ r, onClose }) {
 		<Sheet
 			open
 			onOpenChange={(o) => !o && onClose()}
-			title={name}
+			title={<NameTag c={{ name, messenger_psid: r.psid }} className="justify-center" />}
 			description={sub}
 			action={<StageTag tone={t.tone}>{STAGE[r.status] ?? t.badge}</StageTag>}
 			footer={
@@ -300,9 +351,9 @@ export function RequestSheet({ r, onClose }) {
 
 			<div className={r.status === "approval_wait" && !t.reminded ? "" : "mt-3"}>
 				{!done && r.match_open ? (
-					<MatchRow r={r} busy={busy === "match"} onLink={(c) => act("match", { customer: c.id })} onNew={() => act("match", { customer: null })} />
+					<AskWho r={r} busy={busy === "match"} onMerge={setOther} onNew={() => act("match", { customer: null })} />
 				) : (
-					!done && r.psid && <LinkRow r={r} onPick={() => setLinking(true)} />
+					!done && r.psid && <WhoRow name={name} customer={r.customer} merged={merged} onPick={() => setPicking(true)} />
 				)}
 				<Order r={r} />
 			</div>
@@ -311,38 +362,29 @@ export function RequestSheet({ r, onClose }) {
 
 			{r.status === "approval_wait" && (
 				<>
-					{handed ? (
-						<>
-							<div className="mt-3 flex items-center gap-2 rounded-field bg-secondary/20 px-3 py-2 text-[13px] font-medium text-secondary-content">
-								<Hand className="size-4 flex-none" aria-hidden />
-								Staff didn't count in 2 minutes. Count it yourself.
-							</div>
-							{check && (
-								<CountBar
-									inline
-									check={check}
-									title="Stock check"
-									clock={r.count_at ? clock(now - Date.parse(r.count_at)) : null}
-									busy={busy === "count"}
-									onSend={(rows) => act("count", rows)}
-								/>
-							)}
-						</>
+					<div className="mb-1.5 mt-3.5 text-xs font-semibold text-muted">Checks</div>
+					{pending ? (
+						<Chk
+							tone="bg-base-300"
+							icon={<Spin />}
+							title="Stock"
+							sub={`${uncounted} item${uncounted === 1 ? "" : "s"} to count in Active orders`}
+							right={r.count_at && <span className="font-mono text-xs font-semibold text-muted">{clock(now - Date.parse(r.count_at))}</span>}
+						/>
 					) : (
-						<>
-							<div className="mb-1.5 mt-3.5 text-xs font-semibold text-muted">Checks</div>
-							{pending ? (
-								<Chk
-									tone="bg-base-300"
-									icon={<Spin />}
-									title="Stock"
-									sub={`Staff are counting ${r.asks.filter((a) => a.answer === null).length} item${r.asks.filter((a) => a.answer === null).length === 1 ? "" : "s"}`}
-									right={r.count_at && <span className="font-mono text-xs font-semibold text-muted">{clock(now - Date.parse(r.count_at))}</span>}
-								/>
-							) : (
-								<Chk tone={OK} icon={<Check className="size-4" aria-hidden />} title="Stock" sub={(r.asks ?? []).length ? "Counted: enough" : "No dish here needs a count"} />
-							)}
-						</>
+						!r.cooking?.length && <Chk tone={OK} icon={<Check className="size-4" aria-hidden />} title="Stock" sub={(r.asks ?? []).length ? "Counted: enough" : "No dish here needs a count"} />
+					)}
+					{r.cooking?.length > 0 && (
+						<Chk
+							tone="bg-base-300"
+							icon={<Timer className="size-4" aria-hidden />}
+							title={<b>Waits for the new batch</b>}
+							sub={r.cooking.map((c) => (
+								<span key={c.name} className="block">
+									{c.name} ×{c.qty} · {Date.parse(c.until) > now ? <>ready in <b className="tabular-nums text-base-content">{clock(Date.parse(c.until) - now)}</b></> : "being counted"}
+								</span>
+							))}
+						/>
 					)}
 					{delivery &&
 						(r.fee_done && !changeFee ? (
@@ -414,7 +456,7 @@ export function RequestSheet({ r, onClose }) {
 							className="h-9 w-20 rounded-field border-[1.5px] border-base-300 bg-base-100 text-center text-[15px] font-bold outline-none focus:border-primary"
 						/>
 					</form>
-					{why && <p className="mt-3 text-right text-xs text-muted">{why}</p>}
+					{why && <p className={`mt-3 text-xs text-muted ${r.match_open ? "text-center" : "text-right"}`}>{why}</p>}
 				</>
 			)}
 		</Sheet>

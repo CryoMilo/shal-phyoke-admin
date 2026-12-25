@@ -30,16 +30,16 @@ vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("../../../utils/toastUtils", () => ({ showToast: toast }));
 import CheckInPage from "../CheckInPage";
+import { renderSVG } from "uqr";
 import CheckInPrint from "../../CheckInPrint";
 
-const at = (min) => new Date(Date.now() - min * 60_000).toISOString();
 const place = (accuracy) =>
 	Object.defineProperty(navigator, "geolocation", {
 		configurable: true,
 		value: { getCurrentPosition: (ok, no) => (accuracy ? ok({ coords: { latitude: 13.7, longitude: 100.5, accuracy } }) : no({ code: 1 })) },
 	});
 beforeEach(() => {
-	q.setup = { seen_at: at(1.2), working: true, spot_set: true, radius_m: 150, code: "abc123", here_ok: true };
+	q.setup = { spot_set: true, radius_m: 50, code: "abc123" };
 	window.print = vi.fn();
 	window.open = vi.fn();
 });
@@ -49,19 +49,13 @@ afterEach(() => {
 });
 
 describe("Settings › Staff check-in", () => {
-	it("shows the laptop, the spot and whether this phone is at the shop", () => {
+	it("shows the spot, set or not, and nothing about the internet", () => {
 		render(<CheckInPage />);
-		expect(screen.getByText("Laptop reported 1 minute ago")).toBeTruthy();
-		expect(screen.getByText("Working")).toBeTruthy();
-		expect(screen.getByText("This phone is on the shop’s internet.")).toBeTruthy();
-		expect(screen.getByText("Backup check, within 150 m")).toBeTruthy();
-	});
-	it("shows a quiet laptop and an unset spot", () => {
-		q.setup = { ...q.setup, seen_at: at(25), working: false, spot_set: false, here_ok: false };
+		expect(screen.getByText("Check-in works within 50 m")).toBeTruthy();
+		expect(screen.queryByText(/internet/)).toBeNull();
+		cleanup();
+		q.setup = { ...q.setup, spot_set: false };
 		render(<CheckInPage />);
-		expect(screen.getByText("No report for 25 minutes")).toBeTruthy();
-		expect(screen.getAllByText("Off")).toHaveLength(2); // the laptop, and lateness
-		expect(screen.getByText("This phone isn’t on the shop’s internet.")).toBeTruthy();
 		expect(screen.getByText("Not set yet")).toBeTruthy();
 	});
 	it("saves the spot, but not from a phone that can't place itself", async () => {
@@ -128,10 +122,11 @@ describe("Settings › Staff check-in, lateness", () => {
 });
 
 describe("the printed QR", () => {
-	it("draws the shop's code", () => {
+	it("draws the shop's code, with the steps in Burmese", () => {
 		const { container } = render(<CheckInPrint />);
-		expect(container.querySelector("svg")).toBeTruthy();
-		expect(screen.getByText("Staff check-in")).toBeTruthy();
+		expect(renderSVG("abc123", { ecc: "M", border: 2 })).toContain(container.querySelector(".qr path").getAttribute("d"));
+		expect(screen.getByText("ဝန်ထမ်း Check in / out")).toBeTruthy();
+		expect(screen.getAllByRole("listitem")).toHaveLength(3);
 		fireEvent.click(screen.getByRole("button", { name: "Print / Save as PDF" }));
 		expect(window.print).toHaveBeenCalled();
 	});

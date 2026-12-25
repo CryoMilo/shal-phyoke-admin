@@ -92,3 +92,29 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only. Needs P
 5. print-bridge: merge `feat/stock-check-sound` (placeholder sound = the phone clip), then on the shop laptop `git pull` and `pm2 restart all`.
 6. Tell staff: a black "Stock Check Request" box at the top of Active orders means count the listed dishes and Send; the first phone wins. Tell admins: app orders now live in Order requests (orange = approve, violet = slip to check, blue = waiting for the customer); Telegram only sends notices, with no buttons.
 7. Rollback: Settings › Pillow › Orders by back to "Gemini reads orders", or switch Pillow off. The tables and page can stay.
+
+## Stock check rebuild (feat/stock-check)
+
+Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
+
+1. `supabase db push --linked`: `20261226100000_stock_moves`, `101000_stock_states`, `102000_stock_reads`, `103000_stock_cleanup`, `104000_merge_customers`, `105000_help_check_in`.
+2. Deploy `messenger` right after: the old function and the new database don't fit together.
+3. Merge `develop` to `main`; both Netlify sites rebuild.
+4. Menu › Shared items: drumsticks "Count this item" and "Cooked again when it runs out"; Giant chicken and dough sticks "Count this item" only. Until then no shared item is counted.
+5. Reload the POS on every shop phone and tablet: an old page can't answer stock checks any more.
+6. Tell staff: a number replaces Enough / Fewer / None. "Ran out" asks for a cooking time or No more today. "Ready" means count the whole batch, also what is already ordered.
+7. Customers: go through "may be the same person" (7 pairs on 2026-12-25). Merging can't be undone.
+
+### Help check-in (same release)
+
+1. After the push, deploy `telegram` and `purge-proofs` (both `--use-api --no-verify-jwt`).
+2. Wobble's Approve button. Damian first makes a new token in BotFather (`/revoke`, the old one was printed in a chat), then in his own terminal (nothing is shown or saved):
+
+   ```bash
+   read -s "T?New Wobble token: "; W=$(openssl rand -hex 32); supabase secrets set --project-ref wazdjgkqktpujssfnsht WOBBLE_TOKEN="$T" WOBBLE_WEBHOOK_SECRET="$W" && curl -s "https://api.telegram.org/bot$T/setWebhook" -d url=https://wazdjgkqktpujssfnsht.supabase.co/functions/v1/telegram/wobble -d secret_token="$W" -d 'allowed_updates=["callback_query"]'; unset T W
+   ```
+
+   It must answer `"ok":true`. Until then the messages arrive but Approve does nothing; the app still works.
+3. Settings › Staff check-in: stand in the middle of the shop and tap Set here (the circle is now 50 m).
+4. Try one Help check-in on a phone: photo, Telegram message, Approve, the photo in Employees › Check-ins.
+5. print-bridge `feat/shop-ping` is not needed any more; leave it unmerged.

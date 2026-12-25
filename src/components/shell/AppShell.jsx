@@ -26,7 +26,7 @@ const AppShell = () => {
 					<aside className="sticky top-0 h-dvh w-64 shrink-0 border-r border-base-300 bg-base-100">
 						<SidebarNav onChangePin={openChangePin} />
 					</aside>
-					<main className="flex-1 min-w-0 p-4 overflow-x-hidden">
+					<main className="flex-1 min-w-0 p-4 overflow-x-clip">
 						<Outlet />
 					</main>
 				</div>

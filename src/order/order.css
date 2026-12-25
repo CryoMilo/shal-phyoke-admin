@@ -141,6 +141,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .line .q{width:26px;height:26px;font-weight:800;font-size:12.5px;display:grid;place-items:center;flex:none;margin-top:2px}
 .line .mmn{font-size:14.5px;line-height:1.5}
 .line .sub{font-size:12px;line-height:1.45;margin-top:1px}
+.line .waits{display:flex;gap:5px;align-items:center;font-weight:700;color:var(--ink)}
+.line .waits svg{width:14px;height:14px}
 .line .p{font-size:14px;white-space:nowrap}
 .line .qs{display:inline-flex;align-items:center;gap:2px}
 .line .qs button{width:34px;height:34px;display:grid;place-items:center}

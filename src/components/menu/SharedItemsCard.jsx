@@ -3,12 +3,25 @@ import { Link2, Plus } from "lucide-react";
 import { useMenuItems, useToggleShared } from "../../queries/menu";
 import { Group, IconTile, Row, Switch } from "../settings/parts";
 import SharedItemSheet from "./SharedItemSheet";
+import { waitMin } from "../../utils/waitingTimeUtils";
 
 export const OutTag = () => (
 	<span className="mr-1 inline-flex h-5 items-center rounded-full bg-error/12 px-[7px] align-middle text-[11.5px] font-semibold text-error">Out</span>
 );
 
-const dishCount = (n, inStock) => (inStock ? `${n} ${n === 1 ? "dish uses it" : "dishes use it"}` : `${n} ${n === 1 ? "dish" : "dishes"} off`);
+const dishCount = (n) => `${n} ${n === 1 ? "dish" : "dishes"}`;
+const stockText = (s) =>
+	!s.counted
+		? null
+		: s.left == null
+			? "Not counted yet"
+			: s.state === "cooking"
+				? `Cooking · ${waitMin(s.cook_until)} min`
+				: s.left > 0
+					? `${s.left} left`
+					: s.state === "out"
+						? "Ran out"
+						: "Sold out today";
 
 // The Menu page's Shared items (docs/overhaul/mockups/2026-12-20-shared-items.html): one switch for something
 // several dishes use. Off holds every dish that uses it out; the dishes keep their own switches.
@@ -33,8 +46,16 @@ const SharedItemsCard = () => {
 						}
 						sub={
 							<>
-								{!s.in_stock && <OutTag />}
-								<span>{dishCount(s.dish_ids.length, s.in_stock)}</span>
+								{!s.in_stock ? (
+									<>
+										<OutTag />
+										{dishCount(s.dish_ids.length)} off
+									</>
+								) : (
+									<>
+										{stockText(s) ? <b className="text-base-content">{stockText(s)}</b> : "Not counted"} · {dishCount(s.dish_ids.length)}
+									</>
+								)}
 							</>
 						}
 						onClick={() => open(s)}

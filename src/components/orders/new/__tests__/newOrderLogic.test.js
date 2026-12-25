@@ -77,6 +77,5 @@ describe("canAdd", () => {
 		expect(canAdd({ left: 3 }, 2)).toBe(true);
 		expect(canAdd({ left: 3 }, 3)).toBe(false);
 	});
-	it("a dish on hold for an order page customer can't be added", () => expect(canAdd({ left: 2, held: true }, 0)).toBe(false));
 	it("an uncounted dish always can", () => expect(canAdd({ left: null }, 40)).toBe(true));
 });

@@ -1436,3 +1436,58 @@ Damian asked for the Pillow mascot on the Order App's loading screen (mockup fir
 Damian picked A, the speech bubble, and said Pillow blended into the background. The mockup now has a warmer tone and out-of-focus dots behind Pillow, plus a soft shadow on the floor. Waiting for his OK to build.
 
 Damian said to build the Pillow loading screen, and it is in the Order App exactly as in the mockup. Not released yet; it goes out with the security update when Damian gives the go.
+
+Damian said "Release it all". The security update, the Pillow loading screen, the tab and address fixes and the stock check routing all went live around 01:20 while the shop was closed. Everything checkable from outside works; Damian still needs to try signing in and one order on a phone.
+
+Damian could not see the greeting picture he uploaded. The picture is saved, on, and opens fine; it was uploaded two minutes after Pillow last greeted that chat, and only the first greeting in 12 hours carries it. Offered to clear that chat’s greeting records so it can be tested now.
+
+**2026-12-25 (afternoon), stock check analysis.** Damian asked what the current stock check system is for and where its loopholes are. Read-only: code, database rules and live data; nothing changed. Purpose: stop app customers paying for food that has run out, and keep one "left" number across dishes that share an ingredient. Main loopholes found: "Enough" saves no count and no hold; a request with known counts is not held until Approve, and Approve does not check again; 12 dishes that use a shared item are not ticked for a check (all four fried pork dishes among them), and the ask's "needs" leaves them out; the count stops at 20 while drumsticks and the mont phat item sell more than 20 on most days, so the POS can say Sold out too early; one count lasts all day with no top-up for new cooking; dishes added to an open order after a count are not taken off; after 2 minutes only admins can answer but the message goes to Staff; nobody's name is kept on a count. Recommended: hold from the moment the request is sent, check at Approve, count all linked dishes, raise the 20 limit, let staff count in the morning and add new batches. Waiting for his go on a mockup.
+
+**2026-12-25, stock check ideas from Damian compared with the analysis.** His facts: drumsticks are fried again when they run out; giant thighs and dough sticks are fried once a day; mont phat and fried pork last all day and need no count; food is pre-cooked, so "already promised" (6) and "was it cooked" (9) are dropped, and so is the name on a count (10). His ideas: a refill flag per shared item, with a new check when it runs out; the Order App says "Temporarily out" with a wait time that staff and admins set; stock checks for admins in the POS too; staff can fix counts in menu management; check the cart again at submit, dine-in comes first; show what is left on every POS dish. Compared with the code; open point is whether a dine-in sale may take food held for an app customer.
+
+**2026-12-25, stock check fixes staged.** Damian staged every idea from the comparison table for fixing except dine-in priority, and wants "Cooking" instead of "Frying". He asked what I really suggest for dine-in: Approve is the line. Before it dine-in may take the food; after it the food is kept for the app customer. Waiting for his yes, then the mockup.
+
+**2026-12-25, stock check mockup.** Damian agreed that Approve is the line for dine-in priority and asked for a mockup of the changed parts only. Drawn: the Stock Check card (first count, ran out, cooking, time is up), POS dishes with what is left, shared items in menu management, the Order App's "Temporarily out" and the cart sent back, and Approve finding too few. One change he did not ask for, pointed out to him: a number replaces Enough / Fewer / None. Waiting for his approval, then plan and build.
+
+**2026-12-25, stock check mockup round 2.** Damian: cooking time from presets only (5, 10, 15, 20, 30, 45 min, 1 hour), and customers can put a temporarily out item in the cart and order it, with the wait growing by the cooking timer. Mockup updated: presets, orderable row, cart with the extra wait, status page wait, new batch count minus app orders, and what the admin sees at Approve. Asked whether tables may order cooking items in the POS too. Waiting for approval.
+
+**2026-12-25, tables too; design and plan written.** Damian: tables can also order an item while it cooks. Mockup updated ("Cooking · 12 min" can be tapped in the POS, "5 already ordered" counts tables and app). I wrote the design and a 7-task plan. My calls are listed in the design: no ordering before a time is picked, minutes rounded up and never under 5, three sounds, a small batch sends back only orders without a slip and tells Admins, uncounted extras and set parts are asked about too, the hand-over setting goes. Waiting for approval to build.
+
+**2026-12-25, sign-in page brainstorm.** Damian paused the stock check build to revamp the admin sign-in page first; both get built together. I drew three looks for phone and computer, with staff, admin and wrong PIN states: A the table (his dish cutouts on white), B Pillow behind the card on yellow, C the logo's cart as the card. The username and PIN boxes and the words stay. I recommended A. Waiting for his pick.
+
+## 2026-12-25: stock check rebuild built
+Damian asked to build the stock check fixes first and leave the sign-in page for later. All seven tasks of the plan are built on `feat/stock-check`: the stock ledger, the two switches per shared item, the cooking timer, the second check at Approve, the Order App and status page waits, the Stock Check card for staff and admins, what is left on every counted dish, and Menu management. The "hand to admins after 2 min" switch is gone. Nothing was pushed or released; the final review waits for his approval.
+Claude's calls: no ordering before a time is picked; waits rounded up and never under 5 minutes; one card per item even when several orders wait for it; "Ran out" on a dish until someone answers, "Sold out" when it is done for the day; "Not counted yet" in Menu for a counted item without a number; slip, paid and POS orders are never changed when a batch is too small.
+
+## 2026-12-25: sign-in page built
+Damian picked B, Pillow at the counter, and asked to build it with the stock check. Built from the mockup on the same branch: yellow page, Pillow waving behind the card on phones and beside it on wider screens. Fields, words and sign-in itself are unchanged. The old round logo header and its unused `src/assets/logo.png` are gone. He also asked for the dev servers.
+
+## 2026-12-25: merge customers instead of linking (proposal)
+Damian wants merging, not linking: one name with the Messenger icon holding all past data. Finding: the request card's Link/Change unlinks the current customer first and leaves it behind as a second name; only Customers > Link a Messenger chat merges. Proposed one merge used in both places, the app order's name kept, the old name still findable, and a confirm step. Waiting for his answer; nothing built.
+
+## 2026-12-25: customer list and merge mockup
+Damian asked for a better customer list and a merge flow on both the customer page and the order request. Mockup made: list with on-page filters, a look-alikes row, details beside the list on computers, one shared "see the result" merge screen with a choice of which name stays (Order App name picked first). Waiting for approval; nothing built.
+
+## 2026-12-25 (evening): customer list and merging built
+
+Damian: "Approve, build it" for the customer list and merge mockup. Built on `feat/stock-check` with the stock check and sign-in, nothing released.
+
+Two saved names now become one customer, from Customers (Merge with another customer, or the "may be the same person" row) and from an order request ("Is this Ma Aye?", or Merge by hand). The result is shown before merging, the Order App name is picked first, and the old name still finds the person. The old request card unlinked first and left a second name; that path is gone.
+
+Calls made while building: the same phone under another name also counts as a possible match (the mockup shows one); if the admin keeps the old name, later app orders don't rename the customer; two customers with their own Messengers can't be merged; the "Link a Messenger chat" screen is gone from Customers, Unlink sits in Edit; a merged customer has no Merge row (as drawn), a third name is merged from its own page; the request sheet keeps its phone and address box, stock and fee rows, which the mockup had only sketched.
+
+After the commit a security review flagged two gaps, both fixed before release: a name typed in the Order App could have become an "old name" that POS orders match on, and a typed phone alone could suggest a merge. Now only an admin merge adds old names, and a possible match needs two of phone, name and place.
+
+## 2026-12-25 (night): staff without a phone
+
+Damian asked how staff without a phone should check in (one lost theirs). Today an admin can add the time, or approve a request from a coworker's phone. He then decided: drop the shop Wi-Fi check, keep the location radius small, and add "Help check-in" on a coworker's phone with a live photo (only a Take photo button), sent to the Admins group by Wobble without the character voice, with Approve, and shown in the admin list. Mockup drawn: `mockups/2026-12-25-help-check-in.html`. My calls in it: 50 m, a "Take again / Send" step, check-out too, failed normal check-ins also go to Telegram, Decline only in the POS.
+
+Damian approved the mockup ("Approve, build it"). Built on `feat/stock-check`: location-only check-in within 50 m, Help check-in with a live photo, Wobble's message with Approve, the photo in the admin list. Calls I made: the photo uploads the moment it is taken so the server's clock sets the time; photos go after 60 days; every waiting check-in is posted; people waiting are no longer also listed under "Not in yet"; "Location only" badges removed; Set here now needs a phone reading of 50 m or better; the texts are fixed, not in Bot alerts. Release needs a webhook for Wobble and a new token.
+
+Damian asked for the check-in QR print in the Neo-brutalism style, with Pillow (waiting picture) behind the card and Burmese instructions, 3 designs to choose from. Drew A (yellow, big Pillow, three step tiles), B (steps top to bottom, ending at the QR) and C (green, a time card with a speech bubble). The QR in the mockups is made up. Waiting for his pick.
+
+Damian picked design A with the "ရောက်ပြီလား?" bubble from C. Combined mockup drawn (Pillow moved a little left to make room). Waiting for his approval to build.
+
+Damian approved the final QR print ("Approve, build it"). Built in the print page; a real A5 PDF matches the mockup on one page and its QR scans. The old print keeps working because the code did not change.
+
+Damian: the QR print is for A4, not A5; then merge to develop. Changed to A4 (same design, larger), and merged the whole `feat/stock-check` branch through a pull request.

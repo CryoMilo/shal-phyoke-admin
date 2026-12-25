@@ -29,6 +29,7 @@ export const STRINGS = {
 		hero_collected: "ယူသွားပြီးပါပြီ။ ကျေးဇူးပါ!",
 		hero_collected_sub: "နောက်လည်း လာခဲ့ပါဦး",
 		eta: "{range} မိနစ်လောက် ကြာပါမယ်",
+		item_wait: "{name} ရဖို့ {n} မိနစ်လောက်", // draft
 		step_cooking: "ချက်နေပါတယ်",
 		step_on_the_way: "လမ်းမှာ",
 		step_picked_up: "Rider ယူသွားပြီ",
@@ -83,6 +84,7 @@ export const STRINGS = {
 		hero_collected: "Collected. Thank you!",
 		hero_collected_sub: "See you again soon",
 		eta: "About {range} min",
+		item_wait: "{name}: ready in about {n} min",
 		step_cooking: "Cooking",
 		step_on_the_way: "On the way",
 		step_picked_up: "Picked up by rider",
@@ -137,6 +139,7 @@ export const STRINGS = {
 		hero_collected: "รับเรียบร้อย ขอบคุณ!",
 		hero_collected_sub: "แล้วพบกันใหม่",
 		eta: "ประมาณ {range} นาที",
+		item_wait: "{name}: อีกประมาณ {n} นาที",
 		step_cooking: "กำลังทำ",
 		step_on_the_way: "กำลังไปส่ง",
 		step_picked_up: "ไรเดอร์รับแล้ว",

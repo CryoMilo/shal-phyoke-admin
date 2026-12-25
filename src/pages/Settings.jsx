@@ -82,7 +82,7 @@ const Settings = () => {
 					sub={access ? `Admin ${access.permissions.admin.length} pages · Staff ${access.permissions.staff.length} pages` : " "}
 					onClick={() => go({ to: "/settings/access" })}
 				/>
-				<Row lead={<IconTile icon={QrCode} />} title="Staff check-in" sub="Shop internet, QR code, phones" onClick={() => go({ to: "/settings/check-in" })} />
+				<Row lead={<IconTile icon={QrCode} />} title="Staff check-in" sub="Shop location, QR code, phones" onClick={() => go({ to: "/settings/check-in" })} />
 			</Group>
 			<Group title="Deliveries">
 				<Row lead={<IconTile icon={MessageSquare} />} title="Dispatch message" sub="Pickup directions, drop off, call" onClick={() => go({ to: "/settings/dispatch" })} />

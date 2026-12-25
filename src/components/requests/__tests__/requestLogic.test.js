@@ -34,8 +34,8 @@ describe("cardOf (Order requests cards, mockup B1)", () => {
 		expect(cardOf({ ...base, status: "cancelled" }, now).section).toBe("ended");
 	});
 	it("approve waits for the count; a delivery without a fee asks for one", () => {
-		const counting = cardOf({ ...base, count_with: "staff", count_at: "2026-12-23T06:59:19Z", asks: [{ answer: null }] }, now);
-		expect(counting.chips[0]).toEqual({ icon: "count", text: "Staff counting 0:41", tone: "" });
+		const counting = cardOf({ ...base, count_at: "2026-12-23T06:59:19Z", asks: [{ answer: null }] }, now);
+		expect(counting.chips[0]).toEqual({ icon: "count", text: "Counting 0:41", tone: "" });
 		expect(counting.primary).toEqual({ label: "Approve", route: "approve", off: true });
 		const fee = cardOf({ ...base, fulfilment: "delivery", fee_done: false }, now);
 		expect(fee.chips).toEqual([{ icon: "count", text: "Stock", tone: "ok" }, { icon: "bike", text: "Fee needed", tone: "need" }]);

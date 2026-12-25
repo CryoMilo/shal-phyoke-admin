@@ -57,7 +57,7 @@ const inProgressOrders = new Set();
 const NO_ORDERS = [];
 
 const ActiveOrdersTab = () => {
-	const { isAdmin, role } = useAuth();
+	const { isAdmin } = useAuth();
 	const recordStaffTrip = useRecordStaffTrip();
 	const recordBoltDelivery = useRecordBolt();
 
@@ -177,8 +177,8 @@ const ActiveOrdersTab = () => {
 
 	return (
 		<div className="space-y-8 pb-20">
-			{/* Staff only: counts Pillow needs for an app order, above everything else (approved mockup S1). */}
-			{role === "staff" && <StockCheckSection />}
+			{/* Staff and admins: counts, items that ran out and what cooks, above everything else (approved mockup, 2026-12-25). */}
+			<StockCheckSection />
 			{/* SECTION 1: SINGULAR ORDERS (Takeaway, Pickup & Delivery) */}
 			<section>
 				<div className="flex flex-wrap justify-between items-center gap-2 mb-4">

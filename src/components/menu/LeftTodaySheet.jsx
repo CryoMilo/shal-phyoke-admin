@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { useSetStock } from "../../queries/menu";
+import { useSetDishStock } from "../../queries/menu";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 
 // How many of a dish that counts itself are left today. Blank: not counted.
 const LeftTodaySheet = ({ dish, onClose }) => {
-	const set = useSetStock();
+	const set = useSetDishStock();
 	const [left, setLeft] = useState(dish.left == null ? "" : String(dish.left));
-	const save = () => set.mutateAsync({ kind: "dish", id: dish.id, count: left === "" ? null : Number(left) }).then(onClose, () => {});
+	const save = () => set.mutateAsync({ id: dish.id, count: left === "" ? null : Number(left) }).then(onClose, () => {});
 	return (
 		<Sheet
 			open

@@ -4,42 +4,114 @@ import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/re
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "../../../api/client";
 
-const api = vi.hoisted(() => ({ listStockChecks: vi.fn(), posAct: vi.fn() }));
-vi.mock("../../../api/requests", () => api);
+const api = vi.hoisted(() => ({ posAct: vi.fn(), stockBoard: vi.fn() }));
+vi.mock("../../../api/requests", () => ({ posAct: api.posAct }));
+vi.mock("../../../api/stock", () => ({ stockBoard: api.stockBoard }));
 vi.mock("../../../utils/toastUtils", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
 import { showToast } from "../../../utils/toastUtils";
 import { StockCheckSection } from "../StockCheckSection";
 
-const check = {
-	id: "d1",
-	count_at: new Date().toISOString(),
-	asks: [{ index: 0, kind: "dish", source_id: "m1", name: "မုန့်ဟင်းခါး", need: 1, dishes: [] }],
+// The Stock Check card, the same for staff and admins (approved mockup, 2026-12-25).
+const at = (min) => new Date(Date.now() + min * 60_000).toISOString();
+const ask = (over) => ({ index: 0, kind: "shared", source_id: "s1", name: "Drumstick", need: 3, dishes: [], used: [{ as: "dish", line: "Drum dish", qty: 3, each: 1 }], ...over });
+const EMPTY = { asks: [], items: [] };
+const item = (over) => ({ asks: [], items: [{ id: "s1", name: "Drumstick", state: "out", since: at(0), until: null, ordered: 0, ...over }] });
+const show = (board) => {
+	api.stockBoard.mockResolvedValueOnce(board).mockResolvedValue(EMPTY);
+	return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><StockCheckSection /></QueryClientProvider>);
 };
-const show = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><StockCheckSection /></QueryClientProvider>);
+const btn = (name) => screen.getByRole("button", { name });
+const box = () => screen.getByLabelText("How many now");
 
-describe("StockCheckSection", () => {
-	beforeEach(() => vi.clearAllMocks());
-	afterEach(cleanup);
-	it("shows the dishes to count, and nothing about the customer", async () => {
-		api.listStockChecks.mockResolvedValue([check]);
-		show();
-		expect(await screen.findByText("မုန့်ဟင်းခါး")).toBeTruthy();
-		expect(screen.getByText("Stock Check Request")).toBeTruthy();
-		expect(screen.queryByText(/Minzayya|฿/)).toBeNull();
+beforeEach(() => {
+	vi.resetAllMocks();
+	api.posAct.mockResolvedValue();
+});
+afterEach(cleanup);
+
+describe("the first count", () => {
+	it("is a number, empty at first, with no limit of 20", async () => {
+		show({ asks: [{ id: "d1", count_at: at(0), asks: [ask()] }], items: [] });
+		expect(await screen.findByText("Count what's left")).toBeTruthy();
+		expect(screen.getByText("This app order needs 3")).toBeTruthy();
+		expect(screen.queryByText("Enough")).toBeNull();
+		expect(box().value).toBe("");
+		expect(btn(/Send count/).disabled).toBe(true);
+		fireEvent.change(box(), { target: { value: "25" } });
+		fireEvent.click(btn(/Send count/));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("count", { draft: "d1", index: 0, n: 25 }));
+		await waitFor(() => expect(screen.queryByText("Count what's left")).toBeNull());
 	});
-	it("renders nothing with no checks", async () => {
-		api.listStockChecks.mockResolvedValue([]);
-		const { container } = show();
-		await waitFor(() => expect(api.listStockChecks).toHaveBeenCalled());
+	it("two orders waiting for the same item are one card", async () => {
+		show({ asks: [{ id: "d1", count_at: at(0), asks: [ask()] }, { id: "d2", count_at: at(0), asks: [ask({ need: 2 }), ask({ index: 1, source_id: "s2", name: "Dough" })] }], items: [] });
+		expect(await screen.findByText("App orders need 3 + 2")).toBeTruthy();
+		expect(screen.getAllByText("Count what's left").length).toBe(2);
+	});
+	it("0 can be sent", async () => {
+		show({ asks: [{ id: "d1", count_at: at(0), asks: [ask()] }], items: [] });
+		fireEvent.click(await screen.findByRole("button", { name: "0" }));
+		fireEvent.click(btn(/Send count/));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("count", { draft: "d1", index: 0, n: 0 }));
+	});
+});
+
+describe("ran out", () => {
+	it("offers seven times and nothing else; Cooking waits for one", async () => {
+		show(item());
+		await screen.findByText("Ran out");
+		expect(["5 min", "10 min", "15 min", "20 min", "30 min", "45 min", "1 hour"].every((n) => btn(n))).toBe(true);
+		expect(screen.queryByRole("textbox")).toBeNull();
+		expect(btn("Cooking").disabled).toBe(true);
+		fireEvent.click(btn("1 hour"));
+		fireEvent.click(btn("Cooking"));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("stock", { item: "s1", action: "cook", n: 60 }));
+	});
+	it("No more today", async () => {
+		show(item());
+		fireEvent.click(await screen.findByRole("button", { name: "No more today" }));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("stock", { item: "s1", action: "done" }));
+	});
+});
+
+describe("cooking", () => {
+	it("counts down, with +5 min and Ready now", async () => {
+		show(item({ state: "cooking", since: null, until: at(12), ordered: 5 }));
+		expect(await screen.findByText("5 already ordered")).toBeTruthy();
+		expect(screen.getByText(/^1[12]:\d\d$/)).toBeTruthy();
+		fireEvent.click(btn("+5 min"));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("stock", { item: "s1", action: "more" }));
+	});
+	it("time up: asks for the whole batch and says what is left to sell", async () => {
+		show(item({ state: "cooking", since: at(-0.1), until: at(-0.1), ordered: 5 }));
+		expect(await screen.findByText("Ready: how many now?")).toBeTruthy();
+		fireEvent.change(box(), { target: { value: "25" } });
+		expect(screen.getByText("20 to sell")).toBeTruthy();
+		fireEvent.change(box(), { target: { value: "3" } });
+		expect(screen.getByText("2 short")).toBeTruthy();
+		fireEvent.click(btn(/Send count/));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("stock", { item: "s1", action: "count", n: 3 }));
+	});
+});
+
+describe("the section", () => {
+	it("is nothing when nothing is asked", async () => {
+		const { container } = show(EMPTY);
+		await waitFor(() => expect(api.stockBoard).toHaveBeenCalled());
 		expect(container.textContent).toBe("");
 	});
-	it("closes the bar when another phone answered first", async () => {
-		api.listStockChecks.mockResolvedValueOnce([check]).mockResolvedValue([]);
-		api.posAct.mockRejectedValue(new ApiError("Already handled", { code: "not_yours" }));
-		show();
-		fireEvent.click(await screen.findByRole("radio", { name: /Enough/ }));
-		fireEvent.click(screen.getByRole("button", { name: /Send count/ }));
-		await waitFor(() => expect(screen.queryByText("Stock Check Request")).toBeNull());
-		expect(showToast.success).not.toHaveBeenCalled();
+	it("closes quietly when another phone answered first", async () => {
+		api.posAct.mockRejectedValue(new ApiError("Already handled", { code: "no_longer" }));
+		show(item());
+		fireEvent.click(await screen.findByRole("button", { name: "No more today" }));
+		await waitFor(() => expect(screen.queryByText("Ran out")).toBeNull());
+		expect(showToast.error).not.toHaveBeenCalled();
+	});
+	it("says so when it could not be sent, and stays", async () => {
+		api.posAct.mockRejectedValue(new ApiError("Couldn't send, try again", { code: "500" }));
+		api.stockBoard.mockResolvedValue(item());
+		render(<QueryClientProvider client={new QueryClient()}><StockCheckSection /></QueryClientProvider>);
+		fireEvent.click(await screen.findByRole("button", { name: "No more today" }));
+		await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("Couldn't send, try again"));
+		expect(screen.getByText("Ran out")).toBeTruthy();
 	});
 });
