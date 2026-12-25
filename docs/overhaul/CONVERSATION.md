@@ -1501,3 +1501,5 @@ While checking the live logs Claude found that the database was too slow for abo
 Damian said to look into the slow lunch. Claude found that showing a price writes a trial order and takes the next order number, so customers' screens and staff saves wait for each other. A small fix worked on the local copy. Claude asked whether to build and release it.
 
 Damian said fix and release; the lunch fix went live at 22:01. Damian then asked why cash and QR did not add up to sales, first with today's screenshot (it does add up), then for 11 December: ฿99 too much, from an old refunded order with no closing time. Claude found 197 such orders and suggested a fix to the refund rule; Damian has not answered yet.
+
+Damian asked for the refund fix together with a calendar on the Dashboard and a See more pop-up with all menu sales. Claude built all three; the pop-up also shows money and lists extras apart. Waiting for the release go.

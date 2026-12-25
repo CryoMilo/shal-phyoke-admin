@@ -1,4 +1,5 @@
 // The Dashboard's cards, copy and spacing as in the approved mockup (docs/overhaul/assets/dashboard-v1.html).
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   AlarmClock,
@@ -10,6 +11,8 @@ import {
 } from "lucide-react";
 import { formatBaht } from "../../utils/money";
 import { deltaPct } from "../../utils/dashboardLogic";
+import { Segmented } from "../ui/Segmented";
+import { Sheet } from "../ui/Sheet";
 import {
   DayColumns,
   DishBars,
@@ -413,32 +416,103 @@ export const DaysCard = ({ days, compact }) => (
   </Card>
 );
 
-export const DishesCard = ({ dishes, range, onRange }) => (
-  <Card className="lg:col-span-3">
-    <Head title="Top dishes">
-      <div className="flex gap-[3px] rounded-lg bg-base-200 p-[3px]">
-        {[
-          ["today", "Today"],
-          ["week", "This week"],
-        ].map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => onRange(k)}
-            className={`rounded-md px-2.5 py-1 text-[12.5px] ${range === k ? "bg-primary font-semibold text-primary-content" : "text-muted"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </Head>
-    {dishes.length ? (
-      <DishBars dishes={dishes} />
-    ) : (
-      <p className="py-2 text-sm text-muted">Nothing sold yet</p>
-    )}
-  </Card>
+const DishTable = ({ title, rows }) => (
+  <section className="mt-4">
+    <div className="flex gap-3 pb-1.5 text-[12.5px] text-muted">
+      <h3 className="flex-1 font-semibold text-base-content">{title}</h3>
+      <span className="w-12 text-right">Sold</span>
+      <span className="w-20 text-right">Sales</span>
+    </div>
+    <ul>
+      {rows.map((r) => (
+        <li
+          key={r.name}
+          className="flex gap-3 border-t border-base-200 py-2 text-sm tabular-nums"
+        >
+          <span className="min-w-0 flex-1">{r.name}</span>
+          <b className="w-12 text-right font-semibold">{r.quantity}</b>
+          <span className="w-20 text-right">
+            {formatBaht(Math.round(r.sales))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </section>
 );
+
+// sales: the query for the chosen range, { dishes, extras }. The card and its pop-up share the range.
+export const DishesCard = ({
+  sales,
+  range,
+  onRange,
+  isToday = true,
+  dayLabel,
+  rangeLabel,
+}) => {
+  const [open, setOpen] = useState(false);
+  const { dishes = [], extras = [] } = sales.data ?? {};
+  const ranges = [
+    { value: "today", label: isToday ? "Today" : dayLabel },
+    { value: "week", label: isToday ? "This week" : "That week" },
+  ];
+  const empty = (
+    <p className="py-2 text-sm text-muted">
+      {sales.isError
+        ? "Couldn't load the dishes. Refresh to try again."
+        : sales.isPending
+          ? "Loading…"
+          : "Nothing sold yet"}
+    </p>
+  );
+  return (
+    <Card className="lg:col-span-3">
+      <Head title="Top dishes">
+        <div className="flex gap-[3px] rounded-lg bg-base-200 p-[3px]">
+          {ranges.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => onRange(value)}
+              className={`rounded-md px-2.5 py-1 text-[12.5px] ${range === value ? "bg-primary font-semibold text-primary-content" : "text-muted"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Head>
+      {dishes.length ? (
+        <>
+          <DishBars dishes={dishes.slice(0, 5)} />
+          <button
+            type="button"
+            className="press mt-1.5 min-h-11 w-full rounded-field text-sm font-semibold hover:bg-base-200"
+            onClick={() => setOpen(true)}
+          >
+            See more
+          </button>
+        </>
+      ) : (
+        empty
+      )}
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title="All menu sales"
+        description={rangeLabel}
+      >
+        <Segmented options={ranges} value={range} onChange={onRange} />
+        {dishes.length ? <DishTable title="Dishes" rows={dishes} /> : empty}
+        {extras.length > 0 && <DishTable title="Extras" rows={extras} />}
+        {dishes.length > 0 && (
+          <p className="mt-3 text-[12.5px] text-muted">
+            Finished orders only. Dishes inside a combo are counted here; their
+            money is on the combo.
+          </p>
+        )}
+      </Sheet>
+    </Card>
+  );
+};
 
 export const DeliveriesCard = ({
   delivery,

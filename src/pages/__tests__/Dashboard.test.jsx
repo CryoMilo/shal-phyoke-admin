@@ -2,7 +2,11 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 
-const topDishes = vi.fn(() => ({ data: [] }));
+const DISHES = {
+	dishes: ["Dish A", "Dish B", "Dish C", "Dish D", "Dish E", "Dish F"].map((name, i) => ({ name, quantity: 60 - i, sales: 1000 - i })),
+	extras: [{ name: "Egg", quantity: 7, sales: 70 }],
+};
+const dishSales = vi.fn(() => ({ data: DISHES }));
 const day = (d) => ({
 	day: d, sales: 1000, cash: 600, qr: 400, orders: 4, deliveries: 1, by_now_last_week: 800,
 	hours: Array.from({ length: 12 }, (_, i) => ({ h: 9 + i, today: 100, last_week: 80, usual: 90 })),
@@ -13,7 +17,7 @@ const day = (d) => ({
 });
 vi.mock("../../queries/dashboard", () => ({
 	useDashboardDay: (d) => ({ data: day(d), refetch: vi.fn() }),
-	useTopDishes: (...a) => topDishes(...a),
+	useDishSales: (...a) => dishSales(...a),
 }));
 const overheads = vi.fn();
 const MONTH = {
@@ -32,7 +36,7 @@ import { Dashboard } from "../Dashboard";
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-12-19T12:40:00+07:00"));
-	topDishes.mockClear();
+	dishSales.mockClear();
 	overheads.mockReturnValue({ data: MONTH });
 });
 afterEach(() => {
@@ -64,8 +68,29 @@ describe("Dashboard", () => {
 
 	it("switches top dishes between today and this week", () => {
 		render(<Dashboard />);
-		expect(topDishes).toHaveBeenLastCalledWith("2026-12-13", "2026-12-19");
+		expect(dishSales).toHaveBeenLastCalledWith("2026-12-13", "2026-12-19");
 		fireEvent.click(screen.getByRole("button", { name: "Today" }));
-		expect(topDishes).toHaveBeenLastCalledWith("2026-12-19", "2026-12-19");
+		expect(dishSales).toHaveBeenLastCalledWith("2026-12-19", "2026-12-19");
+	});
+
+	it("opens a calendar from the date and goes to the picked day", () => {
+		render(<Dashboard />);
+		fireEvent.click(screen.getByRole("button", { name: /Pick a date/ }));
+		expect(screen.getByRole("button", { name: "20" }).disabled).toBe(true);
+		fireEvent.click(screen.getByRole("button", { name: "11" }));
+		expect(screen.getByText("Sales on Fri 11 Dec")).toBeTruthy();
+		expect(dishSales).toHaveBeenLastCalledWith("2026-12-05", "2026-12-11");
+		expect(screen.getByText("That week")).toBeTruthy();
+	});
+
+	it("shows 5 dishes, and all of them with extras in See more", () => {
+		render(<Dashboard />);
+		expect(screen.queryByText("Dish F")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "See more" }));
+		expect(screen.getByText("Dish F")).toBeTruthy();
+		expect(screen.getByText("฿995")).toBeTruthy();
+		expect(screen.getByText("Egg")).toBeTruthy();
+		fireEvent.click(screen.getByRole("radio", { name: "Today" }));
+		expect(dishSales).toHaveBeenLastCalledWith("2026-12-19", "2026-12-19");
 	});
 });
