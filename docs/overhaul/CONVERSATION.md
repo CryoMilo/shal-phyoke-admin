@@ -1507,3 +1507,5 @@ Damian asked for the refund fix together with a calendar on the Dashboard and a 
 Damian corrected the pop-up: it must show the whole menu, extras and set items included. Damian also asked for admins to edit check-ins and check-outs. Claude built both; edits keep the first recorded time and show it. Waiting for the release go.
 
 Damian asked for discounts and coupon use on the Dashboard and for new categories in Monthly overheads. Claude added a card under Deliveries (day and month: discounts, stamp coupons, gift coupons, total) and an Add category button in Groceries and Bills. No coupon has been used live yet. Waiting for the release go.
+
+Damian said release all changes. Everything on the Dashboard branch went live at 22:54: refund fix, date picker, all menu sales, check-in edits, discounts and coupons, new overhead categories.
