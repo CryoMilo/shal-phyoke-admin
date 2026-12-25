@@ -1505,3 +1505,5 @@ Damian said fix and release; the lunch fix went live at 22:01. Damian then asked
 Damian asked for the refund fix together with a calendar on the Dashboard and a See more pop-up with all menu sales. Claude built all three; the pop-up also shows money and lists extras apart. Waiting for the release go.
 
 Damian corrected the pop-up: it must show the whole menu, extras and set items included. Damian also asked for admins to edit check-ins and check-outs. Claude built both; edits keep the first recorded time and show it. Waiting for the release go.
+
+Damian asked for discounts and coupon use on the Dashboard and for new categories in Monthly overheads. Claude added a card under Deliveries (day and month: discounts, stamp coupons, gift coupons, total) and an Add category button in Groceries and Bills. No coupon has been used live yet. Waiting for the release go.

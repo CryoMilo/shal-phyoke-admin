@@ -4,6 +4,9 @@ import { run } from "./client";
 // The Dashboard's reads: the day from dashboard_day, and the dish sales from sales_by_item.
 export const getDashboardDay = (day) => run(supabase.rpc("dashboard_day", { p_day: day }));
 
+// Discounts and used coupons: { day, month }, the month up to that day.
+export const getDiscounts = (day) => run(supabase.rpc("dashboard_discounts", { p_day: day }));
+
 // The whole menu over a range, most sold first, extras apart; what sold nothing is there at 0. Dishes and
 // extras inside sets count too (inSets of them); their money is on the set.
 export const getDishSales = async (from, to) => {

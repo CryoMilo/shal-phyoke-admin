@@ -9,7 +9,7 @@ import { Field, MoneyInput } from "../components/ui/Field";
 import { DateField } from "../components/ui/PickerFields";
 import { ErrorState } from "../components/ui/ErrorState";
 import { TopBarAction } from "../components/shell/TopBarAction";
-import { useAddRecord, useDeleteRecord, useMarkPaid, useOverheadMonth, useSetEstimate, useUpdateRecord } from "../queries/overheads";
+import { useAddLine, useAddRecord, useDeleteRecord, useMarkPaid, useOverheadMonth, useSetEstimate, useUpdateRecord } from "../queries/overheads";
 import { overheadMonth } from "../utils/overheadLogic";
 import { formatBaht } from "../utils/money";
 import { toBangkokDateString } from "../utils/dateUtils";
@@ -48,7 +48,7 @@ const LineRow = ({ line, onOpen }) => (
 	</button>
 );
 
-const SectorCard = ({ s, onOpen }) => (
+const SectorCard = ({ s, onOpen, onAddLine }) => (
 	<section aria-label={SECTOR[s.sector]} className="rounded-box bg-base-100 p-4 shadow-card">
 		<div className="flex items-baseline justify-between">
 			<h2 className="text-[15px] font-semibold">{SECTOR[s.sector]}</h2>
@@ -60,6 +60,10 @@ const SectorCard = ({ s, onOpen }) => (
 		{s.lines.map((l) => (
 			<LineRow key={l.id} line={l} onOpen={onOpen} />
 		))}
+		<Button size="sm" variant="secondary" className="mt-2" aria-label={`Add category to ${SECTOR[s.sector]}`} onClick={onAddLine}>
+			<Plus className="size-4" aria-hidden />
+			Add category
+		</Button>
 	</section>
 );
 
@@ -302,6 +306,24 @@ const RecordForm = ({ m, initial, editing, onDone }) => {
 	);
 };
 
+const CategoryForm = ({ month, s, onDone }) => {
+	const [name, setName] = useState("");
+	const [estimate, setEstimate] = useState("");
+	const add = useAddLine();
+	const clean = name.trim();
+	const taken = s.lines.find((l) => l.name.toLowerCase() === clean.toLowerCase());
+	const position = Math.max(0, ...s.lines.map((l) => l.position)) + 1;
+	return (
+		<>
+			<Field label="Name" value={name} maxLength={40} error={taken && `${taken.name} is already in ${SECTOR[s.sector]}`} onChange={(e) => setName(e.target.value)} />
+			<MoneyInput label="Estimate" value={estimate} hint="For the whole month. You can change it later." onChange={(e) => setEstimate(digits(e.target.value))} />
+			<Button block loading={add.isPending} disabled={!clean || !!taken} onClick={() => add.mutate({ month, sector: s.sector, name: clean, estimate, position }, { onSuccess: onDone })}>
+				Save category
+			</Button>
+		</>
+	);
+};
+
 const LineDetail = ({ line, onRecord, onAdd }) => {
 	const [estimate, setEstimate] = useState(String(line.estimate));
 	const setEst = useSetEstimate();
@@ -390,7 +412,7 @@ const MonthlyOverheads = () => {
 	const month = `${toBangkokDateString(date).slice(0, 7)}-01`;
 	const [view, setView] = useState("lines");
 	const [selected, setSelected] = useState(() => toBangkokDateString());
-	const [sheet, setSheet] = useState(null); // { kind: "add"|"line"|"record", ... }
+	const [sheet, setSheet] = useState(null); // { kind: "add"|"line"|"record"|"category", ... }
 	const q = useOverheadMonth(month);
 	const finished = month < `${toBangkokDateString().slice(0, 7)}-01`;
 	const m = useMemo(() => (q.data ? overheadMonth({ ...q.data, finished }) : null), [q.data, finished]);
@@ -401,8 +423,9 @@ const MonthlyOverheads = () => {
 	const line = sheet?.lineId ? lineOf(sheet.lineId) : null;
 	const record = sheet?.kind === "record" ? line?.records.find((r) => r.id === sheet.recordId) : null;
 	const add = (v = {}) => setSheet({ kind: "add", key: Date.now(), initial: blank(v) });
-	const title = sheet?.kind === "add" ? "Add record" : sheet?.kind === "line" ? line?.name : "Record";
-	const description = line ? `${SECTOR[line.sector]} · ${format(parseISO(month), "MMMM yyyy")}` : undefined;
+	const title = sheet?.kind === "add" ? "Add record" : sheet?.kind === "category" ? "Add category" : sheet?.kind === "line" ? line?.name : "Record";
+	const sector = line?.sector ?? sheet?.sector;
+	const description = sector ? `${SECTOR[sector]} · ${format(parseISO(month), "MMMM yyyy")}` : undefined;
 
 	return (
 		<div>
@@ -443,7 +466,7 @@ const MonthlyOverheads = () => {
 					<MonthCard m={m} />
 					<div className="grid items-start gap-3 lg:grid-cols-3">
 						{m.sectors.map((s) => (
-							<SectorCard key={s.sector} s={s} onOpen={(l) => setSheet({ kind: "line", lineId: l.id })} />
+							<SectorCard key={s.sector} s={s} onOpen={(l) => setSheet({ kind: "line", lineId: l.id })} onAddLine={() => setSheet({ kind: "category", sector: s.sector })} />
 						))}
 						<SalaryCard salaries={m.salaries} staff={q.data.staff} payslips={q.data.payslips} />
 					</div>
@@ -451,7 +474,7 @@ const MonthlyOverheads = () => {
 			)}
 
 			<Sheet
-				open={!!sheet && (sheet.kind === "add" || !!line)}
+				open={!!sheet && (sheet.kind === "add" || sheet.kind === "category" || !!line)}
 				onOpenChange={(o) => !o && close()}
 				title={title ?? ""}
 				description={sheet?.kind === "add" ? undefined : description}
@@ -464,6 +487,7 @@ const MonthlyOverheads = () => {
 					)
 				}>
 				{m && sheet?.kind === "add" && <RecordForm key={sheet.key} m={m} initial={sheet.initial} onDone={close} />}
+				{m && sheet?.kind === "category" && <CategoryForm month={month} s={m.sectors.find((s) => s.sector === sheet.sector)} onDone={close} />}
 				{m && sheet?.kind === "line" && line && (
 					<LineDetail key={line.id} line={line} onRecord={(r) => setSheet({ kind: "record", lineId: line.id, recordId: r.id })} onAdd={() => add({ sector: line.sector, lineId: line.id })} />
 				)}

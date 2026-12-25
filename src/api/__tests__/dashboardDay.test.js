@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("../../services/supabase", () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 
 import { supabase } from "../../services/supabase";
-import { getDashboardDay, getDishSales } from "../dashboard";
+import { getDashboardDay, getDiscounts, getDishSales } from "../dashboard";
 
 const answer = (data) => ({ then: (ok, bad) => Promise.resolve({ data, error: null }).then(ok, bad) });
 
@@ -12,6 +12,14 @@ describe("api/dashboard getDashboardDay", () => {
 		supabase.rpc.mockReturnValue(answer({ sales: 1 }));
 		expect(await getDashboardDay("2026-12-19")).toEqual({ sales: 1 });
 		expect(supabase.rpc).toHaveBeenCalledWith("dashboard_day", { p_day: "2026-12-19" });
+	});
+});
+
+describe("api/dashboard getDiscounts", () => {
+	it("asks for the day's and the month's", async () => {
+		supabase.rpc.mockReturnValue(answer({ day: {}, month: {} }));
+		expect(await getDiscounts("2026-12-19")).toEqual({ day: {}, month: {} });
+		expect(supabase.rpc).toHaveBeenCalledWith("dashboard_discounts", { p_day: "2026-12-19" });
 	});
 });
 

@@ -528,7 +528,7 @@ export const DeliveriesCard = ({
   const home = delivery.home_fees - delivery.home_paid;
   const sign = (v) => `${v > 0 ? "+" : ""}${formatBaht(v)}`;
   return (
-    <Card className="lg:col-span-3">
+    <Card>
       <Head title={isToday ? "Deliveries today" : `Deliveries on ${dayLabel}`}>
         <Mut>fees charged − what the trip cost</Mut>
       </Head>
@@ -567,6 +567,81 @@ export const DeliveriesCard = ({
         This month: Bolt {sign(month.bolt_net)} · In-house{" "}
         {sign(month.home_net)}
       </p>
+    </Card>
+  );
+};
+
+const DISCOUNT_ROWS = [
+  ["Discounts", "discounts", "discount_total", "order"],
+  ["Stamp coupons", "stamps", "stamp_total"],
+  ["Gift coupons", "gifts", "gift_total"],
+];
+
+// discounts: the query, { day, month }. Sales are already after these.
+export const DiscountsCard = ({
+  discounts,
+  isToday = true,
+  dayLabel,
+  monthName,
+}) => {
+  const spans = discounts.data && [discounts.data.day, discounts.data.month];
+  const cell = "py-2 pl-3 text-right align-top tabular-nums";
+  return (
+    <Card>
+      <Head title="Discounts and coupons">
+        <Mut>already off the sales</Mut>
+      </Head>
+      {!spans ? (
+        <p className="py-2 text-sm text-muted">
+          {discounts.isError
+            ? "Couldn't load the discounts. Refresh to try again."
+            : "Loading…"}
+        </p>
+      ) : (
+        <table aria-label="Discounts and coupons" className="w-full text-sm">
+          <thead>
+            <tr className="text-[12.5px] text-muted">
+              <td />
+              <th className="pb-1.5 text-right font-normal">
+                {isToday ? "Today" : dayLabel}
+              </th>
+              <th className="pb-1.5 text-right font-normal">{monthName}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {DISCOUNT_ROWS.map(([label, count, total, unit]) => (
+              <tr key={label} className="border-t border-base-200">
+                <th scope="row" className="py-2 text-left align-top font-normal">
+                  {label}
+                </th>
+                {spans.map((s, i) => (
+                  <td key={i} className={cell}>
+                    <b className="block font-semibold">
+                      {formatBaht(s[total])}
+                    </b>
+                    <Mut>
+                      {s[count]}{" "}
+                      {unit ? `${unit}${s[count] === 1 ? "" : "s"}` : "used"}
+                    </Mut>
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr className="border-t border-base-300 font-semibold">
+              <th scope="row" className="py-2 text-left">
+                Total
+              </th>
+              {spans.map((s, i) => (
+                <td key={i} className={cell}>
+                  {formatBaht(
+                    DISCOUNT_ROWS.reduce((t, [, , k]) => t + Number(s[k]), 0),
+                  )}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      )}
     </Card>
   );
 };

@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { addDays, format, getDaysInMonth, parseISO } from "date-fns";
 import { Calendar, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
-import { useDashboardDay, useDishSales } from "../queries/dashboard";
+import { useDashboardDay, useDiscounts, useDishSales } from "../queries/dashboard";
 import { useOverheadMonth } from "../queries/overheads";
 import { useCashRange, useCashSettings } from "../queries/cash";
 import { overheadMonth } from "../utils/overheadLogic";
@@ -24,6 +24,7 @@ import {
   ComingUpCard,
   DaysCard,
   DeliveriesCard,
+  DiscountsCard,
   DishesCard,
   HoursCard,
   MonthCard,
@@ -63,6 +64,7 @@ export const Dashboard = () => {
   const q = useDashboardDay(day);
   const dishFrom = dishRange === "week" ? shift(day, -6) : day;
   const dishes = useDishSales(dishFrom, day);
+  const discounts = useDiscounts(day);
   const overheads = useOverheadMonth(monthStart);
   const cash = useCashRange(day, day);
   const cashSettings = useCashSettings();
@@ -100,7 +102,7 @@ export const Dashboard = () => {
       : null;
 
   const refresh = () =>
-    [q, dishes, overheads, cash].forEach((x) => x.refetch?.());
+    [q, dishes, discounts, overheads, cash].forEach((x) => x.refetch?.());
 
   return (
     <div>
@@ -257,12 +259,20 @@ export const Dashboard = () => {
                     : label
                 }
               />
-              <DeliveriesCard
-                delivery={d.delivery}
-                month={d.month}
-                isToday={isToday}
-                dayLabel={label}
-              />
+              <div className="grid content-start gap-3 lg:col-span-3 lg:gap-3.5">
+                <DeliveriesCard
+                  delivery={d.delivery}
+                  month={d.month}
+                  isToday={isToday}
+                  dayLabel={label}
+                />
+                <DiscountsCard
+                  discounts={discounts}
+                  isToday={isToday}
+                  dayLabel={label}
+                  monthName={format(date, "MMMM")}
+                />
+              </div>
             </>
           ) : (
             [0, 1, 2, 3].map((i) => (
