@@ -1513,3 +1513,5 @@ Damian said release all changes. Everything on the Dashboard branch went live at
 Damian sent a photo of Pillow and told their story, and asked for an About Pillow page (touching, in Burmese) and a Privacy Policy in the Order App. Claude built both, linked at the bottom of Home. Damian still has to check the Burmese. Waiting for the release go.
 
 Damian found the Pillow story too touching and asked for a little funny with a touch of touching. Claude rewrote it: Pillow is the boss of the house, a lion indoors who hides behind the owner outside, and it ends on the January evening. Burmese still for Damian to check.
+
+Damian changed the opening of the Pillow story: no date, just "In an evening...", then "became boss of the house in just a week" and nothing more in that paragraph.

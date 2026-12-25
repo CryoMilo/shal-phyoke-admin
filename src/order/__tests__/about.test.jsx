@@ -23,7 +23,7 @@ describe("About Pillow and Privacy Policy (Damian, 2026-12-25)", () => {
 	it("tells Pillow's story in Burmese, with the photo", () => {
 		render(<AboutPillow t={t} />);
 		expect(screen.getByAltText("Pillow").getAttribute("src")).toBe("/pillow-photo.webp");
-		expect(screen.getByText(/ဇန်နဝါရီ/).closest('[lang="my"]')).toBeTruthy();
+		expect(screen.getByText(/^ညနေခင်းတစ်ခုမှာ/).closest('[lang="my"]')).toBeTruthy();
 	});
 	it("shows the policy in the page's language, both with the same parts", () => {
 		render(<Privacy t={t} lang="en" />);
