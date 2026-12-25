@@ -39,6 +39,14 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 		[allMenuItems, activeCategory, isNightMode, searching],
 	);
 	const qty = useMemo(() => qtyByMenuItem(cart), [cart]);
+	// "Cooking · 12 min" on a card counts down.
+	const cooking = items.some((i) => i.cook_until);
+	const [, tick] = useState(0);
+	useEffect(() => {
+		if (!cooking) return;
+		const id = setInterval(() => tick((n) => n + 1), 30_000);
+		return () => clearInterval(id);
+	}, [cooking]);
 	const byId = useMemo(() => Object.fromEntries(allMenuItems.map((m) => [m.id, m])), [allMenuItems]);
 
 	// Phones: an icon in the top bar beside ☰; desktop: the top right of the menu.
@@ -114,7 +122,7 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 				{items.map((item) => {
 					if (item.isGroup) {
 						// One card for the group: on sale while any item is; the sheet strikes through the ones that are out.
-						const members = item.members.map((m) => ({ ...m, out: !(isBaseItemAvailable(m) && m.left !== 0 && !m.held && canAdd(m, qty[m.id] ?? 0)) }));
+						const members = item.members.map((m) => ({ ...m, out: !(isBaseItemAvailable(m) && canAdd(m, qty[m.id] ?? 0)) }));
 						return (
 							<MenuCard
 								key={item.id}

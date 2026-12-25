@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Bike, Check, Hand, Hourglass, MapPin, Phone, Tag } from "lucide-react";
+import { AlertCircle, Bell, Bike, Check, Hourglass, MapPin, Phone, Tag, Timer } from "lucide-react";
 import CopyableText from "../common/CopyableText";
 import ComboMembers from "../orders/ComboMembers";
 import { GeneralNotes } from "../orders/GeneralNotes";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { posAct } from "../../api/requests";
-import { useStockChecks } from "../../queries/requests";
 import { useOrderPage } from "../../queries/pillow";
 import { DEFAULT_FEES } from "../settings/orderPageSettings";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
-import { CountBar } from "./CountBar";
 import { LinkPicker, LinkRow, MatchRow } from "./LinkCustomer";
 import { linkMessenger } from "../../api/customers";
 import { stockPending, tileOf } from "./requestLogic";
@@ -118,7 +116,38 @@ const Order = ({ r }) => {
 	);
 };
 
-// One request's sheet: to approve (stock count, fee, Approve), waiting for payment, slip to check (Confirm payment), and Cancel at any stage.
+// Approve found too few left: the request is back with the customer (approved mockup, 2026-12-25).
+export const ShortSheet = ({ r, items, onClose }) => (
+	<Sheet
+		open
+		onOpenChange={(o) => !o && onClose()}
+		title={r.messenger_name ?? "Customer"}
+		description={`${r.fulfilment === "pickup" ? "Pickup" : "Delivery"} · To approve`}
+		footer={
+			<Button variant="secondary" block onClick={onClose}>
+				Close
+			</Button>
+		}>
+		<div className="mb-3 mt-3.5 flex items-center gap-2.5 rounded-box bg-error/10 p-3">
+			<span className="grid size-7 flex-none place-items-center rounded-lg bg-error/25 text-error-content">
+				<AlertCircle className="size-4" aria-hidden />
+			</span>
+			<div className="min-w-0 flex-1">
+				<b>Not enough left</b>
+				{items.map((s) => (
+					<p key={s.name} className="text-[13px] text-base-content/70">
+						{s.name}: needs {s.need}, <b className="text-base-content">{s.left} left</b>.
+					</p>
+				))}
+			</div>
+		</div>
+		<p className="text-sm text-base-content/80">
+			Not approved. The customer is asked to change the cart, and nothing has been paid. The request comes back here when they send it again.
+		</p>
+	</Sheet>
+);
+
+// One request's sheet: to approve (stock, fee, Approve), waiting for payment, slip to check (Confirm payment), and Cancel at any stage.
 export function RequestSheet({ r, onClose }) {
 	const client = useQueryClient();
 	const now = useSeconds(!!r);
@@ -130,8 +159,7 @@ export function RequestSheet({ r, onClose }) {
 	const [disc, setDisc] = useState("");
 	const [linking, setLinking] = useState(false);
 	const quickFees = useOrderPage().data?.fees ?? DEFAULT_FEES;
-	const handed = !!r && r.status === "approval_wait" && r.count_with === "admin" && stockPending(r);
-	const check = (useStockChecks(handed).data ?? []).find((c) => c.id === r?.id);
+	const [short, setShort] = useState(null); // { r, items }: kept here, as the request leaves the list when it goes back
 
 	useEffect(() => {
 		setCancelling(false);
@@ -144,16 +172,27 @@ export function RequestSheet({ r, onClose }) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [r?.id]);
 
+	if (short)
+		return (
+			<ShortSheet
+				{...short}
+				onClose={() => {
+					setShort(null);
+					onClose();
+				}}
+			/>
+		);
 	if (!r) return <Sheet open={false} onOpenChange={onClose} title="" />;
 
 	const act = async (route, body) => {
 		setBusy(route);
 		try {
-			for (const b of Array.isArray(body) ? body : [body]) await posAct(route, { draft: r.id, ...b });
-			if (route !== "fee" && route !== "count" && route !== "match") onClose();
+			await posAct(route, { draft: r.id, ...body });
+			if (route !== "fee" && route !== "match") onClose();
 		} catch (e) {
-			if (e.code === "taken") showToast.error("That customer is on another Messenger now. Pick again.");
-			else if (e.code === "no_longer" || e.code === "not_yours") {
+			if (e.code === "short") setShort({ r, items: e.short });
+			else if (e.code === "taken") showToast.error("That customer is on another Messenger now. Pick again.");
+			else if (e.code === "no_longer") {
 				showToast.error("Already handled");
 				onClose();
 			} else showToast.error(e.message);
@@ -235,6 +274,7 @@ export function RequestSheet({ r, onClose }) {
 		);
 
 	const pending = stockPending(r);
+	const uncounted = (r.asks ?? []).filter((a) => a.answer === null).length;
 	const delivery = r.fulfilment === "delivery";
 	const approvable = !r.match_open && !pending && (!delivery || r.fee_done === true);
 	const why = r.match_open
@@ -311,38 +351,29 @@ export function RequestSheet({ r, onClose }) {
 
 			{r.status === "approval_wait" && (
 				<>
-					{handed ? (
-						<>
-							<div className="mt-3 flex items-center gap-2 rounded-field bg-secondary/20 px-3 py-2 text-[13px] font-medium text-secondary-content">
-								<Hand className="size-4 flex-none" aria-hidden />
-								Staff didn't count in 2 minutes. Count it yourself.
-							</div>
-							{check && (
-								<CountBar
-									inline
-									check={check}
-									title="Stock check"
-									clock={r.count_at ? clock(now - Date.parse(r.count_at)) : null}
-									busy={busy === "count"}
-									onSend={(rows) => act("count", rows)}
-								/>
-							)}
-						</>
+					<div className="mb-1.5 mt-3.5 text-xs font-semibold text-muted">Checks</div>
+					{pending ? (
+						<Chk
+							tone="bg-base-300"
+							icon={<Spin />}
+							title="Stock"
+							sub={`${uncounted} item${uncounted === 1 ? "" : "s"} to count in Active orders`}
+							right={r.count_at && <span className="font-mono text-xs font-semibold text-muted">{clock(now - Date.parse(r.count_at))}</span>}
+						/>
 					) : (
-						<>
-							<div className="mb-1.5 mt-3.5 text-xs font-semibold text-muted">Checks</div>
-							{pending ? (
-								<Chk
-									tone="bg-base-300"
-									icon={<Spin />}
-									title="Stock"
-									sub={`Staff are counting ${r.asks.filter((a) => a.answer === null).length} item${r.asks.filter((a) => a.answer === null).length === 1 ? "" : "s"}`}
-									right={r.count_at && <span className="font-mono text-xs font-semibold text-muted">{clock(now - Date.parse(r.count_at))}</span>}
-								/>
-							) : (
-								<Chk tone={OK} icon={<Check className="size-4" aria-hidden />} title="Stock" sub={(r.asks ?? []).length ? "Counted: enough" : "No dish here needs a count"} />
-							)}
-						</>
+						!r.cooking?.length && <Chk tone={OK} icon={<Check className="size-4" aria-hidden />} title="Stock" sub={(r.asks ?? []).length ? "Counted: enough" : "No dish here needs a count"} />
+					)}
+					{r.cooking?.length > 0 && (
+						<Chk
+							tone="bg-base-300"
+							icon={<Timer className="size-4" aria-hidden />}
+							title={<b>Waits for the new batch</b>}
+							sub={r.cooking.map((c) => (
+								<span key={c.name} className="block">
+									{c.name} ×{c.qty} · {Date.parse(c.until) > now ? <>ready in <b className="tabular-nums text-base-content">{clock(Date.parse(c.until) - now)}</b></> : "being counted"}
+								</span>
+							))}
+						/>
 					)}
 					{delivery &&
 						(r.fee_done && !changeFee ? (

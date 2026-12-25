@@ -48,6 +48,6 @@ export const changeDue = (total, received) => {
 	return { enough: diff >= 0, amount: Math.round(Math.abs(diff) * 100) / 100 };
 };
 
-// Stock counts (staff set "left today"): no adding past the count, nor while an order page customer holds the last ones.
-export const canAdd = (item, cartQty) => !item.held && (item.left == null || cartQty < item.left);
+// Counted dishes: no adding past what is left. One that is cooking has no limit.
+export const canAdd = (item, cartQty) => (item.left == null || cartQty < item.left);
 

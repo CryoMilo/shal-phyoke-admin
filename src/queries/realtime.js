@@ -3,10 +3,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { subscribeShop } from "../api/realtime";
 
 const MERGE_MS = 1000;
-const REFRESH = {
-	"shop:orders": [["orders"], ["kitchenLoad"]],
-	"shop:menu": [["menu"], ["quickNotes"]],
-	"shop:requests": [["requests"]],
+export const REFRESH = {
+	"shop:orders": [["orders"], ["kitchenLoad"], ["stock"]],
+	"shop:menu": [["menu"], ["quickNotes"], ["stock"]],
+	"shop:requests": [["requests"], ["stock"]],
 };
 
 // Mounted once while signed in. Turns shop broadcasts into query refreshes; every message for a

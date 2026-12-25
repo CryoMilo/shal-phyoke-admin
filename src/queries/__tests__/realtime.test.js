@@ -12,7 +12,7 @@ vi.mock("../../api/realtime", () => ({
 	}),
 }));
 
-import { useShopRealtime } from "../realtime";
+import { REFRESH, useShopRealtime } from "../realtime";
 
 const setup = () => {
 	const client = new QueryClient();
@@ -63,5 +63,9 @@ describe("useShopRealtime", () => {
 		expect(calls(spy, ["kitchenLoad"])).toBe(1);
 		expect(calls(spy, ["menu"])).toBe(0);
 		expect(spy.mock.calls.some(([f]) => f?.stale)).toBe(false);
+	});
+
+	it("orders, the menu and app orders each refresh what is left", () => {
+		for (const topic of ["shop:orders", "shop:menu", "shop:requests"]) expect(REFRESH[topic]).toContainEqual(["stock"]);
 	});
 });

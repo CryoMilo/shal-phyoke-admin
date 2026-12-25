@@ -3,7 +3,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const api = vi.hoisted(() => ({ listStockChecks: vi.fn(), posAct: vi.fn() }));
+const api = vi.hoisted(() => ({ posAct: vi.fn() }));
 vi.mock("../../../api/requests", () => api);
 const cust = vi.hoisted(() => ({ listCustomers: vi.fn(), linkMessenger: vi.fn() }));
 vi.mock("../../../api/customers", () => cust);
@@ -109,5 +109,35 @@ describe("RequestSheet: possible match (mockup M1, 2026-12-24)", () => {
 		show({ ...matched, match_open: false });
 		expect(screen.queryByText("Possible match")).toBeNull();
 		expect(screen.getByRole("button", { name: /Link to existing/ })).toBeTruthy();
+	});
+});
+
+// Approve checks the stock once more (approved mockup, 2026-12-25).
+describe("RequestSheet: stock", () => {
+	beforeEach(() => vi.clearAllMocks());
+	afterEach(cleanup);
+	it("says what an order waits for while it cooks; Approve still works", () => {
+		show({ ...req, cooking: [{ name: "Drumstick", qty: 3, until: new Date(Date.now() + 12 * 60_000).toISOString() }] });
+		expect(screen.getByText("Waits for the new batch")).toBeTruthy();
+		expect(screen.getByText(/Drumstick ×3 · ready in/)).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Approve" }).disabled).toBe(false);
+	});
+	it("too few left at Approve: says so and stays, also when the request leaves the list", async () => {
+		api.posAct.mockRejectedValue(Object.assign(new Error("x"), { code: "short", short: [{ name: "Drumstick", need: 3, left: 1 }] }));
+		const client = new QueryClient();
+		const ui = (r) => <QueryClientProvider client={client}><RequestSheet r={r} onClose={() => {}} /></QueryClientProvider>;
+		const { rerender } = render(ui(req));
+		fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+		expect(await screen.findByText("Not enough left")).toBeTruthy();
+		rerender(ui(null));
+		expect(screen.getByText("1 left")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Close" }));
+		await waitFor(() => expect(screen.queryByText("Not enough left")).toBeNull());
+	});
+	it("a count still open waits for the Stock Check card", () => {
+		show({ ...req, stock_done: null, count_at: new Date().toISOString(), asks: [{ answer: null }] });
+		expect(screen.getByText("1 item to count in Active orders")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Approve" }).disabled).toBe(true);
 	});
 });

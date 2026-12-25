@@ -4,7 +4,7 @@ import { Settings } from "lucide-react";
 import { TopBarAction } from "../components/shell/TopBarAction";
 import { useOrderRequests } from "../queries/requests";
 import { RequestCard } from "../components/requests/RequestCard";
-import { RequestSheet } from "../components/requests/RequestSheet";
+import { RequestSheet, ShortSheet } from "../components/requests/RequestSheet";
 import { cardOf } from "../components/requests/requestLogic";
 import { MessengerTag } from "../components/ui/MessengerTag";
 import { ErrorState } from "../components/ui/ErrorState";
@@ -26,6 +26,7 @@ const SectionHead = ({ title, n }) => (
 const OrderRequests = () => {
 	const { data: list = [], isLoading, error, refetch } = useOrderRequests();
 	const [openId, setOpenId] = useState(null);
+	const [short, setShort] = useState(null); // Approve found too few: { r, items }
 	const [now, setNow] = useState(() => new Date());
 	useEffect(() => {
 		// Each second: the staff count clock on a card runs in seconds.
@@ -62,7 +63,7 @@ const OrderRequests = () => {
 							{title && <SectionHead title={title} n={rows.length} />}
 							<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 								{rows.map((r) => (
-									<RequestCard key={r.id} r={r} now={now} onOpen={() => setOpenId(r.id)} />
+									<RequestCard key={r.id} r={r} now={now} onOpen={() => setOpenId(r.id)} onShort={(items) => setShort({ r, items })} />
 								))}
 							</div>
 						</section>
@@ -78,6 +79,7 @@ const OrderRequests = () => {
 				</div>
 			)}
 			<RequestSheet r={open} onClose={() => setOpenId(null)} />
+			{short && <ShortSheet {...short} onClose={() => setShort(null)} />}
 		</div>
 	);
 };

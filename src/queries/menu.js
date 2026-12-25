@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../api/menu";
 import * as sharedApi from "../api/sharedItems";
+import { useStockLeft } from "./stock";
 import { showToast } from "../utils/toastUtils";
 
 export const menuKeys = { all: ["menu"], extras: (id) => ["menu", "extras", id] };
@@ -10,10 +12,12 @@ const EMPTY = { active: [], archived: [], shared: [] };
 // { active, archived, shared }; kept fresh by the shop:menu broadcast and persisted for instant start-up.
 export const useMenu = () => useQuery({ queryKey: menuKeys.all, queryFn: api.listMenuItems });
 
-// Convenience for screens that only sell or edit live items.
+// Convenience for screens that only sell or edit live items, with what is left of each: its own short query,
+// so a sale doesn't re-read the whole menu.
 export const useMenuItems = () => {
 	const q = useMenu();
-	const m = q.data ?? EMPTY;
+	const left = useStockLeft().data;
+	const m = useMemo(() => api.withStock(q.data ?? EMPTY, left), [q.data, left]);
 	return { ...q, items: m.active, archived: m.archived, shared: m.shared ?? [] };
 };
 
