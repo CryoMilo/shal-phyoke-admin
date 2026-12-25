@@ -1489,3 +1489,5 @@ Damian asked for the check-in QR print in the Neo-brutalism style, with Pillow (
 Damian picked design A with the "ရောက်ပြီလား?" bubble from C. Combined mockup drawn (Pillow moved a little left to make room). Waiting for his approval to build.
 
 Damian approved the final QR print ("Approve, build it"). Built in the print page; a real A5 PDF matches the mockup on one page and its QR scans. The old print keeps working because the code did not change.
+
+Damian: the QR print is for A4, not A5; then merge to develop. Changed to A4 (same design, larger), and merged the whole `feat/stock-check` branch through a pull request.

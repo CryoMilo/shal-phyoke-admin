@@ -1190,3 +1190,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 2026-12-25 QR print: 3 A5 mockups (mockups/2026-12-25-qr-print.html, .png). All three sample QRs decode. Nothing built.
 2026-12-25 QR print: A + bubble from C, mockups/2026-12-25-qr-print-final.html/.png. Sample QR decodes. Nothing built.
 2026-12-25 QR print built (CheckInPrint.jsx, public/pillow-waiting.webp). A5 PDF checked in Chrome: 1 page, QR decodes. vitest, lint, build clean. Not released, not printed on paper.
+2026-12-25 QR print changed to A4 (PDF checked: 1 page, QR decodes). feat/stock-check goes to develop by PR.

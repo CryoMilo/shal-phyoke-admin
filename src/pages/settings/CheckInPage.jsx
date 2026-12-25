@@ -76,7 +76,7 @@ const CheckInPage = () => {
 						/>
 					</Group>
 					<Group title="QR code">
-						<Row lead={<IconTile icon={Printer} />} title="Print the QR" sub="One A5 page for the wall" onClick={() => window.open("/check-in-qr", "_blank")} />
+						<Row lead={<IconTile icon={Printer} />} title="Print the QR" sub="One A4 page for the wall" onClick={() => window.open("/check-in-qr", "_blank")} />
 						<Row
 							lead={<IconTile icon={RefreshCw} />}
 							title="Make a new QR"

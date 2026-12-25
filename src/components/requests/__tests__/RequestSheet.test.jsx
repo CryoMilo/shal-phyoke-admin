@@ -38,18 +38,18 @@ describe("RequestSheet: discount before approving", () => {
 	});
 });
 
-const old = { id: "c1", name: "Min Zayya", phone: "0892457781", total_orders: 14, total_spent: 900 };
+const old = { id: "c1", name: "Min Thura", phone: "0865550119", total_orders: 14, total_spent: 900 };
 
 describe("RequestSheet: merge by hand (approved mockup, 2026-12-25)", () => {
 	beforeEach(() => {
 		vi.resetAllMocks();
-		cust.listCustomers.mockImplementation(({ search }) => Promise.resolve(search === "0892457781" ? [old] : []));
+		cust.listCustomers.mockImplementation(({ search }) => Promise.resolve(search === "0865550119" ? [old] : []));
 	});
 	afterEach(cleanup);
-	const fresh = { ...req, psid: "p1", phone: "0892457781", messenger_name: "Minzayya", customer: null };
+	const fresh = { ...req, psid: "p1", phone: "0865550119", messenger_name: "Minthura", customer: null };
 	const pickOld = async () => {
 		fireEvent.click(screen.getByRole("button", { name: /Merge/ }));
-		fireEvent.click(await screen.findByRole("button", { name: /Min Zayya/ }));
+		fireEvent.click(await screen.findByRole("button", { name: /Min Thura/ }));
 	};
 	it("a new Messenger goes on the customer picked, under the app name", async () => {
 		show(fresh);
@@ -63,7 +63,7 @@ describe("RequestSheet: merge by hand (approved mockup, 2026-12-25)", () => {
 	it("the old name can stay", async () => {
 		show(fresh);
 		await pickOld();
-		fireEvent.click(screen.getByRole("radio", { name: /Min Zayya/ }));
+		fireEvent.click(screen.getByRole("radio", { name: /Min Thura/ }));
 		fireEvent.click(screen.getByRole("button", { name: "Merge" }));
 		await waitFor(() => expect(cust.linkMessenger).toHaveBeenCalledWith("c1", "p1", true));
 	});
@@ -72,12 +72,12 @@ describe("RequestSheet: merge by hand (approved mockup, 2026-12-25)", () => {
 		const ui = (r) => <QueryClientProvider client={client}><RequestSheet r={r} onClose={() => {}} /></QueryClientProvider>;
 		const { rerender } = render(ui(fresh));
 		await pickOld();
-		fireEvent.click(screen.getByRole("radio", { name: /Min Zayya/ }));
+		fireEvent.click(screen.getByRole("radio", { name: /Min Thura/ }));
 		rerender(ui({ ...fresh }));
-		expect(screen.getByRole("radio", { name: /Min Zayya/ }).checked).toBe(true);
+		expect(screen.getByRole("radio", { name: /Min Thura/ }).checked).toBe(true);
 	});
 	it("a Messenger with its own customer merges the two: no second name is left", async () => {
-		show({ ...fresh, customer: { id: "c9", name: "Minzayya", messenger_psid: "p1", phone: "0892457781", total_orders: 2 } });
+		show({ ...fresh, customer: { id: "c9", name: "Minthura", messenger_psid: "p1", phone: "0865550119", total_orders: 2 } });
 		await pickOld();
 		fireEvent.click(screen.getByRole("button", { name: "Merge" }));
 		await waitFor(() => expect(cust.mergeCustomers).toHaveBeenCalledWith("c9", "c1", "c9"));
@@ -87,11 +87,11 @@ describe("RequestSheet: merge by hand (approved mockup, 2026-12-25)", () => {
 		cust.listCustomers.mockResolvedValue([{ ...old, messenger_psid: "other" }]);
 		show(fresh);
 		fireEvent.click(screen.getByRole("button", { name: /Merge/ }));
-		expect((await screen.findByRole("button", { name: /Min Zayya/ })).disabled).toBe(true);
+		expect((await screen.findByRole("button", { name: /Min Thura/ })).disabled).toBe(true);
 	});
 	it("a merged customer shows who they were", () => {
-		show({ ...fresh, customer: { id: "c1", name: "Minzayya", total_orders: 14, other_names: "Min Zayya", messenger_psid: "p1" } });
-		expect(screen.getByText("14 orders before this · was Min Zayya")).toBeTruthy();
+		show({ ...fresh, customer: { id: "c1", name: "Minthura", total_orders: 14, other_names: "Min Thura", messenger_psid: "p1" } });
+		expect(screen.getByText("14 orders before this · was Min Thura")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: /Merge/ })).toBeNull();
 	});
 });

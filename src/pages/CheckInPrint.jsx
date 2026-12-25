@@ -3,7 +3,7 @@ import { renderSVG } from "uqr";
 import { useCheckInSetup } from "../queries/checkIns";
 import { ErrorState } from "../components/ui/ErrorState";
 
-// The staff check-in QR as one A5 page for the wall, in the Order App's look (approved mockup 2026-12-25-qr-print-final).
+// The staff check-in QR as one A4 page for the wall, in the Order App's look (approved mockup 2026-12-25-qr-print-final).
 // Admins only (the database gives nobody else the code).
 const CheckInPrint = () => {
 	const q = useCheckInSetup();
@@ -65,11 +65,11 @@ const CheckInPrint = () => {
 	);
 };
 
-// 1u is 1 mm on paper; on a phone it shrinks so the whole page fits the screen.
+// 148u is the width of A4; on a phone it shrinks so the whole page fits the screen.
 const CSS = `
-.wall-wrap{--u:min(1mm,calc((100vw - 24px)/148));background:#eee;min-height:100vh;padding:24px 0;color:#1f1a14}
+.wall-wrap{--u:min(calc(210mm/148),calc((100vw - 24px)/148));background:#eee;min-height:100vh;padding:24px 0;color:#1f1a14}
 .wall-wrap .bar{text-align:center;margin-bottom:16px}.wall-wrap .bar button{background:#1f1a14;color:#fff;border-radius:8px;padding:10px 18px;font-weight:600}
-.wall{--ink:#1f1a14;--card:#fffaf0;--b:.8u solid var(--ink);--sh:1.5u 1.5u 0 var(--ink);position:relative;width:148u;height:210u;margin:0 auto;overflow:hidden;background:#f2c12e;font-family:"Poppins","Noto Sans Myanmar",sans-serif;font-weight:600;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wall{--ink:#1f1a14;--card:#fffaf0;--b:.8u solid var(--ink);--sh:1.5u 1.5u 0 var(--ink);position:relative;width:148u;height:209.3u;margin:0 auto;overflow:hidden;background:#f2c12e;font-family:"Poppins","Noto Sans Myanmar",sans-serif;font-weight:600;line-height:1.65;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .wall *{box-sizing:border-box}.wall b{font-weight:800}
 .wall .logo{position:absolute;left:9u;top:9u;width:18u;height:18u;background:var(--card);border:var(--b);border-radius:4u;display:grid;place-items:center}.wall .logo img{width:15u}
 .wall .dog{position:absolute;left:-2u;top:-6u;width:124u;max-width:none;filter:drop-shadow(1.3u 1.5u 0 rgba(31,26,20,.32))}
@@ -83,7 +83,7 @@ const CSS = `
 .wall li svg{width:9u;height:9u;stroke-width:2.4}.wall p{margin:0}
 .wall li i{position:absolute;left:-2u;top:-2.5u;width:7.5u;height:7.5u;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:4.23u;font-style:normal;font-weight:800;line-height:1}
 .wall .foot{position:absolute;left:0;right:0;bottom:5u;text-align:center;font-size:3.7u}
-@media print{@page{size:A5;margin:0}html,body{background:#f2c12e}.wall-wrap{--u:1mm;background:none;min-height:0;padding:0}.wall{margin:0;height:209.8mm}.no-print{display:none}}
+@media print{@page{size:A4;margin:0}html,body{background:#f2c12e}.wall-wrap{--u:calc(210mm/148);background:none;min-height:0;padding:0}.wall{margin:0;height:296.8mm}.no-print{display:none}}
 `.replace(/(-?[\d.]+)u\b/g, "calc(var(--u)*$1)");
 
 export default CheckInPrint;
