@@ -95,6 +95,8 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only. Needs P
 
 ## Stock check rebuild (feat/stock-check)
 
+**Steps 1–3 and Help check-in step 1 were done 2026-12-25 21:46. The rest is for Damian.**
+
 Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
 
 1. `supabase db push --linked`: `20261226100000_stock_moves`, `101000_stock_states`, `102000_stock_reads`, `103000_stock_cleanup`, `104000_merge_customers`, `105000_help_check_in`.

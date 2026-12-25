@@ -1491,3 +1491,11 @@ Damian picked design A with the "ရောက်ပြီလား?" bubble from
 Damian approved the final QR print ("Approve, build it"). Built in the print page; a real A5 PDF matches the mockup on one page and its QR scans. The old print keeps working because the code did not change.
 
 Damian: the QR print is for A4, not A5; then merge to develop. Changed to A4 (same design, larger), and merged the whole `feat/stock-check` branch through a pull request.
+
+## 2026-12-25 evening: final review and release
+
+Damian asked for a final review of all features and a release, with no more questions. Claude reviewed the six migrations, the three functions and the app code, found two problems (Approve could fail when an order was saved at the same moment; Wobble's Approve button did nothing before its setup) and fixed both. Claude was waiting for 22:00; Damian said "deploy now", and with no open orders it went out at 21:46. The site, functions and database were checked live. The switches for counted items, the Wobble token, Set here and telling the staff are left for Damian.
+
+While checking the live logs Claude found that the database was too slow for about 3 minutes at lunch that day, before the release. Reported to Damian, not fixed.
+
+Damian said to look into the slow lunch. Claude found that showing a price writes a trial order and takes the next order number, so customers' screens and staff saves wait for each other. A small fix worked on the local copy. Claude asked whether to build and release it.

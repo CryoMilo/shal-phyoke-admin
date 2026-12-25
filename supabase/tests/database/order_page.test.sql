@@ -2,7 +2,7 @@
 -- stamps from page orders, and the 2-minute timeout job.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(30);
 
 insert into public.menu_items (id, name_burmese, name_english, price, category, requires_stock_check, tags) values
   ('fa000000-0000-0000-0000-000000000001', 'ရှမ်းခေါက်ဆွဲ', 'Shan noodles', 59, 'Noodles', false, '{day}'),
@@ -22,7 +22,12 @@ select is((public.quote_lines('{"lines":[{"menu_item_id":"fa000000-0000-0000-000
   0::numeric, 'a coupon never takes the total below the fee');
 select is(jsonb_array_length(public.quote_lines('{"lines":[{"menu_item_id":"fa000000-0000-0000-0000-000000000001","quantity":2,
   "extras":[{"menu_item_id":"fa000000-0000-0000-0000-000000000002","quantity":1}]}]}') -> 'lines' -> 0 -> 'extras'), 1, 'quote lists the extras under the dish');
-select is((select count(*)::int from public.orders where client_request_id::text like 'quote%' or order_number = 'quote'), 0, 'quote leaves no order behind');
+select is((select count(*)::int from public.orders where order_number like 'quote%'), 0, 'quote leaves no order behind');
+-- The counter row is one lock for the whole shop: a price check that takes it makes every save and every customer's page wait.
+create function pg_temp.no_counter() returns trigger language plpgsql as $$ begin raise exception 'order number taken'; end $$;
+create trigger no_counter before insert or update on public.order_counters for each row execute function pg_temp.no_counter();
+select lives_ok($$ select public.quote_lines('{"lines":[{"menu_item_id":"fa000000-0000-0000-0000-000000000001","quantity":1}]}') $$, 'a price check takes no order number');
+drop trigger no_counter on public.order_counters;
 update public.menu_items set is_active = false where id = 'fa000000-0000-0000-0000-000000000002';
 select throws_ok($$ select public.quote_lines('{"lines":[{"menu_item_id":"fa000000-0000-0000-0000-000000000001","quantity":1,
   "extras":[{"menu_item_id":"fa000000-0000-0000-0000-000000000002","quantity":1}]}]}') $$, 'P0001', null, 'quote refuses an inactive extra');
