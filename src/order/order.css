@@ -681,3 +681,18 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .lst b{display:block;font-size:16px;font-weight:800}
   .lst span{color:#3b2f22}
 }
+
+/* About Pillow and the privacy policy (2026-12-25), linked under the categories on Home */
+.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px;margin-top:24px}
+.foot button{min-height:44px;padding:0 4px;font-size:13px;font-weight:700;color:var(--mut);text-decoration:underline;text-underline-offset:5px}
+.about .photo{height:360px;margin-top:14px;overflow:hidden;background:var(--y);border:var(--b);border-radius:16px;box-shadow:var(--sh)}
+.about .photo img{display:block;width:270px;height:auto;margin:20px auto 0}
+.about .card,.privacy .card{padding:18px;font-size:15px;line-height:1.9}
+.about .card p{margin:0 0 16px}
+.about .card .lead{font-size:17px;font-weight:800;line-height:1.8}
+.about .card p:last-child{margin:0}
+.privacy .card{font-size:14px;line-height:1.75}
+.privacy .card p{margin:0}
+.privacy .card h2{margin:22px 0 4px;font-size:16px;font-weight:800;line-height:1.5}
+.privacy .card ul{margin:0;padding-left:18px}
+.privacy .card li{margin-top:4px}

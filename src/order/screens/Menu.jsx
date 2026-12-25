@@ -75,7 +75,7 @@ function Banners({ list }) {
 // The cards fade up in turn the first time Home shows in a visit, not on every return (Damian, 2026-12-23).
 let homeSeen = false;
 
-export function Home({ t, lang, items, cats, picks = [], stamps, open, part, browse, home, onCategory, onCoupons }) {
+export function Home({ t, lang, items, cats, picks = [], stamps, open, part, browse, home, onCategory, onCoupons, onAbout, onPrivacy }) {
 	const per = stamps?.per ?? 10;
 	const [first] = useState(() => !homeSeen);
 	useEffect(() => {
@@ -109,6 +109,10 @@ export function Home({ t, lang, items, cats, picks = [], stamps, open, part, bro
 					return <Tile key={c.cat} card={c} count={t("dishes", { n })} i={i} onClick={() => onCategory(c.cat)} />;
 				})}
 			</div>
+			<footer className="foot mm">
+				<button onClick={onAbout}>{t("about_pillow")}</button>
+				<button onClick={onPrivacy}>{t("privacy")}</button>
+			</footer>
 		</main>
 	);
 }
