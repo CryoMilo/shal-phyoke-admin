@@ -1184,3 +1184,5 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 2026-12-25 Customer merge approved ("Approve, build it") and built on feat/stock-check: migration 20261226104000_merge_customers (local only), messenger `match` route takes keep_old, new Customers page, merge in Order requests. Not deployed.
 2026-12-25 Checks: vitest 1,103 pass, lint and build clean, merge pgTAP 29, link/match/coupon pgTAP updated and pass; merge route run in-process against the local database. Pictures compared with the mockup. order_requests.test price check no longer trips on a time holding "59".
 2026-12-25 Security review of the merge commit: names typed in the app no longer become old names, a possible match needs two of phone, name and place, an old name shared by two people matches neither.
+2026-12-25 Help check-in mockup drawn (mockups/2026-12-25-help-check-in.html); Wi-Fi check to be dropped, location radius small. Nothing built.
+2026-12-25 A search printed the WOBBLE_TOKEN value from supabase/functions/.env into the Claude session. Not committed or sent anywhere; Damian told, replacing it in BotFather is his choice.
