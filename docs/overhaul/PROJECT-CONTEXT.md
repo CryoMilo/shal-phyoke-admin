@@ -139,4 +139,4 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
   - POS: what is left is its own query (`["stock"]`), put on the menu by `withStock`. Counts and answers go through the `messenger` routes `count` and `stock`.
   - Known risk: a customer sent back just after transferring can't upload the slip; the Admins message names them.
   - Next: Damian tries it, then the final review, then release (runbook "Stock check rebuild"). New Burmese and Thai lines need his check.
-- **Sign-in page revamp (brainstorm, 2026-12-25):** three looks in `mockups/2026-12-25-sign-in.html`: A the table (his dishes, my pick), B Pillow at the counter, C the cart from the logo. Same boxes and words as now; no keypad (dropped 2026-12-08). Waiting for his pick. Damian: the stock check waits and is built together with this.
+- **Sign-in page: BUILT 2026-12-25 on `feat/stock-check`, not released.** Damian picked B, Pillow at the counter (`mockups/2026-12-25-sign-in.html`): `src/components/login/LoginForm.jsx`, mascot `public/pillow.webp`. Same fields and words as before; Pillow shrinks on short screens so the card fits. Goes out with the stock check.

@@ -1175,3 +1175,5 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 
 - 2026-12-25: feat/stock-check, plan tasks 1–7 built and committed locally (1825f84, 535503f, aa675ff, 153c049, f980fd8, 4f24d3b). 4 migrations, loaded on the local database only.
 - 2026-12-25: checks: 1,088 app tests, lint and build pass; database tests pass, with telegram_alerts, telegram_scheduled, dashboard and combine_orders affected by local demo rows; a local Pillow run against the local database passes. Screens compared with the mockup as static pictures. Not tried in a browser. No production change.
+
+- 2026-12-25: sign-in page B built on feat/stock-check. 1,089 app tests, lint and build pass; compared with the mockup as pictures at six sizes. Not released.

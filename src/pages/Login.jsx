@@ -4,7 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { roleOf, homePathFor } from "../utils/roles";
 import LoginForm from "../components/login/LoginForm";
 
-// One plain card on every screen: username + PIN for staff and devices, email for the admin.
+// One card on every screen: username + PIN for staff and devices, email for the admin.
 const Login = () => {
 	const { signIn, signInWithPin } = useAuth();
 	const navigate = useNavigate();

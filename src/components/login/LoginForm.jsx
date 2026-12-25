@@ -1,12 +1,8 @@
 import { useState } from "react";
 import { Field } from "../ui/Field";
-import { Button } from "../ui/Button";
-import LoginBrand, { LoginCredit } from "./LoginBrand";
-import EmailFields, { LoginError } from "./EmailFields";
+import EmailFields, { LoginError, SignInButton } from "./EmailFields";
 
-const link = "press mt-4 text-sm font-medium text-secondary";
-
-// Computers: a plain card with two fields.
+// Every screen: Pillow waves at the counter, the card has two fields (approved mockup B, 2026-12-25).
 const LoginForm = ({ submitPin, submitEmail, loading, error, clearError }) => {
 	const [mode, setMode] = useState("pin");
 	const [username, setUsername] = useState("");
@@ -17,10 +13,19 @@ const LoginForm = ({ submitPin, submitEmail, loading, error, clearError }) => {
 	};
 
 	return (
-		<div className="flex min-h-dvh items-center justify-center bg-base-200 p-6">
-			<div className="flex w-full max-w-sm flex-col items-center rounded-box bg-base-100 p-8 shadow-raised">
-				<LoginBrand />
-				<div className="mt-8 w-full">
+		<main className="flex min-h-dvh flex-col items-center bg-primary px-5 pt-[calc(28px+env(safe-area-inset-top))]">
+			<div className="w-full max-w-[350px] md:my-auto md:flex md:w-auto md:max-w-none md:items-end md:gap-[34px]">
+				{/* Phones: she stands behind the card, smaller on a short screen so the card still fits. Wider: beside it. */}
+				<img
+					src="/pillow.webp"
+					alt="Pillow waving"
+					width="462"
+					height="620"
+					className="mx-auto -mb-[calc(var(--h)*0.307)] h-(--h) w-auto [--h:clamp(170px,calc((100dvh-490px)*1.44),384px)] md:mb-0 md:[--h:clamp(220px,calc(100dvh-150px),403px)] md:drop-shadow-[0_14px_10px_rgb(110_70_0/0.25)]"
+				/>
+				<div className="relative rounded-xl bg-base-100 px-6 pb-3 pt-6 shadow-[0_10px_30px_rgb(110_70_0/0.2)] md:w-[350px]">
+					<h1 className="text-center !text-[28px] font-extrabold !leading-[1.15] tracking-[-0.02em]">Shal Phyoke</h1>
+					<p className="mb-[18px] mt-0.5 text-center text-sm text-muted">Admin &amp; Staff Portal</p>
 					{mode === "pin" ? (
 						<form
 							onSubmit={(e) => {
@@ -48,20 +53,25 @@ const LoginForm = ({ submitPin, submitEmail, loading, error, clearError }) => {
 								required
 							/>
 							<LoginError error={error} />
-							<Button type="submit" block loading={loading} className="mt-2">
-								Sign in
-							</Button>
+							<SignInButton loading={loading} />
 						</form>
 					) : (
 						<EmailFields submitEmail={submitEmail} loading={loading} error={error} />
 					)}
+					<button
+						type="button"
+						className="press mt-1.5 min-h-11 w-full text-sm font-medium underline decoration-base-content/20 underline-offset-4"
+						onClick={() => swap(mode === "pin" ? "email" : "pin")}>
+						{mode === "pin" ? "Admin? Sign in with email" : "Staff? Sign in with username and PIN"}
+					</button>
 				</div>
-				<button type="button" className={link} onClick={() => swap(mode === "pin" ? "email" : "pin")}>
-					{mode === "pin" ? "Admin? Sign in with email" : "Staff? Sign in with username and PIN"}
-				</button>
-				<LoginCredit />
 			</div>
-		</div>
+			<p className="mt-auto pb-[calc(20px+env(safe-area-inset-bottom))] pt-4 text-center text-xs text-primary-content md:mt-0">
+				&copy; {new Date().getFullYear()} Shal Phyoke
+				<br />
+				Written and Maintained by Oak
+			</p>
+		</main>
 	);
 };
 

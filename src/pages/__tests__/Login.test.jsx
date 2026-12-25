@@ -55,3 +55,14 @@ describe("Login", () => {
 		expect(auth.signInWithPin).toHaveBeenCalledWith("mya", "123456");
 	});
 });
+
+// Pillow at the counter (approved mockup B, 2026-12-25).
+describe("Login page look", () => {
+	it("Pillow waves behind the card, with the name, the portal line and the credit", () => {
+		render(<Login />);
+		expect(screen.getByRole("img", { name: "Pillow waving" }).getAttribute("src")).toBe("/pillow.webp");
+		expect(screen.getByRole("heading", { name: "Shal Phyoke" })).toBeTruthy();
+		expect(screen.getByText("Admin & Staff Portal")).toBeTruthy();
+		expect(screen.getByText(/Written and Maintained by Oak/)).toBeTruthy();
+	});
+});
