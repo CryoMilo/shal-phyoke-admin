@@ -2,7 +2,7 @@
 -- admins can learn why a check-in was refused.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(56);
+select plan(66);
 
 insert into auth.users (id, email) values
   ('bc000000-0000-0000-0000-000000000001', 'c1@local.test'),
@@ -127,6 +127,7 @@ select throws_ok($$select public.check_in_setup()$$, '42501', null, 'nor read th
 select pg_temp.who(1);
 select throws_ok($$select public.decide_check_in(gen_random_uuid(), true)$$, '42501', null, 'staff cannot approve');
 select throws_ok($$select public.add_check_in(pg_temp.emp(1), 'in', current_date - 1, '09:00', null)$$, '42501', null, 'staff cannot add a time');
+select throws_ok($$select public.edit_check_ins(pg_temp.emp(1), current_date - 1, '09:00', null, null)$$, '42501', null, 'staff cannot edit times');
 select throws_ok($$select public.set_shop_spot(1, 1)$$, '42501', null, 'staff cannot move the shop');
 select throws_ok($$select public.new_check_in_code()$$, '42501', null, 'staff cannot change the QR');
 select throws_ok($$select * from public.check_ins_missing_out()$$, '42501', null, 'staff cannot list missing check-outs');
@@ -171,6 +172,27 @@ select public.add_check_in(pg_temp.emp(3), 'in', pg_temp.yday(), '09:00', null);
 select results_eq($$select status, via, added, at_shop, distance_m from public.staff_check_ins where employee_id = pg_temp.emp(3) and work_date = pg_temp.yday()$$,
   $$values ('ok', 'admin', true, null::boolean, null::int)$$, 'a time by hand settles a request and drops its reasons');
 select throws_ok($$select public.add_check_in(pg_temp.emp(2), 'in', pg_temp.yday() + 2, '09:00', null)$$, 'P0001', 'That time hasn''t come yet', 'not in the future');
+
+-- Editing a day: Two was in 09:00, out 22:05 (first 18:00).
+create function pg_temp.times(n int) returns table (kind text, at text, was text) language sql as $$
+  select c.kind, to_char(c.at at time zone 'Asia/Bangkok', 'HH24:MI'), to_char(c.was at time zone 'Asia/Bangkok', 'HH24:MI')
+  from public.staff_check_ins c where c.employee_id = pg_temp.emp(n) and c.work_date = pg_temp.yday() and c.status = 'ok' order by 1
+$$;
+grant execute on function pg_temp.times(int) to authenticated;
+select throws_ok($$select public.edit_check_ins(pg_temp.emp(2), pg_temp.yday(), '10:00', '09:00', null)$$, 'P0001', 'Check-out must be after check-in', 'an edit keeps the order');
+select throws_ok($$select public.edit_check_ins(pg_temp.emp(2), pg_temp.yday(), null, '18:00', null)$$, 'P0001', 'Clear the check-out too', 'no check-out alone');
+select public.edit_check_ins(pg_temp.emp(2), pg_temp.yday(), '09:00', '21:00', 'Left early');
+select results_eq($$select * from pg_temp.times(2)$$, $$values ('in', '09:00', null), ('out', '21:00', '18:00')$$, 'only the changed time changes, and the first one is kept');
+select is((select note from public.staff_check_ins where employee_id = pg_temp.emp(2) and work_date = pg_temp.yday() and kind = 'in'), null, 'the reason goes on the changed time only');
+select public.edit_check_ins(pg_temp.emp(2), pg_temp.yday(), '21:30', '23:00', null);
+select results_eq($$select * from pg_temp.times(2)$$, $$values ('in', '21:30', '09:00'), ('out', '23:00', '18:00')$$, 'a day can move past its old check-out');
+select public.edit_check_ins(pg_temp.emp(2), pg_temp.yday(), '06:00', '08:00', null);
+select results_eq($$select * from pg_temp.times(2)$$, $$values ('in', '06:00', '09:00'), ('out', '08:00', '18:00')$$, 'and before its old check-in');
+select public.edit_check_ins(pg_temp.emp(2), pg_temp.yday(), '06:00', null, null);
+select results_eq($$select * from pg_temp.times(2)$$, $$values ('in', '06:00', '09:00')$$, 'a wrong check-out can go');
+select public.edit_check_ins(pg_temp.emp(2), pg_temp.yday(), null, null, 'Wrong person');
+select is_empty($$select * from pg_temp.times(2)$$, 'and the whole day');
+select throws_ok($$select public.edit_check_ins(pg_temp.emp(2), pg_temp.yday(), '09:00', null, null)$$, 'P0001', 'That check-in is gone', 'nothing left to edit');
 
 -- Setup.
 select is(public.check_in_setup() - 'code', '{"spot_set": true, "radius_m": 50}'::jsonb, 'setup: the spot and the radius');

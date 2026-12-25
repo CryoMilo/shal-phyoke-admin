@@ -1499,3 +1499,11 @@ Damian asked for a final review of all features and a release, with no more ques
 While checking the live logs Claude found that the database was too slow for about 3 minutes at lunch that day, before the release. Reported to Damian, not fixed.
 
 Damian said to look into the slow lunch. Claude found that showing a price writes a trial order and takes the next order number, so customers' screens and staff saves wait for each other. A small fix worked on the local copy. Claude asked whether to build and release it.
+
+Damian said fix and release; the lunch fix went live at 22:01. Damian then asked why cash and QR did not add up to sales, first with today's screenshot (it does add up), then for 11 December: ฿99 too much, from an old refunded order with no closing time. Claude found 197 such orders and suggested a fix to the refund rule; Damian has not answered yet.
+
+Damian asked for the refund fix together with a calendar on the Dashboard and a See more pop-up with all menu sales. Claude built all three; the pop-up also shows money and lists extras apart. Waiting for the release go.
+
+Damian corrected the pop-up: it must show the whole menu, extras and set items included. Damian also asked for admins to edit check-ins and check-outs. Claude built both; edits keep the first recorded time and show it. Waiting for the release go.
+
+Damian asked for discounts and coupon use on the Dashboard and for new categories in Monthly overheads. Claude added a card under Deliveries (day and month: discounts, stamp coupons, gift coupons, total) and an Add category button in Groceries and Bills. No coupon has been used live yet. Waiting for the release go.

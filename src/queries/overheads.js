@@ -20,6 +20,7 @@ const useWrite = (mutationFn, success) => {
 };
 
 export const useSetEstimate = () => useWrite(({ id, estimate }) => api.setEstimate(id, estimate));
+export const useAddLine = () => useWrite(api.addLine, "Category added");
 export const useAddRecord = () => useWrite(api.addRecord, "Record saved");
 export const useUpdateRecord = () => useWrite(api.updateRecord, "Saved");
 export const useMarkPaid = () => useWrite(({ id, paidDate }) => api.markPaid(id, paidDate), "Marked paid");
