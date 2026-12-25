@@ -1164,3 +1164,11 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-25: Damian picked loader A (speech bubble); mockup updated with blurred, deeper backdrop and floor shadow under Pillow. Not built yet.
 - 2026-12-25: Loading screen built into the Order App on `feat/order-app-touches` (Damian: "Build it"); picture public/pillow.webp, preloaded in order.html. Not released.
 - 2026-12-25 01:18-01:30 Bangkok: RELEASED (Damian's go: "Release it all"): migration 20261225108000, 5 functions, PR #132 and #133 (main 76e4bf8). Live checks fine; two signed test calls that send nothing; one made-up sign-in to prove the limit counts. No backup taken.
+- 2026-12-25 ~01:45 Bangkok: Greeting picture not seen: no fault. Uploaded 00:42; the last greeting (a second one, 00:40) was before it; Pillow only puts the picture on the first greeting in 12 h. Next first greeting for that chat from 12:40. No change made; offered to clear that chat's two greeting records for a test.
+- 2026-12-25: Stock check system analysed (read-only, no code or production change). Findings and recommended fixes given in chat; waiting for Damian's go on a mockup.
+- 2026-12-25: Damian's stock check ideas checked against the code. Dropped: 6, 9, 10, and checking every linked dish (3 becomes a per-item setting). Nothing built.
+- 2026-12-25: Stock check fixes staged in PROJECT-CONTEXT (mockup first); wording "Cooking"; dine-in priority suggestion (Approve is the line) waiting for his yes.
+- 2026-12-25: Dine-in priority agreed (Approve is the line). Stock check mockup drawn (docs/overhaul/mockups/2026-12-25-stock-check.html), rendered at desktop and phone size; waiting for approval.
+- 2026-12-25: Stock check mockup round 2 (preset times, ordering a cooking item with a longer wait). Waiting for approval.
+- 2026-12-25: Tables can order cooking items. Stock check design and plan written (7 tasks, 4 migrations). Waiting for approval.
+- 2026-12-25: Sign-in page mockup with three directions (A table, B Pillow, C cart). Stock check build waits for it.
