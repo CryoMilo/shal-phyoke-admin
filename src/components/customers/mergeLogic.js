@@ -13,7 +13,7 @@ export const sameParts = (a, b) => ({
 
 export const whySame = (a, b) => {
 	const s = sameParts(a, b);
-	if (s.phone) return s.place ? "Same phone and address" : "Same phone";
+	if (s.phone) return s.place ? "Same phone and address" : s.name ? "Same name and phone" : "Same phone only, so check first";
 	return s.place ? "Same name and building" : "Same name only, so check first";
 };
 

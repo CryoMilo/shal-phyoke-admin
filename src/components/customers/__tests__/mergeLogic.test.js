@@ -37,6 +37,7 @@ describe("look-alikes", () => {
 		expect(whySame(app, old)).toBe("Same phone and address");
 		expect(whySame(app, { ...app, phone: null, delivery_address: "Lumpini" })).toBe("Same name only, so check first");
 		expect(whySame(app, { ...app, phone: null })).toBe("Same name and building");
+		expect(whySame(app, { ...old, delivery_address: "Lumpini" })).toBe("Same phone only, so check first");
 		expect(sameParts({ phone: "123" }, { phone: "123" }).phone).toBe(false);
 	});
 });

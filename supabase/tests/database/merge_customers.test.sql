@@ -1,7 +1,7 @@
 -- Two names for one person become one customer (approved mockup, 2026-12-25).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(32);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000019', 'role', 'authenticated', 'email', 'pos@shop.test', 'app_metadata', app)::text, true);
@@ -66,7 +66,8 @@ reset role;
 -- From a request: the chat has no customer yet.
 insert into public.bot_orders (id, psid, source, status, items, fulfilment, fee, pay, messenger_name, phone, matches, match_done) values
   ('da000000-0000-0000-0000-000000000002', 'zz-6', 'page', 'approval_wait', '[]', 'pickup', 0, 'cod', 'Zz Freshname', '0877770001', array['ca000000-0000-0000-0000-000000000006']::uuid[], false);
-select is(public.customer_matches('Zz Freshname', '', '087 777 0001'), array['ca000000-0000-0000-0000-000000000006']::uuid[], 'the same phone is a match under any name');
+select is(public.customer_matches('Zz Freshname', 'Zz D, 5', '087 777 0001'), array['ca000000-0000-0000-0000-000000000006']::uuid[], 'the same phone and place is a match under another name');
+select is(public.customer_matches('Zz Freshname', 'Elsewhere', '087 777 0001'), '{}'::uuid[], 'a typed phone alone is no match');
 select is(public.customer_matches('zz oldname', 'Zz Park', ''), '{}'::uuid[], 'a customer already on a Messenger is no match');
 select public.match_decide('da000000-0000-0000-0000-000000000002', 'ca000000-0000-0000-0000-000000000006', false);
 select is((select name || '/' || other_names || '/' || messenger_psid || '/' || name_kept from public.customers where id = 'ca000000-0000-0000-0000-000000000006'), 'Zz Freshname/Zz Regular/zz-6/false', 'Merge on a request takes the app name');
@@ -86,7 +87,11 @@ select public.bot_place_order('da000000-0000-0000-0000-000000000003');
 select is((select name from public.customers where messenger_psid = 'zz-7'), 'Zz Twin', 'an app order does not rename a kept name');
 update public.bot_orders set messenger_name = 'Zz Edited' where id = 'da000000-0000-0000-0000-000000000002';
 select public.bot_place_order('da000000-0000-0000-0000-000000000002');
-select is((select name || '/' || other_names from public.customers where messenger_psid = 'zz-6'), 'Zz Edited/Zz Regular · Zz Freshname', 'else the app name follows, and the names before it are remembered');
+select is((select name || '/' || other_names from public.customers where messenger_psid = 'zz-6'), 'Zz Edited/Zz Regular', 'else the app name follows; a name typed in the app never becomes an old name');
+select is(public.names_with(null, 'Zz A · Zz B', 'Zz'), 'Zz A Zz B', 'one name cannot pass for two');
+update public.customers set other_names = 'Zz Shared' where id in ('ca000000-0000-0000-0000-000000000006', 'ca000000-0000-0000-0000-000000000007');
+insert into public.orders (id, order_number, order_type, customer_name, subtotal, total_amount) values ('0a000000-0000-0000-0000-000000000007', 'ZZ-7', 'takeaway', 'Zz Shared', 10, 10);
+select ok((select customer_id is null or customer_id not in ('ca000000-0000-0000-0000-000000000006', 'ca000000-0000-0000-0000-000000000007') from public.orders where id = '0a000000-0000-0000-0000-000000000007'), 'an old name two people had goes to neither');
 
 -- Linking a chat that already has its own customer merges, as in Customers.
 insert into public.customers (id, name, messenger_psid, messenger_name) values ('ca000000-0000-0000-0000-000000000010', 'Zz Chat', 'zz-10', 'Zz Chat');

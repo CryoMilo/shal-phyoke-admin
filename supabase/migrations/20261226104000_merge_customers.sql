@@ -19,7 +19,7 @@ create function public.names_with(p_list text, p_add text, p_current text) retur
 language sql immutable set search_path to '' as $$
   select string_agg(n, ' · ' order by i) from (
     select distinct on (lower(n)) n, i
-    from unnest(string_to_array(p_list, ' · ') || array[regexp_replace(trim(p_add), '\s+', ' ', 'g')]) with ordinality u(n, i)
+    from unnest(string_to_array(p_list, ' · ') || array[regexp_replace(trim(replace(p_add, '·', ' ')), '\s+', ' ', 'g')]) with ordinality u(n, i)
     where n <> '' and lower(n) is distinct from lower(regexp_replace(trim(p_current), '\s+', ' ', 'g'))
     order by lower(n), i) x;
 $$;
@@ -167,7 +167,8 @@ begin
 end;
 $$;
 
--- Who a first app order may be: the same phone under any name, or the same name (also an old one) at the same place.
+-- Who a first app order may be: two of the same phone, name (also an old one) and place.
+-- One alone is not enough: the app's customer types all three, and a merge shows them the saved history.
 create or replace function public.customer_matches(p_name text, p_address text, p_phone text) returns uuid[]
 language sql stable security definer set search_path to '' as $$
   select coalesce(array_agg(x.id order by x.same_phone desc, x.last_order_at desc nulls last), '{}') from (
@@ -178,7 +179,7 @@ language sql stable security definer set search_path to '' as $$
       public.name_key(p_name) is not null and (public.name_key(c.name) = public.name_key(p_name)
         or exists (select 1 from unnest(string_to_array(c.other_names, ' · ')) n where public.name_key(n) = public.name_key(p_name))) as same_name,
       coalesce(nullif(lower(trim(split_part(c.delivery_address, ',', 1))), '') = nullif(lower(trim(split_part(p_address, ',', 1))), ''), false) as same_place) k
-    where c.messenger_psid is null and (k.same_phone or (k.same_name and k.same_place))
+    where c.messenger_psid is null and k.same_phone::int + k.same_name::int + k.same_place::int >= 2
     order by k.same_phone desc, c.last_order_at desc nulls last
     limit 3) x;
 $$;
@@ -226,7 +227,8 @@ grant execute on function public.merge_customers(uuid, uuid, uuid), public.link_
   public.customer_lookalikes(), public.customers_not_same(uuid, uuid) to authenticated, service_role;
 grant execute on function public.match_decide(uuid, uuid, boolean) to service_role;
 
--- An app order remembers the name it replaces, and never replaces a kept one. Only the rename changed.
+-- An app order never replaces a kept name. The name it replaces is not remembered: app names are typed by the
+-- customer, so only a merge by an admin may add an old name that POS orders match on. Only the rename changed.
 CREATE OR REPLACE FUNCTION public.bot_place_order(p_draft uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -285,8 +287,7 @@ begin
       -- and so does a name an admin chose to keep when merging.
       if d.source = 'page' and nullif(regexp_replace(trim(d.messenger_name), '\s+', ' ', 'g'), '') is not null then
         begin
-          update public.customers set name = regexp_replace(trim(d.messenger_name), '\s+', ' ', 'g'),
-            other_names = public.names_with(other_names, name, d.messenger_name)
+          update public.customers set name = regexp_replace(trim(d.messenger_name), '\s+', ' ', 'g')
           where id = v_customer and not name_kept and name is distinct from regexp_replace(trim(d.messenger_name), '\s+', ' ', 'g');
         exception when unique_violation then null;
         end;
@@ -406,11 +407,10 @@ BEGIN
 
         -- Then a name they had before a merge (2026-12-25)
         IF v_customer_id IS NULL AND v_clean_name != '' THEN
-            SELECT id INTO v_customer_id
+            SELECT CASE WHEN count(*) = 1 THEN (array_agg(id))[1] END INTO v_customer_id -- two people with that old name: neither
             FROM public.customers
             WHERE other_names IS NOT NULL
-              AND lower(v_clean_name) = ANY (string_to_array(lower(other_names), ' · '))
-            LIMIT 1;
+              AND lower(v_clean_name) = ANY (string_to_array(lower(other_names), ' · '));
         END IF;
 
         -- Create new customer if not found
