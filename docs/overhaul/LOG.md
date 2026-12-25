@@ -1188,3 +1188,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 2026-12-25 A search printed the WOBBLE_TOKEN value from supabase/functions/.env into the Claude session. Not committed or sent anywhere; Damian told, replacing it in BotFather is his choice.
 2026-12-25 Help check-in built (migration 20261226105000, telegram/checkIn.ts, HelpCheckIn.jsx). vitest 1119 pass, lint and build clean; pgTAP help_check_in 38, staff_check_in 56, staff_lateness 88 pass; full request/approve run locally with a fake Telegram. Not released, not clicked in the app.
 2026-12-25 QR print: 3 A5 mockups (mockups/2026-12-25-qr-print.html, .png). All three sample QRs decode. Nothing built.
+2026-12-25 QR print: A + bubble from C, mockups/2026-12-25-qr-print-final.html/.png. Sample QR decodes. Nothing built.
