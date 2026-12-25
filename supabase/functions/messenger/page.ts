@@ -24,7 +24,7 @@ export type MenuItem = {
 };
 export type PageItem = Item & { choices?: PageLine["choices"] };
 export type Source = { kind: "dish" | "shared"; source_id: string; uses: number; name: string };
-export type StockRow = { kind: string; source_id: string; left: number };
+export type StockRow = { kind: string; source_id: string; left: number; state: "ok" | "out" | "cooking" | "done" };
 // used: which cart lines need it, for the POS count bar (2026-12-23): a dish itself, a set's part, or an add-on.
 export type Use = { as: "dish" | "set" | "addon"; line: string; qty: number; each: number };
 export type Ask = { kind: "dish" | "shared"; source_id: string; name: string; need: number; parts: string; used: Use[]; numbers: number[] };
@@ -129,11 +129,10 @@ export const cartBlock = (rows: CapRow[]): null | "first_waiting" | "two_open" =
 	rows.some((r) => BEFORE_PAID.includes(r.status)) ? "first_waiting" : rows.filter(unfinished).length >= 2 ? "two_open" : null;
 
 // The request clock (spec: the shop clock, the staff speaker, the 30 minutes to pay). Run once a minute per request.
-export type ClockAction = "sound" | "handover" | "nudge" | "ask_cancel" | "timeout" | "expire";
+export type ClockAction = "sound" | "nudge" | "ask_cancel" | "timeout" | "expire";
 export type ClockDraft = {
 	status: string;
 	stage_at: string | null;
-	count_with: "staff" | "admin" | null;
 	count_at: string | null;
 	counting: boolean;
 	sounded: number;
@@ -144,7 +143,7 @@ const MIN = 60_000;
 // The shop's clock times (Settings › Pillow): nudge admins every `nudge` minutes, ask the customer at `ask`;
 // the request is cancelled 5 minutes after asking, as the page's "wait 5 more minutes" says.
 export type Clock = { nudge?: number; ask?: number };
-export function clockActions(d: ClockDraft, now: Date, handover: boolean, clock: Clock = {}): ClockAction[] {
+export function clockActions(d: ClockDraft, now: Date, clock: Clock = {}): ClockAction[] {
 	if (!d.stage_at) return [];
 	const nudge = clock.nudge ?? 2;
 	const ask = clock.ask ?? 10;
@@ -153,12 +152,10 @@ export function clockActions(d: ClockDraft, now: Date, handover: boolean, clock:
 	if (d.status !== "approval_wait" && d.status !== "slip_wait") return [];
 	if (inStage >= (ask + 5) * MIN) return ["timeout"];
 	const out: ClockAction[] = [];
-	if (d.status === "approval_wait" && d.count_with === "staff" && d.counting && d.count_at) {
-		const counting = now.getTime() - Date.parse(d.count_at);
-		// One announcement when the count starts and one each minute: 3 in all when it then moves to admins.
-		const due = Math.floor(counting / MIN) + 1;
-		if (d.sounded < (handover ? Math.min(due, 3) : due)) out.push("sound");
-		if (handover && counting >= 2 * MIN) out.push("handover");
+	if (d.status === "approval_wait" && d.counting && d.count_at) {
+		// One announcement when the count starts and one each minute, 3 in all. The card stays until answered.
+		const due = Math.floor((now.getTime() - Date.parse(d.count_at)) / MIN) + 1;
+		if (d.sounded < Math.min(due, 3)) out.push("sound");
 	}
 	if (inStage >= nudge * MIN && now.getTime() - Date.parse(d.nudged_at ?? d.stage_at) >= nudge * MIN) out.push("nudge");
 	if (inStage >= ask * MIN && !d.ask_cancel) out.push("ask_cancel");
@@ -198,7 +195,8 @@ export function sourceNeeds(items: PageItem[], sources: Record<string, Source[]>
 
 // Lines that want more than is left, in cart order, with the most each can still have.
 export function overCount(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[]): { index: number; max: number }[] {
-	const remaining = new Map(left.map((r) => [key(r), r.left]));
+	// A cooking item is taken from the batch to come: nothing is over until that batch is counted.
+	const remaining = new Map(left.filter((r) => r.state !== "cooking").map((r) => [key(r), r.left]));
 	const out: { index: number; max: number }[] = [];
 	items.forEach((it, index) => {
 		let max = it.quantity;
@@ -217,6 +215,18 @@ export function overCount(items: PageItem[], sources: Record<string, Source[]>, 
 		if (max < it.quantity) out.push({ index, max });
 	});
 	return out;
+}
+
+// The new batch is smaller than what was ordered from it: approved orders with no slip go back to the cart, newest
+// approval first, until the rest fits. A slip, a paid order or a POS order is never touched, so some may stay missing.
+export function batchShort(missing: number, drafts: { id: string; status: string; stage_at: string | null; need: number }[]): { back: string[]; missing: number } {
+	const back: string[] = [];
+	for (const d of drafts.filter((x) => x.status === "pay_wait" && x.need > 0).sort((a, b) => Date.parse(b.stage_at ?? "") - Date.parse(a.stage_at ?? ""))) {
+		if (missing <= 0) break;
+		back.push(d.id);
+		missing -= d.need;
+	}
+	return { back, missing: Math.max(0, missing) };
 }
 
 // Where a page draft goes once a check answers. Pickup needs no fee.

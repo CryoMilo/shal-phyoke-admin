@@ -9,7 +9,9 @@ alter table public.shared_items
   add column no_more boolean not null default false,
   add column asked_at timestamptz,     -- when the shop was asked ("Ran out" or "Ready"), for the card's clock
   add column sounded int not null default 0;
-alter table public.stock_holds add column created_at timestamptz not null default now();
+alter table public.stock_holds
+  add column created_at timestamptz not null default now(),
+  add column old_batch boolean not null default false; -- kept before the batch now cooking or on sale: not part of its count
 
 -- Not counted any more: nothing of the count stays behind.
 create function public.shared_items_uncount() returns trigger
@@ -51,7 +53,7 @@ language sql stable security definer set search_path = '' as $$
   held as (
     select h.kind, h.source_id, max(h.until) as until, sum(h.qty)::int as kept,
            coalesce(sum(h.qty) filter (where h.draft_id is distinct from p_draft), 0)::int as others
-    from public.stock_holds h where h.until > now() group by 1, 2
+    from public.stock_holds h where h.until > now() and not h.old_batch group by 1, 2
   ),
   calc as (
     select src.*, h.until, coalesce(h.kept, 0) as kept,
@@ -110,6 +112,9 @@ begin
     raise exception 'only staff and admins set stock' using errcode = '42501';
   end if;
   if p_kind = 'shared' then
+    -- Counting the whole shelf, not a new batch: food kept from an older batch is in the count again.
+    update public.stock_holds h set old_batch = false
+    from public.shared_items s where s.id = p_id and s.cook_at is null and h.kind = 'shared' and h.source_id = p_id and h.old_batch;
     update public.shared_items
     set stock_count = p_count, stock_set_at = case when p_count is null then null else coalesce(cook_at, now()) end,
         cook_at = null, cook_until = null, no_more = false, asked_at = null, sounded = 0, updated_at = now()
@@ -140,6 +145,7 @@ begin
     end if;
     if v_state is distinct from 'out' then return false; end if;
     update public.shared_items set cook_at = now(), cook_until = now() + make_interval(mins => p_n), asked_at = null, sounded = 0, updated_at = now() where id = p_id;
+    update public.stock_holds set old_batch = true where kind = 'shared' and source_id = p_id;
   elsif p_action = 'done' then
     if v_state is distinct from 'out' then return false; end if;
     update public.shared_items set no_more = true, asked_at = null, sounded = 0, updated_at = now() where id = p_id;
@@ -484,8 +490,8 @@ begin
     from (select mm.id, min(h.created_at) as held_at
           from public.stock_moves mm
           cross join lateral public.stock_sources(mm.menu_item_id) ss
-          join public.shared_items s on ss.kind = 'shared' and s.id = ss.source_id and s.cook_at is not null
-          join public.stock_holds h on h.draft_id = d.id and h.kind = 'shared' and h.source_id = s.id and h.created_at < s.cook_at
+          join public.shared_items s on ss.kind = 'shared' and s.id = ss.source_id
+          join public.stock_holds h on h.draft_id = d.id and h.kind = 'shared' and h.source_id = s.id and h.old_batch
           where mm.order_id = v_order.id group by mm.id) x
     where m.id = x.id;
     delete from public.stock_holds where draft_id = d.id;

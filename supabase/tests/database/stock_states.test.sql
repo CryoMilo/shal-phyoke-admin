@@ -1,7 +1,7 @@
 -- Counted and cooked-again items (design 2026-12-25): states, answers, food kept only at Approve, the speaker.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(50);
 insert into auth.users (id, email) values ('bbbbbbbb-0000-0000-0000-000000000003', 'stock@shop.test');
 
 insert into public.menu_items (id, name_burmese, name_english, price, category, requires_stock_check) values
@@ -102,6 +102,22 @@ select set_config('request.jwt.claims', '', true);
 select public.bot_place_order(pg_temp.d(1));
 select public.stock_answer(pg_temp.drum(), 'count', 10);
 select is(pg_temp.lf(), 10, 'an order approved before the cooking does not come off the new batch');
+
+-- The same, paid only after the new batch was counted; a later count of the whole shelf has that food in it.
+select public.stock_answer(pg_temp.drum(), 'set', 3);
+delete from public.stock_moves;
+select public.hold_stock(pg_temp.d(2), pg_temp.need(3), 35);
+update public.stock_holds set created_at = now() - interval '10 minutes';
+select public.stock_answer(pg_temp.drum(), 'cook', 10);
+select is((select kept from public.stock_left(null) where source_id = pg_temp.drum()), 0, 'food kept from the old batch is not ordered from the new one');
+select public.stock_answer(pg_temp.drum(), 'count', 10);
+select is(pg_temp.lf(), 10, 'and does not come off its count');
+savepoint shelf;
+select public.stock_answer(pg_temp.drum(), 'set', 12);
+select is(pg_temp.lf(), 9, 'a count of the whole shelf has it in: 12 − 3');
+rollback to shelf;
+select public.bot_place_order(pg_temp.d(2));
+select is(pg_temp.lf(), 10, 'nor when it is paid after the count');
 
 -- No more today, and an item that is not cooked again.
 select public.stock_answer(pg_temp.drum(), 'set', 0);

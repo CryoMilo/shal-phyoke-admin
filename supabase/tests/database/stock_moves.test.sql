@@ -10,7 +10,7 @@ insert into public.menu_items (id, name_burmese, name_english, price, category, 
   ('f8000000-0000-0000-0000-000000000003', 'မုန့်ဟင်းခါး', 'Mohinga', 59, 'Noodles', false);
 insert into public.menu_item_extras (menu_item_id, extra_item_id, additional_price) values
   ('f8000000-0000-0000-0000-000000000003', 'f8000000-0000-0000-0000-000000000002', 10);
-insert into public.shared_items (id, name_burmese) values ('58000000-0000-0000-0000-000000000001', 'ကြက်ပေါင်');
+insert into public.shared_items (id, name_burmese, counted) values ('58000000-0000-0000-0000-000000000001', 'ကြက်ပေါင်', true);
 insert into public.menu_item_shared_items (menu_item_id, shared_item_id) values
   ('f8000000-0000-0000-0000-000000000001', '58000000-0000-0000-0000-000000000001'),
   ('f8000000-0000-0000-0000-000000000002', '58000000-0000-0000-0000-000000000001');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sentName, keepsMatches, customerName, nearbyAddress, pausedNow, approvable, cartBlock, clockActions, editingOrder, sourceNeeds, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { sentName, keepsMatches, customerName, nearbyAddress, pausedNow, approvable, batchShort, cartBlock, clockActions, editingOrder, sourceNeeds, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -45,7 +45,7 @@ describe("stock asks", () => {
 		]);
 	});
 	it("skips known counts and answered ones", () => {
-		expect(asks(items, sources, [{ kind: "shared", source_id: "ek", left: 9 }])).toEqual([]);
+		expect(asks(items, sources, [{ kind: "shared", source_id: "ek", left: 9, state: "ok" }])).toEqual([]);
 		expect(asks(items, sources, [], new Set(["shared:ek"]))).toEqual([]);
 	});
 	it("stops the number buttons at 6", () => {
@@ -55,9 +55,27 @@ describe("stock asks", () => {
 		const a = asks(items, sources, []);
 	});
 	it("caps lines over the count", () => {
-		expect(overCount(toItems([{ menu_item_id: "pal", quantity: 4 }], menu), sources, [{ kind: "shared", source_id: "ek", left: 6 }])).toEqual([{ index: 0, max: 3 }]);
-		expect(overCount(items, sources, [{ kind: "shared", source_id: "ek", left: 6 }])).toEqual([]);
-		expect(overCount(items, sources, [{ kind: "shared", source_id: "ek", left: 5 }])).toEqual([{ index: 1, max: 1 }]);
+		expect(overCount(toItems([{ menu_item_id: "pal", quantity: 4 }], menu), sources, [{ kind: "shared", source_id: "ek", left: 6, state: "ok" }])).toEqual([{ index: 0, max: 3 }]);
+		expect(overCount(items, sources, [{ kind: "shared", source_id: "ek", left: 6, state: "ok" }])).toEqual([]);
+		expect(overCount(items, sources, [{ kind: "shared", source_id: "ek", left: 5, state: "ok" }])).toEqual([{ index: 1, max: 1 }]);
+	});
+	it("a cooking item is never over, and not asked about", () => {
+		const cooking = [{ kind: "shared", source_id: "ek", left: 0, state: "cooking" as const }];
+		expect(overCount(items, sources, cooking)).toEqual([]);
+		expect(asks(items, sources, cooking)).toEqual([]);
+		expect(overCount(items, sources, [{ ...cooking[0], state: "out" }])).toEqual([{ index: 0, max: 0 }, { index: 1, max: 0 }]);
+	});
+});
+
+describe("a batch too small for what was ordered", () => {
+	const at = (m: number) => new Date(Date.UTC(2026, 11, 25, 5, m)).toISOString();
+	const paying = (id: string, m: number, need: number) => ({ id, status: "pay_wait", stage_at: at(m), need });
+	it("sends back the newest approval first and stops when the rest fits", () => {
+		expect(batchShort(3, [paying("a", 1, 2), paying("c", 9, 2), paying("b", 5, 2)])).toEqual({ back: ["c", "b"], missing: 0 });
+		expect(batchShort(0, [paying("a", 1, 2)])).toEqual({ back: [], missing: 0 });
+	});
+	it("never sends back a slip", () => {
+		expect(batchShort(4, [paying("a", 1, 1), { ...paying("s", 9, 5), status: "slip_wait" }])).toEqual({ back: ["a"], missing: 3 });
 	});
 });
 
@@ -164,38 +182,34 @@ describe("clockActions", () => {
 	const t0 = Date.parse("2026-12-22T03:00:00Z");
 	const at = (m: number, s = 0) => new Date(t0 + m * 60_000 + s * 1000);
 	const iso = (m: number) => at(m).toISOString();
-	const base = { status: "approval_wait", stage_at: iso(0), count_with: "staff" as const, count_at: iso(0), counting: true, sounded: 0, nudged_at: null, ask_cancel: false };
-	it("staff count: the speaker at 0, 1 and 2 minutes, then the hand-over", () => {
-		expect(clockActions(base, at(0, 30), true)).toEqual(["sound"]);
-		expect(clockActions({ ...base, sounded: 1 }, at(1, 5), true)).toEqual(["sound"]);
-		expect(clockActions({ ...base, sounded: 2, nudged_at: iso(2) }, at(2, 5), true)).toEqual(["sound", "handover"]);
-		expect(clockActions({ ...base, count_with: "admin", sounded: 3, nudged_at: iso(2) }, at(3, 5), true)).not.toContain("sound");
-	});
-	it("hand-over off: the speaker every minute, never a hand-over", () => {
-		const a = clockActions({ ...base, sounded: 4, nudged_at: iso(4) }, at(4, 5), false);
-		expect(a).toEqual(["sound"]);
+	const base = { status: "approval_wait", stage_at: iso(0), count_at: iso(0), counting: true, sounded: 0, nudged_at: null, ask_cancel: false };
+	it("a count waiting: the speaker at 0, 1 and 2 minutes, with no hand-over", () => {
+		expect(clockActions(base, at(0, 30))).toEqual(["sound"]);
+		expect(clockActions({ ...base, sounded: 1 }, at(1, 5))).toEqual(["sound"]);
+		expect(clockActions({ ...base, sounded: 2, nudged_at: iso(2) }, at(2, 5))).toEqual(["sound"]);
+		expect(clockActions({ ...base, sounded: 3, nudged_at: iso(4) }, at(4, 5))).toEqual([]);
 	});
 	it("no count waiting: no speaker", () => {
-		expect(clockActions({ ...base, count_with: null, count_at: null, counting: false }, at(0, 30), true)).toEqual([]);
+		expect(clockActions({ ...base, count_at: null, counting: false }, at(0, 30))).toEqual([]);
 	});
 	it("to approve: admins reminded every 2 minutes, the customer asked at 10, cancelled at 15", () => {
-		const q = { ...base, count_with: null, count_at: null, counting: false };
-		expect(clockActions(q, at(2), true)).toContain("nudge");
-		expect(clockActions({ ...q, nudged_at: iso(2) }, at(3), true)).not.toContain("nudge");
-		expect(clockActions({ ...q, nudged_at: iso(2) }, at(4), true)).toContain("nudge");
-		expect(clockActions({ ...q, nudged_at: iso(10) }, at(10), true)).toContain("ask_cancel");
-		expect(clockActions({ ...q, nudged_at: iso(14), ask_cancel: true }, at(15), true)).toEqual(["timeout"]);
+		const q = { ...base, count_at: null, counting: false };
+		expect(clockActions(q, at(2))).toContain("nudge");
+		expect(clockActions({ ...q, nudged_at: iso(2) }, at(3))).not.toContain("nudge");
+		expect(clockActions({ ...q, nudged_at: iso(2) }, at(4))).toContain("nudge");
+		expect(clockActions({ ...q, nudged_at: iso(10) }, at(10))).toContain("ask_cancel");
+		expect(clockActions({ ...q, nudged_at: iso(14), ask_cancel: true }, at(15))).toEqual(["timeout"]);
 	});
 	it("slip to check runs the same shop clock, with no speaker", () => {
-		const q = { ...base, status: "slip_wait", count_with: null, count_at: null, counting: false };
-		expect(clockActions(q, at(2), true)).toEqual(["nudge"]);
-		expect(clockActions({ ...q, nudged_at: iso(10) }, at(10), true)).toEqual(["ask_cancel"]);
-		expect(clockActions(q, at(15), true)).toEqual(["timeout"]);
+		const q = { ...base, status: "slip_wait", count_at: null, counting: false };
+		expect(clockActions(q, at(2))).toEqual(["nudge"]);
+		expect(clockActions({ ...q, nudged_at: iso(10) }, at(10))).toEqual(["ask_cancel"]);
+		expect(clockActions(q, at(15))).toEqual(["timeout"]);
 	});
 	it("waiting for payment: 30 minutes, then expired; no reminders", () => {
-		const q = { ...base, status: "pay_wait", count_with: null, count_at: null, counting: false };
-		expect(clockActions(q, at(29, 59), true)).toEqual([]);
-		expect(clockActions(q, at(30), true)).toEqual(["expire"]);
+		const q = { ...base, status: "pay_wait", count_at: null, counting: false };
+		expect(clockActions(q, at(29, 59))).toEqual([]);
+		expect(clockActions(q, at(30))).toEqual(["expire"]);
 	});
 });
 
@@ -280,13 +294,13 @@ describe("pause app orders", () => {
 describe("clock times from settings", () => {
 	const t0 = Date.parse("2026-12-22T03:00:00Z");
 	const at = (m: number) => new Date(t0 + m * 60_000);
-	const d = { status: "slip_wait", stage_at: new Date(t0).toISOString(), count_with: null, count_at: null, counting: false, sounded: 0, nudged_at: null, ask_cancel: false };
+	const d = { status: "slip_wait", stage_at: new Date(t0).toISOString(), count_at: null, counting: false, sounded: 0, nudged_at: null, ask_cancel: false };
 	it("nudges and asks on the shop's own minutes; cancels 5 minutes after asking", () => {
 		const clock = { nudge: 4, ask: 6 };
-		expect(clockActions(d, at(3), true, clock)).toEqual([]);
-		expect(clockActions(d, at(4), true, clock)).toEqual(["nudge"]);
-		expect(clockActions({ ...d, nudged_at: at(4).toISOString() }, at(6), true, clock)).toEqual(["ask_cancel"]);
-		expect(clockActions(d, at(11), true, clock)).toEqual(["timeout"]);
+		expect(clockActions(d, at(3), clock)).toEqual([]);
+		expect(clockActions(d, at(4), clock)).toEqual(["nudge"]);
+		expect(clockActions({ ...d, nudged_at: at(4).toISOString() }, at(6), clock)).toEqual(["ask_cancel"]);
+		expect(clockActions(d, at(11), clock)).toEqual(["timeout"]);
 	});
 });
 
