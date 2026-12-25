@@ -785,14 +785,14 @@ async function onPos(req: Request, route: string) {
 			if (!Number.isInteger(amount) || amount < 0 || amount > 9999) throw new Http(422, { code: "discount" });
 			await guarded(db, d, { discount: amount } as Partial<PageRow>);
 		}
-		// Link an old customer or New customer (mockup M1); then the Approve ping, if nothing else is open.
+		// Merge with an old customer (keep_old: their saved name stays) or New customer; then the Approve ping, if nothing else is open.
 		if (route === "match") {
 			need("approval_wait");
 			if (!matchOpen(d)) throw new Http(409, { code: "no_longer" });
 			const customer = typeof body.customer === "string" ? body.customer : null;
 			if (customer && !d.matches.includes(customer)) throw new Http(422, { code: "match" });
-			const { error } = await db.rpc("match_decide", { p_draft: d.id, p_customer: customer });
-			if (error) throw /taken/.test(error.message) ? new Http(409, { code: "taken" }) : error;
+			const { error } = await db.rpc("match_decide", { p_draft: d.id, p_customer: customer, p_keep_old: body.keep_old === true });
+			if (error) throw /name_taken/.test(error.message) ? new Http(409, { code: "name_taken" }) : /taken/.test(error.message) ? new Http(409, { code: "taken" }) : error;
 			const { data: fresh } = await db.from("bot_orders").select("*").eq("id", d.id).maybeSingle();
 			const f = fresh ? (asDraft(fresh as Row) as PageRow) : null;
 			if (f && f.status === "approval_wait" && approvable(f)) {

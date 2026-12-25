@@ -11,8 +11,11 @@ import { useOrderPage } from "../../queries/pillow";
 import { DEFAULT_FEES } from "../settings/orderPageSettings";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
-import { LinkPicker, LinkRow, MatchRow } from "./LinkCustomer";
-import { linkMessenger } from "../../api/customers";
+import { NameTag } from "../customers/CustomerLine";
+import CustomerPicker from "../customers/CustomerPicker";
+import MergeStep from "../customers/MergeStep";
+import { AskWho, WhoRow } from "./RequestCustomer";
+import { linkMessenger, mergeCustomers, mergeError } from "../../api/customers";
 import { stockPending, tileOf } from "./requestLogic";
 import { StageTag } from "./RequestCard";
 
@@ -157,13 +160,17 @@ export function RequestSheet({ r, onClose }) {
 	const [fee, setFee] = useState("");
 	const [changeFee, setChangeFee] = useState(false);
 	const [disc, setDisc] = useState("");
-	const [linking, setLinking] = useState(false);
+	const [picking, setPicking] = useState(false);
+	const [other, setOther] = useState(null); // the saved customer about to be merged with this one
+	const [merged, setMerged] = useState(false);
 	const quickFees = useOrderPage().data?.fees ?? DEFAULT_FEES;
 	const [short, setShort] = useState(null); // { r, items }: kept here, as the request leaves the list when it goes back
 
 	useEffect(() => {
 		setCancelling(false);
-		setLinking(false);
+		setPicking(false);
+		setOther(null);
+		setMerged(false);
 		setReason("");
 		setFee("");
 		setChangeFee(false);
@@ -191,7 +198,7 @@ export function RequestSheet({ r, onClose }) {
 			if (route !== "fee" && route !== "match") onClose();
 		} catch (e) {
 			if (e.code === "short") setShort({ r, items: e.short });
-			else if (e.code === "taken") showToast.error("That customer is on another Messenger now. Pick again.");
+			else if (e.code === "taken") showToast.error(mergeError(e.code));
 			else if (e.code === "no_longer") {
 				showToast.error("Already handled");
 				onClose();
@@ -204,41 +211,45 @@ export function RequestSheet({ r, onClose }) {
 
 	const t = tileOf(r, new Date(now));
 	const name = r.messenger_name ?? "Customer";
-	const sub = r.fulfilment === "pickup" ? "Pickup" : "Delivery";
+	const sub = r.fulfilment === "pickup" ? "Pickup" : ["Delivery", r.address].filter(Boolean).join(" · ");
 
-	// Put this Messenger on an old customer (mockup L2). "Change" first takes it off the customer it is on,
-	// so nobody is merged or deleted from here.
-	const link = async (c) => {
-		// Never take a customer off another Messenger from here: that customer's app would lose them.
-		if (c.messenger_psid && c.messenger_psid !== r.psid) return showToast.error(`${c.name} is on another Messenger. Unlink it in Customers first.`);
-		setBusy("link");
+	// The person on this request: their saved customer, or somebody who has none yet.
+	const me = r.customer ?? { pending: true, name, messenger_psid: r.psid, phone: r.phone, delivery_address: r.fulfilment === "delivery" ? r.address : null };
+	const merge = async (keep) => {
+		const keepOld = keep.id === other.id;
+		setBusy("merge");
 		try {
-			if (r.customer) await linkMessenger(r.customer.id, null);
-			await linkMessenger(c.id, r.psid);
-			showToast.success(`Linked to ${c.name}`);
-			setLinking(false);
+			if (r.match_open) await posAct("match", { draft: r.id, customer: other.id, keep_old: keepOld });
+			else if (r.customer) await mergeCustomers(r.customer.id, other.id, keep.id);
+			else await linkMessenger(other.id, r.psid, keepOld);
+			showToast.success(`Merged into ${keep.name}`);
+			setMerged(true);
+			setPicking(false);
 		} catch (e) {
-			showToast.error(e.message);
+			showToast.error(mergeError(e.code) ?? e.message);
 		} finally {
+			setOther(null);
 			setBusy(null);
 			client.invalidateQueries({ queryKey: ["requests"] });
 			client.invalidateQueries({ queryKey: ["customers"] });
 		}
 	};
 
-	if (linking)
+	if (other) return <MergeStep x={me} y={other} busy={busy === "merge"} onCancel={() => setOther(null)} onMerge={merge} />;
+
+	if (picking)
 		return (
 			<Sheet
 				open
 				onOpenChange={(o) => !o && onClose()}
-				title={`Link ${name} to a customer`}
-				description="Their Messenger goes on the customer you pick, with every past order."
+				title={`Who is ${me.name}?`}
+				description="Pick their other name"
 				footer={
-					<Button variant="secondary" disabled={busy === "link"} onClick={() => setLinking(false)}>
+					<Button variant="secondary" onClick={() => setPicking(false)}>
 						Back
 					</Button>
 				}>
-				<LinkPicker r={r} busy={busy === "link"} onPick={link} />
+				<CustomerPicker who={me} onPick={setOther} />
 			</Sheet>
 		);
 
@@ -278,12 +289,12 @@ export function RequestSheet({ r, onClose }) {
 	const delivery = r.fulfilment === "delivery";
 	const approvable = !r.match_open && !pending && (!delivery || r.fee_done === true);
 	const why = r.match_open
-		? "Waiting for the customer match"
+		? "Settle the customer first"
 		: !approvable && `Waiting for ${[pending && "the stock count", delivery && !r.fee_done && "the fee"].filter(Boolean).join(" and ")}`;
 	const done = t.tone === "done";
 	const cancelBtn = !done && (
 		<Button variant="danger" disabled={!!busy} onClick={() => setCancelling(true)}>
-			Cancel…
+			Cancel
 		</Button>
 	);
 
@@ -291,7 +302,7 @@ export function RequestSheet({ r, onClose }) {
 		<Sheet
 			open
 			onOpenChange={(o) => !o && onClose()}
-			title={name}
+			title={<NameTag c={{ name, messenger_psid: r.psid }} className="justify-center" />}
 			description={sub}
 			action={<StageTag tone={t.tone}>{STAGE[r.status] ?? t.badge}</StageTag>}
 			footer={
@@ -340,9 +351,9 @@ export function RequestSheet({ r, onClose }) {
 
 			<div className={r.status === "approval_wait" && !t.reminded ? "" : "mt-3"}>
 				{!done && r.match_open ? (
-					<MatchRow r={r} busy={busy === "match"} onLink={(c) => act("match", { customer: c.id })} onNew={() => act("match", { customer: null })} />
+					<AskWho r={r} busy={busy === "match"} onMerge={setOther} onNew={() => act("match", { customer: null })} />
 				) : (
-					!done && r.psid && <LinkRow r={r} onPick={() => setLinking(true)} />
+					!done && r.psid && <WhoRow name={name} customer={r.customer} merged={merged} onPick={() => setPicking(true)} />
 				)}
 				<Order r={r} />
 			</div>
@@ -445,7 +456,7 @@ export function RequestSheet({ r, onClose }) {
 							className="h-9 w-20 rounded-field border-[1.5px] border-base-300 bg-base-100 text-center text-[15px] font-bold outline-none focus:border-primary"
 						/>
 					</form>
-					{why && <p className="mt-3 text-right text-xs text-muted">{why}</p>}
+					{why && <p className={`mt-3 text-xs text-muted ${r.match_open ? "text-center" : "text-right"}`}>{why}</p>}
 				</>
 			)}
 		</Sheet>

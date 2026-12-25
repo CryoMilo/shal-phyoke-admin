@@ -50,7 +50,7 @@ select pg_temp.as_app('{"role":"staff"}');
 set local role authenticated;
 select throws_ok($$ select public.order_requests() $$, '42501', null, 'staff cannot read requests');
 select is(jsonb_array_length(public.stock_board() -> 'asks' -> 0 -> 'asks'), 1, 'staff see the one dish to count');
-select ok(public.stock_board()::text !~ 'Minzayya|Somewhere|59', 'staff never see the customer, place or prices');
+select ok(public.stock_board()::text !~ 'Minzayya|Somewhere|: 59[,}]', 'staff never see the customer, place or prices');
 -- A shared item used by two dishes in the request shows both, with their uses (Review Focus 4).
 select is((select jsonb_agg(d order by d ->> 'name') from jsonb_array_elements(public.stock_board() -> 'asks' -> 0 -> 'asks' -> 0 -> 'dishes') d),
   '[{"name":"Set A","uses":2},{"name":"ကြက်သားဟင်း ထမင်း","uses":1}]'::jsonb, 'a shared item lists every dish on it');

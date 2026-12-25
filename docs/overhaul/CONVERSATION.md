@@ -1467,3 +1467,11 @@ Damian wants merging, not linking: one name with the Messenger icon holding all 
 
 ## 2026-12-25: customer list and merge mockup
 Damian asked for a better customer list and a merge flow on both the customer page and the order request. Mockup made: list with on-page filters, a look-alikes row, details beside the list on computers, one shared "see the result" merge screen with a choice of which name stays (Order App name picked first). Waiting for approval; nothing built.
+
+## 2026-12-25 (evening): customer list and merging built
+
+Damian: "Approve, build it" for the customer list and merge mockup. Built on `feat/stock-check` with the stock check and sign-in, nothing released.
+
+Two saved names now become one customer, from Customers (Merge with another customer, or the "may be the same person" row) and from an order request ("Is this Ma Aye?", or Merge by hand). The result is shown before merging, the Order App name is picked first, and the old name still finds the person. The old request card unlinked first and left a second name; that path is gone.
+
+Calls made while building: the same phone under another name also counts as a possible match (the mockup shows one); if the admin keeps the old name, later app orders don't rename the customer; two customers with their own Messengers can't be merged; the "Link a Messenger chat" screen is gone from Customers, Unlink sits in Edit; a merged customer has no Merge row (as drawn), a third name is merged from its own page; the request sheet keeps its phone and address box, stock and fee rows, which the mockup had only sketched.
