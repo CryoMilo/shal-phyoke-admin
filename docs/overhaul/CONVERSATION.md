@@ -1515,3 +1515,5 @@ Damian sent a photo of Pillow and told their story, and asked for an About Pillo
 Damian found the Pillow story too touching and asked for a little funny with a touch of touching. Claude rewrote it: Pillow is the boss of the house, a lion indoors who hides behind the owner outside, and it ends on the January evening. Burmese still for Damian to check.
 
 Damian changed the opening of the Pillow story: no date, just "In an evening...", then "became boss of the house in just a week" and nothing more in that paragraph.
+
+Damian said "Release it". Both pages went live at 23:20; Claude checked the live files, not by clicking through the app.

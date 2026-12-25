@@ -1207,3 +1207,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-25 Damian: add a Privacy Policy and About Pillow (story and photo) to the Order App. Built on feat/about-pillow; the web policy page updated to match. Photo cut out of the kitchen background, GPS removed. Retention times checked against the live jobs. Vitest 1,130, lint, build pass. Not released.
 - 2026-12-25 Damian: the Pillow story was too touching; rewritten as funny with one soft line at the end, same facts. Not released.
 - 2026-12-25 Damian: Pillow story opens with "In an evening" (no month) and then only "became boss of the house in just a week". Done, not released.
+- 2026-12-25 23:20 Damian: "Release it". About Pillow and Privacy Policy live (PR #141, #142). Checked on the live sites: story, photo and policy. No database change.
