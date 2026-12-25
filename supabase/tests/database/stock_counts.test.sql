@@ -29,8 +29,11 @@ $$;
 create function pg_temp.line(p_order uuid, p_item uuid, p_qty int, p_parent uuid default null, p_id uuid default gen_random_uuid()) returns uuid language sql as $$
   insert into public.order_lines (id, order_id, parent_line_id, menu_item_id, kind, position, quantity, unit_price, line_total, name_burmese)
   values (p_id, p_order, p_parent, p_item, case when p_parent is null then 'item' else 'extra' end,
-          (select count(*) + 1 from public.order_lines where order_id = p_order and parent_line_id is not distinct from p_parent), p_qty, 0, 0, 'x')
-  returning id;
+          (select count(*) + 1 from public.order_lines where order_id = p_order and parent_line_id is not distinct from p_parent), p_qty, 0, 0, 'x');
+  -- what write_order_lines adds to the ledger
+  insert into public.stock_moves (order_id, menu_item_id, qty, at)
+  select p_order, p_item, p_qty * coalesce((select quantity from public.order_lines where id = p_parent), 1), created_at from public.orders where id = p_order;
+  select p_id;
 $$;
 create function pg_temp.left_of(p_id uuid, p_draft uuid default null) returns int language sql as $$
   select "left" from public.stock_left(p_draft) where source_id = p_id;
@@ -63,6 +66,7 @@ select is(pg_temp.left_of('f9000000-0000-0000-0000-000000000003'), 2, 'orders be
 
 -- One transaction has one now(): move the earlier orders back so the new counts start clean.
 update public.orders set created_at = now() - interval '2 hours' where id::text like '09000000-%';
+update public.stock_moves set at = now() - interval '2 hours';
 -- A number typed for a customer holds that much for 5 minutes.
 select public.set_stock('dish', 'f9000000-0000-0000-0000-000000000003', 3, 'd9000000-0000-0000-0000-000000000001', 3);
 select is(pg_temp.left_of('f9000000-0000-0000-0000-000000000003'), 0, 'hold blocks others');
