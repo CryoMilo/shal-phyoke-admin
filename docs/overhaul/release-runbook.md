@@ -114,7 +114,7 @@ Shop closed (after 22:00 Mon–Sat or Sunday) and with Damian's go only.
    read -s "T?New Wobble token: "; W=$(openssl rand -hex 32); supabase secrets set --project-ref wazdjgkqktpujssfnsht WOBBLE_TOKEN="$T" WOBBLE_WEBHOOK_SECRET="$W" && curl -s "https://api.telegram.org/bot$T/setWebhook" -d url=https://wazdjgkqktpujssfnsht.supabase.co/functions/v1/telegram/wobble -d secret_token="$W" -d 'allowed_updates=["callback_query"]'; unset T W
    ```
 
-   It must answer `"ok":true`. Until then the messages arrive but Approve does nothing; the app still works.
+   It must answer `"ok":true`. Until then the messages arrive without an Approve button; approve in the app.
 3. Settings › Staff check-in: stand in the middle of the shop and tap Set here (the circle is now 50 m).
 4. Try one Help check-in on a phone: photo, Telegram message, Approve, the photo in Employees › Check-ins.
 5. print-bridge `feat/shop-ping` is not needed any more; leave it unmerged.
