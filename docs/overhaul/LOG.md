@@ -1191,3 +1191,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 2026-12-25 QR print: A + bubble from C, mockups/2026-12-25-qr-print-final.html/.png. Sample QR decodes. Nothing built.
 2026-12-25 QR print built (CheckInPrint.jsx, public/pillow-waiting.webp). A5 PDF checked in Chrome: 1 page, QR decodes. vitest, lint, build clean. Not released, not printed on paper.
 2026-12-25 QR print changed to A4 (PDF checked: 1 page, QR decodes). feat/stock-check goes to develop by PR.
+2026-12-25 feat/stock-check merged to develop (PR #134): stock check, sign-in page, customer merge, help check-in, A4 QR print. Not released: see release-runbook. A real customer name was found in older test and mockup files; replaced in RequestSheet.test.jsx only.
