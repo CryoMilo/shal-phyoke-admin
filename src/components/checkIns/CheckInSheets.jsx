@@ -6,10 +6,26 @@ import { Field } from "../ui/Field";
 import { DateField, TimeField } from "../ui/PickerFields";
 import { Segmented } from "../ui/Segmented";
 import { Sheet } from "../ui/Sheet";
-import { factsOf } from "./checkInLogic";
+import { factsOf, helperName, timeOf } from "./checkInLogic";
+
+// Check-in photos at full size. rows: that day's check-ins of one person that have a photo.
+export const PhotoSheet = ({ rows, person, people, urls, onClose }) => (
+	<Sheet open onOpenChange={(o) => !o && onClose()} title={person.name} footer={<Button onClick={onClose}>Done</Button>}>
+		{rows.map((row) => (
+			<figure key={row.id} className="mb-4 last:mb-0">
+				<div className="min-h-40 overflow-hidden rounded-[14px] bg-base-300">
+					{urls[row.photo_path] && <img src={urls[row.photo_path]} alt={`Photo of ${person.name}`} className="w-full" />}
+				</div>
+				<figcaption className="mt-2 text-center text-sm tabular-nums text-muted">
+					Check {row.kind} {timeOf(row.at)} · photo from {helperName(row, people)}
+				</figcaption>
+			</figure>
+		))}
+	</Sheet>
+);
 
 // The reasons, for admins only, and the decision. Approving keeps the time they asked.
-export const DecideSheet = ({ row, person, people, onClose }) => {
+export const DecideSheet = ({ row, person, people, photoUrl, onClose }) => {
 	const decide = useDecideCheckIn();
 	const [answer, setAnswer] = useState(null);
 	const go = async (ok) => {
@@ -32,6 +48,11 @@ export const DecideSheet = ({ row, person, people, onClose }) => {
 					</Button>
 				</>
 			}>
+			{row.photo_path && (
+				<div className="mb-1.5 h-[300px] max-h-[45dvh] overflow-hidden rounded-[14px] bg-base-300">
+					{photoUrl && <img src={photoUrl} alt={`Photo of ${person.name}`} className="size-full object-cover" />}
+				</div>
+			)}
 			<dl className="text-[15px]">
 				{factsOf(row, people).map(([label, value]) => (
 					<div key={label} className="flex justify-between gap-4 border-t border-base-300 py-2.5 first:border-0">

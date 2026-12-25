@@ -1163,3 +1163,32 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-25 ~01:20 Bangkok: Order App touches on `feat/order-app-touches` (tabs, preset buttons, building slide-down, stock messages to Staff); production secret PILLOW_STAFF_CHAT_ID set to the Staff group on Damian's request; loading screen mockup with 3 loaders sent.
 - 2026-12-25: Damian picked loader A (speech bubble); mockup updated with blurred, deeper backdrop and floor shadow under Pillow. Not built yet.
 - 2026-12-25: Loading screen built into the Order App on `feat/order-app-touches` (Damian: "Build it"); picture public/pillow.webp, preloaded in order.html. Not released.
+- 2026-12-25 01:18-01:30 Bangkok: RELEASED (Damian's go: "Release it all"): migration 20261225108000, 5 functions, PR #132 and #133 (main 76e4bf8). Live checks fine; two signed test calls that send nothing; one made-up sign-in to prove the limit counts. No backup taken.
+- 2026-12-25 ~01:45 Bangkok: Greeting picture not seen: no fault. Uploaded 00:42; the last greeting (a second one, 00:40) was before it; Pillow only puts the picture on the first greeting in 12 h. Next first greeting for that chat from 12:40. No change made; offered to clear that chat's two greeting records for a test.
+- 2026-12-25: Stock check system analysed (read-only, no code or production change). Findings and recommended fixes given in chat; waiting for Damian's go on a mockup.
+- 2026-12-25: Damian's stock check ideas checked against the code. Dropped: 6, 9, 10, and checking every linked dish (3 becomes a per-item setting). Nothing built.
+- 2026-12-25: Stock check fixes staged in PROJECT-CONTEXT (mockup first); wording "Cooking"; dine-in priority suggestion (Approve is the line) waiting for his yes.
+- 2026-12-25: Dine-in priority agreed (Approve is the line). Stock check mockup drawn (docs/overhaul/mockups/2026-12-25-stock-check.html), rendered at desktop and phone size; waiting for approval.
+- 2026-12-25: Stock check mockup round 2 (preset times, ordering a cooking item with a longer wait). Waiting for approval.
+- 2026-12-25: Tables can order cooking items. Stock check design and plan written (7 tasks, 4 migrations). Waiting for approval.
+- 2026-12-25: Sign-in page mockup with three directions (A table, B Pillow, C cart). Stock check build waits for it.
+
+- 2026-12-25: feat/stock-check, plan tasks 1–7 built and committed locally (1825f84, 535503f, aa675ff, 153c049, f980fd8, 4f24d3b). 4 migrations, loaded on the local database only.
+- 2026-12-25: checks: 1,088 app tests, lint and build pass; database tests pass, with telegram_alerts, telegram_scheduled, dashboard and combine_orders affected by local demo rows; a local Pillow run against the local database passes. Screens compared with the mockup as static pictures. Not tried in a browser. No production change.
+
+- 2026-12-25: sign-in page B built on feat/stock-check. 1,089 app tests, lint and build pass; compared with the mockup as pictures at six sizes. Not released.
+
+- 2026-12-25: customer merge proposed, not built. Read-only production counts: 1,072 customers, 14 with Messenger, 7 of those share a name with a customer without Messenger, 0 share a phone; 1 customer without Messenger still holds app orders.
+
+- 2026-12-25: mockup `mockups/2026-12-25-customer-merge.html` (customer list, merging in Customers and in an order request). Checked as pictures at phone and computer width. Not built.
+2026-12-25 Customer merge approved ("Approve, build it") and built on feat/stock-check: migration 20261226104000_merge_customers (local only), messenger `match` route takes keep_old, new Customers page, merge in Order requests. Not deployed.
+2026-12-25 Checks: vitest 1,103 pass, lint and build clean, merge pgTAP 29, link/match/coupon pgTAP updated and pass; merge route run in-process against the local database. Pictures compared with the mockup. order_requests.test price check no longer trips on a time holding "59".
+2026-12-25 Security review of the merge commit: names typed in the app no longer become old names, a possible match needs two of phone, name and place, an old name shared by two people matches neither.
+2026-12-25 Help check-in mockup drawn (mockups/2026-12-25-help-check-in.html); Wi-Fi check to be dropped, location radius small. Nothing built.
+2026-12-25 A search printed the WOBBLE_TOKEN value from supabase/functions/.env into the Claude session. Not committed or sent anywhere; Damian told, replacing it in BotFather is his choice.
+2026-12-25 Help check-in built (migration 20261226105000, telegram/checkIn.ts, HelpCheckIn.jsx). vitest 1119 pass, lint and build clean; pgTAP help_check_in 38, staff_check_in 56, staff_lateness 88 pass; full request/approve run locally with a fake Telegram. Not released, not clicked in the app.
+2026-12-25 QR print: 3 A5 mockups (mockups/2026-12-25-qr-print.html, .png). All three sample QRs decode. Nothing built.
+2026-12-25 QR print: A + bubble from C, mockups/2026-12-25-qr-print-final.html/.png. Sample QR decodes. Nothing built.
+2026-12-25 QR print built (CheckInPrint.jsx, public/pillow-waiting.webp). A5 PDF checked in Chrome: 1 page, QR decodes. vitest, lint, build clean. Not released, not printed on paper.
+2026-12-25 QR print changed to A4 (PDF checked: 1 page, QR decodes). feat/stock-check goes to develop by PR.
+2026-12-25 feat/stock-check merged to develop (PR #134): stock check, sign-in page, customer merge, help check-in, A4 QR print. Not released: see release-runbook. A real customer name was found in older test and mockup files; replaced in RequestSheet.test.jsx only.

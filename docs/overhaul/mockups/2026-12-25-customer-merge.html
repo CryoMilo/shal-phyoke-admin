@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customers and merging</title>
+<style>
+:root{--b2:oklch(97% 0 0);--b3:oklch(92% 0 0);--ink:oklch(20% 0 0);--mut:oklch(48% 0 0);--p:oklch(85% .199 91.936);--pc:oklch(42% .095 57.708);--tint:oklch(97% .04 92);--tl:oklch(90% .07 92);--ok:oklch(95% .045 163);--okc:oklch(37% .077 169);--red:oklch(48% .15 25);--redb:oklch(96% .02 25)}
+*{box-sizing:border-box;margin:0;min-width:0}
+body{font:400 14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans Myanmar",sans-serif;color:var(--ink);background:oklch(91% .004 90);padding:36px 32px 80px;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:left}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{font-size:28px;letter-spacing:-.02em;line-height:1.2}h2{font-size:20px;margin-top:60px}.lead{color:var(--mut);font-size:15px;max-width:66ch;margin-top:4px}
+.row{display:flex;gap:26px;flex-wrap:wrap;margin-top:20px;align-items:flex-start}
+figure{width:375px;max-width:100%}figure.w{width:1100px}figcaption{font-size:14px;margin-bottom:10px;min-height:63px}figcaption b{display:block;font-size:15px}figcaption span{color:var(--mut)}
+.ph{position:relative;height:740px;border-radius:26px;background:var(--b2);overflow:hidden;box-shadow:0 6px 24px rgb(0 0 0/.13)}
+.bar{height:52px;display:flex;align-items:center;padding:0 16px;background:#fff;border-bottom:1px solid var(--b3);font-weight:700;font-size:17px}
+.pg{padding:12px 12px}
+.srch{display:flex;align-items:center;gap:8px;height:44px;border:1px solid var(--b3);border-radius:8px;background:#fff;padding:0 12px;color:var(--mut);font-size:15px}
+.srch.on{color:var(--ink);border-color:var(--p);box-shadow:0 0 0 3px oklch(85% .199 91.936/.3)}
+.tabs{display:flex;gap:6px;margin-top:10px;align-items:center}.tabs button{height:36px;border-radius:8px;padding:0 12px;font-size:13.5px;font-weight:600;background:#fff;border:1px solid var(--b3);white-space:nowrap}.tabs .on{background:var(--ink);border-color:var(--ink);color:#fff}.tabs .so{margin-left:auto;border-color:transparent;background:none;padding:0 2px;display:flex;align-items:center;gap:4px;color:var(--mut)}
+.same{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;background:var(--tint);border:1px solid var(--tl);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--pc)}.same b{flex:1;font-weight:600}.same u{text-decoration:none;font-weight:700;display:flex;align-items:center;gap:2px}
+.sum{font-size:12px;color:var(--mut);margin:12px 4px 6px}
+.list{background:#fff;border-radius:12px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 2px 10px rgb(0 0 0/.04);overflow:hidden}
+.c{display:flex;gap:11px;align-items:center;width:100%;padding:11px 12px;border-bottom:1px solid var(--b2)}.c:last-child{border:0}.c>.t{flex:1}
+.av{width:38px;height:38px;border-radius:50%;background:var(--b3);display:grid;place-items:center;font-size:12.5px;font-weight:700;flex:none;color:oklch(35% 0 0)}
+.nm{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;line-height:1.3}.nm>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms{width:16px;height:16px;border-radius:5px;background:#0a7cff;color:#fff;display:inline-grid;place-items:center;flex:none}.ms svg{width:10px;height:10px;fill:currentColor;stroke:none}
+.s{display:block;font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r{text-align:right;flex:none;font-size:14px;font-weight:600;line-height:1.35}.r .s{font-weight:400}
+mark{background:oklch(91% .13 92);color:inherit;border-radius:3px;padding:0 2px}
+.scr{position:absolute;inset:0;background:rgb(0 0 0/.3)}
+.sh{position:absolute;inset:auto 0 0;background:#fff;border-radius:16px 16px 0 0;max-height:92%;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgb(0 0 0/.12)}
+.sh:before{content:"";width:36px;height:5px;border-radius:3px;background:var(--b3);margin:8px auto 10px;flex:none}
+.hd{text-align:center;padding:0 20px 12px;font-size:13px;color:var(--mut)}.hd b{display:flex;justify-content:center;align-items:center;gap:6px;font-size:17px;font-weight:600;color:var(--ink)}
+.bd{padding:0 18px;flex:1;overflow:hidden}
+.ft{display:flex;gap:8px;padding:14px 18px 18px}.b{flex:1;height:48px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:15px;background:var(--b2);text-align:center;white-space:nowrap}.b.p{background:var(--p);color:var(--pc);flex:1.6}.b.x{background:var(--redb);color:var(--red)}.b.off{background:var(--b3);color:var(--mut)}.b.sm{height:42px;font-size:14px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);background:var(--b2);border-radius:10px;padding:10px 4px;text-align:center}.st b{display:block;font-size:17px;line-height:1.25}.st span{font-size:12px;color:var(--mut)}
+.kv{display:grid;grid-template-columns:84px 1fr;gap:9px 10px;margin-top:14px;font-size:14px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+.act{display:flex;align-items:center;gap:11px;width:100%;border:1px solid var(--b3);border-radius:12px;padding:11px 12px;margin-top:16px;font-weight:600}.act small,.nw small{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}.act>span{flex:1}
+.lb{font-size:12.5px;font-weight:600;color:var(--mut);margin:16px 0 4px}
+.ord{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--b2);font-size:13.5px}.ord span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* merge */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two label{position:relative;display:block;border:1.5px solid var(--b3);border-radius:12px;padding:11px 12px;cursor:pointer}.two input{position:absolute;opacity:0}.two label:has(:checked){border-color:var(--ink)}.two label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.two i{position:absolute;right:10px;top:10px;width:18px;height:18px;border-radius:50%;border:1.5px solid oklch(75% 0 0)}.two label:has(:checked) i{border:5.5px solid var(--ink)}.two .nm{padding-right:22px}
+.jn{display:block;width:100%;height:24px;color:oklch(70% 0 0)}
+.one{border-radius:12px;background:var(--tint);border:1px solid var(--tl);padding:12px 14px}.one .nm{font-size:18px;font-weight:700}
+.one dl{display:grid;grid-template-columns:78px 1fr auto;gap:7px 8px;margin-top:9px;font-size:13.5px}.one dt{color:oklch(45% .04 80)}.one dd{margin:0;font-weight:600}.one dd+dd{font-weight:400;font-size:12.5px;color:oklch(45% .04 80);text-align:right}
+.hint{display:flex;gap:7px;font-size:12.5px;color:var(--mut);margin-top:10px}.hint svg{width:15px;height:15px;margin-top:1px}
+.nA,.nB{display:none}.mg:has([value=a]:checked) .nA,.mg:has([value=b]:checked) .nB{display:inline}
+/* request */
+.ask{background:var(--tint);border:1px solid var(--tl);border-radius:12px;padding:11px 12px 4px;margin-bottom:12px}.ask>b{font-size:15px;color:var(--pc)}.ask .c{padding:10px 0;border-bottom:1px solid var(--tl)}.ask .av{background:#fff}.dk{height:40px;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;padding:0 15px;font-size:14px;flex:none}
+.nw{width:100%;min-height:48px;font-weight:600;padding:8px 0}
+.who{display:flex;align-items:center;gap:11px;background:var(--b2);border-radius:12px;padding:10px 12px;margin-bottom:12px;width:100%}.who.ok{background:var(--ok);color:var(--okc)}.who.ok .s{color:var(--okc)}.who .t{flex:1}.who u{font-weight:600;font-size:13px;text-underline-offset:3px}
+.ck{display:flex;gap:10px;align-items:center;background:var(--b2);border-radius:12px;padding:10px 12px;margin-top:8px}.ck svg{color:var(--okc)}.ck b{font-weight:600;flex:1}
+.pair{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgb(0 0 0/.05)}.pair .c{padding:7px 0;border:0}.pair .bt{display:flex;gap:8px;margin-top:8px}
+.toast{position:absolute;left:16px;right:16px;top:62px;background:var(--ink);color:#fff;border-radius:10px;padding:12px 14px;display:flex;gap:9px;align-items:center;font-weight:600;box-shadow:0 8px 24px rgb(0 0 0/.18)}
+/* computer */
+.pc{height:690px;border-radius:12px;background:var(--b2);overflow:hidden;box-shadow:0 6px 24px rgb(0 0 0/.13);display:grid;grid-template-columns:1fr 400px}.pc .L{padding:16px;overflow:hidden}.pc .R{background:#fff;border-left:1px solid var(--b3);display:flex;flex-direction:column;padding-top:18px}
+.top{display:flex;gap:10px;align-items:center}.top .srch{flex:1}.top .tabs{margin:0}
+.g{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) 108px 58px 64px;gap:12px;align-items:center;width:100%;padding:9px 14px;border-bottom:1px solid var(--b2);font-size:13.5px}.g .nm{gap:8px}.g .av{width:30px;height:30px;font-size:11px}.g>:nth-child(4){text-align:right}.g.h{font-size:12px;font-weight:600;color:var(--mut)}.g.on{background:var(--tint)}.g>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.g .nm{display:flex}
+@media(max-width:1160px){figure.w{display:none}}@media(max-width:480px){body{padding:26px 10px 60px}}
+</style></head><body>
+<h1>Customers and merging</h1><p class="lead">Two names become one, with the Messenger icon and everything both had. Made-up customers. You can tap the two names on any merge screen.</p>
+<div id="o"></div>
+<script>
+const I={s:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',r:'<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',d:'<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',m:'<svg viewBox="0 0 24 24"><path d="M6 3v4a5 5 0 0 0 5 5h2a5 5 0 0 1 5 5v4M18 3v4a5 5 0 0 1-5 5"/><path d="m15 18 3 3 3-3"/></svg>',t:'<svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4ZM14 6v12"/></svg>',k:'<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>'};
+const ms='<span class="ms" role="img" aria-label="Messenger"><svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.5 3.7 7.2V22l3.4-1.9c.9.3 1.9.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.6 2.7 4.8-2.7-5.4 5.7z"/></svg></span>';
+const av=n=>`<span class="av">${n.split(' ').map(x=>x[0]).join('').slice(0,2)}</span>`,nm=(n,m)=>`<span class="nm"><span>${n}</span>${m?ms:''}</span>`;
+const C=[['Thiri Win',1,'Rich Park, 12A','081 555 0142',18,'25 Dec'],['Ko Zaw',0,'Rye B, shop 4','089 555 0107',42,'25 Dec'],['Aye Aye',1,'Rich Park, 7C','086 555 0119',2,'24 Dec'],['Nilar',0,'Grand Tower','',7,'24 Dec'],['Ma Su Su',1,'Rye A, 3rd floor','082 555 0133',11,'23 Dec'],['Min Khant',0,'Market, row 6','',1,'23 Dec'],['Ma Aye',0,'Rich Park, 7C','086 555 0119',31,'19 Dec'],['Hla Hla',0,'Rye B, 210','087 555 0171',5,'18 Dec'],['Phyo Phyo',0,'Grand Tower, 9F','',3,'17 Dec']];
+const c=(x,right,sub)=>`<button class="c">${av(x[0])}<span class="t">${nm(x[0],x[1])}<span class="s">${sub||[x[2],x[3]].filter(Boolean).join(' · ')}</span></span>${right??`<span class="r">${x[4]} order${x[4]>1?'s':''}<span class="s">${x[5]}</span></span>`}</button>`;
+const tabs='<button class="on">All</button><button>Order App</button><button>Repeat</button><button class="so">Most recent '+I.d+'</button>';
+const same=`<button class="same">${I.m}<b>7 may be the same person</b><u>Check ${I.r}</u></button>`;
+const sum='<p class="sum">1,072 customers · 42% come back · 243 this month</p>';
+const fig=(t,d,b,w)=>`<figure class="${w?'w':''}"><figcaption><b>${t}</b><span>${d}</span></figcaption>${b}</figure>`;
+const ph=(bar,pg,sheet='')=>`<div class="ph"><div class="bar">${bar}</div><div class="pg">${pg}</div>${sheet}</div>`;
+const sh=(h,d,b,f)=>`<div class="scr"></div><div class="sh"><div class="hd"><b>${h}</b>${d}</div><div class="bd">${b}</div>${f?`<div class="ft">${f}</div>`:''}</div>`;
+const page=`<div class="srch">${I.s}Name, phone or building</div><div class="tabs">${tabs}</div>${same}${sum}<div class="list">${C.map(x=>c(x)).join('')}</div>`;
+const det=(n,o,sp,cp,merge)=>`<div class="st"><div><b>${o}</b><span>orders</span></div><div><b>฿${sp}</b><span>spent</span></div><div><b>${cp}</b><span>coupon</span></div></div>
+<dl class="kv"><dt>Phone</dt><dd>086 555 0119</dd><dt>Address</dt><dd>Rich Park, 7C</dd><dt>Usual notes</dt><dd>Less spicy</dd><dt>Last fee</dt><dd>฿20</dd>${merge?'':'<dt>Old name</dt><dd>Ma Aye</dd>'}</dl>
+${merge?`<button class="act">${I.m}<span>Merge with another customer<small>Same person saved under two names</small></span>${I.r}</button>`:''}
+<button class="act" style="margin-top:8px">${I.t}<span>Give coupon</span>${I.r}</button>
+<p class="lb">Last orders</p><div class="ord"><span>24 Dec · 1x Fried drumsticks</span><span>฿120</span></div><div class="ord"><span>22 Dec · 2x Tea leaf salad</span><span>฿220</span></div>${merge?'':'<div class="ord"><span>19 Dec · 1x Peanut oil rice</span><span>฿95</span></div>'}`;
+let n=0;const mg=(req)=>{n++;return `<div class="mg"><p class="lb" style="margin-top:0">Which name stays?</p><div class="two"><label><input type="radio" name="m${n}" value="a" checked><i></i>${nm('Aye Aye',1)}<span class="s">${req?'This order':'2 orders'}</span></label><label><input type="radio" name="m${n}" value="b"><i></i>${nm('Ma Aye')}<span class="s">31 orders</span></label></div>
+<svg class="jn" viewBox="0 0 340 24" preserveAspectRatio="none" aria-hidden="true"><path d="M83 0v5q0 7 7 7h160q7 0 7-7V0M170 12v12" vector-effect="non-scaling-stroke"/></svg>
+<div class="one"><span class="nm"><span><span class="nA">Aye Aye</span><span class="nB">Ma Aye</span></span>${ms}</span><dl><dt>Orders</dt><dd>${req?31:33}</dd><dd>${req?'plus this one':'2 + 31'}</dd><dt>Spent</dt><dd>${req?'฿5,270':'฿5,610'}</dd><dd>${req?'':'฿340 + ฿5,270'}</dd><dt>Phone</dt><dd>086 555 0119</dd><dd>same</dd><dt>Address</dt><dd>Rich Park, 7C</dd><dd>latest order</dd><dt>Notes</dt><dd>Less spicy</dd><dd>from Ma Aye</dd><dt>Coupons</dt><dd>1</dd><dd>kept</dd></dl></div>
+<p class="hint">${I.s}<span>Searching <span class="nA">Ma Aye</span><span class="nB">Aye Aye</span> still finds them.</span></p></div>`};
+const mf='<button class="b x">Cancel</button><button class="b p">Merge</button>';
+const why=t=>`<span class="s">${t}</span>`;
+const pick=`<div class="srch on">${I.s}Name or phone</div><p class="lb">Same phone and address</p>${c(C[6],null,'<mark>Rich Park, 7C</mark> · <mark>086 555 0119</mark>')}<p class="lb">Similar name</p>${c(['Aye Aye Mon',0,'Grand Tower','',4,'2 Dec'])}${c(['Aye Aye Khaing',0,'Rye A, 114','083 555 0128',9,'28 Nov'])}`;
+const pair=(a,b,w)=>`<div class="pair">${c(a)}${c(b)}<p class="s" style="margin-top:2px">${w}</p><div class="bt"><button class="b sm">Not the same</button><button class="b sm p">Merge</button></div></div>`;
+const rq=(top,ok)=>`${top}<div class="ord"><span>1x Fried drumsticks</span><span>฿120</span></div><div class="ord"><span>2x Tea leaf salad</span><span>฿220</span></div><div class="ord"><b>Total</b><b>฿340</b></div><p class="lb">Checks</p><div class="ck">${I.k}<b>Stock</b><span class="s">Counted: enough</span></div><div class="ck">${I.k}<b>Delivery fee ฿20</b></div>${ok?'':'<p class="s" style="text-align:center;margin-top:12px">Settle the customer first</p>'}`;
+const rf=ok=>`<button class="b x">Cancel</button><button class="b p ${ok?'':'off'}">Approve</button>`;
+const rb='<div class="list" style="height:120px"></div>';
+const g=(x,on)=>`<button class="g ${on?'on':''}"><span class="nm">${av(x[0])}<span>${x[0]}</span>${x[1]?ms:''}</span><span>${x[2]}</span><span>${x[3]||'–'}</span><span>${x[4]}</span><span>${x[5]}</span></button>`;
+const pc=(right,on)=>`<div class="pc"><div class="L"><div class="top"><div class="srch">${I.s}Name, phone or building</div><div class="tabs">${tabs}</div></div>${same}${sum}<div class="list"><div class="g h"><span>Name</span><span>Address</span><span>Phone</span><span>Orders</span><span>Last</span></div>${C.map((x,i)=>g(x,i==on)).join('')}</div></div><div class="R">${right}</div></div>`;
+document.getElementById('o').innerHTML=`
+<h2>1. Customer list</h2><p class="lead">Name and place on the left, how often they order on the right. Filters are on the page, one tap each.</p><div class="row">
+${fig('Phone','The yellow row shows only when two saved names look alike.',ph('Customers',page))}
+${fig('Phone: one customer','Merge has its own row. Unlink moves into Edit, for a wrong person only.',ph('Customers',page,sh('Aye Aye '+ms,'Last order 24 Dec',det('Aye Aye',2,340,1,1),'<button class="b">Edit</button><button class="b p">New delivery</button>')))}
+${fig('Computer','The list stays open, and the customer you tap opens beside it.',pc(`<div class="hd"><b>Aye Aye ${ms}</b>Last order 24 Dec</div><div class="bd">${det('Aye Aye',2,340,1,1)}</div><div class="ft"><button class="b">Edit</button><button class="b p">New delivery</button></div>`,2),1)}
+</div>
+<h2>2. Merging in Customers</h2><p class="lead">Pick the other name, see the result, merge. Admins only, as now.</p><div class="row">
+${fig('Pick the other name','What matches is marked yellow, best match first.',ph('Customers',page,sh('Who is Aye Aye?','Pick their other name',pick,'<button class="b">Back</button>')))}
+${fig('See the result','The Order App name is picked first. Tap the other to keep it instead.',ph('Customers',page,sh('Merge into one customer',"This can't be undone",mg(),mf)))}
+${fig('Done','One name, one history.',ph('Customers',page,sh('Aye Aye '+ms,'Last order 24 Dec',det('Aye Aye',33,'5,610',1,0),'<button class="b">Edit</button><button class="b p">New delivery</button>')+'<div class="toast">'+I.k+'Merged into Aye Aye</div>'))}
+${fig('Check look-alikes','From the yellow row. "Not the same" hides that pair for good.',ph('May be the same person',pair(C[2],C[6],'Same phone and address')+pair(['Su Su',1,'Rye A','082 555 0166',3,'21 Dec'],['Su Su',0,'Grand Tower','',12,'3 Dec'],'Same name only, so check first')+pair(['Kyaw Kyaw',1,'Rye B','084 555 0190',1,'20 Dec'],['Kyaw Kyaw',0,'Rye B, 118','',8,'11 Dec'],'Same name and building')))}
+${fig('Computer','The same steps, beside the list.',pc(`<div class="hd"><b>Merge into one customer</b>This can't be undone</div><div class="bd">${mg()}</div><div class="ft">${mf}</div>`,2),1)}
+</div>
+<h2>3. Merging in an order request</h2><p class="lead">The same merge screen, opened from the request. Approve waits until the customer is settled.</p><div class="row">
+${fig('Looks like someone you know','Merge, or say it is a new customer.',ph('Order requests',rb,sh('Aye Aye '+ms,'Delivery · Rich Park, 7C',rq(`<div class="ask"><b>Is this Ma Aye?</b>${c(C[6],'<button class="dk">Merge</button>','<mark>Rich Park, 7C</mark><br><mark>086 555 0119</mark><br>31 orders · last 19 Dec').replace('<button class="c">','<div class="c">').replace(/<\/button>$/,'</div>')}<button class="nw">No, new customer</button></div>`),rf())))}
+${fig('See the result','Same screen as in Customers.',ph('Order requests',rb,sh('Merge into one customer',"This can't be undone",mg(1),mf)))}
+${fig('Merged','Back on the request, ready to approve.',ph('Order requests',rb,sh('Aye Aye '+ms,'Delivery · Rich Park, 7C',rq(`<div class="who ok">${I.k}<span class="t"><b>Aye Aye</b><span class="s">31 orders before this · was Ma Aye</span></span></div>`,1),rf(1))))}
+${fig('No match found','You can still merge by hand. It opens the same picker.',ph('Order requests',rb,sh('Aye Aye '+ms,'Delivery · Rich Park, 7C',rq(`<button class="who">${av('Aye Aye')}<span class="t"><b>New customer</b><span class="s">First order from this Messenger</span></span><u>Merge</u></button>`,1),rf(1))))}
+</div>`;
+</script></body></html>

@@ -1,6 +1,6 @@
 // POST (from pg_cron via public.purge_due_proofs) -> { removed }
 // Deletes delivery proof photos 20 minutes after their order completed or was cancelled, refund photos after 60 days,
-// app order slips 30 days after the request ended, and Pillow's replaced greeting pictures 7 days after the change. Storage files can only be
+// app order slips 30 days after the request ended, check-in photos after 60 days, and Pillow's replaced greeting pictures 7 days after the change. Storage files can only be
 // deleted through the Storage API, hence this function. Guarded by a shared secret, not a user JWT.
 import { json, serviceClient } from "../_shared/pin.ts";
 import { sameSecret } from "../_shared/secret.ts";
@@ -16,6 +16,7 @@ Deno.serve(async (req) => {
 			{ rpc: "due_proof_files", bucket: "order-proofs", column: "proof_path" },
 			{ rpc: "due_refund_photos", bucket: "refund-photos", column: "refund_photo_path" },
 			{ rpc: "due_slip_files", bucket: "order-slips", column: "slip_url", table: "bot_orders" },
+			{ rpc: "due_check_in_photos", bucket: "check-in-photos", column: "photo_path", table: "staff_check_ins" },
 			{ rpc: "due_greeting_files", bucket: "order-page" }, // no row points at an old greeting picture
 		];
 		let removed = 0;

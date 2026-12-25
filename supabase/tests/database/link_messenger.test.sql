@@ -24,18 +24,18 @@ select is((select customer_name from public.messenger_chats() where psid = 'PSID
 select throws_ok($$ select public.link_messenger('c1000000-0000-0000-0000-000000000001', 'PSID-AYE') $$, '42501', null, 'staff cannot merge: deleting a customer is for admins');
 select pg_temp.as_app('{"role": "admin"}');
 select public.link_messenger('c1000000-0000-0000-0000-000000000001', 'PSID-AYE');
-select is((select messenger_psid || '/' || messenger_name from public.customers where id = 'c1000000-0000-0000-0000-000000000001'), 'PSID-AYE/Aye Aye', 'the regular now has the chat');
-select is((select customer_id from public.orders where id = '0d000000-0000-0000-0000-000000000001'), 'c1000000-0000-0000-0000-000000000001'::uuid, 'the Pillow order moved to the regular');
-select is((select count(*)::int from public.customers where id = 'c1000000-0000-0000-0000-000000000002'), 0, 'the duplicate is gone');
-select is((select total_orders from public.customers where id = 'c1000000-0000-0000-0000-000000000001'), 1, 'the totals are recalculated');
-select is((select delivery_address from public.customers where id = 'c1000000-0000-0000-0000-000000000001'), 'Rich Park', 'the address comes from the latest order');
+select is((select messenger_psid || '/' || messenger_name from public.customers where id = 'c1000000-0000-0000-0000-000000000002'), 'PSID-AYE/Aye Aye', 'the Messenger customer stays (2026-12-25)');
+select is((select customer_id from public.orders where id = '0d000000-0000-0000-0000-000000000001'), 'c1000000-0000-0000-0000-000000000002'::uuid, 'with the Pillow order');
+select is((select count(*)::int from public.customers where id = 'c1000000-0000-0000-0000-000000000001'), 0, 'the duplicate is gone');
+select is((select total_orders from public.customers where id = 'c1000000-0000-0000-0000-000000000002'), 1, 'the totals are recalculated');
+select is((select delivery_address from public.customers where id = 'c1000000-0000-0000-0000-000000000002'), 'Rich Park', 'the address comes from the latest order');
 
-select public.link_messenger('c1000000-0000-0000-0000-000000000001', null);
-select is((select messenger_psid from public.customers where id = 'c1000000-0000-0000-0000-000000000001'), null, 'unlinking clears the chat');
+select public.link_messenger('c1000000-0000-0000-0000-000000000002', null);
+select is((select messenger_psid from public.customers where id = 'c1000000-0000-0000-0000-000000000002'), null, 'unlinking clears the chat');
 
 reset role;
 set local role anon;
-select throws_ok($$ select public.link_messenger('c1000000-0000-0000-0000-000000000001', 'PSID-NEW') $$, '42501', null, 'anon cannot link');
+select throws_ok($$ select public.link_messenger('c1000000-0000-0000-0000-000000000002', 'PSID-NEW') $$, '42501', null, 'anon cannot link');
 
 select * from finish();
 rollback;

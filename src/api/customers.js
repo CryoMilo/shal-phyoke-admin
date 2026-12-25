@@ -21,16 +21,17 @@ const SORTS = {
 
 export const CUSTOMER_PAGE = 50;
 
-// Search matches name, phone or building. Commas and brackets are dropped: they'd break the or() filter.
-export const listCustomers = ({ search = "", sortBy = "last_order_at", onlyRepeat = false, offset = 0, limit = CUSTOMER_PAGE }) => {
+// Search matches name (also one from before a merge), phone, building or address. Commas and brackets are dropped: they'd break the or() filter.
+export const listCustomers = ({ search = "", sortBy = "last_order_at", onlyRepeat = false, onlyApp = false, offset = 0, limit = CUSTOMER_PAGE }) => {
 	let q = supabase
 		.from("customers")
 		.select(
-			"id, name, phone, delivery_address, default_notes, total_orders, total_spent, first_order_at, last_order_at, frequent_notes, favorite_items, building_info, last_delivery_fee, messenger_psid"
+			"id, name, phone, delivery_address, default_notes, total_orders, total_spent, first_order_at, last_order_at, frequent_notes, favorite_items, building_info, last_delivery_fee, messenger_psid, messenger_name, other_names"
 		);
 	if (onlyRepeat) q = q.gt("total_orders", 1);
+	if (onlyApp) q = q.not("messenger_psid", "is", null);
 	const term = search.trim().replace(/[,()]/g, " ").trim();
-	if (term) q = q.or(`name.ilike.%${term}%,phone.ilike.%${term}%,building_info.ilike.%${term}%`);
+	if (term) q = q.or(`name.ilike.%${term}%,phone.ilike.%${term}%,building_info.ilike.%${term}%,delivery_address.ilike.%${term}%,other_names.ilike.%${term}%`);
 	const [column, ascending] = SORTS[sortBy] ?? SORTS.last_order_at;
 	// id breaks ties, so offset pages never repeat or skip a row.
 	return run(
@@ -75,13 +76,32 @@ export const listCustomerOrders = (customerId) =>
 			.limit(15)
 	);
 
-// Messenger chats Pillow has seen, newest first, with the customer each belongs to (admin and staff).
-export const listMessengerChats = async () => (await run(supabase.rpc("messenger_chats"))) ?? [];
-
-// Links a customer to a chat; a customer Pillow made for that chat is merged in. psid null unlinks.
 // Coupons an admin gives one customer, used only in the Order App (2026-12-24).
 export const giveCoupon = (customerId, { amount, note, expires }) =>
 	run(supabase.rpc("give_coupon", { p_customer: customerId, p_amount: amount, p_note: note || null, p_expires: expires || null }));
 export const listCustomerCoupons = (customerId) => run(supabase.rpc("customer_coupons_of", { p_customer: customerId }));
 
-export const linkMessenger = (customerId, psid) => run(supabase.rpc("link_messenger", { p_customer: customerId, p_psid: psid }));
+// The database says why in one word; these are the words for people.
+const MERGE_ERRORS = {
+	both_messenger: "Both have their own Messenger, so they can't be merged.",
+	name_taken: "Another customer already has this name and address. Keep the other name, or merge those two first.",
+	taken: "That customer is on another Messenger now. Pick again.",
+};
+export const mergeError = (code) => MERGE_ERRORS[code];
+const merging = async (call) => {
+	try {
+		return await run(call);
+	} catch (e) {
+		throw MERGE_ERRORS[e.message] ? new ApiError(MERGE_ERRORS[e.message], { cause: e, code: e.message }) : e;
+	}
+};
+
+// Two saved customers become one; nameFrom is the one whose name stays. Returns the id of the one that is left (admins).
+export const mergeCustomers = (a, b, nameFrom) => merging(supabase.rpc("merge_customers", { p_a: a, p_b: b, p_name: nameFrom }));
+// Puts a chat on a customer, with the app's name unless keepOld. psid null takes Messenger off.
+export const linkMessenger = (customerId, psid, keepOld = false) =>
+	merging(supabase.rpc("link_messenger", { p_customer: customerId, p_psid: psid, p_keep_old: keepOld }));
+
+// Pairs with the same name or phone, for an admin to merge or mark as two people.
+export const listLookAlikes = async () => (await run(supabase.rpc("customer_lookalikes"))) ?? [];
+export const markNotSame = (a, b) => run(supabase.rpc("customers_not_same", { p_a: a, p_b: b }));

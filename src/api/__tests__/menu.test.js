@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 vi.mock("../../services/supabase", () => ({ supabase: { from: vi.fn(), rpc: vi.fn() } }));
 
 import { supabase } from "../../services/supabase";
-import { listMenuItems, deleteMenuItem } from "../menu";
+import { listMenuItems, deleteMenuItem, withStock } from "../menu";
 import { isBaseItemAvailable } from "../../utils/menuAvailabilityUtils";
 
 // A thenable query builder: every chained call returns itself; awaiting it gives { data, error }.
@@ -47,22 +47,31 @@ describe("api/menu listMenuItems", () => {
 			],
 		};
 		supabase.from.mockImplementation((t) => query(tables[t]));
-		// stock_left(): 5 dough sticks left, 3 of dish "b"; nothing else counted.
-		supabase.rpc.mockImplementation(() =>
-			query([
-				{ kind: "shared", source_id: "s-dough", name: "အီကြာ", count: 8, left: 5, held_until: null },
-				{ kind: "dish", source_id: "b", name: "B-mm", count: 3, left: 0, held_until: "2026-12-21T10:05:00Z" },
-			])
-		);
 	});
 
+	// stock_left(): what each counted source has.
+	const row = (kind, source_id, left, more) => ({ kind, source_id, left, count: 8, kept: 0, state: left ? "ok" : "done", cook_until: null, ...more });
+	const counted = async (...rows) => {
+		const m = withStock(await listMenuItems(), rows);
+		return { by: (id) => m.active.find((i) => i.id === id), shared: (id) => m.shared.find((s) => s.id === id) };
+	};
 	it("a counted shared item limits each dish by how many it uses; a dish can count itself", async () => {
-		const { active, shared } = await listMenuItems();
-		const by = (id) => active.find((i) => i.id === id);
+		const { by, shared } = await counted(row("shared", "s-dough", 5), row("dish", "b", 0, { kept: 2 }));
 		expect([by("a").left, by("d").left]).toEqual([5, 2]); // d uses 2 dough sticks each
-		expect(by("b")).toMatchObject({ left: 0, held: true });
-		expect(by("e")).toMatchObject({ left: null, held: false });
-		expect(shared.find((s) => s.id === "s-dough")).toMatchObject({ left: 5, uses: { a: 1, d: 2 } });
+		expect(by("b")).toMatchObject({ left: 0, kept: 2, out: "today" });
+		expect(by("e")).toMatchObject({ left: null, kept: 0, cook_until: null, out: null });
+		expect(shared("s-dough")).toMatchObject({ left: 5, uses: { a: 1, d: 2 } });
+	});
+	it("while an item cooks its dishes can be sold; ran out and not answered yet, they can't", async () => {
+		const until = "2026-12-25T10:00:00Z";
+		const cooking = await counted(row("shared", "s-dough", 0, { state: "cooking", cook_until: until }));
+		expect(cooking.by("d")).toMatchObject({ left: null, cook_until: until, out: null });
+		expect(cooking.shared("s-dough")).toMatchObject({ state: "cooking", cook_until: until });
+		expect((await counted(row("shared", "s-dough", 0, { state: "out" }))).by("a")).toMatchObject({ left: 0, out: "soon" });
+	});
+	it("without the counts yet, nothing is limited", async () => {
+		const m = withStock(await listMenuItems(), undefined);
+		expect(m.active.every((i) => i.left === null && i.out === null)).toBe(true);
 	});
 
 	it("splits archived items out of the live menu", async () => {

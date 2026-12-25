@@ -24,7 +24,9 @@ vi.mock("../../../queries/orders", () => ({
 }));
 vi.mock("../../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
 vi.mock("../../../queries/trips", () => ({ useRecordStaffTrip: mutation, useRecordBolt: mutation, useUnmarkBolt: mutation }));
-vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ isAdmin: false }) }));
+const auth = vi.hoisted(() => ({ isAdmin: false }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => auth }));
+vi.mock("../../requests/StockCheckSection", () => ({ StockCheckSection: () => <div>Stock card</div> }));
 vi.mock("../PrintKitchenTicketButton", () => ({ default: () => null }));
 vi.mock("../../common/WaitingTimeClock", () => ({ default: () => null }));
 vi.mock("../DispatchSheet", () => ({ default: () => null }));
@@ -52,6 +54,17 @@ beforeEach(() => pay.mockReset().mockResolvedValue({}));
 afterEach(cleanup);
 
 const openTable = () => fireEvent.click(screen.getByText("Bills").closest(".cursor-pointer"));
+
+it("staff and admins both see the stock check card", () => {
+	orders.list = [];
+	for (const isAdmin of [false, true]) {
+		auth.isAdmin = isAdmin;
+		render(<ActiveOrdersTab />);
+		expect(screen.getByText("Stock card")).toBeTruthy();
+		cleanup();
+	}
+	auth.isAdmin = false;
+});
 
 describe("Active orders pop-ups", () => {
 	it("table bills show the full order ID, the general notes and how a paid bill was paid", () => {

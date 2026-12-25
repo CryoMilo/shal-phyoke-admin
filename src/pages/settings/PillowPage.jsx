@@ -146,17 +146,6 @@ const PillowPage = () => {
 					))}
 				</Group>
 
-				<Group title="Stock checks">
-					<div className="flex items-center gap-3 px-4 py-2.5">
-						<span className="min-w-0 flex-1 text-[15px]">
-							Hand stock checks to admins after 2 min
-							<small className="mt-px block text-[13px] leading-snug text-muted">If staff haven't counted, the count moves to Order requests.</small>
-						</span>
-						{/* Unset = on; off: the count stays with staff and the speaker repeats every minute. */}
-						<Switch label="Hand stock checks to admins after 2 min" on={settings?.stock_handover !== false} disabled={isPending} onChange={(v) => put({ stock_handover: v })} />
-					</div>
-				</Group>
-
 				<Group title="Setup" help="Changes reach Pillow with the next message she answers.">
 					<Row
 						lead={<IconTile icon={Building2} />}

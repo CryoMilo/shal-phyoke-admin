@@ -4,7 +4,7 @@ import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
 import { ResendDetails } from "./ResendDetails";
 import { CartExtras } from "./CartExtras";
-import { addCap, dishName, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
+import { addCap, cartWait, dishName, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
 
 const Progress = ({ at }) => (
 	<div className="progress" aria-hidden="true">
@@ -20,21 +20,22 @@ const lineSub = (l, byId, lang) =>
 		.join(" · ");
 
 // coupon: false, "stamp", or the id of a coupon the shop gave (one per order, 2026-12-24).
-export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coupon, busy, block, resend = null, extras = [], onExtra, onCoupon, onRemove, onSetQty, onContinue, onResend }) {
+export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coupon, busy, block, resend = null, sentBack = false, extras = [], onExtra, onCoupon, onRemove, onSetQty, onContinue, onResend }) {
 	const live = cart.filter((l) => !gone.includes(l.key));
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
 	const gift = given.find((g) => g.id === coupon);
 	const off = Math.min(coupon === "stamp" ? Number(stamps?.value ?? 69) : gift ? Number(gift.amount) : 0, food);
 	const goneNames = cart.filter((l) => gone.includes(l.key)).map((l) => dishName(byId[l.menu_item_id] ?? { name_burmese: "?" }, lang));
+	const wait = cartWait(live, byId);
 	const blocked = goneNames.length > 0 || overStock(over) || !live.length;
 	return (
 		<main className={`page${extras.length ? " withxs" : ""}`}>
 			<Progress at={1} />
 			<h1 className="h">{t("cart")}</h1>
-			{goneNames.length > 0 && (
+			{(goneNames.length > 0 || sentBack || overStock(over)) && (
 				<div className="gonebox" role="alert">
 					<Icon name="alert" />
-					<span className="mm">{t("gone", { names: goneNames.join(", ") })}</span>
+					<span className="mm">{goneNames.length ? t("gone", { names: goneNames.join(", ") }) : t("change_cart")}</span>
 				</div>
 			)}
 			{cart.length === 0 ? (
@@ -58,6 +59,12 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 													{lineSub(l, byId, lang) && <br />}“{l.note}”
 												</>
 											)}
+										</div>
+									)}
+									{wait.lines[l.key] && (
+										<div className="sub mm waits">
+											<Icon name="clock" />
+											{t("line_wait", { n: wait.lines[l.key] })}
 										</div>
 									)}
 									{max != null && (
@@ -131,6 +138,12 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 					<span className="num">฿{food - off + (resend?.fee ?? 0)}</span>
 				</div>
 			</div>
+			{wait.total > 0 && (
+				<div className="gonebox">
+					<Icon name="clock" />
+					<span className="mm">{t("order_wait", { n: wait.total })}</span>
+				</div>
+			)}
 			{resend && <ResendDetails t={t} details={resend} onEdit={onContinue} />}
 			<div className={`btmcta${extras.length ? " dock" : ""}`}>
 				<CartExtras t={t} lang={lang} extras={extras} onTap={onExtra} />

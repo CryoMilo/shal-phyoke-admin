@@ -4,6 +4,9 @@ export const KITCHEN_ACTIVE_WINDOW_MS = 25 * 60 * 1000; // 25 minutes
 export const BASE_WAIT_MINUTES = 10;
 export const MINUTES_PER_DISH = 1.2;
 
+// Minutes until a cooking item is ready: rounded up and never under 5, also while nobody has counted the new batch yet.
+export const waitMin = (until, now = Date.now()) => Math.max(5, Math.ceil((Date.parse(until) - now) / 60_000));
+
 /**
  * Checks if an order line is a drink or beverage that doesn't occupy hot kitchen burners
  */

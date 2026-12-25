@@ -112,7 +112,7 @@ set local role authenticated;
 select public.link_messenger('cd000000-0000-0000-0000-000000000008', 'p-x');
 reset role;
 select is((select customer_id from public.customer_coupons where id = 'ce000000-0000-0000-0000-000000000009'),
-  'cd000000-0000-0000-0000-000000000008'::uuid, 'a merge moves the coupons');
+  (select id from public.customers where messenger_psid = 'p-x'), 'a merge keeps the coupons');
 -- Change: the chat p-b is taken off Ma Hla and put on Ko Other; its app orders stay on Ma Hla but still count for the chat.
 update public.customers set messenger_psid = null where id = 'cd000000-0000-0000-0000-000000000001';
 update public.customers set messenger_psid = 'p-b' where id = 'cd000000-0000-0000-0000-000000000002';

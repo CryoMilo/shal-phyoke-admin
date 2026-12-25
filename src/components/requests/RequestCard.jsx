@@ -24,7 +24,7 @@ const dishesOf = (r) => {
 };
 
 // A request on the Order requests page, as a notification card (approved mockup B1, 2026-12-23).
-export function RequestCard({ r, now, onOpen }) {
+export function RequestCard({ r, now, onOpen, onShort }) {
 	const client = useQueryClient();
 	const [busy, setBusy] = useState(false);
 	const c = cardOf(r, now);
@@ -34,7 +34,8 @@ export function RequestCard({ r, now, onOpen }) {
 		try {
 			await posAct(route, { draft: r.id });
 		} catch (e) {
-			if (e.code === "not_ready") onOpen();
+			if (e.code === "short") onShort(e.short);
+			else if (e.code === "not_ready") onOpen();
 			else showToast.error(e.code === "no_longer" ? "Already handled" : e.message);
 		} finally {
 			setBusy(false);

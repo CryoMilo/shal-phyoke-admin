@@ -84,14 +84,10 @@ describe("PillowPage", () => {
 		expect(save).toHaveBeenCalledWith({ enabled: false, menuLinks: { day: "https://canva.com/day", night: "" } });
 	});
 
-	it("stock checks go to admins after 2 min unless switched off", () => {
-		pillow.current = { ...BASE };
+	it("has no hand-over switch: staff and admins both get stock checks (2026-12-25)", () => {
+		day.current = DAY;
 		render(<PillowPage />);
-		const sw = screen.getByRole("switch", { name: "Hand stock checks to admins after 2 min" });
-		expect(sw.getAttribute("aria-checked")).toBe("true");
-		fireEvent.click(sw);
-		expect(save).toHaveBeenCalledWith({ ...BASE, stock_handover: false });
-		pillow.current = null;
+		expect(screen.queryByText("Stock checks")).toBeNull();
 	});
 
 	it("shows the day's numbers, hands-free out of placed", () => {

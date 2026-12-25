@@ -1,6 +1,6 @@
 import { translate } from "./i18n";
 import { trackView } from "./steps";
-import { calculateWaitingTime } from "../utils/waitingTimeUtils";
+import { calculateWaitingTime, waitMin } from "../utils/waitingTimeUtils";
 import { formatBangkokTime } from "../utils/dateUtils";
 
 const HERO = {
@@ -28,6 +28,9 @@ export function heroOf(o, lang) {
 		delivered: t("hero_delivered_sub", { time: time(o.closed_at) }),
 		collected: t("hero_collected_sub"),
 	}[key];
-	const range = key === "cooking" && calculateWaitingTime(o.kitchen || []).timeWindow.match(/\d+/g)?.join("–");
-	return { ...HERO[key], key, title: t(`hero_${key}`), sub, eta: range ? t("eta", { range }) : null };
+	// Items still cooking add to the kitchen's own time; the longest counts.
+	const cooking = key === "cooking" ? (o.cooking ?? []).map((c) => ({ name: (lang !== "my" && c.name_english) || c.name, n: waitMin(c.until) })) : [];
+	const more = Math.max(0, ...cooking.map((c) => c.n));
+	const range = key === "cooking" && calculateWaitingTime(o.kitchen || []).timeWindow.match(/\d+/g)?.map((m) => Number(m) + more).join("–");
+	return { ...HERO[key], key, title: t(`hero_${key}`), sub, eta: range ? t("eta", { range }) : null, waits: cooking.map((c) => t("item_wait", c)) };
 }
