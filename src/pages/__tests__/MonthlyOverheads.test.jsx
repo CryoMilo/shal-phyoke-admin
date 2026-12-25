@@ -5,6 +5,7 @@ import { render, screen, cleanup, fireEvent, within } from "@testing-library/rea
 vi.mock("../../hooks/useMediaQuery", () => ({ useMediaQuery: () => true, WIDE: "" }));
 vi.mock("../../components/shell/TopBarAction", () => ({ TopBarAction: ({ children }) => children }));
 const add = vi.fn();
+const addLine = vi.fn();
 const paid = vi.fn();
 const L = (id, sector, name, estimate, position) => ({ id, month: "2026-12-01", sector, name, estimate, position });
 vi.mock("../../queries/overheads", () => ({
@@ -21,6 +22,7 @@ vi.mock("../../queries/overheads", () => ({
 		},
 	}),
 	useAddRecord: () => ({ mutate: (v, o) => { add(v); o?.onSuccess?.(); }, isPending: false }),
+	useAddLine: () => ({ mutate: (v, o) => { addLine(v); o?.onSuccess?.(); }, isPending: false }),
 	useUpdateRecord: () => ({ mutate: vi.fn(), isPending: false }),
 	useMarkPaid: () => ({ mutate: (v, o) => { paid(v); o?.onSuccess?.(); }, isPending: false }),
 	useDeleteRecord: () => ({ mutate: vi.fn(), isPending: false }),
@@ -68,5 +70,20 @@ describe("Monthly overheads", () => {
 		fireEvent.click(screen.getByRole("radio", { name: "Calendar" }));
 		fireEvent.click(screen.getByRole("button", { name: "Sun 20 Dec, 1 records" }));
 		expect(screen.getAllByText(/Electricity/).length).toBeGreaterThan(0);
+	});
+
+	it("adds a category at the end of its sector, and refuses a name already there", () => {
+		render(<MonthlyOverheads />);
+		const bills = within(screen.getByRole("region", { name: "Bills" }));
+		fireEvent.click(bills.getByRole("button", { name: "Add category to Bills" }));
+		expect(screen.getByRole("button", { name: "Save category" }).disabled).toBe(true);
+		fireEvent.change(screen.getByLabelText("Name"), { target: { value: " electricity " } });
+		expect(screen.getByText("Electricity is already in Bills")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Save category" }).disabled).toBe(true);
+		fireEvent.change(screen.getByLabelText("Name"), { target: { value: " Phone " } });
+		fireEvent.change(screen.getByLabelText("Estimate"), { target: { value: "600" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save category" }));
+		expect(addLine).toHaveBeenCalledWith({ month: "2026-12-01", sector: "bills", name: "Phone", estimate: "600", position: 3 });
+		expect(screen.queryByRole("button", { name: "Save category" })).toBeNull();
 	});
 });

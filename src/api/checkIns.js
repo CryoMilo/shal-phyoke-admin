@@ -46,6 +46,9 @@ export const listOffOn = (date) =>
 export const decideCheckIn = (id, ok) => run(supabase.rpc("decide_check_in", { p_id: id, p_ok: ok }));
 export const addCheckIn = ({ employeeId, kind, date, time, note }) =>
 	run(supabase.rpc("add_check_in", { p_employee: employeeId, p_kind: kind, p_date: date, p_time: time, p_note: note || null }));
+// The day as it should be; "" takes that time away.
+export const editCheckIns = ({ employeeId, date, in: checkIn, out, note }) =>
+	run(supabase.rpc("edit_check_ins", { p_employee: employeeId, p_date: date, p_in: checkIn || null, p_out: out || null, p_note: note || null }));
 
 // ── Setup ──
 export const getCheckInSetup = () => run(supabase.rpc("check_in_setup"));

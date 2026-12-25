@@ -40,6 +40,7 @@ const useWrite = (mutationFn, success) => {
 };
 export const useDecideCheckIn = () => useWrite(({ id, ok }) => api.decideCheckIn(id, ok), ({ ok }) => (ok ? "Approved" : "Declined"));
 export const useAddCheckIn = () => useWrite(api.addCheckIn, "Time saved");
+export const useEditCheckIns = () => useWrite(api.editCheckIns, (v) => (v.in ? "Times saved" : "Check-in removed"));
 export const useSetShopSpot = () => useWrite(api.setShopSpot, "Shop location saved");
 export const useNewCheckInCode = () => useWrite(api.newCheckInCode, "New QR made. Print it again");
 export const useRemoveStaffPhone = () => useWrite(api.removeStaffPhone, "Phone removed");

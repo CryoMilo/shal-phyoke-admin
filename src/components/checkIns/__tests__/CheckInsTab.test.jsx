@@ -7,7 +7,7 @@ const today = toBangkokDateString();
 const shift = (n) => toBangkokDateString(new Date(new Date(`${today}T12:00:00+07:00`).getTime() + n * 864e5));
 const yesterday = shift(-1);
 const at = (time, date = today) => `${date}T${time}:00+07:00`;
-const q = vi.hoisted(() => ({ day: {}, dayArgs: [], decide: vi.fn(() => Promise.resolve()), add: vi.fn(() => Promise.resolve()) }));
+const q = vi.hoisted(() => ({ day: {}, dayArgs: [], decide: vi.fn(() => Promise.resolve()), add: vi.fn(() => Promise.resolve()), edit: vi.fn(() => Promise.resolve()) }));
 const ok = (data) => ({ data, refetch: () => {} });
 vi.mock("../../../queries/checkIns", () => ({
 	useCheckInDay: (date) => (q.dayArgs.push(date), q.day.error ? { isError: true, refetch: () => {} } : ok(q.day.rows)),
@@ -16,6 +16,7 @@ vi.mock("../../../queries/checkIns", () => ({
 	useWaitingCheckIns: () => ok(q.day.waiting),
 	useMissingOut: () => ok(q.day.missing),
 	useDecideCheckIn: () => ({ mutateAsync: q.decide, isPending: false }),
+	useEditCheckIns: () => ({ mutateAsync: q.edit, isPending: false }),
 	useAddCheckIn: () => ({ mutateAsync: q.add, isPending: false }),
 }));
 const l = vi.hoisted(() => ({ data: {}, excuse: vi.fn(() => Promise.resolve()), talk: vi.fn(() => Promise.resolve()), done: vi.fn(() => Promise.resolve()) }));
@@ -135,6 +136,23 @@ describe("Employees › Check-ins", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Add" }));
 		fireEvent.click(await screen.findByRole("button", { name: "Save" }));
 		expect(await screen.findByText("Choose who")).toBeTruthy();
+	});
+
+	it("edits a day's times, and says what they were", async () => {
+		q.day.rows = [
+			{ id: "3", employee_id: "h", kind: "in", status: "ok", via: "admin", added: true, decided_name: "boss", note: "Forgot", at: at("09:00"), was: at("09:12") },
+			{ id: "4", employee_id: "h", kind: "out", status: "ok", via: "location", at: at("18:00") },
+		];
+		render(<CheckInsTab />);
+		expect(screen.getByText("Edited by boss · was 09:12–18:00 · Forgot")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Edit Hla’s times" }));
+		expect(await screen.findByLabelText("Check in: 09:00")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Save" }).disabled).toBe(true);
+		fireEvent.click(screen.getByLabelText("Check out: 18:00"));
+		fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
+		fireEvent.change(screen.getByLabelText("Reason, optional"), { target: { value: " Still here " } });
+		fireEvent.click(screen.getByText("Save"));
+		await waitFor(() => expect(q.edit).toHaveBeenCalledWith({ employeeId: "h", date: today, in: "09:00", out: "", note: "Still here" }));
 	});
 
 	it("steps through days, never past today", () => {

@@ -1,4 +1,5 @@
 // The Dashboard's cards, copy and spacing as in the approved mockup (docs/overhaul/assets/dashboard-v1.html).
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   AlarmClock,
@@ -10,6 +11,8 @@ import {
 } from "lucide-react";
 import { formatBaht } from "../../utils/money";
 import { deltaPct } from "../../utils/dashboardLogic";
+import { Segmented } from "../ui/Segmented";
+import { Sheet } from "../ui/Sheet";
 import {
   DayColumns,
   DishBars,
@@ -413,32 +416,107 @@ export const DaysCard = ({ days, compact }) => (
   </Card>
 );
 
-export const DishesCard = ({ dishes, range, onRange }) => (
-  <Card className="lg:col-span-3">
-    <Head title="Top dishes">
-      <div className="flex gap-[3px] rounded-lg bg-base-200 p-[3px]">
-        {[
-          ["today", "Today"],
-          ["week", "This week"],
-        ].map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => onRange(k)}
-            className={`rounded-md px-2.5 py-1 text-[12.5px] ${range === k ? "bg-primary font-semibold text-primary-content" : "text-muted"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </Head>
-    {dishes.length ? (
-      <DishBars dishes={dishes} />
-    ) : (
-      <p className="py-2 text-sm text-muted">Nothing sold yet</p>
-    )}
-  </Card>
+const DishTable = ({ title, rows }) => (
+  <section className="mt-4">
+    <div className="flex gap-3 pb-1.5 text-[12.5px] text-muted">
+      <h3 className="flex-1 font-semibold text-base-content">{title}</h3>
+      <span className="w-12 text-right">Sold</span>
+      <span className="w-20 text-right">Sales</span>
+    </div>
+    <ul>
+      {rows.map((r) => (
+        <li
+          key={r.name}
+          className={`flex gap-3 border-t border-base-200 py-2 text-sm tabular-nums ${r.quantity ? "" : "text-muted"}`}
+        >
+          <span className="min-w-0 flex-1">
+            {r.name}
+            {r.inSets > 0 && (
+              <span className="block text-[12.5px] text-muted">
+                {r.inSets} in sets
+              </span>
+            )}
+          </span>
+          <b className="w-12 text-right font-semibold">{r.quantity}</b>
+          <span className="w-20 text-right">
+            {formatBaht(Math.round(r.sales))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </section>
 );
+
+// sales: the query for the chosen range, { dishes, extras }. The card and its pop-up share the range.
+export const DishesCard = ({
+  sales,
+  range,
+  onRange,
+  isToday = true,
+  dayLabel,
+  rangeLabel,
+}) => {
+  const [open, setOpen] = useState(false);
+  const { dishes = [], extras = [] } = sales.data ?? {};
+  const top = dishes.filter((d) => d.quantity > 0).slice(0, 5);
+  const ranges = [
+    { value: "today", label: isToday ? "Today" : dayLabel },
+    { value: "week", label: isToday ? "This week" : "That week" },
+  ];
+  const empty = (
+    <p className="py-2 text-sm text-muted">
+      {sales.isError
+        ? "Couldn't load the dishes. Refresh to try again."
+        : sales.isPending
+          ? "Loading…"
+          : "Nothing sold yet"}
+    </p>
+  );
+  return (
+    <Card className="lg:col-span-3">
+      <Head title="Top dishes">
+        <div className="flex gap-[3px] rounded-lg bg-base-200 p-[3px]">
+          {ranges.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => onRange(value)}
+              className={`rounded-md px-2.5 py-1 text-[12.5px] ${range === value ? "bg-primary font-semibold text-primary-content" : "text-muted"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Head>
+      {top.length ? <DishBars dishes={top} /> : empty}
+      {dishes.length > 0 && (
+        <button
+          type="button"
+          className="press mt-1.5 min-h-11 w-full rounded-field text-sm font-semibold hover:bg-base-200"
+          onClick={() => setOpen(true)}
+        >
+          See more
+        </button>
+      )}
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title="All menu sales"
+        description={rangeLabel}
+      >
+        <Segmented options={ranges} value={range} onChange={onRange} />
+        {dishes.length ? <DishTable title="Dishes" rows={dishes} /> : empty}
+        {extras.length > 0 && <DishTable title="Extras" rows={extras} />}
+        {dishes.length > 0 && (
+          <p className="mt-3 text-[12.5px] text-muted">
+            Finished orders only. Items inside sets are counted; their money is
+            on the set.
+          </p>
+        )}
+      </Sheet>
+    </Card>
+  );
+};
 
 export const DeliveriesCard = ({
   delivery,
@@ -450,7 +528,7 @@ export const DeliveriesCard = ({
   const home = delivery.home_fees - delivery.home_paid;
   const sign = (v) => `${v > 0 ? "+" : ""}${formatBaht(v)}`;
   return (
-    <Card className="lg:col-span-3">
+    <Card>
       <Head title={isToday ? "Deliveries today" : `Deliveries on ${dayLabel}`}>
         <Mut>fees charged − what the trip cost</Mut>
       </Head>
@@ -489,6 +567,81 @@ export const DeliveriesCard = ({
         This month: Bolt {sign(month.bolt_net)} · In-house{" "}
         {sign(month.home_net)}
       </p>
+    </Card>
+  );
+};
+
+const DISCOUNT_ROWS = [
+  ["Discounts", "discounts", "discount_total", "order"],
+  ["Stamp coupons", "stamps", "stamp_total"],
+  ["Gift coupons", "gifts", "gift_total"],
+];
+
+// discounts: the query, { day, month }. Sales are already after these.
+export const DiscountsCard = ({
+  discounts,
+  isToday = true,
+  dayLabel,
+  monthName,
+}) => {
+  const spans = discounts.data && [discounts.data.day, discounts.data.month];
+  const cell = "py-2 pl-3 text-right align-top tabular-nums";
+  return (
+    <Card>
+      <Head title="Discounts and coupons">
+        <Mut>already off the sales</Mut>
+      </Head>
+      {!spans ? (
+        <p className="py-2 text-sm text-muted">
+          {discounts.isError
+            ? "Couldn't load the discounts. Refresh to try again."
+            : "Loading…"}
+        </p>
+      ) : (
+        <table aria-label="Discounts and coupons" className="w-full text-sm">
+          <thead>
+            <tr className="text-[12.5px] text-muted">
+              <td />
+              <th className="pb-1.5 text-right font-normal">
+                {isToday ? "Today" : dayLabel}
+              </th>
+              <th className="pb-1.5 text-right font-normal">{monthName}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {DISCOUNT_ROWS.map(([label, count, total, unit]) => (
+              <tr key={label} className="border-t border-base-200">
+                <th scope="row" className="py-2 text-left align-top font-normal">
+                  {label}
+                </th>
+                {spans.map((s, i) => (
+                  <td key={i} className={cell}>
+                    <b className="block font-semibold">
+                      {formatBaht(s[total])}
+                    </b>
+                    <Mut>
+                      {s[count]}{" "}
+                      {unit ? `${unit}${s[count] === 1 ? "" : "s"}` : "used"}
+                    </Mut>
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr className="border-t border-base-300 font-semibold">
+              <th scope="row" className="py-2 text-left">
+                Total
+              </th>
+              {spans.map((s, i) => (
+                <td key={i} className={cell}>
+                  {formatBaht(
+                    DISCOUNT_ROWS.reduce((t, [, , k]) => t + Number(s[k]), 0),
+                  )}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      )}
     </Card>
   );
 };

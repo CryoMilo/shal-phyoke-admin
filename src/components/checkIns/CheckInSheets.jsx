@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useAddCheckIn, useDecideCheckIn } from "../../queries/checkIns";
+import { useAddCheckIn, useDecideCheckIn, useEditCheckIns } from "../../queries/checkIns";
 import { toBangkokDateString } from "../../utils/dateUtils";
+import { dayLabel } from "../employees/employeeLogic";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
 import { DateField, TimeField } from "../ui/PickerFields";
@@ -126,6 +127,57 @@ export const AddTimeSheet = ({ start, employees, onClose }) => {
 				<TimeField label="Time" value={v.time} step={1} initial={v.kind === "in" ? "09:00" : "18:00"} onChange={set("time")} />
 			</div>
 			<Field label="Note, optional" maxLength={120} value={v.note} onChange={(e) => set("note")(e.target.value)} />
+			{error && (
+				<p role="alert" className="text-sm text-error-content">
+					{error}
+				</p>
+			)}
+		</Sheet>
+	);
+};
+
+// One person's day as it should be. first/last: that day's check-in and check-out (or null).
+export const EditTimesSheet = ({ person, date, first, last, onClose }) => {
+	const edit = useEditCheckIns();
+	const was = { in: timeOf(first.at), out: last ? timeOf(last.at) : "" };
+	const [v, setV] = useState({ ...was, note: "" });
+	const [error, setError] = useState("");
+	const set = (k) => (value) => {
+		setV((s) => ({ ...s, [k]: value }));
+		setError("");
+	};
+	const save = async () => {
+		if (!v.in && v.out) return setError("Clear the check-out too, or set the check-in");
+		if (v.out && v.out <= v.in) return setError("Check-out must be after check-in");
+		try {
+			await edit.mutateAsync({ employeeId: person.id, date, in: v.in, out: v.out, note: v.note.trim() });
+			onClose();
+		} catch {
+			// the shared handler has shown the error
+		}
+	};
+	return (
+		<Sheet
+			open
+			onOpenChange={(o) => !o && onClose()}
+			title={`Edit ${person.name}’s times`}
+			description={dayLabel(date)}
+			footer={
+				<>
+					<Button variant="danger" onClick={onClose} disabled={edit.isPending}>
+						Cancel
+					</Button>
+					<Button onClick={save} loading={edit.isPending} disabled={v.in === was.in && v.out === was.out}>
+						Save
+					</Button>
+				</>
+			}>
+			<div className="grid grid-cols-2 gap-3">
+				<TimeField label="Check in" value={v.in} step={1} optional placeholder="None" initial={was.in} onChange={set("in")} />
+				<TimeField label="Check out" value={v.out} step={1} optional placeholder="None" initial={was.out || "18:00"} onChange={set("out")} />
+			</div>
+			<Field label="Reason, optional" maxLength={120} value={v.note} onChange={(e) => set("note")(e.target.value)} />
+			{!v.in && !v.out && <p className="text-sm text-muted">Saving removes this day’s check-in.</p>}
 			{error && (
 				<p role="alert" className="text-sm text-error-content">
 					{error}

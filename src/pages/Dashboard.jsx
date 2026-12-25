@@ -1,8 +1,8 @@
 // The Dashboard (docs/overhaul/2026-12-19-dashboard-design.md): today, what needs you, the month and the charts.
 import { useMemo, useState } from "react";
 import { addDays, format, getDaysInMonth, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
-import { useDashboardDay, useTopDishes } from "../queries/dashboard";
+import { Calendar, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { useDashboardDay, useDiscounts, useDishSales } from "../queries/dashboard";
 import { useOverheadMonth } from "../queries/overheads";
 import { useCashRange, useCashSettings } from "../queries/cash";
 import { overheadMonth } from "../utils/overheadLogic";
@@ -15,13 +15,16 @@ import {
 } from "../utils/dashboardLogic";
 import { toBangkokDateString } from "../utils/dateUtils";
 import { useMediaQuery, WIDE } from "../hooks/useMediaQuery";
+import { CalendarGrid } from "../components/ui/DatePicker";
 import { ErrorState } from "../components/ui/ErrorState";
+import { Sheet } from "../components/ui/Sheet";
 import { TopBarAction } from "../components/shell/TopBarAction";
 import {
   AttentionCard,
   ComingUpCard,
   DaysCard,
   DeliveriesCard,
+  DiscountsCard,
   DishesCard,
   HoursCard,
   MonthCard,
@@ -52,13 +55,16 @@ const Skeleton = ({ className }) => (
 export const Dashboard = () => {
   const today = toBangkokDateString(new Date());
   const [day, setDay] = useState(today);
+  const [picking, setPicking] = useState(false);
   const [dishRange, setDishRange] = useState("week");
   const compact = !useMediaQuery(WIDE);
   const isToday = day === today;
   const monthStart = `${day.slice(0, 8)}01`;
 
   const q = useDashboardDay(day);
-  const dishes = useTopDishes(dishRange === "week" ? shift(day, -6) : day, day);
+  const dishFrom = dishRange === "week" ? shift(day, -6) : day;
+  const dishes = useDishSales(dishFrom, day);
+  const discounts = useDiscounts(day);
   const overheads = useOverheadMonth(monthStart);
   const cash = useCashRange(day, day);
   const cashSettings = useCashSettings();
@@ -96,7 +102,7 @@ export const Dashboard = () => {
       : null;
 
   const refresh = () =>
-    [q, dishes, overheads, cash].forEach((x) => x.refetch?.());
+    [q, dishes, discounts, overheads, cash].forEach((x) => x.refetch?.());
 
   return (
     <div>
@@ -110,7 +116,15 @@ export const Dashboard = () => {
           >
             <ChevronLeft className="size-4" aria-hidden />
           </button>
-          <span>{isToday ? `Today · ${label}` : label}</span>
+          <button
+            type="button"
+            aria-label={`Pick a date, ${label}`}
+            className="press flex items-center gap-1.5 px-1"
+            onClick={() => setPicking(true)}
+          >
+            <Calendar className="size-4 text-muted" aria-hidden />
+            {isToday ? `Today · ${label}` : label}
+          </button>
           <button
             type="button"
             aria-label="Next day"
@@ -121,6 +135,19 @@ export const Dashboard = () => {
             <ChevronRight className="size-4" aria-hidden />
           </button>
         </div>
+        <Sheet open={picking} onOpenChange={setPicking} title="Pick a date">
+          <div className="pb-2">
+            <CalendarGrid
+              selected={day}
+              mode="date"
+              allowed={(k) => k <= today}
+              onPick={(k) => {
+                setPicking(false);
+                setDay(k);
+              }}
+            />
+          </div>
+        </Sheet>
         <TopBarAction>
           <button
             type="button"
@@ -221,16 +248,31 @@ export const Dashboard = () => {
               />
               <DaysCard days={d.days} compact={compact} />
               <DishesCard
-                dishes={dishes.data ?? []}
+                sales={dishes}
                 range={dishRange}
                 onRange={setDishRange}
-              />
-              <DeliveriesCard
-                delivery={d.delivery}
-                month={d.month}
                 isToday={isToday}
                 dayLabel={label}
+                rangeLabel={
+                  dishRange === "week"
+                    ? `${format(parseISO(dishFrom), "d MMM")} – ${format(date, "d MMM")}`
+                    : label
+                }
               />
+              <div className="grid content-start gap-3 lg:col-span-3 lg:gap-3.5">
+                <DeliveriesCard
+                  delivery={d.delivery}
+                  month={d.month}
+                  isToday={isToday}
+                  dayLabel={label}
+                />
+                <DiscountsCard
+                  discounts={discounts}
+                  isToday={isToday}
+                  dayLabel={label}
+                  monthName={format(date, "MMMM")}
+                />
+              </div>
             </>
           ) : (
             [0, 1, 2, 3].map((i) => (

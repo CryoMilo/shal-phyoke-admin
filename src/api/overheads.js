@@ -26,6 +26,10 @@ export const countUnpaidOverheads = async () => {
 
 export const setEstimate = (id, estimate) => run(supabase.from("overhead_lines").update({ estimate: Number(estimate) || 0 }).eq("id", id));
 
+// A new category. Months opened later copy it.
+export const addLine = ({ month, sector, name, estimate, position }) =>
+	run(supabase.from("overhead_lines").insert({ month, sector, name, estimate: Number(estimate) || 0, position }));
+
 const recordRow = ({ lineId, amount, note, paidDate, dueDate }) => ({
 	line_id: lineId,
 	amount: Number(amount),
