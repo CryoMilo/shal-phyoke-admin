@@ -1507,3 +1507,11 @@ Damian asked for the refund fix together with a calendar on the Dashboard and a 
 Damian corrected the pop-up: it must show the whole menu, extras and set items included. Damian also asked for admins to edit check-ins and check-outs. Claude built both; edits keep the first recorded time and show it. Waiting for the release go.
 
 Damian asked for discounts and coupon use on the Dashboard and for new categories in Monthly overheads. Claude added a card under Deliveries (day and month: discounts, stamp coupons, gift coupons, total) and an Add category button in Groceries and Bills. No coupon has been used live yet. Waiting for the release go.
+
+Damian said release all changes. Everything on the Dashboard branch went live at 22:54: refund fix, date picker, all menu sales, check-in edits, discounts and coupons, new overhead categories.
+
+Damian sent a photo of Pillow and told their story, and asked for an About Pillow page (touching, in Burmese) and a Privacy Policy in the Order App. Claude built both, linked at the bottom of Home. Damian still has to check the Burmese. Waiting for the release go.
+
+Damian found the Pillow story too touching and asked for a little funny with a touch of touching. Claude rewrote it: Pillow is the boss of the house, a lion indoors who hides behind the owner outside, and it ends on the January evening. Burmese still for Damian to check.
+
+Damian changed the opening of the Pillow story: no date, just "In an evening...", then "became boss of the house in just a week" and nothing more in that paragraph.
