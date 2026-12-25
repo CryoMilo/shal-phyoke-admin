@@ -30,6 +30,7 @@ vi.mock("@tanstack/react-router", () => ({ Link: ({ children }) => <a>{children}
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("../../../utils/toastUtils", () => ({ showToast: toast }));
 import CheckInPage from "../CheckInPage";
+import { renderSVG } from "uqr";
 import CheckInPrint from "../../CheckInPrint";
 
 const place = (accuracy) =>
@@ -121,10 +122,11 @@ describe("Settings › Staff check-in, lateness", () => {
 });
 
 describe("the printed QR", () => {
-	it("draws the shop's code", () => {
+	it("draws the shop's code, with the steps in Burmese", () => {
 		const { container } = render(<CheckInPrint />);
-		expect(container.querySelector("svg")).toBeTruthy();
-		expect(screen.getByText("Staff check-in")).toBeTruthy();
+		expect(renderSVG("abc123", { ecc: "M", border: 2 })).toContain(container.querySelector(".qr path").getAttribute("d"));
+		expect(screen.getByText("ဝန်ထမ်း Check in / out")).toBeTruthy();
+		expect(screen.getAllByRole("listitem")).toHaveLength(3);
 		fireEvent.click(screen.getByRole("button", { name: "Print / Save as PDF" }));
 		expect(window.print).toHaveBeenCalled();
 	});
