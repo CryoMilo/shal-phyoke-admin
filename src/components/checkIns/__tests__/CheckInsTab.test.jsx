@@ -11,6 +11,7 @@ const q = vi.hoisted(() => ({ day: {}, dayArgs: [], decide: vi.fn(() => Promise.
 const ok = (data) => ({ data, refetch: () => {} });
 vi.mock("../../../queries/checkIns", () => ({
 	useCheckInDay: (date) => (q.dayArgs.push(date), q.day.error ? { isError: true, refetch: () => {} } : ok(q.day.rows)),
+	useCheckInPhotos: (paths) => Object.fromEntries(paths.filter(Boolean).map((p) => [p, `https://photo.test/${p}`])),
 	useOffOn: () => ok(q.day.off),
 	useWaitingCheckIns: () => ok(q.day.waiting),
 	useMissingOut: () => ok(q.day.missing),
@@ -39,8 +40,8 @@ vi.mock("../../../queries/employees", () => ({
 }));
 import CheckInsTab from "../CheckInsTab";
 
-const ask = { id: "r1", employee_id: "a", kind: "in", status: "waiting", work_date: today, at: at("08:51"), wifi_ok: false, distance_m: 4012, other_phone: false, phone_owner: null };
-const theirs = { ...ask, id: "r2", employee_id: "s", at: at("09:02"), wifi_ok: true, distance_m: null, other_phone: true, phone_owner: "m" };
+const ask = { id: "r1", employee_id: "a", kind: "in", status: "waiting", work_date: today, at: at("08:51"), at_shop: false, distance_m: 4012, other_phone: false, phone_owner: null };
+const theirs = { ...ask, id: "r2", employee_id: "s", at: at("09:02"), at_shop: null, distance_m: null, other_phone: true, phone_owner: "m" };
 const late = (level, nth, minutes, extra = {}) => ({
 	work_date: today, in_at: at("09:52"), shift_start: "09:00:00", minutes, level, nth, excused: false, excused_by: null, reason: null,
 	needs_talk: false, warned: false, last: false, duty: null, until: null, done: false, read_at: null, ...extra,
@@ -51,10 +52,10 @@ beforeEach(() => {
 	q.dayArgs = [];
 	q.day = {
 		rows: [
-			{ id: "1", employee_id: "m", kind: "in", status: "ok", via: "wifi", at: at("08:47") },
+			{ id: "1", employee_id: "m", kind: "in", status: "ok", via: "location", at: at("08:47") },
 			{ id: "2", employee_id: "t", kind: "in", status: "ok", via: "location", at: at("08:56") },
-			{ id: "3", employee_id: "h", kind: "in", status: "ok", via: "admin", wifi_ok: null, decided_name: "boss", note: "Phone was flat", at: at("06:00") },
-			{ id: "4", employee_id: "h", kind: "out", status: "ok", via: "wifi", at: at("08:00") },
+			{ id: "3", employee_id: "h", kind: "in", status: "ok", via: "admin", added: true, decided_name: "boss", note: "Phone was flat", at: at("06:00") },
+			{ id: "4", employee_id: "h", kind: "out", status: "ok", via: "location", at: at("08:00") },
 			ask,
 			theirs,
 		],
@@ -78,11 +79,10 @@ describe("Employees › Check-ins", () => {
 		expect(waiting.getByText(/^No check-out on /)).toBeTruthy();
 		const here = group("In · 2");
 		expect(here.getByText("08:47")).toBeTruthy();
-		expect(here.getAllByText("Location only")).toHaveLength(1);
 		const out = group("Out · 1");
 		expect(out.getByText("06:00–08:00")).toBeTruthy();
 		expect(out.getByText("Added by boss · Phone was flat")).toBeTruthy();
-		expect(group("Not in yet · 3").getByText("09:00–18:00")).toBeTruthy();
+		expect(group("Not in yet · 1").getByText("Zaw")).toBeTruthy(); // those waiting are listed once
 		expect(group("Off today · 1").getByText("Day-off")).toBeTruthy();
 	});
 
@@ -90,7 +90,6 @@ describe("Employees › Check-ins", () => {
 		render(<CheckInsTab />);
 		fireEvent.click(screen.getByRole("button", { name: /Asked to check in, 08:51/ }));
 		expect(await screen.findByText("Approve Aung Ko’s check-in?")).toBeTruthy();
-		expect(screen.getByText("Not connected")).toBeTruthy();
 		expect(screen.getByText("About 4 km away")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Approve" }));
 		await waitFor(() => expect(q.decide).toHaveBeenCalledWith({ id: "r1", ok: true }));
@@ -98,6 +97,26 @@ describe("Employees › Check-ins", () => {
 		expect(await screen.findByText("Approve Su Su’s check-in?")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Decline" }));
 		await waitFor(() => expect(q.decide).toHaveBeenLastCalledWith({ id: "r2", ok: false }));
+	});
+
+	it("a coworker's photo: in the row, large before deciding, and kept after", async () => {
+		const photo = { ...ask, helped_by: "t", photo_path: "t/a.jpg", at_shop: true, distance_m: 5 };
+		q.day.waiting = [photo, { ...photo, id: "r5", employee_id: "m", kind: "out", photo_path: "t/b.jpg", at: at("18:02") }];
+		q.day.rows = [{ ...photo, id: "9", employee_id: "z", status: "ok", via: "admin", photo_path: "t/c.jpg", decided_name: "boss" }];
+		const { container } = render(<CheckInsTab />);
+		expect(container.querySelector('img[src="https://photo.test/t/a.jpg"]')).toBeTruthy();
+		expect(screen.getByText("Check-out photo from Thiri, 18:02")).toBeTruthy();
+		const here = group("In · 1");
+		expect(here.getByText("Photo from Thiri")).toBeTruthy();
+		fireEvent.click(here.getByRole("button", { name: "Photo of Zaw" }));
+		expect(await screen.findByText("Check in 08:51 · photo from Thiri")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Done" }));
+		fireEvent.click(screen.getByRole("button", { name: /Photo from Thiri, 08:51/, hidden: true }));
+		expect(await screen.findByText("Approve Aung Ko’s check-in?")).toBeTruthy();
+		expect(screen.getByAltText("Photo of Aung Ko").src).toBe("https://photo.test/t/a.jpg");
+		expect(screen.getByText("At the shop")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+		await waitFor(() => expect(q.decide).toHaveBeenCalledWith({ id: "r1", ok: true }));
 	});
 
 	it("a missing check-out opens the form filled in", async () => {
@@ -148,7 +167,7 @@ describe("Employees › Check-ins, lateness", () => {
 		expect(screen.getByRole("button", { name: /Min Khant.*52 min late/ })).toBeTruthy();
 		expect(screen.getByText("7 min late")).toBeTruthy();
 		expect(group("Out · 1").getByText("Excused")).toBeTruthy();
-		const notIn = group("Not in yet · 3");
+		const notIn = group("Not in yet · 1");
 		expect(notIn.getByText("Yesterday: checked out by the app, 17:30")).toBeTruthy();
 		expect(notIn.getByText("Auto")).toBeTruthy();
 	});

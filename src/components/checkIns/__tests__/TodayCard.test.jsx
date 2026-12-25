@@ -10,6 +10,7 @@ vi.mock("../../../api/penalties", () => late);
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("../../../utils/toastUtils", () => ({ showToast: toast }));
 const scanner = vi.hoisted(() => ({ read: null }));
+vi.mock("../HelpCheckIn", () => ({ default: () => null })); // its own test
 vi.mock("../QrScanner", () => ({
 	default: ({ onRead }) => {
 		scanner.read = onRead;

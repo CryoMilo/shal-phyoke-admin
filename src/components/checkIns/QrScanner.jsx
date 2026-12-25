@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Button } from "../ui/Button";
+import { useCamera } from "./useCamera";
 
 // The browser's own QR reader where it has one (Android); jsQR, loaded only then, elsewhere (iPhone).
 const makeReader = async () => {
@@ -24,58 +25,34 @@ const makeReader = async () => {
 
 // The back camera with a frame. onRead gets each different QR once; it returns false when busy, to get it again.
 export default function QrScanner({ onRead }) {
-	const video = useRef(null);
 	const report = useRef(onRead);
 	report.current = onRead;
-	const [tries, setTries] = useState(0);
-	const [off, setOff] = useState(false);
-
-	useEffect(() => {
+	const { video, off, retry } = useCamera("environment", (el, fail) => {
 		let closed = false;
-		let stream;
 		let timer;
 		let last;
-		const stop = () => stream?.getTracks().forEach((t) => t.stop());
 		(async () => {
-			try {
-				stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false });
-				if (closed) return stop();
-				video.current.srcObject = stream;
-				await video.current.play();
-				const read = await makeReader();
-				const look = async () => {
-					if (closed) return;
-					const text = await read(video.current).catch(() => null); // a frame that isn't ready yet
-					if (closed) return;
-					if (text && text !== last && report.current(text) !== false) last = text;
-					timer = setTimeout(look, 250);
-				};
-				look();
-			} catch {
+			const read = await makeReader();
+			const look = async () => {
 				if (closed) return;
-				stop();
-				stream = null;
-				setOff(true);
-			}
-		})();
+				const text = await read(el).catch(() => null); // a frame that isn't ready yet
+				if (closed) return;
+				if (text && text !== last && report.current(text) !== false) last = text;
+				timer = setTimeout(look, 250);
+			};
+			look();
+		})().catch(fail);
 		return () => {
 			closed = true;
 			clearTimeout(timer);
-			stop();
 		};
-	}, [tries]);
+	});
 
 	if (off)
 		return (
 			<div role="alert" className="grid h-[392px] max-h-[55dvh] place-content-center justify-items-center gap-3 rounded-box bg-base-200 px-6 text-center">
 				<p className="text-sm">The camera is off. Allow it for this site, then try again.</p>
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={() => {
-						setOff(false);
-						setTries((n) => n + 1);
-					}}>
+				<Button variant="outline" size="sm" onClick={retry}>
 					Try again
 				</Button>
 			</div>

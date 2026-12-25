@@ -10,13 +10,14 @@ import { Sheet } from "../ui/Sheet";
 import { Skeleton } from "../ui/Skeleton";
 import { dayLabel } from "../employees/employeeLogic";
 import { minutesText } from "../penalties/lateLogic";
+import HelpCheckIn from "./HelpCheckIn";
 import QrScanner from "./QrScanner";
 import { runCheckIn, timeOf } from "./checkInLogic";
 
 const CLOSED = { open: false, step: "scan", kind: "in", wrong: false };
 
 // My Profile: check in and out (approved mockup 2026-12-24). Never says what was checked or why it failed.
-export default function TodayCard() {
+export default function TodayCard({ myId }) {
 	const q = useMyCheckIn();
 	const late = useMyLateness(); // never needed to check in or out
 	const [busy, setBusy] = useState(false);
@@ -81,6 +82,7 @@ export default function TodayCard() {
 					)}
 				</>
 			)}
+			<HelpCheckIn myId={myId} />
 			<Sheet
 				open={sheet.open}
 				onOpenChange={(o) => !o && close()}

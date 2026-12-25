@@ -18,7 +18,26 @@ export const staffCheckIn = ({ kind, code, lat, lng, accuracy, noLocation }) =>
 // { in: { at, status } | null, out: { at, status } | null }
 export const myCheckInToday = () => run(supabase.rpc("my_check_in_today"));
 
+// ── Help check-in: a coworker without a phone ──
+const PHOTOS = "check-in-photos";
+// [{ id, name, kind: what they can do now, shift_start, shift_end, in_at }]
+export const listHelpCheckIn = () => run(supabase.rpc("help_check_in_list"));
+// The time that counts is when the photo arrives, so upload it as soon as it is taken.
+export const uploadCheckInPhoto = async (myId, blob) => {
+	const path = `${myId}/${crypto.randomUUID()}.jpg`;
+	await run(supabase.storage.from(PHOTOS).upload(path, blob, { contentType: "image/jpeg" }));
+	return path;
+};
+// The time an admin will approve.
+export const helpCheckIn = ({ employeeId, kind, photo, lat, lng }) =>
+	run(supabase.rpc("help_check_in", { p_employee: employeeId, p_kind: kind, p_photo: photo, p_lat: lat ?? null, p_lng: lng ?? null }));
+
 // ── Admins ──
+// { path: url }, valid for an hour.
+export const signCheckInPhotos = async (paths) => {
+	const data = await run(supabase.storage.from(PHOTOS).createSignedUrls(paths, 3600));
+	return Object.fromEntries(data.filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]));
+};
 export const listCheckIns = (date) => run(supabase.from("staff_check_ins").select("*").eq("work_date", date).neq("status", "declined"));
 export const listWaitingCheckIns = () => run(supabase.from("staff_check_ins").select("*").eq("status", "waiting").order("at"));
 export const listMissingOut = () => run(supabase.rpc("check_ins_missing_out"));

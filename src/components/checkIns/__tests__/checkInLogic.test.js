@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { factsOf, groupDay, phoneId, readPlace, reported, runCheckIn } from "../checkInLogic";
+import { factsOf, groupDay, phoneId, readPlace, runCheckIn } from "../checkInLogic";
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -77,7 +77,7 @@ describe("groupDay", () => {
 		]);
 		expect(names(g.in)).toEqual(["Min Khant"]);
 		expect(names(g.out)).toEqual(["Thiri"]);
-		expect(names(g.notIn)).toEqual(["Aung Ko"]);
+		expect(names(g.notIn)).toEqual([]); // Aung Ko is under Waiting
 		expect(names(g.off)).toEqual(["Ei Phyu"]);
 	});
 	it("a past day shows only that day's requests, and today shows older ones too", () => {
@@ -95,23 +95,20 @@ describe("groupDay", () => {
 });
 
 describe("words for admins", () => {
-	const ask = { at: "2026-12-24T01:51:00Z", wifi_ok: false, distance_m: 4012, other_phone: false, phone_owner: null };
+	const ask = { at: "2026-12-24T01:51:00Z", at_shop: false, distance_m: 4012, other_phone: false, phone_owner: null };
 	it("explains a request", () => {
-		expect(factsOf(ask, {})).toEqual([["Asked", "08:51"], ["Shop Wi-Fi", "Not connected"], ["Location", "About 4 km away"], ["Phone", "Their own"]]);
-		expect(factsOf({ ...ask, distance_m: 420 }, {})[2]).toEqual(["Location", "About 420 m away"]);
-		expect(factsOf({ ...ask, distance_m: null }, {})[2]).toEqual(["Location", "Not shared"]);
+		expect(factsOf(ask, {})).toEqual([["Asked", "08:51"], ["Location", "About 4 km away"], ["Phone", "Their own"]]);
+		expect(factsOf({ ...ask, distance_m: 420 }, {})[1]).toEqual(["Location", "About 420 m away"]);
+		expect(factsOf({ ...ask, distance_m: null }, {})[1]).toEqual(["Location", "Not shared"]);
 	});
 	it("names whose phone it was, and leaves out a location nobody asked for", () => {
-		const theirs = { ...ask, wifi_ok: true, distance_m: null, other_phone: true, phone_owner: "m" };
-		expect(factsOf(theirs, { m: { name: "Min Khant" } })).toEqual([["Asked", "08:51"], ["Shop Wi-Fi", "Connected"], ["Phone", "Min Khant’s"]]);
-		expect(factsOf({ ...theirs, phone_owner: null }, {})[2]).toEqual(["Phone", "Another phone"]);
+		const theirs = { ...ask, at_shop: null, distance_m: null, other_phone: true, phone_owner: "m" };
+		expect(factsOf(theirs, { m: { name: "Min Khant" } })).toEqual([["Asked", "08:51"], ["Phone", "Min Khant’s"]]);
+		expect(factsOf({ ...theirs, phone_owner: null }, {})[1]).toEqual(["Phone", "Another phone"]);
 	});
-	it("says when the laptop last reported", () => {
-		const now = new Date("2026-12-24T03:00:00Z");
-		expect(reported(null, now)).toBe("The laptop hasn’t reported yet");
-		expect(reported("2026-12-24T02:59:40Z", now)).toBe("Laptop reported just now");
-		expect(reported("2026-12-24T02:58:50Z", now)).toBe("Laptop reported 1 minute ago");
-		expect(reported("2026-12-24T02:35:00Z", now)).toBe("No report for 25 minutes");
-		expect(reported("2026-12-23T23:00:00Z", now)).toBe("No report for 4 hours");
+	it("says who helped, also after that person was deleted", () => {
+		const photo = { ...ask, at_shop: true, distance_m: 8, helped_by: "m", photo_path: "m/a.jpg" };
+		expect(factsOf(photo, { m: { name: "Min Khant" } })).toEqual([["Asked", "08:51"], ["Helped by", "Min Khant"], ["Location", "At the shop"]]);
+		expect(factsOf({ ...photo, helped_by: null }, {})[1]).toEqual(["Helped by", "a coworker"]);
 	});
 });

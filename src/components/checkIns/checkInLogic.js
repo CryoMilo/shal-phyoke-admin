@@ -47,7 +47,8 @@ export const groupDay = ({ date, today, employees, rows, off, waiting, missing }
 		.filter((p) => p.person)
 		.sort((a, b) => a.in.at.localeCompare(b.in.at));
 	const away = Object.fromEntries(off.map((r) => [r.employee_id, r]));
-	const rest = employees.filter((e) => e.is_active && !ins[e.id]);
+	const asked = new Set(waiting.filter((r) => r.kind === "in" && r.work_date === date).map((r) => r.employee_id)); // already under Waiting
+	const rest = employees.filter((e) => e.is_active && !ins[e.id] && !asked.has(e.id));
 	return {
 		waiting: [
 			...waiting.filter((r) => isToday || r.work_date === date).map((row) => ({ type: "ask", row, person: people[row.employee_id] })),
@@ -61,20 +62,15 @@ export const groupDay = ({ date, today, employees, rows, off, waiting, missing }
 };
 
 const away = (m) => (m < 1000 ? `About ${m} m away` : `About ${Math.round(m / 1000)} km away`);
+export const helperName = (row, people) => people[row.helped_by]?.name ?? "a coworker";
 
 // Why a request needs an admin, as [label, value] rows. people: { id: employee }.
-export const factsOf = (row, people) => [
-	["Asked", timeOf(row.at)],
-	["Shop Wi-Fi", row.wifi_ok ? "Connected" : "Not connected"],
-	...(!row.wifi_ok && !row.other_phone ? [["Location", row.distance_m == null ? "Not shared" : away(row.distance_m)]] : []),
-	["Phone", !row.other_phone ? "Their own" : people[row.phone_owner] ? `${people[row.phone_owner].name}’s` : "Another phone"],
-];
-
-const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-export const reported = (seenAt, now = new Date()) => {
-	if (!seenAt) return "The laptop hasn’t reported yet";
-	const min = Math.floor((now - new Date(seenAt)) / 60_000);
-	if (min < 1) return "Laptop reported just now";
-	if (min <= 10) return `Laptop reported ${count(min, "minute")} ago`;
-	return `No report for ${min < 60 ? count(min, "minute") : min < 1440 ? count(Math.floor(min / 60), "hour") : count(Math.floor(min / 1440), "day")}`;
+export const factsOf = (row, people) => {
+	const place = ["Location", row.at_shop ? "At the shop" : row.distance_m == null ? "Not shared" : away(row.distance_m)];
+	if (row.photo_path || row.helped_by) return [["Asked", timeOf(row.at)], ["Helped by", helperName(row, people)], place];
+	return [
+		["Asked", timeOf(row.at)],
+		...(row.other_phone ? [] : [place]),
+		["Phone", !row.other_phone ? "Their own" : people[row.phone_owner] ? `${people[row.phone_owner].name}’s` : "Another phone"],
+	];
 };

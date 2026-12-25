@@ -98,7 +98,7 @@ const MyProfile = () => {
 					</div>
 				</div>
 			</Card>
-			<TodayCard />
+			<TodayCard myId={id} />
 			<MyLateness />
 
 			<div className="mb-3 grid grid-cols-3 gap-2.5">

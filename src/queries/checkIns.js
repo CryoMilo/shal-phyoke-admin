@@ -14,6 +14,14 @@ export const useMyCheckIn = () =>
 		refetchInterval: (q) => (["in", "out"].some((k) => q.state.data?.[k]?.status === "waiting") ? 30_000 : false),
 	});
 
+// Coworkers who can be helped; read fresh each time the list opens.
+export const useHelpCheckIn = (open) => useQuery({ queryKey: key("help"), queryFn: api.listHelpCheckIn, enabled: open, staleTime: 0, gcTime: 0 });
+
+export const useCheckInPhotos = (paths) => {
+	const list = [...new Set(paths.filter(Boolean))].sort();
+	return useQuery({ queryKey: key("photos", list), queryFn: () => api.signCheckInPhotos(list), staleTime: 50 * MINUTE, enabled: list.length > 0, placeholderData: (old) => old }).data ?? {};
+};
+
 export const useCheckInDay = (date) => useQuery({ queryKey: key("day", date), queryFn: () => api.listCheckIns(date), refetchInterval: MINUTE });
 export const useOffOn = (date) => useQuery({ queryKey: key("off", date), queryFn: () => api.listOffOn(date) });
 export const useWaitingCheckIns = () => useQuery({ queryKey: key("waiting"), queryFn: api.listWaitingCheckIns, refetchInterval: MINUTE });

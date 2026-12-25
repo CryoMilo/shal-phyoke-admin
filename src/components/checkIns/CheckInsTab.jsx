@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useCheckInDay, useMissingOut, useOffOn, useWaitingCheckIns } from "../../queries/checkIns";
+import { useCheckInDay, useCheckInPhotos, useMissingOut, useOffOn, useWaitingCheckIns } from "../../queries/checkIns";
 import { useEmployees, usePhotoUrls } from "../../queries/employees";
 import { useLateness } from "../../queries/penalties";
 import { toBangkokDateString } from "../../utils/dateUtils";
@@ -13,14 +13,14 @@ import { Skeleton } from "../ui/Skeleton";
 import { ExcuseSheet } from "../penalties/LateSheets";
 import LatenessView from "../penalties/LatenessView";
 import { minutesText } from "../penalties/lateLogic";
-import { AddTimeSheet, DecideSheet } from "./CheckInSheets";
+import { AddTimeSheet, DecideSheet, PhotoSheet } from "./CheckInSheets";
 import { Group, PersonRow } from "./dayParts";
-import { groupDay, timeOf } from "./checkInLogic";
+import { groupDay, helperName, timeOf } from "./checkInLogic";
 
 const NONE = [];
 const stepDay = (date, n) => toBangkokDateString(new Date(new Date(`${date}T12:00:00+07:00`).getTime() + n * 864e5));
 
-const added = (row) => row?.via === "admin" && row.wifi_ok === null && [`Added by ${row.decided_name ?? "an admin"}`, row.note].filter(Boolean).join(" · ");
+const added = (row) => row?.added && [`Added by ${row.decided_name ?? "an admin"}`, row.note].filter(Boolean).join(" · ");
 
 const LateTag = ({ late }) =>
 	late && (late.excused ? <Badge>Excused</Badge> : <Badge tone={late.level === "long" ? "error" : "warning"}>{minutesText(late.minutes)} late</Badge>);
@@ -33,6 +33,7 @@ const CheckInsTab = () => {
 	const [deciding, setDeciding] = useState(null);
 	const [adding, setAdding] = useState(null);
 	const [excusing, setExcusing] = useState(null);
+	const [viewing, setViewing] = useState(null);
 	const employeesQ = useEmployees();
 	const employees = employeesQ.data ?? NONE;
 	const dayQ = useCheckInDay(date);
@@ -41,6 +42,7 @@ const CheckInsTab = () => {
 	const missingQ = useMissingOut();
 	const latenessQ = useLateness(); // the day still shows without it
 	const photos = usePhotoUrls(employees.map((e) => e.photo_path));
+	const checkInPhotos = useCheckInPhotos([...(dayQ.data ?? NONE), ...(waitingQ.data ?? NONE)].map((r) => r.photo_path));
 	const people = Object.fromEntries(employees.map((e) => [e.id, e]));
 	const queries = [employeesQ, dayQ, offQ, waitingQ, missingQ];
 	const failed = queries.filter((q) => q.isError && !q.data);
@@ -59,8 +61,16 @@ const CheckInsTab = () => {
 		return auto && `${auto.date === stepDay(today, -1) ? "Yesterday" : dayLabel(auto.date)}: checked out by the app, ${timeOf(auto.at)}`;
 	};
 
+	const helped = (row) => (row?.photo_path || row?.helped_by) && `Photo from ${helperName(row, people)}`;
+	// The day's rows open their photo; both of them when they were helped in and out.
+	const photoOf = (person, ...rows) => {
+		const withPhoto = rows.filter((r) => r?.photo_path);
+		return withPhoto.length ? { url: checkInPhotos[withPhoto[0].photo_path], onOpen: () => setViewing({ person, rows: withPhoto }) } : undefined;
+	};
+
 	const askText = (row) => {
 		const when = `${row.work_date === date ? "" : `${dayLabel(row.work_date)} `}${timeOf(row.at)}`;
+		if (helped(row)) return `${row.kind === "out" ? `Check-out photo from ${helperName(row, people)}` : helped(row)}, ${when}`;
 		if (!row.other_phone) return `Asked to check ${row.kind}, ${when}`;
 		return `Asked on ${people[row.phone_owner] ? `${people[row.phone_owner].name}’s` : "another"} phone, ${when}`;
 	};
@@ -79,6 +89,7 @@ const CheckInsTab = () => {
 							key={row.id ?? `${row.employee_id}${row.work_date}`}
 							person={person}
 							url={url(person)}
+							photo={row.photo_path ? { url: checkInPhotos[row.photo_path] } : undefined}
 							sub={type === "ask" ? askText(row) : `No check-out on ${dayLabel(row.work_date)}`}
 							onClick={() => (type === "ask" ? setDeciding({ row, person }) : setAdding({ employeeId: row.employee_id, kind: "out", date: row.work_date }))}
 						/>
@@ -92,12 +103,12 @@ const CheckInsTab = () => {
 							key={person.id}
 							person={person}
 							url={url(person)}
-							sub={added(row) || shiftText(person)}
+							photo={photoOf(person, row)}
+							sub={added(row) || helped(row) || shiftText(person)}
 							{...lateTap(person)}
 							end={
 								<>
 									<LateTag late={lateOn(person)} />
-									{row.via === "location" && <Badge tone="warning">Location only</Badge>}
 									{!isToday && <Badge tone="warning">No check-out</Badge>}
 									<b className="text-[15px] tabular-nums">{timeOf(row.at)}</b>
 								</>
@@ -113,13 +124,13 @@ const CheckInsTab = () => {
 							key={person.id}
 							person={person}
 							url={url(person)}
-							sub={added(b) || added(a) || shiftText(person)}
+							photo={photoOf(person, a, b)}
+							sub={added(b) || added(a) || helped(b) || helped(a) || shiftText(person)}
 							{...lateTap(person)}
 							end={
 								<>
 									<LateTag late={lateOn(person)} />
 									{b.via === "auto" && <Badge tone="warning">Auto</Badge>}
-									{[a, b].some((r) => r.via === "location") && <Badge tone="warning">Location only</Badge>}
 									<b className="text-[15px] tabular-nums">
 										{timeOf(a.at)}–{timeOf(b.at)}
 									</b>
@@ -185,7 +196,8 @@ const CheckInsTab = () => {
 				className="mb-3"
 			/>
 			{view === "lateness" ? <LatenessView q={latenessQ} people={people} url={url} /> : dayView()}
-			{deciding && <DecideSheet {...deciding} people={people} onClose={() => setDeciding(null)} />}
+			{deciding && <DecideSheet {...deciding} people={people} photoUrl={checkInPhotos[deciding.row.photo_path]} onClose={() => setDeciding(null)} />}
+			{viewing && <PhotoSheet {...viewing} people={people} urls={checkInPhotos} onClose={() => setViewing(null)} />}
 			{adding && <AddTimeSheet start={adding} employees={employees.filter((e) => e.is_active || e.id === adding.employeeId)} onClose={() => setAdding(null)} />}
 			{excusing && <ExcuseSheet {...excusing} onClose={() => setExcusing(null)} />}
 		</div>
