@@ -1192,3 +1192,7 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 2026-12-25 QR print built (CheckInPrint.jsx, public/pillow-waiting.webp). A5 PDF checked in Chrome: 1 page, QR decodes. vitest, lint, build clean. Not released, not printed on paper.
 2026-12-25 QR print changed to A4 (PDF checked: 1 page, QR decodes). feat/stock-check goes to develop by PR.
 2026-12-25 feat/stock-check merged to develop (PR #134): stock check, sign-in page, customer merge, help check-in, A4 QR print. Not released: see release-runbook. A real customer name was found in older test and mockup files; replaced in RequestSheet.test.jsx only.
+
+- 2026-12-25 21:35 Final review of everything in develop. Fixed: hold_stock deadlock with an order being saved (reproduced with two sessions), Wobble's Approve button hidden until its webhook secret is set. PR #135 merged to develop. vitest 1,119, lint, build pass; pgTAP only the 5 known local failures.
+- 2026-12-25 21:45 Damian: "deploy now" (before 22:00; no open orders, last order 20:43). Pushed migrations 20261226100000–105000, deployed messenger, telegram, purge-proofs, merged release PR #136 (a00e55d). Both sites on the new build 21:46. No backup made.
+- 2026-12-25 21:50 Live checks clean: functions answer, jobs succeed, menu and status page load, no errors in the logs. stock_moves holds 32,551 rows, 31,953 of them old and harmless until the 07:00 cleanup.
