@@ -53,7 +53,9 @@ async function askCheckIn(db: Db, id: string) {
 	const { data: photo } = c.photo_path ? await db.storage.from("check-in-photos").download(c.photo_path) : { data: null };
 	const lost = !!c.photo_path && !photo;
 	const text = checkInText(c, lost);
-	const fields = { chat_id: Deno.env.get("ADMIN_CHAT_ID"), parse_mode: "HTML", ...(lost ? {} : { reply_markup: { inline_keyboard: [[approveButton(id)]] } }) };
+	// No button until the webhook is set up (release runbook): a tap would do nothing.
+	const canTap = !lost && !!Deno.env.get("WOBBLE_WEBHOOK_SECRET");
+	const fields = { chat_id: Deno.env.get("ADMIN_CHAT_ID"), parse_mode: "HTML", ...(!canTap ? {} : { reply_markup: { inline_keyboard: [[approveButton(id)]] } }) };
 	const sent = photo ? await wobble("sendPhoto", { ...fields, caption: text }, photo) : await wobble("sendMessage", { ...fields, text });
 	if (!sent.id) {
 		console.error("telegram: check-in", sent.error);

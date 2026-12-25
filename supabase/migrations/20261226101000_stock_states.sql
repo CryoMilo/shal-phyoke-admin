@@ -180,7 +180,8 @@ declare
   v_short jsonb;
 begin
   perform 1 from public.shared_items where id in (select (n ->> 'source_id')::uuid from jsonb_array_elements(coalesce(p_needs, '[]')) n where n ->> 'kind' = 'shared') order by id for update;
-  perform 1 from public.menu_items where id in (select (n ->> 'source_id')::uuid from jsonb_array_elements(coalesce(p_needs, '[]')) n where n ->> 'kind' = 'dish') order by id for update;
+  -- no key: an order being saved holds its dishes' keys, and a plain update lock could deadlock with it.
+  perform 1 from public.menu_items where id in (select (n ->> 'source_id')::uuid from jsonb_array_elements(coalesce(p_needs, '[]')) n where n ->> 'kind' = 'dish') order by id for no key update;
   select coalesce(jsonb_agg(jsonb_build_object('kind', l.kind, 'source_id', l.source_id, 'name', l.name, 'need', (n ->> 'qty')::int, 'left', l."left")), '[]')
   into v_short
   from jsonb_array_elements(coalesce(p_needs, '[]')) n
