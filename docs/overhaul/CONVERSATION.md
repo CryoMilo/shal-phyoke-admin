@@ -1511,3 +1511,5 @@ Damian asked for discounts and coupon use on the Dashboard and for new categorie
 Damian said release all changes. Everything on the Dashboard branch went live at 22:54: refund fix, date picker, all menu sales, check-in edits, discounts and coupons, new overhead categories.
 
 Damian sent a photo of Pillow and told their story, and asked for an About Pillow page (touching, in Burmese) and a Privacy Policy in the Order App. Claude built both, linked at the bottom of Home. Damian still has to check the Burmese. Waiting for the release go.
+
+Damian found the Pillow story too touching and asked for a little funny with a touch of touching. Claude rewrote it: Pillow is the boss of the house, a lion indoors who hides behind the owner outside, and it ends on the January evening. Burmese still for Damian to check.
