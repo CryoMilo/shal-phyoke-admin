@@ -427,9 +427,16 @@ const DishTable = ({ title, rows }) => (
       {rows.map((r) => (
         <li
           key={r.name}
-          className="flex gap-3 border-t border-base-200 py-2 text-sm tabular-nums"
+          className={`flex gap-3 border-t border-base-200 py-2 text-sm tabular-nums ${r.quantity ? "" : "text-muted"}`}
         >
-          <span className="min-w-0 flex-1">{r.name}</span>
+          <span className="min-w-0 flex-1">
+            {r.name}
+            {r.inSets > 0 && (
+              <span className="block text-[12.5px] text-muted">
+                {r.inSets} in sets
+              </span>
+            )}
+          </span>
           <b className="w-12 text-right font-semibold">{r.quantity}</b>
           <span className="w-20 text-right">
             {formatBaht(Math.round(r.sales))}
@@ -451,6 +458,7 @@ export const DishesCard = ({
 }) => {
   const [open, setOpen] = useState(false);
   const { dishes = [], extras = [] } = sales.data ?? {};
+  const top = dishes.filter((d) => d.quantity > 0).slice(0, 5);
   const ranges = [
     { value: "today", label: isToday ? "Today" : dayLabel },
     { value: "week", label: isToday ? "This week" : "That week" },
@@ -480,19 +488,15 @@ export const DishesCard = ({
           ))}
         </div>
       </Head>
-      {dishes.length ? (
-        <>
-          <DishBars dishes={dishes.slice(0, 5)} />
-          <button
-            type="button"
-            className="press mt-1.5 min-h-11 w-full rounded-field text-sm font-semibold hover:bg-base-200"
-            onClick={() => setOpen(true)}
-          >
-            See more
-          </button>
-        </>
-      ) : (
-        empty
+      {top.length ? <DishBars dishes={top} /> : empty}
+      {dishes.length > 0 && (
+        <button
+          type="button"
+          className="press mt-1.5 min-h-11 w-full rounded-field text-sm font-semibold hover:bg-base-200"
+          onClick={() => setOpen(true)}
+        >
+          See more
+        </button>
       )}
       <Sheet
         open={open}
@@ -505,8 +509,8 @@ export const DishesCard = ({
         {extras.length > 0 && <DishTable title="Extras" rows={extras} />}
         {dishes.length > 0 && (
           <p className="mt-3 text-[12.5px] text-muted">
-            Finished orders only. Dishes inside a combo are counted here; their
-            money is on the combo.
+            Finished orders only. Items inside sets are counted; their money is
+            on the set.
           </p>
         )}
       </Sheet>

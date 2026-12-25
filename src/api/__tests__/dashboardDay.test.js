@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 
-vi.mock("../../services/supabase", () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock("../../services/supabase", () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 
 import { supabase } from "../../services/supabase";
 import { getDashboardDay, getDishSales } from "../dashboard";
@@ -16,27 +16,39 @@ describe("api/dashboard getDashboardDay", () => {
 });
 
 describe("api/dashboard getDishSales", () => {
-	it("adds up every dish, most sold first (combo dishes count), with extras apart, named in Burmese first", async () => {
-		const row = (my, en, quantity_sold, net, kind = "item") => ({ name_burmese: my, name_english: en, quantity_sold, net, kind });
+	it("lists the whole menu, most sold first: extras apart, dishes inside sets counted, unsold ones at 0", async () => {
+		const row = (my, en, category, quantity_sold, net, kind = "item") => ({ name_burmese: my, name_english: en, category, quantity_sold, net, kind });
 		supabase.rpc.mockReturnValue(
 			answer([
-				row("B0", "E0", 3, "30.00"),
-				row("", "E1", 9, "90.50"),
-				row("Egg", "Egg", 50, "500.00", "extra"),
-				row("Bean", "Bean", 64, "640.00", "extra"),
-				row("B0", "E0", 4, "0.00", "combo_member"),
+				row("Tea", "Tea", "Drink", 3, "30.00"),
+				row("", "Set A", "Rice", 9, "90.50"),
+				row("Egg", "Egg", "Extra", 50, "500.00", "extra"),
+				row("Egg", "Egg", "Extra", 11, "0.00", "combo_member"),
+				row("Tea", "Tea", "Drink", 4, "0.00", "combo_member"),
+				row("Old", "Old", "Rice", 1, "10.00"),
 			]),
 		);
+		const is = vi.fn(() =>
+			answer([
+				{ name_burmese: "Tea", name_english: "Tea", category: "Drink" },
+				{ name_burmese: "Unsold", name_english: "Unsold", category: "Salad" },
+				{ name_burmese: "Bean", name_english: "Bean", category: "Extra" },
+			]),
+		);
+		supabase.from.mockReturnValue({ select: () => ({ is }) });
 		expect(await getDishSales("2026-12-13", "2026-12-19")).toEqual({
 			dishes: [
-				{ name: "E1", quantity: 9, sales: 90.5 },
-				{ name: "B0", quantity: 7, sales: 30 },
+				{ name: "Set A", quantity: 9, inSets: 0, sales: 90.5 },
+				{ name: "Tea", quantity: 7, inSets: 4, sales: 30 },
+				{ name: "Old", quantity: 1, inSets: 0, sales: 10 },
+				{ name: "Unsold", quantity: 0, inSets: 0, sales: 0 },
 			],
 			extras: [
-				{ name: "Bean", quantity: 64, sales: 640 },
-				{ name: "Egg", quantity: 50, sales: 500 },
+				{ name: "Egg", quantity: 61, inSets: 11, sales: 500 },
+				{ name: "Bean", quantity: 0, inSets: 0, sales: 0 },
 			],
 		});
 		expect(supabase.rpc).toHaveBeenCalledWith("sales_by_item", { p_from: "2026-12-13", p_to: "2026-12-19" });
+		expect(is).toHaveBeenCalledWith("archived_at", null);
 	});
 });

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useCheckInDay, useCheckInPhotos, useMissingOut, useOffOn, useWaitingCheckIns } from "../../queries/checkIns";
 import { useEmployees, usePhotoUrls } from "../../queries/employees";
 import { useLateness } from "../../queries/penalties";
@@ -13,7 +13,7 @@ import { Skeleton } from "../ui/Skeleton";
 import { ExcuseSheet } from "../penalties/LateSheets";
 import LatenessView from "../penalties/LatenessView";
 import { minutesText } from "../penalties/lateLogic";
-import { AddTimeSheet, DecideSheet, PhotoSheet } from "./CheckInSheets";
+import { AddTimeSheet, DecideSheet, EditTimesSheet, PhotoSheet } from "./CheckInSheets";
 import { Group, PersonRow } from "./dayParts";
 import { groupDay, helperName, timeOf } from "./checkInLogic";
 
@@ -21,6 +21,13 @@ const NONE = [];
 const stepDay = (date, n) => toBangkokDateString(new Date(new Date(`${date}T12:00:00+07:00`).getTime() + n * 864e5));
 
 const added = (row) => row?.added && [`Added by ${row.decided_name ?? "an admin"}`, row.note].filter(Boolean).join(" · ");
+// A day an admin changed, with the times first recorded.
+const edited = (a, b) => {
+	const row = [b, a].find((r) => r?.was);
+	if (!row) return null;
+	const was = [a, b].filter(Boolean).map((r) => timeOf(r.was ?? r.at)).join("–");
+	return [`Edited by ${row.decided_name ?? "an admin"}`, `was ${was}`, row.note].filter(Boolean).join(" · ");
+};
 
 const LateTag = ({ late }) =>
 	late && (late.excused ? <Badge>Excused</Badge> : <Badge tone={late.level === "long" ? "error" : "warning"}>{minutesText(late.minutes)} late</Badge>);
@@ -34,6 +41,7 @@ const CheckInsTab = () => {
 	const [adding, setAdding] = useState(null);
 	const [excusing, setExcusing] = useState(null);
 	const [viewing, setViewing] = useState(null);
+	const [editing, setEditing] = useState(null);
 	const employeesQ = useEmployees();
 	const employees = employeesQ.data ?? NONE;
 	const dayQ = useCheckInDay(date);
@@ -67,6 +75,12 @@ const CheckInsTab = () => {
 		const withPhoto = rows.filter((r) => r?.photo_path);
 		return withPhoto.length ? { url: checkInPhotos[withPhoto[0].photo_path], onOpen: () => setViewing({ person, rows: withPhoto }) } : undefined;
 	};
+
+	const editButton = (person, first, last) => (
+		<button type="button" aria-label={`Edit ${person.name}’s times`} className="btn btn-square btn-ghost size-11 -mr-2 press" onClick={() => setEditing({ person, date, first, last })}>
+			<Pencil size={16} className="text-muted" aria-hidden />
+		</button>
+	);
 
 	const askText = (row) => {
 		const when = `${row.work_date === date ? "" : `${dayLabel(row.work_date)} `}${timeOf(row.at)}`;
@@ -104,7 +118,8 @@ const CheckInsTab = () => {
 							person={person}
 							url={url(person)}
 							photo={photoOf(person, row)}
-							sub={added(row) || helped(row) || shiftText(person)}
+							action={editButton(person, row)}
+							sub={edited(row) || added(row) || helped(row) || shiftText(person)}
 							{...lateTap(person)}
 							end={
 								<>
@@ -125,7 +140,8 @@ const CheckInsTab = () => {
 							person={person}
 							url={url(person)}
 							photo={photoOf(person, a, b)}
-							sub={added(b) || added(a) || helped(b) || helped(a) || shiftText(person)}
+							action={editButton(person, a, b)}
+							sub={edited(a, b) || added(b) || added(a) || helped(b) || helped(a) || shiftText(person)}
 							{...lateTap(person)}
 							end={
 								<>
@@ -199,6 +215,7 @@ const CheckInsTab = () => {
 			{deciding && <DecideSheet {...deciding} people={people} photoUrl={checkInPhotos[deciding.row.photo_path]} onClose={() => setDeciding(null)} />}
 			{viewing && <PhotoSheet {...viewing} people={people} urls={checkInPhotos} onClose={() => setViewing(null)} />}
 			{adding && <AddTimeSheet start={adding} employees={employees.filter((e) => e.is_active || e.id === adding.employeeId)} onClose={() => setAdding(null)} />}
+			{editing && <EditTimesSheet {...editing} onClose={() => setEditing(null)} />}
 			{excusing && <ExcuseSheet {...excusing} onClose={() => setExcusing(null)} />}
 		</div>
 	);

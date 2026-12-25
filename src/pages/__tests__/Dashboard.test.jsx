@@ -3,8 +3,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 
 const DISHES = {
-	dishes: ["Dish A", "Dish B", "Dish C", "Dish D", "Dish E", "Dish F"].map((name, i) => ({ name, quantity: 60 - i, sales: 1000 - i })),
-	extras: [{ name: "Egg", quantity: 7, sales: 70 }],
+	dishes: ["Dish A", "Dish B", "Dish C", "Dish D", "Dish E", "Dish F"].map((name, i) => ({ name, quantity: i < 4 ? 60 - i : 0, inSets: i ? 0 : 33, sales: 1000 - i })),
+	extras: [{ name: "Egg", quantity: 7, inSets: 0, sales: 70 }],
 };
 const dishSales = vi.fn(() => ({ data: DISHES }));
 const day = (d) => ({
@@ -83,12 +83,14 @@ describe("Dashboard", () => {
 		expect(screen.getByText("That week")).toBeTruthy();
 	});
 
-	it("shows 5 dishes, and all of them with extras in See more", () => {
+	it("shows the top dishes sold, and the whole menu in See more", () => {
 		render(<Dashboard />);
-		expect(screen.queryByText("Dish F")).toBeNull();
+		expect(screen.getByText("Dish D")).toBeTruthy();
+		expect(screen.queryByText("Dish E")).toBeNull(); // sold none
 		fireEvent.click(screen.getByRole("button", { name: "See more" }));
 		expect(screen.getByText("Dish F")).toBeTruthy();
 		expect(screen.getByText("฿995")).toBeTruthy();
+		expect(screen.getByText("33 in sets")).toBeTruthy();
 		expect(screen.getByText("Egg")).toBeTruthy();
 		fireEvent.click(screen.getByRole("radio", { name: "Today" }));
 		expect(dishSales).toHaveBeenLastCalledWith("2026-12-19", "2026-12-19");

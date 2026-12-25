@@ -1503,3 +1503,5 @@ Damian said to look into the slow lunch. Claude found that showing a price write
 Damian said fix and release; the lunch fix went live at 22:01. Damian then asked why cash and QR did not add up to sales, first with today's screenshot (it does add up), then for 11 December: ฿99 too much, from an old refunded order with no closing time. Claude found 197 such orders and suggested a fix to the refund rule; Damian has not answered yet.
 
 Damian asked for the refund fix together with a calendar on the Dashboard and a See more pop-up with all menu sales. Claude built all three; the pop-up also shows money and lists extras apart. Waiting for the release go.
+
+Damian corrected the pop-up: it must show the whole menu, extras and set items included. Damian also asked for admins to edit check-ins and check-outs. Claude built both; edits keep the first recorded time and show it. Waiting for the release go.
