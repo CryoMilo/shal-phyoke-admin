@@ -161,6 +161,8 @@ const my = {
 	lang: "ဘာသာစကား",
 	view_menu_only: "ဆိုင်ပိတ်ချိန်မို့ ကြည့်ရုံပဲ ရပါတယ်",
 	// My orders (2026-12-23), drafts
+	about_pillow: "Pillow အကြောင်း", // draft
+	privacy: "ကိုယ်ရေးအချက်အလက် မူဝါဒ", // draft
 	my_orders: "မှာခဲ့တဲ့ Order များ", // draft
 	my_orders_n: "မှာခဲ့တဲ့ Order များ · လက်ရှိ {n} ခု", // draft
 	ongoing: "လက်ရှိ Order များ", // draft
@@ -335,6 +337,8 @@ const en = {
 	coupons_used: "{n} used",
 	lang: "Language",
 	view_menu_only: "We're closed, so the menu is to look at only",
+	about_pillow: "About Pillow",
+	privacy: "Privacy Policy",
 	my_orders: "My orders",
 	my_orders_n: "My orders, {n} ongoing",
 	ongoing: "Ongoing",

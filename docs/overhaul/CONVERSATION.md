@@ -1509,3 +1509,5 @@ Damian corrected the pop-up: it must show the whole menu, extras and set items i
 Damian asked for discounts and coupon use on the Dashboard and for new categories in Monthly overheads. Claude added a card under Deliveries (day and month: discounts, stamp coupons, gift coupons, total) and an Add category button in Groceries and Bills. No coupon has been used live yet. Waiting for the release go.
 
 Damian said release all changes. Everything on the Dashboard branch went live at 22:54: refund fix, date picker, all menu sales, check-in edits, discounts and coupons, new overhead categories.
+
+Damian sent a photo of Pillow and told their story, and asked for an About Pillow page (touching, in Burmese) and a Privacy Policy in the Order App. Claude built both, linked at the bottom of Home. Damian still has to check the Burmese. Waiting for the release go.
