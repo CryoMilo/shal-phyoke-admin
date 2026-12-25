@@ -1464,3 +1464,6 @@ Damian picked B, Pillow at the counter, and asked to build it with the stock che
 
 ## 2026-12-25: merge customers instead of linking (proposal)
 Damian wants merging, not linking: one name with the Messenger icon holding all past data. Finding: the request card's Link/Change unlinks the current customer first and leaves it behind as a second name; only Customers > Link a Messenger chat merges. Proposed one merge used in both places, the app order's name kept, the old name still findable, and a confirm step. Waiting for his answer; nothing built.
+
+## 2026-12-25: customer list and merge mockup
+Damian asked for a better customer list and a merge flow on both the customer page and the order request. Mockup made: list with on-page filters, a look-alikes row, details beside the list on computers, one shared "see the result" merge screen with a choice of which name stays (Order App name picked first). Waiting for approval; nothing built.

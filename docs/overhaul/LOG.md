@@ -1179,3 +1179,5 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-25: sign-in page B built on feat/stock-check. 1,089 app tests, lint and build pass; compared with the mockup as pictures at six sizes. Not released.
 
 - 2026-12-25: customer merge proposed, not built. Read-only production counts: 1,072 customers, 14 with Messenger, 7 of those share a name with a customer without Messenger, 0 share a phone; 1 customer without Messenger still holds app orders.
+
+- 2026-12-25: mockup `mockups/2026-12-25-customer-merge.html` (customer list, merging in Customers and in an order request). Checked as pictures at phone and computer width. Not built.
