@@ -71,6 +71,14 @@ describe("DishPage", () => {
 		expect(screen.getByText("uses sheet")).toBeTruthy();
 	});
 
+	it("Left today only on a stock-check dish that counts itself", () => {
+		render(<Harness item={{ ...DISH, requires_stock_check: true, left: 4 }} />);
+		expect(screen.getByRole("button", { name: /Left today/ }).textContent).toMatch("4");
+		cleanup();
+		render(<Harness item={{ ...DISH, requires_stock_check: true, shared_ids: ["s1"] }} />);
+		expect(screen.queryByRole("button", { name: /Left today/ })).toBeNull();
+	});
+
 	it("no If out, suggest row: Pillow no longer offers swaps (2026-12-23)", () => {
 		render(<Harness item={DISH} />);
 		expect(screen.queryByRole("button", { name: /If out, suggest/ })).toBeNull();

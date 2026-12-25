@@ -101,7 +101,7 @@ function RanOut({ item, now, busy, onAct }) {
 					<Button className="flex-[1.5]" disabled={!min} loading={busy === "cook"} onClick={() => onAct("cook", min)}>
 						Cooking
 					</Button>
-					<Button variant="danger" className="flex-1" loading={busy === "done"} onClick={() => onAct("done")}>
+					<Button variant="danger" className="flex-1 whitespace-nowrap !px-3" loading={busy === "done"} onClick={() => onAct("done")}>
 						No more today
 					</Button>
 				</>
