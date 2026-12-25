@@ -1177,3 +1177,5 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-25: checks: 1,088 app tests, lint and build pass; database tests pass, with telegram_alerts, telegram_scheduled, dashboard and combine_orders affected by local demo rows; a local Pillow run against the local database passes. Screens compared with the mockup as static pictures. Not tried in a browser. No production change.
 
 - 2026-12-25: sign-in page B built on feat/stock-check. 1,089 app tests, lint and build pass; compared with the mockup as pictures at six sizes. Not released.
+
+- 2026-12-25: customer merge proposed, not built. Read-only production counts: 1,072 customers, 14 with Messenger, 7 of those share a name with a customer without Messenger, 0 share a phone; 1 customer without Messenger still holds app orders.
