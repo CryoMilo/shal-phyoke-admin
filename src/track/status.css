@@ -8,6 +8,7 @@
   .hero h1{font-size:26px;font-weight:800;margin:8px 0 2px;line-height:1.25}
   .hero p{font-size:14px;margin:0;color:#3b2f22}
   .eta{display:inline-block;margin-top:10px;background:#1f1a14;color:#f2c12e;border-radius:10px;padding:5px 12px;font-weight:700;font-size:15px}
+  .hero p.waits{margin-top:10px;font-weight:700}
   .art{height:92px;position:relative;font-size:58px}
   .road{position:absolute;left:8px;right:8px;bottom:14px;border-top:3px dashed #1f1a14}
   .bike{position:absolute;bottom:14px;font-size:44px;animation:ride 3.2s ease-in-out infinite;left:0}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { act, readHistory, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { cartExtras, cartLine, dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
+import { cartExtras, cartLine, cartOver, dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -144,8 +144,23 @@ export default function App({ token }) {
 	useEffect(() => {
 		if (!marks) return;
 		patch({ screen: "cart", ...marks });
-		readMenu(token).then((m) => m && setMenu(m));
+		// The fresh menu says how many of the rest are left.
+		readMenu(token).then((m) => {
+			if (!m) return;
+			setMenu(m);
+			patch((cur) => ({ over: cartOver(cur.cart.filter((l) => !cur.gone.includes(l.key)), Object.fromEntries(m.items.map((i) => [i.id, i]))) }));
+		}, () => {});
 	}, [marks?.goneSig, token, patch]); // eslint-disable-line react-hooks/exhaustive-deps -- one run per sold-out answer
+
+	// Food runs out and cooks while the customer chooses: the list and the cart read the menu again each minute.
+	const choosing = screen === "category" || screen === "cart";
+	useEffect(() => {
+		if (!choosing) return;
+		const read = () => readMenu(token).then((m) => m && setMenu(m), () => {});
+		read();
+		const id = setInterval(read, 60_000);
+		return () => clearInterval(id);
+	}, [choosing, token]);
 
 	const part = partOf(bkkTime(now));
 	const items = useMemo(() => (menu ? visibleItems(menu, part) : []), [menu, part]);
@@ -220,6 +235,13 @@ export default function App({ token }) {
 	const drop = (item) => patch((cur) => ({ cart: dropOne(cur.cart, item.id) }));
 
 	const resend = resendOf(state?.draft);
+	// The shop sent it back and nothing is changed yet.
+	const sameCart = (ls) => JSON.stringify(ls.map((l) => [l.menu_item_id, l.quantity]));
+	const sentBack = !!resend && sameCart(local.cart) === sameCart(state.draft.items);
+	const showOver = (e) => {
+		patch({ over: Object.fromEntries(e.body.over.map((o) => [local.cart[o.index]?.key, o.max])) });
+		readMenu(token).then((m) => m && setMenu(m), () => {});
+	};
 	const continueCart = () =>
 		run(async () => {
 			patch({ over: {} });
@@ -229,11 +251,7 @@ export default function App({ token }) {
 				setState(s);
 				go("place", { draftId: s.draft?.id ?? null, gone: [] });
 			} catch (e) {
-				if (e?.body?.code === "over") {
-					patch({ over: Object.fromEntries(e.body.over.map((o) => [local.cart[o.index]?.key, o.max])) });
-					readMenu(token).then((m) => m && setMenu(m));
-					return;
-				}
+				if (e?.body?.code === "over") return showOver(e);
 				if (e?.body?.code === "no_coupon") return patch({ coupon: false });
 				// The 2-order cap: read the state again so the cart shows why it waits.
 				if (e?.body?.code === "first_waiting" || e?.body?.code === "two_open") return setState(await readState(token));
@@ -253,11 +271,7 @@ export default function App({ token }) {
 				setState(s);
 				go("waiting", { draftId: s.draft?.id ?? null, gone: [], browse: false });
 			} catch (e) {
-				if (e?.body?.code === "over") {
-					patch({ over: Object.fromEntries(e.body.over.map((o) => [local.cart[o.index]?.key, o.max])) });
-					readMenu(token).then((m) => m && setMenu(m));
-					return;
-				}
+				if (e?.body?.code === "over") return showOver(e);
 				if (e?.body?.code === "no_coupon") return patch({ coupon: false });
 				// Anything the address step would ask again (phone, building, paused): read the state and stay on the cart.
 				if (["stock", "phone", "address", "building", "paused", "first_waiting", "two_open"].includes(e?.body?.code)) return setState(await readState(token));
@@ -270,6 +284,10 @@ export default function App({ token }) {
 			try {
 				setState(await act("place", token, body));
 			} catch (e) {
+				if (e?.body?.code === "over") {
+					showOver(e);
+					return go("cart");
+				}
 				if (e?.body?.code === "stock") return setState(await readState(token));
 				throw e;
 			}
@@ -321,6 +339,7 @@ export default function App({ token }) {
 				stamps={state?.stamps}
 				given={state?.given ?? []}
 				resend={resend}
+				sentBack={sentBack}
 				extras={extras}
 				onExtra={(e) => pick(e.item)}
 				onResend={resendCart}

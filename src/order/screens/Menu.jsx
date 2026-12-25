@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { foldGroups } from "../../utils/menuGroups";
+import { waitMin } from "../../utils/waitingTimeUtils";
 import { pictureUrl } from "../../api/orderPage";
 import { PICKS, addCap, catOf, catTitle, dishMove, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
 
@@ -154,6 +155,7 @@ export function Category({ t, lang, cat, cats, items, popular, picks = [], cart,
 					}
 					const inCart = cart.filter((l) => l.menu_item_id === item.id).reduce((s, l) => s + l.quantity, 0);
 					const out = item.is_active === false || item.left === 0;
+					const why = out ? t(item.is_active !== false && item.out === "soon" ? "out_soon" : "sold_out") : item.held ? t("on_hold") : item.cook_until ? t("out_wait", { n: waitMin(item.cook_until) }) : null;
 					const cap = addCap(item, cart);
 					const blocked = !canOrder || out || (cap < 1 && !inCart);
 					// In the cart: "− ฿price +" (Damian, 2026-12-23); the count sits on the plus.
@@ -164,7 +166,7 @@ export function Category({ t, lang, cat, cats, items, popular, picks = [], cart,
 									{dishName(item, lang)}
 									{!out && !item.held && item.left != null && item.left <= 5 && <span className="tag2">{t("left", { n: item.left })}</span>}
 								</div>
-								{out ? <div className="why">{t("sold_out")}</div> : item.held ? <div className="why">{t("on_hold")}</div> : null}
+								{why && <div className="why">{why}</div>}
 							</button>
 							{inCart ? (
 								<div className="lstep">

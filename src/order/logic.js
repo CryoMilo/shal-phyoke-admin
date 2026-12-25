@@ -1,5 +1,6 @@
 // The order page's rules, kept out of the screens so they can be tested.
 // Prices here are for showing only: the database quote (quote_lines) is what the customer pays.
+import { waitMin } from "../utils/waitingTimeUtils";
 import { hoursOf, isAnswering } from "../utils/pillowHours.js";
 
 // stock_wait / fee_wait: page drafts sent before order requests (2026-12-22).
@@ -220,6 +221,32 @@ export function addCap(item, cart) {
 		(l.extras ?? []).reduce((s, x) => s + (x.menu_item_id === item.id ? (x.quantity ?? 1) : 0), 0) +
 		(l.choices ?? []).filter((x) => x.menu_item_id === item.id).length;
 	return Math.max(0, item.left - cart.reduce((s, l) => s + l.quantity * perDish(l), 0));
+}
+
+const dishesOf = (l) => [l.menu_item_id, ...(l.extras ?? []).map((x) => x.menu_item_id), ...(l.choices ?? []).map((x) => x.menu_item_id)];
+// Minutes a cart waits for items that are cooking: per line, and the longest for the order.
+export function cartWait(cart, byId, now = Date.now()) {
+	const lines = {};
+	for (const l of cart) {
+		const waits = dishesOf(l).map((id) => byId[id]?.cook_until).filter(Boolean).map((u) => waitMin(u, now));
+		if (waits.length) lines[l.key] = Math.max(...waits);
+	}
+	return { lines, total: Math.max(0, ...Object.values(lines)) };
+}
+// Lines that want more than the menu has left, with the most each can have: a cart sent back by the shop.
+// shortcut: dishes sharing one item are checked one by one; Continue asks the server, which adds them up.
+export function cartOver(cart, byId) {
+	const used = {};
+	const out = {};
+	for (const l of cart) {
+		const per = {};
+		for (const id of dishesOf(l)) per[id] = (per[id] ?? 0) + 1;
+		let max = l.quantity;
+		for (const id in per) if (byId[id]?.left != null) max = Math.min(max, Math.max(0, Math.floor((byId[id].left - (used[id] ?? 0)) / per[id])));
+		for (const id in per) used[id] = (used[id] ?? 0) + per[id] * max;
+		if (max < l.quantity) out[l.key] = max;
+	}
+	return out;
 }
 
 // A cart line in the POS shape (write_order_lines), plus what the page shows.

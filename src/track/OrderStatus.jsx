@@ -113,6 +113,11 @@ function Hero({ o, view, lang }) {
 			<h1>{hero.title}</h1>
 			<p>{hero.sub}</p>
 			{hero.eta && <span className="eta">{hero.eta}</span>}
+			{hero.waits.map((w) => (
+				<p key={w} className="waits">
+					{w}
+				</p>
+			))}
 		</section>
 	);
 }

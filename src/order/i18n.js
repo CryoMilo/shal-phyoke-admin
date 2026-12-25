@@ -14,6 +14,11 @@ const my = {
 	left: "{n} ပွဲ ကျန်",
 	sold_out: "ဒီနေ့ ကုန်သွားပါပြီ",
 	on_hold: "ခဏ ချန်ထားပါတယ်",
+	out_wait: "ခဏ ကုန်နေပါတယ် · {n} မိနစ် ပိုစောင့်ရပါမယ်", // draft
+	out_soon: "ခဏ ကုန်နေပါတယ် · မကြာခင် ရပါမယ်", // draft
+	line_wait: "{n} မိနစ် ပိုစောင့်ရပါမယ်", // draft
+	order_wait: "ဒီ order က {n} မိနစ်လောက် ပိုကြာပါမယ်", // draft
+	change_cart: "မှာနေတုန်း ကုန်သွားတာရှိလို့ ခြင်းတောင်းကို ပြင်ပေးပါ", // draft
 	continue: "ဆက်သွားမယ်", // Damian
 	add: "ထည့်မယ်",
 	extras: "အပိုထည့်စရာ", // draft
@@ -185,6 +190,11 @@ const en = {
 	left: "{n} left",
 	sold_out: "Sold out today",
 	on_hold: "On hold for a moment",
+	out_wait: "Temporarily out · adds about {n} min",
+	out_soon: "Temporarily out · back soon",
+	line_wait: "Adds about {n} min",
+	order_wait: "This order takes about {n} min longer",
+	change_cart: "Some food was just taken. Please change your cart.",
 	continue: "Continue",
 	add: "Add",
 	extras: "Extras",
