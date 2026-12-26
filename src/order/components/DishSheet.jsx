@@ -12,9 +12,10 @@ function stepTitle(s, lang, t) {
 }
 
 // The dish pop-up, no pictures: a group per step, the add-ons, a note; the button names the price.
+// look: not taking orders, so parts and add-ons only, no note, count or Add (Damian, 2026-12-27).
 // A menu group (2026-12-23) opens here too: pick one of its dishes first (nothing picked at first), then that dish's add-ons.
 const NO_DISH = { price: 0, steps: [], extras: [] };
-export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
+export function DishSheet({ item, cart, notes = [], lang, t, look = false, onAdd, onClose }) {
 	const group = item.isGroup ? item : null;
 	const [member, setMember] = useState(null);
 	const dish = group ? member : item;
@@ -161,53 +162,57 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 							))}
 						</section>
 					)}
-					<section className="grp">
-						<div className="gh">
-							<b>{t("note_title")}</b>
-							<span>{t("for_kitchen")}</span>
-							<em>{t("optional")}</em>
-						</div>
-						<label className="notein">
-							<Icon name="pen" />
-							<textarea value={note} maxLength={200} rows={2} placeholder={t("note_ph")} onChange={(e) => setNote(e.target.value)} aria-label={t("note_title")} />
-						</label>
-						{/* Only this customer's own notes from past orders (Damian: no shop quick notes). */}
-						{notes.length > 0 && (
-							<div className="chips" style={{ margin: "0 0 10px" }}>
-								{notes.map((x) => (
-									<button key={x} className="mm" aria-pressed={note === x} onClick={() => setNote((cur) => (cur === x ? "" : x))}>
-										{x}
-									</button>
-								))}
+					{!look && (
+						<section className="grp">
+							<div className="gh">
+								<b>{t("note_title")}</b>
+								<span>{t("for_kitchen")}</span>
+								<em>{t("optional")}</em>
 							</div>
-						)}
-					</section>
+							<label className="notein">
+								<Icon name="pen" />
+								<textarea value={note} maxLength={200} rows={2} placeholder={t("note_ph")} onChange={(e) => setNote(e.target.value)} aria-label={t("note_title")} />
+							</label>
+							{/* Only this customer's own notes from past orders (Damian: no shop quick notes). */}
+							{notes.length > 0 && (
+								<div className="chips" style={{ margin: "0 0 10px" }}>
+									{notes.map((x) => (
+										<button key={x} className="mm" aria-pressed={note === x} onClick={() => setNote((cur) => (cur === x ? "" : x))}>
+											{x}
+										</button>
+									))}
+								</div>
+							)}
+						</section>
+					)}
 				</div>
-				<div className="ft">
-					<div className="stepper">
-						<button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="−">
-							<Icon name="minus" />
-						</button>
-						<b className="num" aria-live="polite">
-							{qty}
-						</b>
-						<button onClick={() => setQty((q) => q + 1)} disabled={qty >= cap} aria-label="+">
-							<Icon name="plus" />
+				{!look && (
+					<div className="ft">
+						<div className="stepper">
+							<button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="−">
+								<Icon name="minus" />
+							</button>
+							<b className="num" aria-live="polite">
+								{qty}
+							</b>
+							<button onClick={() => setQty((q) => q + 1)} disabled={qty >= cap} aria-label="+">
+								<Icon name="plus" />
+							</button>
+						</div>
+						<button className="cta" disabled={!dish || !!missing || cap < 1} onClick={() => onAdd(cartLine(dish, picks))}>
+							{!dish ? (
+								<span className="mm">{t("add")}</span>
+							) : missing || cap < 1 ? (
+								<span className="mm">{t("continue")}</span>
+							) : (
+								<>
+									<span className="mm">{t("add")}</span>
+									<span className="num">฿{price}</span>
+								</>
+							)}
 						</button>
 					</div>
-					<button className="cta" disabled={!dish || !!missing || cap < 1} onClick={() => onAdd(cartLine(dish, picks))}>
-						{!dish ? (
-							<span className="mm">{t("add")}</span>
-						) : missing || cap < 1 ? (
-							<span className="mm">{t("continue")}</span>
-						) : (
-							<>
-								<span className="mm">{t("add")}</span>
-								<span className="num">฿{price}</span>
-							</>
-						)}
-					</button>
-				</div>
+				)}
 			</div>
 		</>
 	);

@@ -211,6 +211,9 @@ export function sheetState(item, picks) {
 	return { missing, price: (Number(item.price) + extras + options) * (picks.qty ?? 1) };
 }
 
+// A dish with parts or add-ons opens the pop-up; any other goes straight in the cart.
+export const opensSheet = (item) => !!(item.isGroup || item.extras.length || item.steps.length || item.requires_addon);
+
 // How many more of a dish fit: none when it's off or held for someone, else what is left minus the cart.
 export function addCap(item, cart) {
 	if (item.held || item.is_active === false) return 0;

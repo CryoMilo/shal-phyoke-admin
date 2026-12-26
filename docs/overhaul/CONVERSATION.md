@@ -1557,3 +1557,5 @@ Damian said "Release it". Both pages went live at 23:20; Claude checked the live
 **"A, right after."** Claude built the follow-up messages and the first-order rule for the feedback question. No follow-ups go out until Damian writes some. Both this and the payslip printing wait for his go to release.
 
 **"Release both."** Claude released the payslip printing and the Pillow changes, and merged the printer program to its main. Left for Damian: update the shop laptop, print one payslip, and write the follow-up messages.
+
+**No + buttons off-hours; are sets in the stock checks?** Damian wanted the plus buttons gone while Pillow is off schedule, with groups and sets still opening to show their add-ons. Built locally. Claude checked sets: they count through the dishes in them, but the menu does not mark a set sold out when one of its dishes runs out. Claude offered to fix that.

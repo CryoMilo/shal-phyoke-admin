@@ -104,6 +104,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .sh2 .hd .base{font-size:13px;font-weight:700}
 .sh2 .x{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;flex:none}
 .sh2 .body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 18px}
+.sh2 .body:last-child{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 .grp{padding:14px 0 6px}
 .gh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .gh b{border-radius:4px;white-space:nowrap}

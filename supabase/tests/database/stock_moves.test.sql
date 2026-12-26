@@ -1,7 +1,7 @@
 -- The stock ledger (design 2026-12-25): every write of an order's lines adds the difference, so an edited order counts right.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 insert into auth.users (id, email) values ('bbbbbbbb-0000-0000-0000-000000000003', 'stock@shop.test');
 
 insert into public.menu_items (id, name_burmese, name_english, price, category, requires_stock_check) values
@@ -64,5 +64,18 @@ select is(pg_temp.left_now(), 5, 'and each order is its own again');
 set local role authenticated;
 select throws_ok('select * from public.stock_moves', '42501', null, 'nobody reads the ledger directly');
 reset role;
+-- A set is counted through the dishes in it (Damian asked, 2026-12-27): a drumstick set takes a drumstick.
+insert into public.menu_items (id, name_burmese, name_english, price, category, is_combo) values
+  ('f8000000-0000-0000-0000-000000000009', 'SET T', 'SET T', 99, 'Snack', true);
+insert into public.combo_steps (id, combo_id, position, label, min_pick, max_pick) values
+  ('c8000000-0000-0000-0000-000000000001', 'f8000000-0000-0000-0000-000000000009', 1, 'Fried', 1, 1);
+insert into public.combo_step_options (step_id, menu_item_id, position) values
+  ('c8000000-0000-0000-0000-000000000001', 'f8000000-0000-0000-0000-000000000001', 1);
+update public.shared_items set stock_count = 10, stock_set_at = now() where id = '58000000-0000-0000-0000-000000000001';
+create temp table n as select pg_temp.left_now() as was;
+create temp table o as select public.create_order(jsonb_build_object('customer', jsonb_build_object('name', 'Stock Test'), 'order_type', 'takeaway', 'client_request_id', gen_random_uuid(),
+  'lines', jsonb_build_array(jsonb_build_object('menu_item_id', 'f8000000-0000-0000-0000-000000000009', 'quantity', 3))));
+select is(pg_temp.left_now(), (select was - 3 from n), 'three sets take three from the shared item');
+
 select * from finish();
 rollback;
