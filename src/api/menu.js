@@ -101,7 +101,9 @@ export const listMenuItems = async () => {
 // Puts stock_left() on the menu. A dish: `left` (null: not counted, or cooking), `kept` for app orders,
 // `cook_until` while something in it cooks, `out`: "today" or "soon" (ran out, nobody has answered yet).
 // It has what its scarcest counted item has: its counted shared items, else itself (as stock_sources does).
-export const withStock = (menu, rows) => {
+// `safe_sold`: sold of its safe number so far (stock_safe), null when it has none or is counted.
+export const withStock = (menu, rows, safeRows) => {
+	const sold = Object.fromEntries((safeRows ?? []).map((r) => [`${r.kind}:${r.source_id}`, r.sold]));
 	const by = Object.fromEntries((rows ?? []).map((r) => [`${r.kind}:${r.source_id}`, r]));
 	const usesOf = Object.fromEntries((menu.shared ?? []).map((s) => [s.id, s.uses ?? {}]));
 	const dish = (item) => {
@@ -114,6 +116,7 @@ export const withStock = (menu, rows) => {
 		const least = counted.filter((c) => c.r.state !== "cooking").sort((a, b) => a.left - b.left)[0];
 		return {
 			...item,
+			safe_sold: sold[`dish:${item.id}`] ?? null,
 			left: least?.left ?? null,
 			kept: least?.kept ?? 0,
 			cook_until: cooking.sort().at(-1) ?? null,
@@ -126,7 +129,7 @@ export const withStock = (menu, rows) => {
 		archived: menu.archived.map(dish),
 		shared: (menu.shared ?? []).map((s) => {
 			const r = by[`shared:${s.id}`];
-			return { ...s, left: r?.left ?? null, state: r?.state ?? null, cook_until: r?.cook_until ?? null };
+			return { ...s, safe_sold: sold[`shared:${s.id}`] ?? null, left: r?.left ?? null, state: r?.state ?? null, cook_until: r?.cook_until ?? null };
 		}),
 	};
 };

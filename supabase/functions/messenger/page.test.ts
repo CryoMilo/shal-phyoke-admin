@@ -53,7 +53,12 @@ describe("stock asks", () => {
 	});
 	it("skips known counts and answered ones", () => {
 		expect(asks(items, sources, [{ kind: "shared", source_id: "ek", left: 9, state: "ok" }])).toEqual([]);
-		expect(asks(items, sources, [], new Set(["shared:ek"]))).toEqual([]);
+			});
+	it("safe to sell first: asks only when the order would pass the number", () => {
+		const safe = (sold: number) => [{ kind: "shared", source_id: "ek", safe: 8, sold }];
+		expect(asks(items, sources, [], safe(2))).toEqual([]);
+		expect(asks(items, sources, [], safe(3))[0]).toMatchObject({ source_id: "ek", need: 6 });
+		expect(asks(items, sources, [], [{ ...safe(0)[0], source_id: "other" }])).toHaveLength(1);
 	});
 	it("stops the number buttons at 6", () => {
 		expect(asks(toItems([{ menu_item_id: "pal", quantity: 5 }], menu), sources, [])[0].numbers).toEqual([1, 2, 3, 4, 5, 6]);

@@ -13,7 +13,7 @@ export function StockCheckSection() {
 	const board = useStockBoard().data;
 	const [busy, setBusy] = useState(null); // `${card}:${action}`
 	const [now, setNow] = useState(() => Date.now());
-	const asks = asksByItem(board?.asks ?? []);
+	const asks = asksByItem(board?.asks ?? [], board?.safe ?? []);
 	const items = board?.items ?? [];
 	const open = asks.length + items.length;
 	useEffect(() => {
@@ -47,7 +47,17 @@ export function StockCheckSection() {
 			</div>
 			<div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
 				{asks.map((a) => (
-					<AskCard key={a.key} ask={a} now={now} busy={!!busyWith(a.key)} onSend={(n) => send(a.key, "count", "count", { draft: a.draft, index: a.index, n })} />
+					<AskCard
+						key={a.key}
+						ask={a}
+						now={now}
+						busy={busyWith(a.key)}
+						onSend={(n) =>
+							a.safe
+								? send(a.key, n === null ? "plenty" : "count", "stock", { kind: a.safe.kind, item: a.safe.source_id, action: "safe", n })
+								: send(a.key, "count", "count", { draft: a.draft, index: a.index, n })
+						}
+					/>
 				))}
 				{items.map((i) => (
 					<ItemCard

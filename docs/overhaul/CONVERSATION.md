@@ -1563,3 +1563,9 @@ Damian said "Release it". Both pages went live at 23:20; Claude checked the live
 **When is a set sold out?** Damian gave the rule (fixed dish out: set out; one choice out: set stays; refill items as usual) and asked Claude to explain it back. Claude did, with SET A and SET B examples, and reported that the shared item switch is ignored by the Order App. Not built yet.
 
 **"Yes, build it."** The set rule now works the same in the Order App and the POS, and the shared item switch reaches the Order App. Built and tested locally; waits for his go, with one database change.
+
+**Safe to sell before asking.** Damian proposed not asking for a soup count until a set number is sold. Claude likes it, suggested a "Still plenty" answer because the pot can still be hard to count at the mark, and asked when the question should come. Mockup next.
+
+**Right at the mark.** Damian liked "Still plenty" and chose asking as soon as the safe number is sold. Claude drew the mockup and waits for approval.
+
+**"Build it", "Release all after that".** Safe to sell first is built as in the mockup. Damian asked to release it together with the set rule and the off-schedule menu.

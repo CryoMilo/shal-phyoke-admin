@@ -73,6 +73,12 @@ describe("api/menu listMenuItems", () => {
 		expect(cooking.shared("s-dough")).toMatchObject({ state: "cooking", cook_until: until });
 		expect((await counted(row("shared", "s-dough", 0, { state: "out" }))).by("a")).toMatchObject({ left: 0, out: "soon" });
 	});
+	it("puts what is sold of its safe number on a dish and a shared item", async () => {
+		const menu = { active: [{ id: "a", shared_ids: [] }, { id: "b", shared_ids: [] }], archived: [], shared: [{ id: "s" }] };
+		const m = withStock(menu, [], [{ kind: "dish", source_id: "a", sold: 2 }, { kind: "shared", source_id: "s", sold: 1 }]);
+		expect(m.active.map((i) => i.safe_sold)).toEqual([2, null]);
+		expect(m.shared[0].safe_sold).toBe(1);
+	});
 	it("without the counts yet, nothing is limited", async () => {
 		const m = withStock(await listMenuItems(), undefined);
 		expect(m.active.every((i) => i.left === null && i.out === null)).toBe(true);

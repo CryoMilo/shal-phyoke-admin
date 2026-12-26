@@ -4,7 +4,7 @@ import { useFormContext } from "react-hook-form";
 import { useMenuItems } from "../../queries/menu";
 import { countedShared } from "../../utils/menuAvailabilityUtils";
 import { useMenuItemEditor } from "./useMenuItemEditor";
-import { LeftToday } from "./StockRows";
+import { LeftToday, SafeFirst } from "./StockRows";
 import SharedItemSheet from "./SharedItemSheet";
 
 const card = "rounded-box bg-base-100 px-4 shadow-card";
@@ -46,7 +46,12 @@ const StockCheckCard = () => {
 				<Title>{on ? "Staff are asked how many are left" : "On: staff are asked how many are left"}</Title>
 				<input type="checkbox" role="switch" className="toggle toggle-primary" {...register("requires_stock_check")} />
 			</label>
-			{on && <LeftToday value={watch("left")} onChange={(v) => setValue("left", v, { shouldDirty: true })} />}
+			{on && (
+				<>
+					<SafeFirst value={watch("safe_count")} onChange={(v) => setValue("safe_count", v, { shouldDirty: true })} />
+					<LeftToday value={watch("left")} onChange={(v) => setValue("left", v, { shouldDirty: true })} />
+				</>
+			)}
 		</div>
 	);
 };

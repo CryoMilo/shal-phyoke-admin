@@ -1,0 +1,25 @@
+import { createRoot } from "react-dom/client";
+import { useState } from "react";
+import { Minus, Plus, Send, Volume2, UtensilsCrossed, ChevronRight } from "lucide-react";
+import { Sheet } from "../../../src/components/ui/Sheet.jsx";
+import { Button } from "../../../src/components/ui/Button.jsx";
+import { SwitchRow, LeftToday } from "../../../src/components/menu/StockRows.jsx";
+import { Group, IconTile, Row, Switch } from "../../../src/components/settings/parts.jsx";
+import { dishes } from "./q.js";
+const no=()=>{};
+const New=()=><span className="ml-2 inline-block rounded-md bg-base-content px-1.5 align-middle text-[10.5px] font-bold leading-5 text-base-100">NEW</span>;
+const step="press grid size-11 flex-none place-items-center rounded-field bg-base-300 disabled:opacity-45";
+const Safe=()=><div className="flex min-h-[60px] items-center gap-3 border-t border-base-300 py-2"><div className="min-w-0 flex-1"><p className="text-[15px]">Safe to sell first<New/></p><p className="text-[13px] text-muted">Staff are asked once this many are sold.</p></div><div className="flex items-center gap-2"><button className={step}><Minus className="size-4"/></button><input readOnly value="3" className="h-11 w-[60px] rounded-field border-[1.5px] border-base-300 bg-base-100 text-center text-lg font-bold tabular-nums"/><button className={step}><Plus className="size-4"/></button></div></div>;
+const List=()=><Group title="Stock-checked dishes" help="Dishes staff count on their own. Tap one to set how many are left.">{dishes.map(d=><Row key={d.id} lead={<IconTile icon={UtensilsCrossed}/>} title={<><span className="font-semibold">{d.name_burmese}</span><span className="text-muted"> · {d.name_english}</span></>} sub={<b className="text-base-content">{d.sub}</b>} onClick={no} end={<Switch on label="x" onChange={no}/>}/>)}</Group>;
+const big="press grid size-[52px] flex-none place-items-center rounded-field bg-base-300 disabled:opacity-45";
+const Ask=({n})=><div className="overflow-hidden rounded-box border-2 border-base-content bg-base-100 shadow-card">
+<div className="flex items-center gap-2 bg-base-content px-3 py-2.5 text-base-100"><Volume2 className="size-4 flex-none"/><b className="flex-1 text-[14.5px]">Count what's left</b><span className="text-xs font-semibold tabular-nums">0:24</span></div>
+<div className="p-3"><b className="block text-base leading-relaxed">အုန်းနို့ခေါက်ဆွဲ</b><p className="mb-1 text-[13px] text-base-content/70">3 sold since the last check</p>
+<div className="mt-2 flex items-center gap-2"><button disabled={!n} className={big}><Minus className="size-5"/></button><input readOnly placeholder="–" value={n??""} className="h-[52px] min-w-0 flex-1 rounded-field border-[1.5px] border-base-content bg-base-100 text-center text-2xl font-bold tabular-nums"/><button className={big}><Plus className="size-5"/></button></div>
+<div className="mt-2 grid grid-cols-4 gap-2">{[0,3,5,10].map(c=><button key={c} className="press min-h-11 rounded-field border-[1.5px] border-base-300 font-semibold">{c}</button>)}</div>
+<p className="mt-2 text-[13px] text-base-content/70">Can't count yet? Still plenty sells 3 more, then asks again.</p></div>
+<div className="flex gap-2 border-t border-base-300 px-3 pb-3 pt-2.5"><Button className="flex-[1.5]" disabled={n==null}><Send className="size-4"/>Send count</Button><Button variant="secondary" className="flex-1 whitespace-nowrap !px-3">Still plenty</Button></div></div>;
+const H=({children})=><h2 style={{margin:"0 0 8px"}} className="px-1 text-[13px] font-semibold text-base-content/70">{children}</h2>;
+const v=location.hash.slice(1);
+document.body.style.background="#f7f7f7";
+createRoot(document.getElementById("r")).render(<div className="p-4">{v==="sheet"?<><List/><Sheet open onOpenChange={no} title="တို့ဖူးနွေး" description="Warm Tofu Noodle · ฿69" footer={<Button className="w-full">Save</Button>}><SwitchRow title="In stock" sub="Off marks it sold out in POS and the app" on onChange={no}/><SwitchRow title="Stock check" sub="Staff are asked how many are left" on onChange={no}/><Safe/><LeftToday value="" onChange={no}/><div className="flex min-h-[52px] items-center border-t border-base-300 text-[15px]"><span className="flex-1">Edit dish</span><ChevronRight size={16} className="text-base-content/30"/></div></Sheet></>:v==="ask"?<><H>When the 3rd one is sold</H><Ask/><div style={{height:26}}/><H>The pot is low: enter the number</H><Ask n={5}/></>:<List/>}</div>);

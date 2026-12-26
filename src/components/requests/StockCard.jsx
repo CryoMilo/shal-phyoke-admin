@@ -65,11 +65,26 @@ const SendCount = ({ n, busy, onSend }) => (
 	</Button>
 );
 
-// The first count of an item app orders wait for (approved mockup, 2026-12-25).
+// The first count of an item app orders wait for (approved mockup, 2026-12-25), or of one whose safe number is sold:
+// then Still plenty, onSend(null), also answers (approved mockup, 2026-12-27).
 export function AskCard({ ask, now, busy, onSend }) {
 	const [n, setN] = useState(null);
+	const { safe } = ask;
 	return (
-		<Shell title="Count what's left" since={ask.since} now={now} footer={<SendCount n={n} busy={busy} onSend={onSend} />}>
+		<Shell
+			title="Count what's left"
+			since={ask.since}
+			now={now}
+			footer={
+				<>
+					<SendCount n={n} busy={busy === "count"} onSend={onSend} />
+					{safe && (
+						<Button variant="secondary" className="flex-1 whitespace-nowrap !px-3" loading={busy === "plenty"} onClick={() => onSend(null)}>
+							Still plenty
+						</Button>
+					)}
+				</>
+			}>
 			<b className="block text-base leading-relaxed">{ask.name}</b>
 			{ask.used.length > 0 && (
 				<div className="mb-2.5 mt-0.5 text-[12.5px] text-base-content/70">
@@ -83,8 +98,12 @@ export function AskCard({ ask, now, busy, onSend }) {
 					))}
 				</div>
 			)}
-			<Count n={n} onChange={setN} chips={[0, 10, 20, 30]} />
-			<p className="mt-2 text-[13px] text-base-content/70">{ask.needs.length > 1 ? `App orders need ${ask.needs.join(" + ")}` : `This app order needs ${ask.needs[0]}`}</p>
+			{safe && !ask.needs.length && <p className="mb-1 text-[13px] text-base-content/70">{safe.sold} sold since the last check</p>}
+			<Count n={n} onChange={setN} chips={safe ? [0, 3, 5, 10] : [0, 10, 20, 30]} />
+			{ask.needs.length > 0 && (
+				<p className="mt-2 text-[13px] text-base-content/70">{ask.needs.length > 1 ? `App orders need ${ask.needs.join(" + ")}` : `This app order needs ${ask.needs[0]}`}</p>
+			)}
+			{safe && <p className="mt-2 text-[13px] text-base-content/70">Can&apos;t count yet? Still plenty sells {safe.safe} more, then asks again.</p>}
 		</Shell>
 	);
 }

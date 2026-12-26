@@ -5,3 +5,4 @@ import * as api from "../api/stock";
 export const stockKeys = { all: ["stock"] };
 export const useStockBoard = () => useQuery({ queryKey: ["stock", "board"], queryFn: () => api.stockBoard() });
 export const useStockLeft = () => useQuery({ queryKey: ["stock", "left"], queryFn: () => api.stockLeft() });
+export const useStockSafe = () => useQuery({ queryKey: ["stock", "safe"], queryFn: () => api.stockSafe() });

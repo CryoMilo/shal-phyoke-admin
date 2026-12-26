@@ -123,7 +123,7 @@ describe("Shared items card", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Remove ဖက်တီး (ကြက်ပေါင် 2တုံး)" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() =>
-			expect(save).toHaveBeenCalledWith({ id: "s2", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, counted: false, refill: false, dish_ids: ["d1", "d2"], uses: { d1: 1, d2: 1 } })
+			expect(save).toHaveBeenCalledWith({ id: "s2", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, counted: false, refill: false, safe_count: null, dish_ids: ["d1", "d2"], uses: { d1: 1, d2: 1 } })
 		);
 	});
 
@@ -138,7 +138,7 @@ describe("Shared items card", () => {
 		fireEvent.click(screen.getByRole("button", { name: /Phat Tee/ }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() =>
-			expect(save).toHaveBeenCalledWith({ id: undefined, name_burmese: "ကြက်ကြော်ကြီး", name_english: "", in_stock: true, counted: false, refill: false, dish_ids: ["d3"], uses: { d3: 1 } })
+			expect(save).toHaveBeenCalledWith({ id: undefined, name_burmese: "ကြက်ကြော်ကြီး", name_english: "", in_stock: true, counted: false, refill: false, safe_count: null, dish_ids: ["d3"], uses: { d3: 1 } })
 		);
 	});
 

@@ -55,6 +55,35 @@ describe("the first count", () => {
 	});
 });
 
+describe("safe to sell first (approved mockup, 2026-12-27)", () => {
+	const safe = (over) => ({ kind: "dish", source_id: "t1", name: "Tofu", safe: 3, sold: 3, since: at(0), ...over });
+	it("at the number: a count, or Still plenty", async () => {
+		show({ ...EMPTY, safe: [safe()] });
+		expect(await screen.findByText("3 sold since the last check")).toBeTruthy();
+		expect(screen.getByText(/Still plenty sells 3 more, then asks again/)).toBeTruthy();
+		fireEvent.click(btn("5"));
+		fireEvent.click(btn(/Send count/));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("stock", { kind: "dish", item: "t1", action: "safe", n: 5 }));
+	});
+	it("Still plenty needs no number", async () => {
+		show({ ...EMPTY, safe: [safe()] });
+		fireEvent.click(await screen.findByRole("button", { name: "Still plenty" }));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("stock", { kind: "dish", item: "t1", action: "safe", n: null }));
+	});
+	it("an app order asking for the same dish is the same card", async () => {
+		show({ asks: [{ id: "d1", count_at: at(0), asks: [ask({ kind: "dish", source_id: "t1", name: "Tofu", need: 2 })] }], items: [], safe: [safe()] });
+		expect(await screen.findByText("This app order needs 2")).toBeTruthy();
+		expect(screen.getAllByText("Count what's left").length).toBe(1);
+		fireEvent.click(btn("Still plenty"));
+		await waitFor(() => expect(api.posAct).toHaveBeenCalledWith("stock", { kind: "dish", item: "t1", action: "safe", n: null }));
+	});
+	it("no safe number, no Still plenty", async () => {
+		show({ asks: [{ id: "d1", count_at: at(0), asks: [ask()] }], items: [], safe: [] });
+		await screen.findByText("Count what's left");
+		expect(screen.queryByRole("button", { name: "Still plenty" })).toBeNull();
+	});
+});
+
 describe("ran out", () => {
 	it("offers seven times and nothing else; Cooking waits for one", async () => {
 		show(item());

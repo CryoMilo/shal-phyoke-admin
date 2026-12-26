@@ -16,6 +16,7 @@ const EMPTY = {
 	is_vegan: false,
 	requires_addon: false,
 	requires_stock_check: false,
+	safe_count: "",
 	is_combo: false,
 	suggest_id: null,
 	group_name: "",
@@ -29,6 +30,7 @@ export const toFormValues = (item, { combo = false } = {}) => {
 	const v = { ...EMPTY };
 	for (const k of Object.keys(EMPTY)) if (item[k] != null) v[k] = item[k];
 	v.price = Number(item.price) || 0;
+	v.safe_count = String(v.safe_count);
 	v.left = item.left == null ? "" : String(item.left);
 	v.aliases = Array.isArray(item.aliases) ? item.aliases.join(", ") : (item.aliases ?? "");
 	if (isCombo) {
@@ -48,6 +50,7 @@ export const toPayload = (values) => {
 		.filter(Boolean);
 	out.tags = values.tags ?? [];
 	out.quick_note_ids = values.quick_note_ids ?? [];
+	out.safe_count = Number(values.safe_count) || null;
 	out.is_regular = true;
 	out.is_combo = Boolean(values.is_combo);
 	out.suggest_id = values.suggest_id || null;

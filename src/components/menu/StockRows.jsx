@@ -15,21 +15,21 @@ export const SwitchRow = ({ title, sub, on, onChange }) => (
 	</div>
 );
 
-// value: the typed number as text; "" is not counted yet.
-export const LeftToday = ({ value, onChange }) => {
+// value: the typed number as text; "" is none.
+const NumberRow = ({ title, hint, less = "One less", more = "One more", value, onChange }) => {
 	const id = useId();
 	return (
 		<div className="flex min-h-[60px] items-center gap-3 border-t border-base-300 py-2">
 			<div className="min-w-0 flex-1">
 				<label htmlFor={id} className="block text-[15px]">
-					Left today
+					{title}
 				</label>
 				<p id={`${id}-hint`} className="text-[13px] text-muted">
-					Goes down with each sale. Clears at 7:00.
+					{hint}
 				</p>
 			</div>
 			<div className="flex items-center gap-2">
-				<button type="button" aria-label="One less" disabled={!Number(value)} onClick={() => onChange(String(Number(value) - 1))} className={step}>
+				<button type="button" aria-label={less} disabled={!Number(value)} onClick={() => onChange(String(Number(value) - 1))} className={step}>
 					<Minus className="size-4" aria-hidden />
 				</button>
 				<input
@@ -41,10 +41,17 @@ export const LeftToday = ({ value, onChange }) => {
 					onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 3))}
 					className="h-11 w-[60px] rounded-field border-[1.5px] border-base-300 bg-base-100 text-center text-lg font-bold tabular-nums outline-none focus:border-primary"
 				/>
-				<button type="button" aria-label="One more" onClick={() => onChange(String(Math.min(999, Number(value) + 1)))} className={step}>
+				<button type="button" aria-label={more} onClick={() => onChange(String(Math.min(999, Number(value) + 1)))} className={step}>
 					<Plus className="size-4" aria-hidden />
 				</button>
 			</div>
 		</div>
 	);
 };
+
+// "" is not counted yet.
+export const LeftToday = (props) => <NumberRow title="Left today" hint="Goes down with each sale. Clears at 7:00." {...props} />;
+
+export const SafeFirst = (props) => (
+	<NumberRow title="Safe to sell first" hint="Staff are asked once this many are sold." less="One less safe" more="One more safe" {...props} />
+);

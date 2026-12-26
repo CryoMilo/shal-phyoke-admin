@@ -46,6 +46,13 @@ describe("toPayload", () => {
 		for (const k of ["taste_profile", "sensitive_ingredients", "left", "extras", "available_extras", "combo_steps", "id"]) expect(p).not.toHaveProperty(k);
 	});
 
+	it("the safe number survives the form's check; empty is none", () => {
+		const v = toFormValues({ ...stored, safe_count: 3 });
+		expect(v.safe_count).toBe("3");
+		expect(toPayload(menuSchema.parse(v)).safe_count).toBe(3);
+		expect(toPayload(menuSchema.parse(toFormValues(stored))).safe_count).toBeNull();
+	});
+
 	it("splits search words on commas and marks it a regular dish", () => {
 		const p = toPayload({ ...toFormValues(null), aliases: "khao pad, fried rice ,", tags: ["night"] });
 		expect(p.aliases).toEqual(["khao pad", "fried rice"]);
