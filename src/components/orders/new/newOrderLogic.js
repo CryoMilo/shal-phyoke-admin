@@ -42,6 +42,14 @@ export const cartCount = (cart) => cart.reduce((n, l) => n + l.quantity, 0);
 export const qtyByMenuItem = (cart) =>
 	cart.reduce((acc, l) => ({ ...acc, [l.menu_item_id]: (acc[l.menu_item_id] ?? 0) + l.quantity }), {});
 
+// How many of each dish the cart takes, with the ones inside sets and add-ons.
+export const usedByMenuItem = (cart) => {
+	const used = qtyByMenuItem(cart);
+	for (const l of cart)
+		for (const x of [...(l.extras ?? []), ...(l.choices ?? [])]) used[x.menu_item_id] = (used[x.menu_item_id] ?? 0) + l.quantity * (x.quantity ?? 1);
+	return used;
+};
+
 export const changeDue = (total, received) => {
 	if (received === "") return null;
 	const diff = (parseFloat(received) || 0) - total;

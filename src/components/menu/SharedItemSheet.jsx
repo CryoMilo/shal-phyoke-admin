@@ -4,7 +4,7 @@ import { useDeleteShared, useMenuItems, useSaveShared } from "../../queries/menu
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
-import { LeftToday, SwitchRow } from "./StockRows";
+import { LeftToday, SafeFirst, SwitchRow } from "./StockRows";
 
 const searchBox =
 	"h-11 w-full rounded-field border border-base-300 bg-base-100 pl-10 pr-3 text-[15px] outline-none focus:border-primary focus:ring-3 focus:ring-primary/25";
@@ -22,6 +22,7 @@ const SharedItemSheet = ({ item, onClose }) => {
 	const [uses, setUses] = useState(item?.uses ?? {});
 	const [counted, setCounted] = useState(!!item?.counted);
 	const [refill, setRefill] = useState(!!item?.refill);
+	const [safe, setSafe] = useState(item?.safe_count == null ? "" : String(item.safe_count));
 	// While it cooks nothing is left to show: blank, and only a typed number is sent.
 	const startLeft = item?.left == null || item.state === "cooking" ? "" : String(item.left);
 	const [left, setLeft] = useState(startLeft);
@@ -54,6 +55,7 @@ const SharedItemSheet = ({ item, onClose }) => {
 				in_stock: inStock,
 				counted,
 				refill: counted && refill,
+				safe_count: (counted && Number(safe)) || null,
 				dish_ids: dishIds,
 				uses: Object.fromEntries(dishIds.map((d) => [d, uses[d] ?? 1])),
 				...(counted && left !== startLeft && { stock_count: left === "" ? null : Number(left) }),
@@ -114,6 +116,7 @@ const SharedItemSheet = ({ item, onClose }) => {
 			{counted && (
 				<>
 					<SwitchRow title="Cooked again when it runs out" sub="At 0, asks “Cooking more?”. Off: sold out for the day" on={refill} onChange={setRefill} />
+					<SafeFirst value={safe} onChange={setSafe} />
 					<LeftToday value={left} onChange={setLeft} />
 				</>
 			)}

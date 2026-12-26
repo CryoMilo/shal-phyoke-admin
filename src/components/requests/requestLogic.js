@@ -36,7 +36,8 @@ export const placeOf = (r) => (r.fulfilment === "pickup" ? "Pickup" : r.address 
 export const stockPending = (r) => (r.asks ?? []).some((a) => a.answer === null);
 
 // The counts app orders wait for, one per item: an answer counts for every order that needs it.
-export const asksByItem = (drafts) => {
+// safe: dishes at their safe number (Safe to sell first); one an app order also asks about is that order's card.
+export const asksByItem = (drafts, safe = []) => {
 	const by = new Map();
 	for (const d of drafts)
 		for (const a of d.asks) {
@@ -46,6 +47,10 @@ export const asksByItem = (drafts) => {
 			row.used.push(...(a.used ?? []));
 			by.set(key, row);
 		}
+	for (const s of safe) {
+		const key = `${s.kind}:${s.source_id}`;
+		by.set(key, { ...(by.get(key) ?? { key, name: s.name, since: s.since, needs: [], used: [] }), safe: s });
+	}
 	return [...by.values()];
 };
 

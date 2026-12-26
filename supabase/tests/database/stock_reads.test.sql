@@ -1,7 +1,7 @@
 -- What the screens read (design 2026-12-25): the stock board, cooking times in the Order App's menu, the wait on an order.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(24);
 insert into auth.users (id, email) values ('bbbbbbbb-0000-0000-0000-000000000003', 'stock@shop.test');
 update public.shared_items set counted = false; -- the local demo data
 
@@ -76,5 +76,22 @@ select public.stock_answer('58000000-0000-0000-0000-000000000001', 'count', 20);
 select is(public.get_order_status((select token from t where k = 'during')) -> 'cooking', '[]'::jsonb, 'nor once the batch is counted');
 select is(pg_temp.app(1) ->> 'left', '16', 'the app shows what is left of the batch');
 select throws_ok($$ select public.stock_board() $$, '42501', null, 'nor anyone without a role');
+-- The shared item's switch (Damian, 2026-12-27): off closes its dishes in the app, as add-ons and set choices too.
+reset role;
+insert into public.menu_items (id, name_burmese, name_english, price, category, is_combo) values
+  ('f8000000-0000-0000-0000-000000000004', 'SET T', 'SET T', 99, 'Snack', true);
+insert into public.combo_steps (id, combo_id, position, label, min_pick, max_pick) values
+  ('c8000000-0000-0000-0000-000000000001', 'f8000000-0000-0000-0000-000000000004', 1, 'Side', 1, 1);
+insert into public.combo_step_options (step_id, menu_item_id, position) values
+  ('c8000000-0000-0000-0000-000000000001', 'f8000000-0000-0000-0000-000000000003', 1);
+insert into public.menu_item_extras (menu_item_id, extra_item_id, additional_price) values
+  ('f8000000-0000-0000-0000-000000000004', 'f8000000-0000-0000-0000-000000000003', 10);
+update public.shared_items set counted = false, in_stock = true where id = '58000000-0000-0000-0000-000000000003';
+select is(pg_temp.app(3) ->> 'is_active', 'true', 'switched on: on sale');
+update public.shared_items set in_stock = false where id = '58000000-0000-0000-0000-000000000003';
+select is(pg_temp.app(3) ->> 'is_active', 'false', 'switched off: its dish is off');
+select is(pg_temp.app(4) #>> '{steps,0,options,0,available}', 'false', 'and cannot be picked in a set');
+select is(pg_temp.app(4) -> 'extras', '[]'::jsonb, 'nor added on');
+
 select * from finish();
 rollback;

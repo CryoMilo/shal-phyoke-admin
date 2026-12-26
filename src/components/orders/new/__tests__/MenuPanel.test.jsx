@@ -126,4 +126,45 @@ describe("MenuPanel combos", () => {
 		expect(card.disabled).toBe(true);
 		expect(card.textContent).toContain("Sold out · Mohinga (small) is out");
 	});
+
+	// Damian, 2026-12-27: a set is sold out when a fixed dish is, by count too; a choice that is out leaves it on.
+	describe("sets", () => {
+		const d = (id, extra = {}) => ({ id, name_burmese: id, name_english: id, price: 20, category: "Snack", is_regular: true, is_active: true, tags: [], ...extra });
+		const opt = (id) => ({ menu_item_id: id, extra_price: 0, quantity: 1, is_default: false });
+		const set = { ...d("SET A"), is_combo: true, combo_steps: [
+			{ id: "s1", label: "Soup", min_pick: 1, max_pick: 1, options: [opt("Mohinga")] },
+			{ id: "s2", label: "Side", min_pick: 1, max_pick: 1, options: [opt("Dough"), opt("Samosa")] },
+		] };
+		const show = (more = {}, cart = []) => {
+			useOrderStore.setState({ cart });
+			setup({ allMenuItems: [set, ...["Mohinga", "Dough", "Samosa"].map((id) => d(id, more[id]))] });
+			return screen.getByRole("button", { name: /SET A/ });
+		};
+		it("a fixed dish at 0 closes it, a choice at 0 does not", () => {
+			expect(show({ Mohinga: { left: 0, out: "today" } }).disabled).toBe(true);
+			expect(screen.getByRole("button", { name: /SET A/ }).textContent).toContain("Sold out");
+			cleanup();
+			expect(show({ Dough: { left: 0, out: "today" } }).disabled).toBe(false);
+		});
+		it("a refill dish: what is left, ran out, cooking", () => {
+			expect(show({ Mohinga: { left: 4 } }).textContent).toContain("4 left");
+			cleanup();
+			expect(show({ Mohinga: { left: 0, out: "soon" } }).textContent).toContain("Ran out");
+			cleanup();
+			const cooking = show({ Mohinga: { left: null, cook_until: new Date(Date.now() + 600_000).toISOString() } });
+			expect(cooking.textContent).toContain("Cooking");
+			expect(cooking.disabled).toBe(false);
+		});
+		it("dishes already in the cart count, on their own and inside sets", () => {
+			const cart = [
+				{ cart_id: "1", menu_item_id: "Mohinga", quantity: 1, extras: [] },
+				{ cart_id: "2", menu_item_id: "SET A", quantity: 1, extras: [], choices: [{ step_id: "s1", menu_item_id: "Mohinga", quantity: 1 }, { step_id: "s2", menu_item_id: "Samosa", quantity: 1 }] },
+			];
+			expect(show({ Mohinga: { left: 3 } }, cart).disabled).toBe(false);
+			cleanup();
+			expect(show({ Mohinga: { left: 2 } }, cart).disabled).toBe(true);
+			fireEvent.click(screen.getByRole("button", { name: "Snack" }));
+			expect(screen.getByRole("button", { name: /Mohinga/ }).disabled).toBe(true);
+		});
+	});
 });

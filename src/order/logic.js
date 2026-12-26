@@ -2,6 +2,7 @@
 // Prices here are for showing only: the database quote (quote_lines) is what the customer pays.
 import { waitMin } from "../utils/waitingTimeUtils";
 import { hoursOf, isAnswering } from "../utils/pillowHours.js";
+import { setStock } from "../utils/setStock.js";
 
 // stock_wait / fee_wait: page drafts sent before order requests (2026-12-22).
 const OPEN_STEPS = ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait", "slip_wait"];
@@ -88,6 +89,24 @@ export const visibleItems = (menu, part) => {
 	const other = part === "day" ? "night" : "day";
 	return menu.items.filter((i) => !((i.tags ?? []).includes(other) && !(i.tags ?? []).includes(part)));
 };
+
+// Sets get what their dishes have today: how many are left, the wait, sold out; a choice that is out can't be picked.
+export function withSets(items) {
+	const byId = new Map(items.map((i) => [i.id, i]));
+	const stock = (i) => ({ off: i.is_active === false, left: i.held ? 0 : i.left, cook_until: i.cook_until, out: i.out });
+	return items.map((item) => {
+		if (!item.steps?.length) return item;
+		const steps = item.steps.map((s) => ({
+			...s,
+			options: s.options.map((o) => {
+				const d = byId.get(o.id);
+				return d ? { ...o, left: d.left, held: d.held, available: o.available !== false && d.is_active !== false && d.left !== 0 && !d.held } : o;
+			}),
+		}));
+		const parts = item.steps.map((s) => ({ min: s.min, options: s.options.map((o) => (byId.has(o.id) ? stock(byId.get(o.id)) : { off: o.available === false })) }));
+		return { ...item, steps, ...setStock([{ min: 1, options: [{ ...stock(item), off: false }] }, ...parts]) };
+	});
+}
 
 // Category names are English in the POS; the page says them in the customer's language (Damian, 2026-12-21).
 // "Comfort" is Rice: Damian's "ထမင်း Menu များ".
@@ -211,8 +230,11 @@ export function sheetState(item, picks) {
 	return { missing, price: (Number(item.price) + extras + options) * (picks.qty ?? 1) };
 }
 
+// A dish with parts or add-ons opens the pop-up; any other goes straight in the cart.
+export const opensSheet = (item) => !!(item.isGroup || item.extras.length || item.steps.length || item.requires_addon);
+
 // How many more of a dish fit: none when it's off or held for someone, else what is left minus the cart.
-export function addCap(item, cart) {
+function ownCap(item, cart) {
 	if (item.held || item.is_active === false) return 0;
 	if (item.left == null) return Infinity;
 	// The ones inside other dishes (add-ons, combo picks) come from the same stock, as Pillow's overCount counts them.
@@ -222,6 +244,13 @@ export function addCap(item, cart) {
 		(l.choices ?? []).filter((x) => x.menu_item_id === item.id).length;
 	return Math.max(0, item.left - cart.reduce((s, l) => s + l.quantity * perDish(l), 0));
 }
+const optionCap = (o, cart) => (o.available === false ? 0 : ownCap(o, cart));
+// A set also fits only as often as each of its parts does.
+export const addCap = (item, cart) =>
+	Math.min(ownCap(item, cart), ...(item.steps ?? []).filter((s) => s.min > 0).map((s) => Math.floor(s.options.reduce((n, o) => n + optionCap(o, cart), 0) / s.min)));
+// The same with its choices picked: the ids of the picked dishes.
+export const lineCap = (item, ids, cart) =>
+	Math.min(addCap(item, cart), ...(item.steps ?? []).flatMap((s) => s.options.filter((o) => ids.includes(o.id)).map((o) => optionCap(o, cart))));
 
 const dishesOf = (l) => [l.menu_item_id, ...(l.extras ?? []).map((x) => x.menu_item_id), ...(l.choices ?? []).map((x) => x.menu_item_id)];
 // Minutes a cart waits for items that are cooking: per line, and the longest for the order.
@@ -271,7 +300,7 @@ export function reorderLines(old, items, cart) {
 	const dropped = [];
 	for (const o of old) {
 		const item = byId.get(o.menu_item_id);
-		const cap = item ? addCap(item, [...cart, ...lines]) : 0;
+		const cap = item ? lineCap(item, (o.choices ?? []).map((c) => c.menu_item_id), [...cart, ...lines]) : 0;
 		const steps = {};
 		for (const c of o.choices ?? []) (steps[c.step_id] ??= []).push(c.menu_item_id);
 		const picksOk = !!item && Object.entries(steps).every(([sid, ids]) => ids.every((id) => item.steps?.find((s) => s.id === sid)?.options.some((op) => op.id === id)));

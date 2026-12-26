@@ -60,7 +60,7 @@ describe("Stock-checked dishes", () => {
 		fireEvent.click(screen.getByRole("button", { name: "One less" }));
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(setStock).toHaveBeenCalledWith({ id: "a", count: 11 }));
-		expect(update).toHaveBeenCalledWith({ id: "a", data: { is_active: true, requires_stock_check: true } });
+		expect(update).toHaveBeenCalledWith({ id: "a", data: { is_active: true, requires_stock_check: true, safe_count: null } });
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		setStock.mockClear();
 		fireEvent.click(row("Mohinga"));
@@ -75,9 +75,29 @@ describe("Stock-checked dishes", () => {
 		fireEvent.click(screen.getByRole("switch", { name: "Stock check" }));
 		expect(screen.queryByLabelText("Left today")).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
-		await waitFor(() => expect(update).toHaveBeenCalledWith({ id: "a", data: { is_active: true, requires_stock_check: false } }));
+		await waitFor(() => expect(update).toHaveBeenCalledWith({ id: "a", data: { is_active: true, requires_stock_check: false, safe_count: null } }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(setStock).not.toHaveBeenCalled();
+	});
+	it("safe to sell first: how far it is, then that staff are asked", () => {
+		state.items = [dish("a", "Tofu", { safe_count: 3, safe_sold: 1 }), dish("b", "Coconut", { safe_count: 3, safe_sold: 3 }), dish("c", "Egg", { safe_count: 3, left: 12 })];
+		render(<StockDishesCard />);
+		expect(row("Tofu").textContent).toMatch("1 of 3 sold before asking");
+		expect(row("Coconut").textContent).toMatch("3 sold · asking staff now");
+		expect(row("Egg").textContent).toMatch("12 left");
+	});
+	it("the pop-up sets the safe number; 0 is none", async () => {
+		render(<StockDishesCard />);
+		fireEvent.click(row("Egg"));
+		fireEvent.change(screen.getByLabelText("Safe to sell first"), { target: { value: "3" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(update).toHaveBeenCalledWith({ id: "b", data: { is_active: true, requires_stock_check: true, safe_count: 3 } }));
+		expect(setStock).not.toHaveBeenCalled();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		fireEvent.click(row("Egg"));
+		fireEvent.change(screen.getByLabelText("Safe to sell first"), { target: { value: "0" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(update).toHaveBeenLastCalledWith({ id: "b", data: { is_active: true, requires_stock_check: true, safe_count: null } }));
 	});
 	it("Edit dish opens its page", () => {
 		render(<StockDishesCard />);

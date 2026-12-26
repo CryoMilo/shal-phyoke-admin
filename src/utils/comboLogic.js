@@ -3,6 +3,8 @@
 // A combo: { price, combo_steps: [{ id, label, min_pick, max_pick, options: [{ menu_item_id,
 // extra_price, quantity, is_default }] }] }. byId: menu item id → menu item.
 
+import { setStock } from "./setStock";
+
 const isAvailable = (item) => Boolean(item && item.is_active && !item.archived_at && !item.out_by?.length);
 const steps = (combo) => combo?.combo_steps || [];
 
@@ -27,6 +29,20 @@ export const comboAvailability = (combo, byId) => {
 	}
 	return { available: true, reason: null };
 };
+
+// How many sets today's counts allow, its wait, or why it ran out. used: menu item id → how many the cart already takes.
+export const comboStock = (combo, byId, used = {}) =>
+	setStock([
+		{ min: 1, options: [combo] },
+		...steps(combo).map((s) => ({
+			min: s.min_pick,
+			options: (s.options || []).map((o) => {
+				const d = byId[o.menu_item_id];
+				const left = d?.left == null ? null : Math.max(0, Math.floor((d.left - (used[o.menu_item_id] ?? 0)) / (o.quantity || 1)));
+				return { off: !isAvailable(d), left, cook_until: d?.cook_until, out: d?.out };
+			}),
+		})),
+	]);
 
 export const picksValid = (combo, picks) =>
 	steps(combo).every((s) => {
