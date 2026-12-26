@@ -7,6 +7,7 @@ import { Button } from "../../ui/Button";
 import { ChoiceTile } from "../../ui/ChoiceTile";
 
 const sellable = (i) => Boolean(i?.is_active && !i.archived_at && !i.out_by?.length);
+const inStock = (picks, byId) => Object.fromEntries(Object.entries(picks).map(([step, ids]) => [step, ids.filter((id) => byId[id]?.left !== 0)]));
 const nameOf = (i, o) => i?.name_burmese || o?.name_burmese || i?.name_english || "Dish";
 const qtyBtn = "press flex size-12 items-center justify-center rounded-field bg-primary/20 text-xl";
 
@@ -54,7 +55,7 @@ const fromChoices = (choices) => {
 // line: an existing cart line to change its picks; else a new one is added.
 const Body = ({ combo, byId, line, onConfirm, onClose }) => {
 	const start = useMemo(
-		() => (line && !line.choicesStale ? fromChoices(line.choices) : { picks: defaultPicks(combo, byId), notes: {} }),
+		() => (line && !line.choicesStale ? fromChoices(line.choices) : { picks: inStock(defaultPicks(combo, byId), byId), notes: {} }),
 		[combo, byId, line]
 	);
 	const [picks, setPicks] = useState(start.picks);
@@ -141,7 +142,7 @@ const Body = ({ combo, byId, line, onConfirm, onClose }) => {
 						) : (
 							<div className="mt-2 flex flex-wrap gap-2">
 								{s.options.map((o) => {
-									const out = !sellable(byId[o.menu_item_id]);
+									const out = !sellable(byId[o.menu_item_id]) || (byId[o.menu_item_id].left === 0 && !chosen.includes(o.menu_item_id));
 									return (
 										<span key={o.menu_item_id} className={out ? "pointer-events-none opacity-50 line-through" : ""}>
 											<ChoiceTile selected={chosen.includes(o.menu_item_id)} onToggle={() => !out && toggle(s, o.menu_item_id)}>

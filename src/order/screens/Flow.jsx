@@ -4,7 +4,7 @@ import { Ticket } from "../components/Ticket";
 import { StampCard } from "../components/StampCard";
 import { ResendDetails } from "./ResendDetails";
 import { CartExtras } from "./CartExtras";
-import { addCap, cartWait, dishName, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
+import { cartWait, dishName, lineCap, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
 import { couponOff, couponText } from "../../utils/couponUtils";
 
 // A delivery fee as the customer sees it: 0 is FREE (Damian, 2026-12-26). Slips and prints leave the line out instead.
@@ -98,7 +98,7 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 									<b className="num" aria-live="polite">
 										{l.quantity}
 									</b>
-									<button onClick={() => onSetQty(l.key, l.quantity + 1)} disabled={addCap(item, cart) < 1} aria-label="+">
+									<button onClick={() => onSetQty(l.key, l.quantity + 1)} disabled={lineCap(item, (l.choices ?? []).map((c) => c.menu_item_id), cart) < 1} aria-label="+">
 										<Icon name="plus" />
 									</button>
 								</div>

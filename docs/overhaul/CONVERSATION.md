@@ -1559,3 +1559,7 @@ Damian said "Release it". Both pages went live at 23:20; Claude checked the live
 **"Release both."** Claude released the payslip printing and the Pillow changes, and merged the printer program to its main. Left for Damian: update the shop laptop, print one payslip, and write the follow-up messages.
 
 **No + buttons off-hours; are sets in the stock checks?** Damian wanted the plus buttons gone while Pillow is off schedule, with groups and sets still opening to show their add-ons. Built locally. Claude checked sets: they count through the dishes in them, but the menu does not mark a set sold out when one of its dishes runs out. Claude offered to fix that.
+
+**When is a set sold out?** Damian gave the rule (fixed dish out: set out; one choice out: set stays; refill items as usual) and asked Claude to explain it back. Claude did, with SET A and SET B examples, and reported that the shared item switch is ignored by the Order App. Not built yet.
+
+**"Yes, build it."** The set rule now works the same in the Order App and the POS, and the shared item switch reaches the Order App. Built and tested locally; waits for his go, with one database change.

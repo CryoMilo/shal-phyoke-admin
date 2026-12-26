@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "./Icon";
-import { addCap, cartLine, dishName, sheetState, startPicks } from "../logic";
+import { addCap, cartLine, dishName, lineCap, sheetState, startPicks } from "../logic";
 
 // Group titles in the customer's language (Damian, 2026-12-21): combo step labels are English in the POS.
 function stepTitle(s, lang, t) {
@@ -28,8 +28,10 @@ export function DishSheet({ item, cart, notes = [], lang, t, look = false, onAdd
 	const [extras, setExtras] = useState([]);
 	const [note, setNote] = useState("");
 	const [qty, setQty] = useState(1);
-	const cap = dish ? addCap(dish, cart) : 0;
-	const picks = { steps, extras, qty, note };
+	const cap = dish ? lineCap(dish, Object.values(steps).flat(), cart) : 0;
+	// Another pick may have fewer left than the count already chosen.
+	const count = Math.min(qty, Math.max(1, cap));
+	const picks = { steps, extras, qty: count, note };
 	const { missing, price } = sheetState(d, picks);
 	// Another dish of the group: its own parts; keep only the add-ons it also has.
 	const pickMember = (m) => {
@@ -189,13 +191,13 @@ export function DishSheet({ item, cart, notes = [], lang, t, look = false, onAdd
 				{!look && (
 					<div className="ft">
 						<div className="stepper">
-							<button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="−">
+							<button onClick={() => setQty(count - 1)} disabled={count <= 1} aria-label="−">
 								<Icon name="minus" />
 							</button>
 							<b className="num" aria-live="polite">
-								{qty}
+								{count}
 							</b>
-							<button onClick={() => setQty((q) => q + 1)} disabled={qty >= cap} aria-label="+">
+							<button onClick={() => setQty(count + 1)} disabled={count >= cap} aria-label="+">
 								<Icon name="plus" />
 							</button>
 						</div>

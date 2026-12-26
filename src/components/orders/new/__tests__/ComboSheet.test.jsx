@@ -42,6 +42,15 @@ describe("ComboSheet", () => {
 		expect(screen.getByRole("button", { name: /Add to order · ฿99/ })).toBeTruthy();
 	});
 
+	it("a default whose count is 0 is not picked and can't be", () => {
+		open({ byId: { ...byId, d: dish("d", "Dough", { left: 0 }) } });
+		const dough = screen.getByRole("button", { name: /Dough/ });
+		expect(dough.getAttribute("aria-pressed")).toBe("false");
+		fireEvent.click(dough);
+		expect(dough.getAttribute("aria-pressed")).toBe("false");
+		expect(screen.getByRole("button", { name: /Add to order/ }).disabled).toBe(true);
+	});
+
 	it("picking Samosa swaps the snack and adds its charge; a sold-out dish can't be picked", () => {
 		open();
 		fireEvent.click(screen.getByRole("button", { name: /Samosa/ }));

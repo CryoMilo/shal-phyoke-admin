@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import useOrderStore from "../../../stores/orderStore";
 import { isBaseItemAvailable } from "../../../utils/menuAvailabilityUtils";
-import { comboAvailability } from "../../../utils/comboLogic";
+import { comboAvailability, comboStock } from "../../../utils/comboLogic";
 import NightMenuBadge from "../../menu/NightMenuBadge";
 import MenuCard from "./MenuCard";
 import OrderTypeToggle from "./OrderTypeToggle";
@@ -10,7 +10,7 @@ import DraftsButton from "./DraftsButton";
 import CustomerFields from "./CustomerFields";
 import { TopBarAction } from "../../shell/TopBarAction";
 import { fieldBox } from "../../ui/fieldStyles";
-import { menuCategories, itemsInCategory, searchMenu, qtyByMenuItem, canAdd } from "./newOrderLogic";
+import { menuCategories, itemsInCategory, searchMenu, qtyByMenuItem, usedByMenuItem, canAdd } from "./newOrderLogic";
 import { foldGroups } from "../../../utils/menuGroups";
 
 const chip = "press flex-none h-10 rounded-selector px-4 text-sm font-medium transition-colors";
@@ -39,15 +39,16 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 		[allMenuItems, activeCategory, isNightMode, searching],
 	);
 	const qty = useMemo(() => qtyByMenuItem(cart), [cart]);
+	const used = useMemo(() => usedByMenuItem(cart), [cart]);
+	const byId = useMemo(() => Object.fromEntries(allMenuItems.map((m) => [m.id, m])), [allMenuItems]);
 	// "Cooking · 12 min" on a card counts down.
-	const cooking = items.some((i) => i.cook_until);
+	const cooking = items.some((i) => (i.is_combo ? comboStock(i, byId) : i).cook_until);
 	const [, tick] = useState(0);
 	useEffect(() => {
 		if (!cooking) return;
 		const id = setInterval(() => tick((n) => n + 1), 30_000);
 		return () => clearInterval(id);
 	}, [cooking]);
-	const byId = useMemo(() => Object.fromEntries(allMenuItems.map((m) => [m.id, m])), [allMenuItems]);
 
 	// Phones: an icon in the top bar beside ☰; desktop: the top right of the menu.
 	const searchButton = (
@@ -122,7 +123,7 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 				{items.map((item) => {
 					if (item.isGroup) {
 						// One card for the group: on sale while any item is; the sheet strikes through the ones that are out.
-						const members = item.members.map((m) => ({ ...m, out: !(isBaseItemAvailable(m) && canAdd(m, qty[m.id] ?? 0)) }));
+						const members = item.members.map((m) => ({ ...m, out: !(isBaseItemAvailable(m) && canAdd(m, used[m.id] ?? 0)) }));
 						return (
 							<MenuCard
 								key={item.id}
@@ -139,8 +140,9 @@ const MenuPanel = ({ allMenuItems, isAdmin, onItem, onDrafts, showType = false, 
 					return (
 						<MenuCard
 							key={item.id}
-							item={item}
+							item={full.is_combo ? { ...item, ...comboStock(full, byId) } : item}
 							qty={qty[item.id] ?? 0}
+							full={full.is_combo ? comboStock(full, byId, used).left === 0 : !canAdd(full, used[item.id] ?? 0)}
 							available={isBaseItemAvailable(full) && (combo?.available ?? true)}
 							reason={combo?.reason}
 							outBy={full.out_by}

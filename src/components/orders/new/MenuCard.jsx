@@ -16,14 +16,14 @@ const noteOf = (item, onSale, reason, outBy) => {
 	return item.isCombo ? "Combo" : "";
 };
 
-// One dish: Burmese name, English name, price, what is left (counted dishes), and how many are already in the cart.
-const MenuCard = ({ item, qty = 0, available: onSale, reason, outBy, onClick }) => {
+// One dish: Burmese name, English name, price, what is left (counted dishes), and how many are already in the cart. full: the cart takes all that is left.
+const MenuCard = ({ item, qty = 0, available: onSale, full = false, reason, outBy, onClick }) => {
 	const available = onSale && item.left !== 0;
 	const dim = available ? "" : "opacity-50";
 	return (
 		<button
 			type="button"
-			disabled={!available || (!item.isGroup && !canAdd(item, qty))}
+			disabled={!available || full || (!item.isGroup && !canAdd(item, qty))}
 			onClick={() => onClick(item)}
 			className={`press relative flex min-h-24 flex-col items-start rounded-box p-3 text-left transition-colors ${
 				available ? "bg-base-100 shadow-card hover:bg-base-100/80" : "cursor-not-allowed bg-base-200"

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { act, readHistory, readMark, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { cartExtras, cartLine, cartOver, dropOne, oldName, opensSheet, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
+import { cartExtras, cartLine, cartOver, dropOne, oldName, opensSheet, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf, withSets } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -210,8 +210,9 @@ export default function App({ token }) {
 	}, [choosing, token]);
 
 	const part = partOf(bkkTime(now));
-	const items = useMemo(() => (menu ? visibleItems(menu, part) : []), [menu, part]);
-	const byId = useMemo(() => Object.fromEntries((menu?.items ?? []).map((i) => [i.id, i])), [menu]);
+	const all = useMemo(() => withSets(menu?.items ?? []), [menu]);
+	const items = useMemo(() => visibleItems({ items: all }, part), [all, part]);
+	const byId = useMemo(() => Object.fromEntries(all.map((i) => [i.id, i])), [all]);
 	const cats = useMemo(() => categories(items), [items]);
 	const popular = useMemo(() => (menu?.popular ?? []).map((id) => items.find((i) => i.id === id)).filter(Boolean), [menu, items]);
 	// Your Picks: at most 8 of the customer's frequent dishes that are on the menu right now.
