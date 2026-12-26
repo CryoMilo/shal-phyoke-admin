@@ -40,6 +40,7 @@
   .it small{display:block;font-size:12px;color:#7a6c5c}
   .tot{display:flex;justify-content:space-between;font-size:14px;color:#5d5145;padding:2px 0}
   .it+.tot{margin-top:6px}
+  .free{font-weight:800;letter-spacing:.02em;color:#3b7d3e}
   .tot.big{font-size:20px;font-weight:800;color:#1f1a14;border-top:2.5px solid #1f1a14;margin-top:8px;padding-top:8px}
   .addr{font-size:15px;line-height:1.45}
   .addr small{display:block;font-size:12px;color:#7a6c5c;font-weight:600}

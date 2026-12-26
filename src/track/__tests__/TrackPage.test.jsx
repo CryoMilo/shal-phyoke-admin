@@ -183,3 +183,15 @@ describe("TrackPage", () => {
 		expect(screen.getByText("We couldn't find this link")).toBeTruthy();
 	});
 });
+
+describe("Free delivery and percent coupons (2026-12-26)", () => {
+	it("a delivery with no fee says FREE; a pickup says nothing", async () => {
+		localStorage.setItem("track-lang", "en");
+		await show(order({ delivery_fee: 0, total_amount: 200, discount_amount: 22, discount_percent: 10 }));
+		expect(screen.getByText("FREE")).toBeTruthy();
+		expect(screen.getByText(/ 10%$/)).toBeTruthy();
+		cleanup();
+		await show(order({ order_type: "pickup", delivery_fee: 0, total_amount: 222 }));
+		expect(screen.queryByText("FREE")).toBeNull();
+	});
+});

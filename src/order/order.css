@@ -245,20 +245,14 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .sc .ul{position:absolute;left:88px;right:88px;top:160px;height:1px;background:#d8b54a}
 .sc .dots{position:absolute;left:18px;right:18px;top:174px;display:grid;grid-template-columns:repeat(4,1fr);gap:9px 0;justify-items:center}
 .sc .dots i{position:relative;width:40px;height:40px;border-radius:50%;background:#eceae4;display:grid;place-items:center;overflow:hidden}
-.sc .dots i img{width:34px;height:34px;filter:grayscale(1) contrast(.9);opacity:.5;transform:rotate(var(--r,0deg))}
+.sc .dots i img{width:34px;height:34px;filter:grayscale(1) contrast(1.15);opacity:.85;transform:rotate(var(--r,0deg))}
 .sc.live .dots i.new img{animation:press 4.2s infinite;animation-delay:var(--d,0s)}
 .sc .burst{position:absolute;right:20px;top:270px;width:74px;height:74px;display:grid;place-items:center;text-align:center;
   clip-path:polygon(50% 0,59% 12%,73% 5%,76% 20%,91% 19%,87% 34%,100% 42%,90% 53%,97% 67%,82% 71%,80% 86%,66% 83%,57% 97%,46% 88%,33% 96%,27% 82%,12% 83%,14% 68%,1% 60%,11% 49%,3% 35%,17% 30%,16% 15%,31% 17%,38% 3%)}
 .sc .burst b{font-size:14px;font-weight:800;line-height:1.05;color:#4c5052;white-space:pre-line}
 .sc .how{position:absolute;left:18px;right:104px;bottom:12px;color:#e6e3dc;font-size:8.5px;line-height:1.5;text-align:left}
-@keyframes press{0%,6%{transform:scale(2.4) rotate(var(--r));opacity:0}14%{transform:scale(.88) rotate(var(--r));opacity:.75}19%{transform:scale(1.05) rotate(var(--r));opacity:.55}24%,90%{transform:scale(1) rotate(var(--r));opacity:.5}97%,100%{transform:scale(1) rotate(var(--r));opacity:0}}
+@keyframes press{0%,6%{transform:scale(2.4) rotate(var(--r));opacity:0}14%{transform:scale(.88) rotate(var(--r));opacity:1}19%{transform:scale(1.05) rotate(var(--r));opacity:.9}24%,90%{transform:scale(1) rotate(var(--r));opacity:.85}97%,100%{transform:scale(1) rotate(var(--r));opacity:0}}
 @keyframes thud{0%,13%{transform:rotate(-2.5deg) translateY(0)}15%{transform:rotate(-2.5deg) translateY(2px)}18%,100%{transform:rotate(-2.5deg) translateY(0)}}
-
-/* coupons */
-.cp{display:flex;align-items:stretch;margin-top:12px;overflow:hidden}
-.cp .v{width:96px;display:grid;place-items:center;font-size:22px;letter-spacing:-.02em;position:relative}
-.cp .b{padding:12px 14px;font-size:13px;line-height:1.45}
-.cp .b strong{display:block;font-size:15px}
 
 /* closed, in chat, expired */
 .notice{min-height:calc(100dvh - 120px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 34px}
@@ -438,10 +432,9 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .namerow svg{width:15px;height:15px}
 .namekeep{margin:8px 2px 0;font-size:12px;font-weight:600;line-height:1.55}
 
-/* Customer single source (2026-12-24): the address step's note, and a coupon the shop gave. */
+/* Customer single source (2026-12-24): the address step's note. */
 .fillnote{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;margin:10px 0 0;font-size:13.5px;line-height:1.5;font-weight:600}
 .fillnote svg{width:18px;height:18px;flex:none;margin-top:2px}
-.cp.gift .b span{display:block}
 /* Sent again after a stock check (2026-12-24, mockup section 4). */
 .det .top{display:flex;align-items:center;gap:10px}
 .det .top .ic{width:36px;height:36px;display:grid;place-items:center;flex:none}
@@ -486,7 +479,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .checking{background:var(--ink);color:var(--y);top:62px}
 
   /* cards: one border, one shadow */
-  .stamps,.cat,.listbox,.card,.det,.place,.pgrp,.fold,.acct,.alt,.namerow,.xc,.cp{background:var(--card);border:var(--b);border-radius:16px;box-shadow:var(--sh)}
+  .stamps,.cat,.listbox,.card,.det,.place,.pgrp,.fold,.acct,.alt,.namerow,.xc{background:var(--card);border:var(--b);border-radius:16px;box-shadow:var(--sh)}
   .card,.det{margin-top:14px;padding:12px 16px}
   .stamps .dots i{border:1.5px solid var(--ink);background:var(--card)}
   .stamps .dots i.on{background:var(--y);border-color:var(--ink)}
@@ -616,10 +609,6 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   /* coupons */
   .coupon{background:var(--card);border:2.5px dashed var(--ink);border-radius:12px;font-weight:600}
   .coupon[aria-pressed="true"]{background:var(--y);color:var(--ink);box-shadow:var(--sh)}
-  .cp .v{background:var(--card);color:var(--ink);border-right:2.5px dashed var(--ink);font-weight:800}
-  .cp.gift{background:var(--y);color:var(--ink)}
-  .cp.gift .v{background:none}
-  .cp.gift .b strong{color:var(--ink)}
   .sc{box-shadow:0 0 0 2.5px var(--ink),6px 6px 0 2px var(--ink)}
   /* the card in the same yellow as everything else, not lemon (Damian, 2026-12-24) */
   .sc .burst{background:var(--y)}
@@ -699,3 +688,24 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
 .privacy .card h2{margin:22px 0 4px;font-size:16px;font-weight:800;line-height:1.5}
 .privacy .card ul{margin:0;padding-left:18px}
 .privacy .card li{margin-top:4px}
+
+/* The coupons page (2026-12-26, mockup A): the stamp card straight, coupons as tear-off tickets with punched edges.
+   Nothing but the mask cuts the shape; the outline and hard shadow are drop-shadows of it. */
+.sc.flat{transform:none;margin-top:16px}
+.h.second{margin-top:36px}
+.cpns{display:grid;gap:16px;margin:16px 2px 0;padding:0;list-style:none}
+.cpn{filter:drop-shadow(1.7px 0 0 var(--ink)) drop-shadow(-1.7px 0 0 var(--ink)) drop-shadow(0 1.7px 0 var(--ink)) drop-shadow(0 -1.7px 0 var(--ink)) drop-shadow(4px 4px 0 var(--ink))}
+.cpn .in{display:grid;grid-template-columns:112px 1fr;min-height:120px;background:linear-gradient(90deg,var(--y) 112px,var(--card) 0);
+  --m:radial-gradient(circle 12px at 112px 0,#0000 97%,#000),radial-gradient(circle 12px at 112px 100%,#0000 97%,#000),radial-gradient(circle 7.5px at 0 50%,#0000 96%,#000) 0 0/100% 24px round,radial-gradient(circle 7.5px at 100% 50%,#0000 96%,#000) 0 0/100% 24px round;
+  -webkit-mask:var(--m);-webkit-mask-composite:source-in;mask:var(--m);mask-composite:intersect}
+.cpn .stub{position:relative;display:grid;place-items:center;align-content:center;padding-left:8px;line-height:1}
+.cpn .stub::after{content:"";position:absolute;right:-1.5px;top:18px;bottom:18px;border-right:3px dotted var(--ink)}
+.cpn .stub img{width:42px;height:42px;mix-blend-mode:multiply}
+.cpn .stub b{margin-top:2px;font-size:30px;font-weight:800;letter-spacing:-.03em}
+.cpn .stub i{margin:5px 0 0 .14em;font-size:15px;font-style:normal;font-weight:800;letter-spacing:.14em}
+.cpn .bd{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding:14px 22px 14px 20px}
+.cpn strong{font-size:16px;font-weight:800;line-height:1.65;text-wrap:balance;overflow-wrap:anywhere}
+.cpn .bd span{font-size:13px;font-weight:600;color:var(--mut)}
+.cpnote{margin:16px 0 0;font-size:12.5px;font-weight:600;text-align:center;color:var(--mut)}
+.cpnote+.cpnote{margin-top:6px}
+.free{font-weight:800;letter-spacing:.02em;color:var(--g)}

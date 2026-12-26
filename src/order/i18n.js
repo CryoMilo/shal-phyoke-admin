@@ -8,7 +8,7 @@ const my = {
 	closed_chip: "ဆိုင်ပိတ်ထားပါတယ်",
 	stamps: "{n} / {of} stamps", // Damian
 	stamps_sub: "฿{per} တိုင်း stamp 1 ခု",
-	coupon_ready: "฿{v} လျှော့ coupon {n} ခု ရှိပါတယ်",
+	coupon_ready: "{v} လျှော့ coupon {n} ခု ရှိပါတယ်",
 	popular: "လူကြိုက်များတာ",
 	dishes: "{n} မျိုး",
 	left: "{n} ပွဲ ကျန်",
@@ -55,14 +55,13 @@ const my = {
 	less: "တစ်ခု လျှော့မယ်", // draft
 	more: "တစ်ခု ထပ်ထည့်မယ်", // draft
 	empty_cart: "ခြင်းတောင်းထဲ ဘာမှ မရှိသေးပါ",
-	use_coupon: "฿{v} လျှော့ coupon သုံးမယ်",
+	use_coupon: "{v} လျှော့ coupon သုံးမယ်",
 	coupon_on: "Coupon သုံးထားပါတယ်",
 	where: "ပို့ပေးရမလား လာယူမလား",
 	deliver: "ပို့ပေးပါ",
 	pickup: "လာယူမယ်",
 	saved: "နောက်ဆုံးသုံးခဲ့တဲ့ လိပ်စာ", // draft
 	fill_once: "လိပ်စာ မပြောင်းသရွေ့ နောက်တစ်ခါ ဒီအကွက်တွေ ထပ်ဖြည့်စရာ မလိုတော့ပါဘူး", // draft
-	given_title: "Shal Phyoke က ပေးတဲ့ coupon", // draft
 	resend_delivery: "ပို့ရမယ့် အချက်အလက်", // draft
 	resend_pickup: "လာယူမယ့် အချက်အလက်", // draft
 	resend_pick: "ဆိုင်မှာ လာယူမယ်", // draft
@@ -71,7 +70,7 @@ const my = {
 	nearby: "အနီးနားက နေရာများ",
 	new_place: "တခြားနေရာ", // draft
 	other_desc: "Bolt / Grab နဲ့ ပို့ပေးမယ် · ပို့ခ ဆိုင်က တွက်ပေးမယ်", // draft
-	nearby_fold: "{n} နေရာ · ฿{fee} ကစ", // draft
+	nearby_fold: "{n} နေရာ · {fee} ကစ", // draft
 	address_lbl: "အဆောက်အအုံ / လိပ်စာ", // draft
 	address_ph: "အဆောက်အအုံ နာမည် ဒါမှမဟုတ် လိပ်စာ", // draft
 	which_building: "ဘယ်အဆောင်လဲ", // draft
@@ -116,8 +115,8 @@ const my = {
 	placed: "Order တင်ပြီးပါပြီ",
 	track: "Order ကို ကြည့်မယ်",
 	we_value: "We Value You",
-	how: "฿{per} တိုင်း stamp 1 ခု · {of} ခု ပြည့်ရင် ฿{v} လျှော့ coupon",
-	off: "฿{v}\nOFF",
+	how: "฿{per} တိုင်း stamp 1 ခု · {of} ခု ပြည့်ရင် {v} လျှော့ coupon",
+	off: "{v}\nOFF",
 	closed: "ဆိုင်ပိတ်ထားပါတယ်",
 	closed_sub: "တနင်္လာ မှ စနေ မနက် 9:30 ဖွင့်ပါတယ်",
 	paused: "အခု order ခဏ ရပ်ထားပါတယ်", // draft
@@ -155,7 +154,10 @@ const my = {
 	retry: "ပြန်ကြိုးစားမယ်",
 	coupons: "Coupons",
 	coupons_none: "Coupon မရှိသေးပါ stamp {left} ခု ထပ်စုရင် ရပါမယ်",
-	coupon_card: "฿{v} လျှော့",
+	coupon_card: "{v} လျှော့ coupon",
+	stamp_card: "Your Stamp Card", // Damian
+	stamp_full: "Stamp {n} ခု ပြည့်ပါပြီ", // draft
+	fee_free: "FREE", // Damian
 	coupon_rule: "Order တစ်ခုမှာ တစ်ခုပဲ သုံးလို့ရပါတယ် · ခြင်းတောင်းမှာ သုံးပါ",
 	coupons_used: "သုံးပြီးသား {n} ခု",
 	lang: "ဘာသာစကား",
@@ -186,7 +188,7 @@ const en = {
 	closed_chip: "Closed now",
 	stamps: "{n} / {of} stamps",
 	stamps_sub: "1 stamp for every ฿{per}",
-	coupon_ready: "{n} × ฿{v} off coupon ready",
+	coupon_ready: "{n} × {v} off coupon ready",
 	popular: "Popular",
 	dishes: "{n} dishes",
 	left: "{n} left",
@@ -233,14 +235,13 @@ const en = {
 	less: "One less",
 	more: "One more",
 	empty_cart: "Your cart is empty",
-	use_coupon: "Use a ฿{v} off coupon",
+	use_coupon: "Use a {v} off coupon",
 	coupon_on: "Coupon applied",
 	where: "Delivery or pickup",
 	deliver: "Deliver",
 	pickup: "Pick up",
 	saved: "Latest Address",
 	fill_once: "You won't need to fill these fields next time as long as the address doesn't change.",
-	given_title: "Coupon from Shal Phyoke",
 	resend_delivery: "Delivery details",
 	resend_pickup: "Pickup details",
 	resend_pick: "Pick up at the shop",
@@ -249,7 +250,7 @@ const en = {
 	nearby: "Nearby · we deliver",
 	new_place: "Other",
 	other_desc: "Deliver with Bolt/Grab · we work out the fee",
-	nearby_fold: "{n} places · from ฿{fee}",
+	nearby_fold: "{n} places · from {fee}",
 	address_lbl: "Building / Address",
 	address_ph: "Building name or Address",
 	which_building: "Which building?",
@@ -294,8 +295,8 @@ const en = {
 	placed: "Your order is in",
 	track: "Track your order",
 	we_value: "We Value You",
-	how: "1 stamp for every ฿{per} · {of} stamps = ฿{v} off",
-	off: "฿{v}\nOFF",
+	how: "1 stamp for every ฿{per} · {of} stamps = {v} off",
+	off: "{v}\nOFF",
 	closed: "Closed now",
 	closed_sub: "Opens 9:30 AM, Monday to Saturday",
 	paused: "Not taking orders right now",
@@ -332,7 +333,10 @@ const en = {
 	retry: "Try again",
 	coupons: "Coupons",
 	coupons_none: "No coupons yet: {left} more stamps to go",
-	coupon_card: "฿{v} off",
+	coupon_card: "{v} off coupon",
+	stamp_card: "Your Stamp Card",
+	stamp_full: "{n} stamps collected",
+	fee_free: "FREE",
 	coupon_rule: "One per order · use it in the cart",
 	coupons_used: "{n} used",
 	lang: "Language",

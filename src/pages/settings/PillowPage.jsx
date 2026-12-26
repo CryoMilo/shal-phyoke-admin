@@ -15,6 +15,7 @@ import { DEFAULT_CLOCK, DEFAULT_FEES, pauseState } from "../../components/settin
 import { Button } from "../../components/ui/Button";
 import { GreetingSheet } from "../../components/settings/GreetingSheet";
 import pillowFace from "../../assets/bots/pillow.png";
+import { couponText } from "../../utils/couponUtils";
 
 // The greeting picture row: whether Pillow's first message carries it.
 const greetingSub = (g) => (g?.path ? (g.on ? "Sending" : "Off") : "None yet");
@@ -157,7 +158,7 @@ const PillowPage = () => {
 					<Row
 						lead={<IconTile icon={Ticket} />}
 						title="Stamps & coupon"
-						sub={`฿${orderPage?.stamp_per ?? 100} a stamp · ${orderPage?.coupon_stamps ?? 10} stamps = ฿${orderPage?.coupon_value ?? 69} off`}
+						sub={`฿${orderPage?.stamp_per ?? 100} a stamp · ${orderPage?.coupon_stamps ?? 10} stamps = ${couponText({ amount: orderPage?.coupon_value ?? 69, percent: orderPage?.coupon_percent })} off`}
 						onClick={() => setSheet("stamps")}
 					/>
 					<Row

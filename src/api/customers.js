@@ -77,8 +77,8 @@ export const listCustomerOrders = (customerId) =>
 	);
 
 // Coupons an admin gives one customer, used only in the Order App (2026-12-24).
-export const giveCoupon = (customerId, { amount, note, expires }) =>
-	run(supabase.rpc("give_coupon", { p_customer: customerId, p_amount: amount, p_note: note || null, p_expires: expires || null }));
+export const giveCoupon = (customerId, { amount, percent, note, expires }) =>
+	run(supabase.rpc("give_coupon", { p_customer: customerId, p_amount: amount, p_note: note || null, p_expires: expires || null, p_percent: percent }));
 export const listCustomerCoupons = (customerId) => run(supabase.rpc("customer_coupons_of", { p_customer: customerId }));
 
 // The database says why in one word; these are the words for people.
