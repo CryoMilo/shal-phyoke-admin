@@ -66,17 +66,22 @@ export const addonStillOpen = (o: { pos_order_status: string; delivered_at: stri
 
 // What Pillow sends when an order is marked Delivered. Pillow's own orders as before; any other delivery order
 // of a Messenger-bound customer gets the same lines, without the feedback question (Damian, 2026-12-21).
-export function deliveredPlan(o: { order_type: string; proof_path?: string | null }, draft: { hands_free: boolean; feedback: string | null } | null) {
+export function deliveredPlan(o: { order_type: string; proof_path?: string | null }, draft: { hands_free: boolean; feedback: string | null; first: boolean } | null) {
 	if (!draft && o.order_type !== "delivery") return [];
 	// The proof photo goes on its own as soon as it is uploaded (Damian, 2026-12-24).
 	const steps: ("delivered" | "thanks" | "feedback")[] = ["delivered", "thanks"];
-	if (draft?.hands_free && !draft.feedback) steps.push("feedback");
+	// Old customers aren't asked: only after someone's first order (Damian, 2026-12-26).
+	if (draft?.hands_free && draft.first && !draft.feedback) steps.push("feedback");
 	return steps;
 }
 
 // The promo picture on the first greeting (Damian, 2026-12-23): its storage path when set and switched on.
 // deno-lint-ignore no-explicit-any
 export const greetingPicture = (pillow: any): string | null => (pillow?.greeting?.on && pillow.greeting.path ? pillow.greeting.path : null);
+
+// The texts sent right after the first greeting (Settings › Pillow, Damian 2026-12-26): the ones switched on, in order.
+// deno-lint-ignore no-explicit-any
+export const followUps = (pillow: any): string[] => (pillow?.follow_ups ?? []).filter((f: any) => f.on && f.text?.trim()).map((f: any) => f.text.trim());
 
 // What Pillow says when the shop moves an order on (Damian, 2026-12-24): Ready only for customers who come
 // to the shop; Out for delivery with the ride link when there is one.

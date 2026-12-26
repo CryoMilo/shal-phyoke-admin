@@ -9,6 +9,7 @@ Pillow greets, keeps them posted, and pings the admins in Telegram. Source: `sup
 | When | What Pillow sends |
 |---|---|
 | First message in 12 h (Pillow on, inside its hours) | `မင်္ဂလာပါရှင့် ဒီမှာ မီနူးကြည့်ပြီး မှာလို့ရပါတယ်ရှင့်` with the **မီနူးကြည့်ပြီး မှာမယ်** button (or the greeting picture card) |
+| Right after that first greeting | the follow-up messages that are on, in order (Settings › Pillow › Follow-up messages; none unless you add some) |
 | A message 3 min or more after the first greeting | `မီနူးကနေ မှာရင် ပိုမြန်ပါတယ်ရှင့် နှိပ်ပြီး မှာပေးပါရှင့်` with the button (once; nothing else until 12 h pass) |
 | A message sooner than 3 min, or after the second greeting | nothing |
 | A message in Thai | nothing (admins get a Telegram ping) |
@@ -25,7 +26,7 @@ Pillow greets, keeps them posted, and pings the admins in Telegram. Source: `sup
 | **Out for delivery** | `လာပို့နေပါပြီရှင့်`, plus the ride link on the next line when there is one |
 | **Proof photo** saved (or replaced) | the photo alone, no text |
 | Delivered | `ပို့ခဲ့ပါပြီရှင့်`, then `ကျေးဇူးပါရှင့် အရသာအဆင်မပြေတာ လိုအပ်တာရှိရင် ပြောပေးပါအုံးရှင့် 🙏🏼` |
-| Delivered, hands-free order | then `ကျွန်မက Shal Phyoke ရဲ့ Automated Order Taking Assistant Pillow ပါ ဒီနေ့ order လေး အဆင်ပြေရဲ့လား` with **👍 အဆင်ပြေတယ်** / **👎 အဆင်မပြေဘူး** |
+| Delivered, hands-free order, the customer's first order ever (since 2026-12-26) | then `ကျွန်မက Shal Phyoke ရဲ့ Automated Order Taking Assistant Pillow ပါ ဒီနေ့ order လေး အဆင်ပြေရဲ့လား` with **👍 အဆင်ပြေတယ်** / **👎 အဆင်မပြေဘူး** |
 | 👍 | `ကျေးဇူးပါရှင့် 🙏🏼` |
 | 👎 | `ကျေးဇူးပါရှင့် 🙏🏼 အဆင်ပြေရင် အကြံပြုချက်လေး ရေးပေးသွားပါဦးရှင့်` (no Telegram note: admins read it in Messenger) |
 

@@ -1551,3 +1551,7 @@ Damian said "Release it". Both pages went live at 23:20; Claude checked the live
 **"I mean in Burmese."** The closing line is now "အထူးကျေးဇူးတင်ပါတယ်".
 
 **"Build it and drop the A4 one."** Claude built the printed payslip: the app writes the text, a new admin-only queue holds it, print-bridge draws it. The A4 page is gone, so staff no longer open a PDF from My profile; they still see each month's amount. The slip prints the saved payslip, so changes must be saved first. Waiting for Damian: the release, the shop laptop update and one try on real paper.
+
+**"Don't ask this … to old customers. Plus we should have follow up text crud setting for Pillow after first greeting. We should be able to add multiple. Let's see the mockup."** Claude found the question goes out after every hands-free delivery and proposed asking only after someone's first order ever. Mocked up a Follow-up messages row and sheet in Settings › Pillow (add, edit, reorder, off, delete), with two timings to choose from.
+
+**"A, right after."** Claude built the follow-up messages and the first-order rule for the feedback question. No follow-ups go out until Damian writes some. Both this and the payslip printing wait for his go to release.
