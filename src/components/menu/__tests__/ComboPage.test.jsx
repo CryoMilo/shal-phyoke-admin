@@ -54,6 +54,13 @@ beforeAll(() => {
 afterEach(cleanup);
 
 describe("ComboPage", () => {
+	it("a set has the Stock check switch too", () => {
+		render(<Harness />);
+		fireEvent.click(screen.getByRole("switch", { name: /Stock check/ }));
+		expect(screen.getByLabelText("Left today")).toBeTruthy();
+		expect(form.getValues("requires_stock_check")).toBe(true);
+	});
+
 	it("shows the combo, what its dishes cost and its steps in order", () => {
 		render(<Harness />);
 		expect(screen.getByText("฿55 · Dishes ฿60 · saves ฿5")).toBeTruthy();

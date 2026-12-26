@@ -31,10 +31,11 @@ vi.mock("../../../queries/menu", () => ({
 		],
 		shared: [
 			{ id: "s1", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false, dish_ids: ["m1"] },
-			{ id: "s2", name_burmese: "အီကြာကွေး", name_english: "Dough stick", in_stock: true, dish_ids: [] },
+			{ id: "s2", name_burmese: "အီကြာကွေး", name_english: "Dough stick", in_stock: true, counted: true, dish_ids: [] },
 		],
 	}),
 }));
+vi.mock("../SharedItemSheet", () => ({ default: ({ item }) => <div>sheet of {item.name_burmese}</div> }));
 vi.mock("../DishUsesSheet", () => ({ default: ({ open }) => (open ? <div>uses sheet</div> : null) }));
 vi.mock("../../../queries/quickNotes", () => ({ useQuickNotes: () => ({ notes: [] }), notesByIds: () => [] }));
 vi.mock("../ExtrasSheet", () => ({ default: ({ open }) => (open ? <div>extras sheet</div> : null) }));
@@ -71,12 +72,25 @@ describe("DishPage", () => {
 		expect(screen.getByText("uses sheet")).toBeTruthy();
 	});
 
-	it("Left today only on a stock-check dish that counts itself", () => {
+	it("Stock check on shows Left today; off hides it", () => {
 		render(<Harness item={{ ...DISH, requires_stock_check: true, left: 4 }} />);
-		expect(screen.getByRole("button", { name: /Left today/ }).textContent).toMatch("4");
-		cleanup();
-		render(<Harness item={{ ...DISH, requires_stock_check: true, shared_ids: ["s1"] }} />);
-		expect(screen.queryByRole("button", { name: /Left today/ })).toBeNull();
+		expect(screen.getByLabelText("Left today").value).toBe("4");
+		fireEvent.click(screen.getByRole("button", { name: "One more" }));
+		expect(screen.getByLabelText("Left today").value).toBe("5");
+		fireEvent.click(screen.getByRole("switch", { name: /Stock check/ }));
+		expect(screen.queryByLabelText("Left today")).toBeNull();
+	});
+
+	it("a dish using only uncounted shared items keeps its own switch", () => {
+		render(<Harness item={{ ...DISH, shared_ids: ["s1"] }} />);
+		expect(screen.getByRole("switch", { name: /Stock check/ }).checked).toBe(false);
+	});
+
+	it("a dish counted through a shared item says so and opens that item", () => {
+		render(<Harness item={{ ...DISH, requires_stock_check: true, shared_ids: ["s1", "s2"], left: 5 }} />);
+		expect(screen.queryByRole("switch", { name: /Stock check/ })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /Counted as အီကြာကွေး in Shared items/ }));
+		expect(screen.getByText("sheet of အီကြာကွေး")).toBeTruthy();
 	});
 
 	it("no If out, suggest row: Pillow no longer offers swaps (2026-12-23)", () => {

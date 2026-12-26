@@ -3,7 +3,7 @@ import { Link, Outlet, useBlocker, useNavigate, useParams, useSearch } from "@ta
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { menuSchema } from "../../validations/menuSchema";
-import { useCreateMenuItem, useMenuItems, useSaveComboSteps, useUpdateMenuItem } from "../../queries/menu";
+import { useCreateMenuItem, useMenuItems, useSaveComboSteps, useSetDishStock, useUpdateMenuItem } from "../../queries/menu";
 import { stepsError } from "../../utils/comboLogic";
 import { showToast } from "../../utils/toastUtils";
 import { removeImageByUrl } from "../../api/storage";
@@ -19,9 +19,11 @@ const Editor = ({ item, itemId, combo, items }) => {
 	const create = useCreateMenuItem();
 	const update = useUpdateMenuItem();
 	const saveSteps = useSaveComboSteps();
+	const setStock = useSetDishStock();
 	const [saving, setSaving] = useState(false);
 	const leaving = useRef(false);
-	const form = useForm({ resolver: zodResolver(menuSchema), defaultValues: toFormValues(item, { combo: isCombo }) });
+	const [start] = useState(() => toFormValues(item, { combo: isCombo }));
+	const form = useForm({ resolver: zodResolver(menuSchema), defaultValues: start });
 	const dirty = form.formState.isDirty;
 
 	useBlocker({
@@ -37,7 +39,8 @@ const Editor = ({ item, itemId, combo, items }) => {
 	};
 
 	const save = form.handleSubmit(async (values) => {
-		// The schema drops fields it doesn't know, so a combo's steps come from the form itself.
+		// The schema drops fields it doesn't know, so a combo's steps and Left today come from the form itself.
+		const left = form.getValues("left");
 		const steps = isCombo ? form.getValues("steps") : null;
 		const problem = isCombo && stepsError(steps);
 		if (problem) {
@@ -54,6 +57,8 @@ const Editor = ({ item, itemId, combo, items }) => {
 			}
 			const saved = item ? await update.mutateAsync({ id: item.id, data }) : await create.mutateAsync(data);
 			if (isCombo) await saveSteps.mutateAsync({ comboId: saved.id, steps });
+			// Only a changed number: sales may have lowered it while this page was open.
+			if (data.requires_stock_check && left !== start.left) await setStock.mutateAsync({ id: saved.id, count: left === "" ? null : Number(left) });
 		} catch {
 			setSaving(false);
 			return; // the shared handler has shown the error; keep the page and the old photo

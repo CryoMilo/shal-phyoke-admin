@@ -1525,3 +1525,7 @@ Damian said "Release it". Both pages went live at 23:20; Claude checked the live
 **2026-12-26, dots and top bar.** A customer called the dotted background distracting and the line under the top bar ugly. Three options drawn on the real screens, all without dots: A no line, a soft shadow only on scroll (my pick); B yellow bar; C the bar as a floating card. The status link page and the loading screen also have dots: suggested removing them from the status page, keeping the loading screen as approved. Waiting for Damian's choice.
 
 **2026-12-26, look A and the live refresh built.** Damian picked A and asked for the refresh with it. An open app now asks every 10 seconds whether anything changed for this customer and reloads only then; a merge or a given coupon shows by itself and the cart stays. The dots are off the order status page too, as suggested with the mockup. Built locally, waiting for his go to release.
+
+**2026-12-26, stock check on ordinary dishes.** Damian asked for the switch on every dish and a list of those dishes under Shared items. Mockup shows the list, a pop-up like the shared item's, and the switch on the dish page. Proposed rule change: a dish counts itself when none of its shared items is counted. Waiting for approval.
+
+**2026-12-26, dish stock check built.** Damian said build it. The switch, list and pop-up are in as drawn. A dish now counts itself unless one of its shared items is counted, and switching the check off clears its number. Waiting for his go to release, together with the Order App look and 10-second refresh.
