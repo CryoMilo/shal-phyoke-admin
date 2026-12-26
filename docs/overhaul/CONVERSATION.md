@@ -1517,3 +1517,11 @@ Damian found the Pillow story too touching and asked for a little funny with a t
 Damian changed the opening of the Pillow story: no date, just "In an evening...", then "became boss of the house in just a week" and nothing more in that paragraph.
 
 Damian said "Release it". Both pages went live at 23:20; Claude checked the live files, not by clicking through the app.
+
+**2026-12-26, merging during the 12-hour link.** Damian asked whether an old customer's data appears straight away in the Order App when an admin merges them after their first app use. Answer from the code: yes in the database and on the same link; an app left open on Home needs a reload or the next step. Old shop orders feed Your Picks, notes and the saved place, but not stamps or My orders. Offered a small refresh on returning to Home; waiting for the answer.
+
+**2026-12-26, showing a merge at once.** Damian wants Your Picks and Coupons to appear as soon as the old data is merged, and asked what it costs. Answer: no extra money expected; re-reading everything on a timer would load the database, so a tiny check every 10 seconds with a full reload only on a change is proposed. Needs one small database function, so an after-hours release. Waiting for the go.
+
+**2026-12-26, dots and top bar.** A customer called the dotted background distracting and the line under the top bar ugly. Three options drawn on the real screens, all without dots: A no line, a soft shadow only on scroll (my pick); B yellow bar; C the bar as a floating card. The status link page and the loading screen also have dots: suggested removing them from the status page, keeping the loading screen as approved. Waiting for Damian's choice.
+
+**2026-12-26, look A and the live refresh built.** Damian picked A and asked for the refresh with it. An open app now asks every 10 seconds whether anything changed for this customer and reloads only then; a merge or a given coupon shows by itself and the cart stays. The dots are off the order status page too, as suggested with the mockup. Built locally, waiting for his go to release.

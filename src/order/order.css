@@ -10,7 +10,7 @@ html,body{margin:0;touch-action:manipulation;overscroll-behavior:none;-webkit-te
 /* An app, not a web page, like the admin app (Damian, 2026-12-22): no zoom, no text selection, no long-press pop-ups. */
 *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 input,textarea{-webkit-user-select:text;user-select:text}
-body{color:var(--ink);background:var(--paper) radial-gradient(#d8c8ad 1.2px,transparent 1.3px) 0 0/14px 14px;font-family:var(--f);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{color:var(--ink);background:var(--paper);font-family:var(--f);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 ::selection{background:var(--y);color:var(--ink)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea{font:inherit;color:inherit;caret-color:var(--ink)}
@@ -470,7 +470,10 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
    Mockup: docs/overhaul/mockups/2026-12-24-order-app-neo.html. `:root` lets it win over the layout above; the build flattens the nesting for older phones. */
 :root{
   /* top bar */
-  .nav{background:var(--card);border-bottom:var(--b);height:62px}
+  /* The bar is part of the page: no line, a soft shadow only once the page has moved under it (approved mockup A, 2026-12-26). */
+  .nav{background:var(--paper);height:62px}
+  .nav,.tabs{transition:box-shadow .15s}
+  .shade-nav .nav,.shade-tabs .tabs{box-shadow:0 10px 14px -10px rgba(58,38,10,.38)}
   .nbtn,.sh2 .x{background:var(--card);border:var(--b2);border-radius:8px;box-shadow:var(--sh2)}
   .nbtn b,.lrow .cnt,.xc .pl .cnt{background:var(--y);border:var(--b2);color:var(--ink);min-width:20px;height:20px;border-radius:10px}
   .nbtn b{top:-8px;right:-8px}
@@ -500,7 +503,7 @@ textarea.input{min-height:76px;resize:none;line-height:1.5}
   .hold{margin-top:16px}
 
   /* choices: cream with an outline, yellow when picked, like the status link's language buttons */
-  .tabs{top:62px;background:var(--paper) radial-gradient(#d8c8ad 1.2px,transparent 1.3px) 0 0/14px 14px;padding:6px 16px 14px;gap:8px}
+  .tabs{top:62px;background:var(--paper);padding:6px 16px 14px;gap:8px}
   .tabs button,.ptabs button,.chips button,.chip,.bchips button{background:var(--card);color:var(--ink);border:var(--b2);border-radius:8px;box-shadow:var(--sh2);font-weight:600}
   .chip{border-radius:10px;min-height:44px}
   .tabs button[aria-pressed="true"],.ptabs button[aria-checked="true"],.chips button[aria-pressed="true"],.chip[aria-checked="true"],.bchips button[aria-checked="true"]{background:var(--y);color:var(--ink);border-color:var(--ink)}
