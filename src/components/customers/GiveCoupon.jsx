@@ -3,8 +3,10 @@ import { useGiveCoupon } from "../../queries/customers";
 import { showToast } from "../../utils/toastUtils";
 import { Sheet } from "../ui/Sheet";
 import { Field } from "../ui/Field";
+import { DateField } from "../ui/PickerFields";
 import { Button } from "../ui/Button";
 import { Segmented } from "../ui/Segmented";
+import { toBangkokDateString } from "../../utils/dateUtils";
 import { couponOff, couponText } from "../../utils/couponUtils";
 
 const QUICK = { fixed: [50, 69, 100], percent: [5, 10, 20] };
@@ -79,7 +81,7 @@ export default function GiveCoupon({ customer, onClose }) {
 			)}
 			{ok && <p className="mb-3.5 text-[13px] text-muted">{percent ? `On ฿300 of food, that's ฿${couponOff({ amount, percent }, 300)} off` : `If the food costs less than ฿${amount}, the rest is lost`}</p>}
 			<Field label="Note (the coupon's headline)" maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
-			<Field label="Ends (optional)" type="date" value={ends} onChange={(e) => setEnds(e.target.value)} />
+			<DateField label="Ends (optional)" optional placeholder="No end date" min={toBangkokDateString()} value={ends} onChange={setEnds} />
 		</Sheet>
 	);
 }

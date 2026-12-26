@@ -138,6 +138,13 @@ describe("CustomerSheet: coupons (mockup G1–G2, 2026-12-24)", () => {
 		await click("Give 20% coupon");
 		expect(give).toHaveBeenCalledWith({ customerId: "c1", amount: 20, percent: true, note: "", expires: null });
 	});
+	it("the end date uses our own calendar, not the browser's", async () => {
+		show();
+		await click("Give coupon");
+		expect(document.querySelector("input[type=date]")).toBeNull();
+		await click("Ends (optional): No end date");
+		expect(screen.getByRole("dialog", { name: "Ends (optional)" })).toBeTruthy();
+	});
 	it("no more than 100%", async () => {
 		show();
 		await click("Give coupon");
