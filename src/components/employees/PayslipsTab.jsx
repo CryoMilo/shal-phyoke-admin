@@ -8,6 +8,7 @@ import { ErrorState } from "../ui/ErrorState";
 import { SkeletonRows } from "../ui/Skeleton";
 import { Avatar } from "./Avatar";
 import PayslipEditor from "./PayslipEditor";
+import PrintSlip from "./PrintSlip";
 import { copyAccount, STATUS, statusOf } from "./payslipStatus";
 import { usePayDrafts } from "./usePayDrafts";
 import { maskAccount, monthLabel, shiftMonth, thisMonth } from "./employeeLogic";
@@ -133,9 +134,7 @@ const PayslipsTab = () => {
 												</Button>
 											)}
 											{st === "paid" && (
-												<a className="btn btn-sm btn-outline border-base-300" href={`/payslips/${r.payslip.id}`} target="_blank" rel="noreferrer">
-													PDF
-												</a>
+												<PrintSlip id={r.payslip.id} />
 											)}
 										</span>
 									</div>

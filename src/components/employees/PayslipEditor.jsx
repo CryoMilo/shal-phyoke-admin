@@ -5,6 +5,7 @@ import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { useSavePayslip, useSetDeducted } from "../../queries/employees";
 import { payslipRow, slipInputs } from "./usePayDrafts";
+import PrintSlip from "./PrintSlip";
 import { dayLabel, lengthLabel, monthLabel, payText, shortDate } from "./employeeLogic";
 import { formatBaht } from "../../utils/money";
 import { showToast } from "../../utils/toastUtils";
@@ -68,9 +69,7 @@ const PayslipEditor = ({ row, month, onOpenChange, onDone }) => {
 			footer={
 				<>
 					{payslip ? (
-						<a className="btn btn-outline border-base-300" href={`/payslips/${payslip.id}`} target="_blank" rel="noreferrer">
-							Preview
-						</a>
+						<PrintSlip id={payslip.id} size="md" />
 					) : (
 						<Button variant="secondary" onClick={() => onOpenChange(false)}>
 							Cancel

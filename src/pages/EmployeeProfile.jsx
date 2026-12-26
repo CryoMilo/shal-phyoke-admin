@@ -251,7 +251,7 @@ const MoneySection = ({ employee, month, advances }) => {
 			</Card>
 			<MistakesRecord employeeId={employee.id} />
 			<Card title="Payslips">
-				<PayslipList payslips={payslips} />
+				<PayslipList payslips={payslips} canPrint />
 			</Card>
 			<AdvanceForm open={adding} onOpenChange={setAdding} employeeId={employee.id} />
 		</>

@@ -1,9 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import PrintSlip from "./PrintSlip";
 import { monthLabel } from "./employeeLogic";
 import { formatBaht } from "../../utils/money";
 
-// A person's payslips, each opening the printable Burmese payslip.
-const PayslipList = ({ payslips, emptyText = "No payslips yet." }) =>
+// A person's payslips. canPrint: admins only (the database refuses anyone else).
+const PayslipList = ({ payslips, canPrint = false, emptyText = "No payslips yet." }) =>
 	!payslips.length ? (
 		<p className="py-2 text-sm text-muted">{emptyText}</p>
 	) : (
@@ -17,9 +17,7 @@ const PayslipList = ({ payslips, emptyText = "No payslips yet." }) =>
 				</div>
 				<div className="flex items-center gap-2">
 					<span className="tabular-nums">{formatBaht(p.net)}</span>
-					<Link to="/payslips/$payslipId" params={{ payslipId: p.id }} target="_blank" className="btn btn-sm btn-outline border-base-300">
-						PDF
-					</Link>
+					{canPrint && <PrintSlip id={p.id} />}
 				</div>
 			</div>
 		))
