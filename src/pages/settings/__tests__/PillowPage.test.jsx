@@ -235,3 +235,19 @@ describe("Greeting picture", () => {
 		expect(save.mock.calls[0][0].greeting).toMatchObject({ path: null, on: false });
 	});
 });
+
+describe("Stamps & coupon: ฿ or %", () => {
+	afterEach(cleanup);
+	it("switching to % asks for a new value and saves the type", async () => {
+		render(<PillowPage />);
+		fireEvent.click(screen.getByRole("button", { name: /Stamps & coupon/ }));
+		const sheet = within(await screen.findByRole("dialog"));
+		fireEvent.click(sheet.getByRole("radio", { name: "% off" }));
+		expect(sheet.getByLabelText("Coupon value").value).toBe("");
+		fireEvent.change(sheet.getByLabelText("Coupon value"), { target: { value: "101" } });
+		expect(sheet.getByRole("button", { name: "Save" }).disabled).toBe(true);
+		fireEvent.change(sheet.getByLabelText("Coupon value"), { target: { value: "10" } });
+		fireEvent.click(sheet.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(saveOrderPage).toHaveBeenLastCalledWith(expect.objectContaining({ coupon_value: 10, coupon_percent: true })));
+	});
+});

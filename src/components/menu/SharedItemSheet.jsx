@@ -1,25 +1,14 @@
 import { useMemo, useState } from "react";
-import { Link2, Minus, Plus, Search, Trash2, X } from "lucide-react";
+import { Link2, Plus, Search, Trash2, X } from "lucide-react";
 import { useDeleteShared, useMenuItems, useSaveShared } from "../../queries/menu";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field } from "../ui/Field";
-import { Switch } from "../settings/parts";
+import { LeftToday, SwitchRow } from "./StockRows";
 
 const searchBox =
 	"h-11 w-full rounded-field border border-base-300 bg-base-100 pl-10 pr-3 text-[15px] outline-none focus:border-primary focus:ring-3 focus:ring-primary/25";
-const step = "press grid size-11 flex-none place-items-center rounded-field bg-base-300 disabled:opacity-45";
 const dishName = (d) => [d.name_burmese, d.name_english].filter(Boolean).join(" · ");
-
-const SwitchRow = ({ title, sub, on, onChange }) => (
-	<div className="flex min-h-[60px] items-center gap-3 border-t border-base-300 py-2">
-		<span className="flex-1">
-			<span className="block text-[15px]">{title}</span>
-			<span className="block text-[13px] text-muted">{sub}</span>
-		</span>
-		<Switch on={on} label={title} onChange={onChange} />
-	</div>
-);
 
 // One shared item: its names, the In stock switch, how it is counted, and the dishes that use it. item null: a new one.
 const SharedItemSheet = ({ item, onClose }) => {
@@ -125,33 +114,7 @@ const SharedItemSheet = ({ item, onClose }) => {
 			{counted && (
 				<>
 					<SwitchRow title="Cooked again when it runs out" sub="At 0, asks “Cooking more?”. Off: sold out for the day" on={refill} onChange={setRefill} />
-					<div className="flex min-h-[60px] items-center gap-3 border-t border-base-300 py-2">
-						<div className="min-w-0 flex-1">
-							<label htmlFor="left-today" className="block text-[15px]">
-								Left today
-							</label>
-							<p id="left-today-hint" className="text-[13px] text-muted">
-								Goes down with each sale. Clears at 7:00.
-							</p>
-						</div>
-						<div className="flex items-center gap-2">
-							<button type="button" aria-label="One less" disabled={!Number(left)} onClick={() => setLeft(String(Number(left) - 1))} className={step}>
-								<Minus className="size-4" aria-hidden />
-							</button>
-							<input
-								id="left-today"
-								aria-describedby="left-today-hint"
-								inputMode="numeric"
-								placeholder="–"
-								value={left}
-								onChange={(e) => setLeft(e.target.value.replace(/\D/g, "").slice(0, 3))}
-								className="h-11 w-[60px] rounded-field border-[1.5px] border-base-300 bg-base-100 text-center text-lg font-bold tabular-nums outline-none focus:border-primary"
-							/>
-							<button type="button" aria-label="One more" onClick={() => setLeft(String(Math.min(999, Number(left) + 1)))} className={step}>
-								<Plus className="size-4" aria-hidden />
-							</button>
-						</div>
-					</div>
+					<LeftToday value={left} onChange={setLeft} />
 				</>
 			)}
 

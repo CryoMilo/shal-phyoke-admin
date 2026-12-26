@@ -19,7 +19,7 @@ import ExtrasSheet from "./ExtrasSheet";
 import DishUsesSheet from "./DishUsesSheet";
 import { OutTag } from "./SharedItemsCard";
 import ItemActions from "./ItemActions";
-import LeftTodaySheet from "./LeftTodaySheet";
+import StockCheckCard from "./StockCheckCard";
 
 const card = "rounded-box bg-base-100 p-4 shadow-card";
 
@@ -90,7 +90,6 @@ const DishPage = () => {
 	const { notes } = useQuickNotes();
 	const [extrasOpen, setExtrasOpen] = useState(false);
 	const [usesOpen, setUsesOpen] = useState(false);
-	const [leftOpen, setLeftOpen] = useState(false);
 	const { items: menu, shared } = useMenuItems();
 	const uses = shared.filter((s) => item?.shared_ids?.includes(s.id));
 	const outBy = item?.out_by ?? [];
@@ -140,6 +139,7 @@ const DishPage = () => {
 						</span>
 						<input type="checkbox" role="switch" className="toggle toggle-primary" {...register("is_active")} />
 					</label>
+					<StockCheckCard />
 					<div className={card}>
 						<ImageUploadField name="image_url" control={control} label="Photo" removeFromStorage={false} />
 					</div>
@@ -195,10 +195,6 @@ const DishPage = () => {
 							}
 							onClick={isNew ? undefined : () => setUsesOpen(true)}
 						/>
-						{/* A stock-check dish with no shared item counts itself; with shared items, count those instead. */}
-						{!isNew && item?.requires_stock_check && !item.shared_ids?.length && (
-							<ListRow title="Left today" value={item.left ?? "Not counted"} onClick={() => setLeftOpen(true)} />
-						)}
 						<ListRow title="More details" subtitle="Thai name, description, search words" onClick={() => open("details")} />
 					</div>
 				</div>
@@ -208,7 +204,6 @@ const DishPage = () => {
 			<ItemActions />
 
 			{!isNew && <ExtrasSheet open={extrasOpen} onOpenChange={setExtrasOpen} menuItemId={itemId} />}
-			{leftOpen && <LeftTodaySheet dish={item} onClose={() => setLeftOpen(false)} />}
 			{usesOpen && <DishUsesSheet open onOpenChange={setUsesOpen} menuItemId={itemId} sharedIds={item?.shared_ids ?? []} />}
 
 			{saveButton && (

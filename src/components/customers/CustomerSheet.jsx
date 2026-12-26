@@ -12,6 +12,7 @@ import { NameTag } from "./CustomerLine";
 import CustomerPicker from "./CustomerPicker";
 import GiveCoupon from "./GiveCoupon";
 import MergeStep from "./MergeStep";
+import { couponText } from "../../utils/couponUtils";
 
 const dayMonth = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -205,12 +206,12 @@ const View = ({ customer: c, frame, onClose, onNewDelivery, onStep }) => {
 					<ul className="divide-y divide-base-200 text-sm">
 						{(coupons.given ?? []).map((g) => (
 							<li key={g.id} className="py-2">
-								<span className="block font-semibold">{`฿${Number(g.amount)}${g.note ? ` · ${g.note}` : ""}`}</span>
+								<span className="block font-semibold">{`${couponText(g)}${g.note ? ` · ${g.note}` : ""}`}</span>
 								<span className="block text-xs text-base-content/65">{`From ${g.given_by}${g.expires_on ? ` · until ${dayMonth(g.expires_on)}` : ""}`}</span>
 							</li>
 						))}
 						{Array.from({ length: stamps }, (_, i) => (
-							<li key={`s${i}`} className="py-2 font-semibold">{`฿${Number(coupons.stamp.value)} · stamp card`}</li>
+							<li key={`s${i}`} className="py-2 font-semibold">{`${couponText({ amount: coupons.stamp.value, percent: coupons.stamp.percent })} · stamp card`}</li>
 						))}
 					</ul>
 				</>

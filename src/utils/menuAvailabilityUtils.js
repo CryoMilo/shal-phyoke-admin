@@ -7,3 +7,6 @@ export const isBaseItemAvailable = (item) => {
 	if (item.requires_addon && !(item.extras?.length > 0)) return false;
 	return true;
 };
+
+// The counted shared items a dish uses: they are counted instead of the dish itself.
+export const countedShared = (item, shared = []) => shared.filter((s) => s.counted && item?.shared_ids?.includes(s.id));

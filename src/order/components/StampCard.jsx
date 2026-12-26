@@ -1,11 +1,13 @@
-// Damian's real stamp card, lifted off the page. `fresh` stamps press in one after the other.
+import { couponText } from "../../utils/couponUtils";
+
+// Damian's real stamp card, lifted off the page. `fresh` stamps press in one after the other. flat: straight, on the coupons page.
 const TURNS = [-28, 14, 178, -12, 96, 40, -70, 130, 8, -150];
-export function StampCard({ t, stamps, fresh = 0, live = false }) {
+export function StampCard({ t, stamps, fresh = 0, live = false, flat = false }) {
 	const per = stamps?.per ?? 10;
 	const card = stamps?.card ?? 0;
-	const vars = { per: 100, of: per, v: stamps?.value ?? 69 };
+	const vars = { per: 100, of: per, v: couponText({ amount: stamps?.value ?? 69, percent: stamps?.percent }) };
 	return (
-		<div className={`sc${live ? " live" : ""}`} role="img" aria-label={t("stamps", { n: card, of: per })}>
+		<div className={`sc${live ? " live" : ""}${flat ? " flat" : ""}`} role="img" aria-label={t("stamps", { n: card, of: per })}>
 			<svg className="wave" viewBox="0 0 236 120" aria-hidden="true">
 				<path d="M0 0H236V86C204 84 176 116 122 116C70 116 42 94 0 98Z" fill="#f2c12e" />
 			</svg>

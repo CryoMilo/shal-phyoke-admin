@@ -1515,3 +1515,27 @@ Damian sent a photo of Pillow and told their story, and asked for an About Pillo
 Damian found the Pillow story too touching and asked for a little funny with a touch of touching. Claude rewrote it: Pillow is the boss of the house, a lion indoors who hides behind the owner outside, and it ends on the January evening. Burmese still for Damian to check.
 
 Damian changed the opening of the Pillow story: no date, just "In an evening...", then "became boss of the house in just a week" and nothing more in that paragraph.
+
+Damian said "Release it". Both pages went live at 23:20; Claude checked the live files, not by clicking through the app.
+
+**2026-12-26, merging during the 12-hour link.** Damian asked whether an old customer's data appears straight away in the Order App when an admin merges them after their first app use. Answer from the code: yes in the database and on the same link; an app left open on Home needs a reload or the next step. Old shop orders feed Your Picks, notes and the saved place, but not stamps or My orders. Offered a small refresh on returning to Home; waiting for the answer.
+
+**2026-12-26, showing a merge at once.** Damian wants Your Picks and Coupons to appear as soon as the old data is merged, and asked what it costs. Answer: no extra money expected; re-reading everything on a timer would load the database, so a tiny check every 10 seconds with a full reload only on a change is proposed. Needs one small database function, so an after-hours release. Waiting for the go.
+
+**2026-12-26, dots and top bar.** A customer called the dotted background distracting and the line under the top bar ugly. Three options drawn on the real screens, all without dots: A no line, a soft shadow only on scroll (my pick); B yellow bar; C the bar as a floating card. The status link page and the loading screen also have dots: suggested removing them from the status page, keeping the loading screen as approved. Waiting for Damian's choice.
+
+**2026-12-26, look A and the live refresh built.** Damian picked A and asked for the refresh with it. An open app now asks every 10 seconds whether anything changed for this customer and reloads only then; a merge or a given coupon shows by itself and the cart stays. The dots are off the order status page too, as suggested with the mockup. Built locally, waiting for his go to release.
+
+**2026-12-26, stock check on ordinary dishes.** Damian asked for the switch on every dish and a list of those dishes under Shared items. Mockup shows the list, a pop-up like the shared item's, and the switch on the dish page. Proposed rule change: a dish counts itself when none of its shared items is counted. Waiting for approval.
+
+**2026-12-26, dish stock check built.** Damian said build it. The switch, list and pop-up are in as drawn. A dish now counts itself unless one of its shared items is counted, and switching the check off clears its number. Waiting for his go to release, together with the Order App look and 10-second refresh.
+
+**2026-12-26, coupon page mockup.** Damian asked to revamp the Order App's Coupons page: coupons should look like real coupons, the note is the headline instead of "Coupon from Shal Phyoke", the stamp card isn't tilted there (only there), stamps a little darker. Claude drew three styles beside today's page and picked A, the tear-off ticket. Claude's proposals: all coupons together above the stamp card, the one-per-order rule said once, "฿50 off coupon" as headline when there is no note, "Stamp 10 ခု ပြည့်ပါပြီ" for the stamp coupon (draft). Waiting for his choice.
+
+**Coupon page, round 2.** Damian asked for a "Your Stamp Card" title with the card above the coupons; the mockup now shows that in all three styles. Damian also asked whether coupons apply to delivery prices: no, food only; anything left over is lost, and the admin's delivery price is added in full afterwards.
+
+**Coupon types and FREE delivery.** Damian wants both fixed and percentage coupons, for food only, set in the admin panel, and a ฿0 delivery fee shown as FREE to customers while slips and prints just leave the line out. Claude mocked up both admin sheets and the customer screens. Claude's proposals: the stamp coupon gets the same ฿/% switch, percent results round to the nearest baht, no maximum cap on a % coupon. Waiting for the go.
+
+**"Build it with A".** Claude built the coupons page, both coupon types and FREE delivery in one branch. Calls Claude made: % rounds to the nearest baht with no maximum; switching the stamp coupon's type empties its value so ฿69 can't become 69%; the percent is named on a bill only while the whole discount is exactly that percent; a placed order keeps what its coupon took off even if the setting changes later. Found and fixed a live bug: the order placed card showed the full price after a shop-given coupon. Not tried on a phone. Waits for release with the two earlier updates.
+
+**"Fix mint's daily report and cash reports' text formatting … Now it looks really messy" and "check if the admin app's date/time pickers are using the common customized component."** Claude gave Mint's four report messages bold headings, one figure per line and spaces between sections, keeping Damian's wording. Three fields still used the browser's picker (coupon end date, scheduled message date and time); they now use the shop's own, and lint blocks new ones. Picture: mockups/2026-12-26-mint-reports.png. Waits for the release; the telegram function must be deployed too.

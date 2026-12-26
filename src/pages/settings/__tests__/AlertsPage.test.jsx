@@ -29,6 +29,13 @@ describe("AlertsPage", () => {
 		expect(screen.getByRole("switch", { name: "Printer down · back alerts" }).getAttribute("aria-checked")).toBe("true");
 	});
 
+	it("the preview shows bold lines as Telegram does, without the stars", () => {
+		settings.current = {};
+		render(<AlertsPage />);
+		fireEvent.click(screen.getByText("Cash count gap"));
+		expect(screen.getByText("💵 အံဆွဲ · -฿120").tagName).toBe("B");
+	});
+
 	it("a switch saves the alert as off, keeping the other settings", () => {
 		settings.current = { lateMinutes: 45, texts: { late: "x {customer}" } };
 		render(<AlertsPage />);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Cart, Coupons, Place } from "../screens/Flow";
+import { Cart, Coupons, Place, Placed } from "../screens/Flow";
 import { STRINGS } from "../i18n";
 
 const t = (k, v = {}) => String(STRINGS.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
@@ -37,12 +37,54 @@ describe("Cart: one coupon per order, given or stamp", () => {
 	});
 });
 
-describe("Coupons screen: given coupons first", () => {
+describe("Percent coupons and free delivery (2026-12-26)", () => {
 	afterEach(cleanup);
-	it("shows the coupon from the shop with its note and end date", () => {
-		render(<Coupons t={t} stamps={{ coupons: 0, card: 3, per: 10, value: 69 }} given={[{ id: "g1", amount: 100, note: "Thank you for 1 year", expires_on: "2027-01-31" }]} />);
-		expect(screen.getByText("Coupon from Shal Phyoke")).toBeTruthy();
-		expect(screen.getByText("Thank you for 1 year")).toBeTruthy();
+	const cartWith = (over) => render(<Cart t={t} lang="en" cart={cart} byId={byId} gone={[]} over={{}} stamps={{ coupons: 1, value: 20, percent: true }} given={[{ id: "g1", amount: 10, percent: true }]} coupon={false} busy={false} block={null} onCoupon={() => {}} onRemove={() => {}} onSetQty={() => {}} onContinue={() => {}} {...over} />);
+	it("offers them as a percent and takes that much off the food", () => {
+		cartWith({ coupon: "g1" });
+		expect(screen.getByRole("button", { name: /Use a 20% off coupon/ })).toBeTruthy();
+		expect(screen.getByText("Coupon 10%")).toBeTruthy();
+		expect(screen.getByText("−฿15")).toBeTruthy();
+	});
+	it("a delivery fee of 0 is FREE, any other its price", () => {
+		cartWith({ resend: { fulfilment: "delivery", fee: 0 } });
+		expect(screen.getByText("FREE")).toBeTruthy();
+		cleanup();
+		cartWith({ resend: { fulfilment: "delivery", fee: 20 } });
+		expect(screen.queryByText("FREE")).toBeNull();
+		cleanup();
+		cartWith({ resend: { fulfilment: "pickup", fee: 0 } });
+		expect(screen.queryByText("FREE")).toBeNull();
+	});
+	it("a place with no fee is FREE in the list", () => {
+		render(<Place t={t} state={{ saved_place: { address: "Rich Park", phone: null } }} menu={{ places: [{ place: "Rich Park", fee: 0, buildings: [] }, { place: "Rye", fee: 10, buildings: [] }] }} food={100} busy={false} onPlace={() => {}} />);
+		expect(screen.getAllByText("FREE").length).toBeGreaterThan(0);
+		expect(screen.getByText("฿10")).toBeTruthy();
+	});
+	it("the placed order names the percent and the free delivery", () => {
+		render(<Placed t={t} lang="en" state={{ draft: { fulfilment: "delivery" }, stamps: { card: 3 }, quote: { lines: [], subtotal: 300, discount: 30, discount_percent: 10, delivery_fee: 0, total: 270 } }} onTrack={() => {}} onMenu={() => {}} />);
+		expect(screen.getByText("Coupon 10%")).toBeTruthy();
+		expect(screen.getByText("FREE")).toBeTruthy();
+	});
+});
+
+describe("Coupons screen: the stamp card, then every coupon", () => {
+	afterEach(cleanup);
+	it("a coupon's note is its headline, with its end date; no note falls back to its value", () => {
+		render(<Coupons t={t} stamps={{ coupons: 1, card: 3, per: 10, value: 69 }} given={[{ id: "g1", amount: 100, note: "Thank you for 1 year", expires_on: "2027-01-31" }, { id: "g2", amount: 10, percent: true, note: null }]} />);
+		expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Your Stamp Card", "We Value You", "Coupons"]);
+		expect(screen.getByText("Thank you for 1 year").tagName).toBe("STRONG");
 		expect(screen.getByText("Until 31 Jan")).toBeTruthy();
+		expect(screen.getByText("10% off coupon")).toBeTruthy();
+		expect(screen.getByText("10 stamps collected")).toBeTruthy();
+		expect(screen.queryByText("Coupon from Shal Phyoke")).toBeNull();
+		expect(screen.getAllByText("One per order · use it in the cart")).toHaveLength(1);
+	});
+	it("says how many stamps are left only when there is no coupon at all", () => {
+		render(<Coupons t={t} stamps={{ coupons: 0, card: 3, per: 10, value: 69 }} given={[]} />);
+		expect(screen.getByText("No coupons yet: 7 more stamps to go")).toBeTruthy();
+		cleanup();
+		render(<Coupons t={t} stamps={{ coupons: 0, card: 3, per: 10, value: 69 }} given={[{ id: "g1", amount: 100 }]} />);
+		expect(screen.queryByText(/No coupons yet/)).toBeNull();
 	});
 });

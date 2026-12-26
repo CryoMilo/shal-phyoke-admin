@@ -5,6 +5,10 @@ import { StampCard } from "../components/StampCard";
 import { ResendDetails } from "./ResendDetails";
 import { CartExtras } from "./CartExtras";
 import { addCap, cartWait, dishName, overStock, holdLine, myDigits, newStamps, payLeft, savedNear } from "../logic";
+import { couponOff, couponText } from "../../utils/couponUtils";
+
+// A delivery fee as the customer sees it: 0 is FREE (Damian, 2026-12-26). Slips and prints leave the line out instead.
+const Fee = ({ t, fee, className = "" }) => (Number(fee) > 0 ? <span className={`num ${className}`}>฿{Number(fee)}</span> : <span className={`free ${className}`}>{t("fee_free")}</span>);
 
 const Progress = ({ at }) => (
 	<div className="progress" aria-hidden="true">
@@ -24,7 +28,9 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 	const live = cart.filter((l) => !gone.includes(l.key));
 	const food = live.reduce((s, l) => s + l.unit * l.quantity, 0);
 	const gift = given.find((g) => g.id === coupon);
-	const off = Math.min(coupon === "stamp" ? Number(stamps?.value ?? 69) : gift ? Number(gift.amount) : 0, food);
+	const stamp = { amount: stamps?.value ?? 69, percent: stamps?.percent };
+	const used = coupon === "stamp" ? stamp : gift;
+	const off = used ? couponOff(used, food) : 0;
 	const goneNames = cart.filter((l) => gone.includes(l.key)).map((l) => dishName(byId[l.menu_item_id] ?? { name_burmese: "?" }, lang));
 	const wait = cartWait(live, byId);
 	const blocked = goneNames.length > 0 || overStock(over) || !live.length;
@@ -105,14 +111,14 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 				given.map((g) => (
 					<button key={g.id} className="coupon mm" aria-pressed={coupon === g.id} onClick={() => onCoupon(coupon === g.id ? false : g.id)}>
 						<Icon name="ticket" />
-						{coupon === g.id ? t("coupon_on") : t("use_coupon", { v: Number(g.amount) })}
+						{coupon === g.id ? t("coupon_on") : t("use_coupon", { v: couponText(g) })}
 						{coupon === g.id && <Icon name="check" style={{ marginLeft: "auto" }} />}
 					</button>
 				))}
 			{stamps?.coupons > 0 && live.length > 0 && (
 				<button className="coupon mm" aria-pressed={coupon === "stamp"} onClick={() => onCoupon(coupon === "stamp" ? false : "stamp")}>
 					<Icon name="ticket" />
-					{coupon === "stamp" ? t("coupon_on") : t("use_coupon", { v: stamps.value })}
+					{coupon === "stamp" ? t("coupon_on") : t("use_coupon", { v: couponText(stamp) })}
 					{coupon === "stamp" && <Icon name="check" style={{ marginLeft: "auto" }} />}
 				</button>
 			)}
@@ -123,14 +129,14 @@ export function Cart({ t, lang, cart, byId, gone, over, stamps, given = [], coup
 				</div>
 				{off > 0 && (
 					<div className="tot">
-						<span className="mm">{t("discount")}</span>
+						<span className="mm">{t("discount") + (used.percent ? ` ${couponText(used)}` : "")}</span>
 						<span className="num">−฿{off}</span>
 					</div>
 				)}
 				{resend?.fulfilment !== "pickup" && (
 					<div className="tot">
 						<span className="mm">{t("delivery")}</span>
-						{resend?.fee != null ? <span className="num">฿{resend.fee}</span> : <span className="mm">{t("next_step")}</span>}
+						{resend?.fee != null ? <Fee t={t} fee={resend.fee} /> : <span className="mm">{t("next_step")}</span>}
 					</div>
 				)}
 				<div className="tot big">
@@ -182,6 +188,7 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 	const near = open ?? (where === "saved" ? savedHit?.place : null);
 	const needPhone = mode === "delivery" && where !== "" && !near;
 	const phoneOk = /^[+\d][\d\s-]{7,18}$/.test(phone.trim());
+	const from = Math.min(...places.map((p) => Number(p.fee)));
 	const fee = mode === "pickup" ? 0 : near ? Number(near.fee) : null;
 	const needBuilding = !!open?.buildings?.length && !building;
 	const ready = nameOk && (mode === "pickup" || (where !== "" && !needBuilding && (where !== "new" || address.trim()) && (!needPhone || phoneOk)));
@@ -304,14 +311,14 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 										<div className="mmn">{saved.address}</div>
 										{saved.phone && <div className="sub num">{saved.phone}</div>}
 									</div>
-									<span className="fee mm num">{savedHit ? `฿${savedHit.place.fee}` : t("admin_fee")}</span>
+									{savedHit ? <Fee t={t} fee={savedHit.place.fee} className="fee" /> : <span className="fee mm">{t("admin_fee")}</span>}
 								</button>
 							</>
 						)}
 						{places.length > 0 && where === "new" && !showNear ? (
 							<button type="button" className="fold" aria-expanded="false" onClick={() => setShowNear(true)}>
 								<span className="mm">{t("nearby")}</span>
-								<small className="mm num">{t("nearby_fold", { n: places.length, fee: Math.min(...places.map((p) => Number(p.fee))) })}</small>
+								<small className="mm num">{t("nearby_fold", { n: places.length, fee: from > 0 ? `฿${from}` : t("fee_free") })}</small>
 								<Icon name="down" />
 							</button>
 						) : (
@@ -324,7 +331,7 @@ export function Place({ t, state, menu, food, busy, onPlace }) {
 								<div key={p.place} className={`pgrp${on ? " on" : ""}`}>
 									<button className="pg-h" role="radio" aria-checked={on} aria-expanded={p.buildings?.length ? on : undefined} onClick={() => pickPlace(p)}>
 										<span className="mmn">{p.place}</span>
-										<span className="num">฿{p.fee}</span>
+										<Fee t={t} fee={p.fee} />
 									</button>
 									{on && p.buildings?.length > 0 && (
 										<div className="bopen">
@@ -802,14 +809,14 @@ export function Placed({ t, lang, state, onTrack, onMenu }) {
 				</div>
 				{Number(q.discount) > 0 && (
 					<div className="tot">
-						<span className="mm">{t("discount")}</span>
+						<span className="mm">{t("discount") + (q.discount_percent ? ` ${Number(q.discount_percent)}%` : "")}</span>
 						<span className="num">−฿{Number(q.discount)}</span>
 					</div>
 				)}
 				{d.fulfilment === "delivery" && (
 					<div className="tot">
 						<span className="mm">{t("delivery")}</span>
-						<span className="num">฿{Number(q.delivery_fee ?? 0)}</span>
+						<Fee t={t} fee={q.delivery_fee} />
 					</div>
 				)}
 				<div className="tot big">
@@ -832,45 +839,50 @@ export function Placed({ t, lang, state, onTrack, onMenu }) {
 
 const dayMonth = (d) => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
+// A tear-off ticket (mockup A, 2026-12-26): its value on the stub, the shop's note as the headline.
+const Coupon = ({ value, title, until }) => (
+	<li className="cpn">
+		<div className="in">
+			<div className="stub">
+				<img src="/logo.svg" alt="" />
+				<b className="num">{value}</b>
+				<i>OFF</i>
+			</div>
+			<div className="bd">
+				<strong className="mm">{title}</strong>
+				{until && <span className="mm">{until}</span>}
+			</div>
+		</div>
+	</li>
+);
+
+// The stamp card first, then every coupon: the shop's, then the stamp card's.
 export function Coupons({ t, stamps, given = [] }) {
 	const per = stamps?.per ?? 10;
+	const full = Math.max(0, stamps?.coupons ?? 0);
 	return (
 		<main className="page">
-			<h1 className="h">{t("coupons")}</h1>
-			{/* Coupons the shop gave, first and dark (mockup G3, 2026-12-24). */}
-			{given.map((g) => (
-				<div className="cp gift" key={g.id}>
-					<div className="v num">฿{Number(g.amount)}</div>
-					<div className="b">
-						<strong className="mm">{t("given_title")}</strong>
-						{g.note && <span className="mm">{g.note}</span>}
-						{g.expires_on && <span className="mm">{t("until", { d: dayMonth(g.expires_on) })}</span>}
-					</div>
-				</div>
-			))}
-			<div style={{ display: "flex", justifyContent: "center", padding: "6px 0 40px" }}>
-				<StampCard t={t} stamps={stamps} />
-			</div>
-			{stamps?.coupons > 0 ? (
-				Array.from({ length: stamps.coupons }, (_, i) => (
-					<div className="cp" key={i}>
-						<div className="v num">฿{stamps.value}</div>
-						<div className="b">
-							<strong className="mm">{t("coupon_card", { v: stamps.value })}</strong>
-							<span className="mm">{t("coupon_rule")}</span>
-						</div>
-					</div>
-				))
+			<h1 className="h">{t("stamp_card")}</h1>
+			<StampCard t={t} stamps={stamps} flat />
+			<h2 className="h second">{t("coupons")}</h2>
+			{given.length + full > 0 ? (
+				<>
+					<ul className="cpns">
+						{given.map((g) => (
+							<Coupon key={g.id} value={couponText(g)} title={g.note || t("coupon_card", { v: couponText(g) })} until={g.expires_on && t("until", { d: dayMonth(g.expires_on) })} />
+						))}
+						{Array.from({ length: full }, (_, i) => (
+							<Coupon key={i} value={couponText({ amount: stamps.value, percent: stamps.percent })} title={t("stamp_full", { n: per })} />
+						))}
+					</ul>
+					<p className="cpnote mm">{t("coupon_rule")}</p>
+				</>
 			) : (
 				<p className="card mm" style={{ fontSize: 13.5, fontWeight: 600 }}>
 					{t("coupons_none", { left: per - (stamps?.card ?? 0) })}
 				</p>
 			)}
-			{stamps?.used > 0 && (
-				<p className="mm" style={{ fontSize: 12.5, color: "#5d5145", fontWeight: 600, textAlign: "center", marginTop: 14 }}>
-					{t("coupons_used", { n: stamps.used })}
-				</p>
-			)}
+			{stamps?.used > 0 && <p className="cpnote mm">{t("coupons_used", { n: stamps.used })}</p>}
 		</main>
 	);
 }

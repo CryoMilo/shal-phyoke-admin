@@ -1,5 +1,6 @@
 import { supabase } from "../services/supabase";
 import { run, ApiError } from "./client";
+import { countedShared } from "../utils/menuAvailabilityUtils";
 
 // Fields screens add to an item; not menu_items columns (combo steps are saved with saveComboSteps).
 const withoutUiFields = (menuData) => {
@@ -99,13 +100,14 @@ export const listMenuItems = async () => {
 
 // Puts stock_left() on the menu. A dish: `left` (null: not counted, or cooking), `kept` for app orders,
 // `cook_until` while something in it cooks, `out`: "today" or "soon" (ran out, nobody has answered yet).
-// It has what its scarcest counted item has: its shared items, else itself.
+// It has what its scarcest counted item has: its counted shared items, else itself (as stock_sources does).
 export const withStock = (menu, rows) => {
 	const by = Object.fromEntries((rows ?? []).map((r) => [`${r.kind}:${r.source_id}`, r]));
 	const usesOf = Object.fromEntries((menu.shared ?? []).map((s) => [s.id, s.uses ?? {}]));
 	const dish = (item) => {
-		const sources = item.shared_ids?.length
-			? item.shared_ids.map((s) => [by[`shared:${s}`], usesOf[s]?.[item.id] ?? 1])
+		const via = countedShared(item, menu.shared);
+		const sources = via.length
+			? via.map((s) => [by[`shared:${s.id}`], usesOf[s.id]?.[item.id] ?? 1])
 			: [[by[`dish:${item.id}`], 1]];
 		const counted = sources.filter(([r]) => r).map(([r, uses]) => ({ r, left: Math.floor(r.left / uses), kept: Math.floor(r.kept / uses) }));
 		const cooking = counted.filter((c) => c.r.state === "cooking").map((c) => c.r.cook_until);

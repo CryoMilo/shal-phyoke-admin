@@ -38,9 +38,12 @@ describe("toFormValues", () => {
 });
 
 describe("toPayload", () => {
-	it("never sends the dropped or untouched fields", () => {
+	it("sends the stock check switch, never the untouched fields or the count", () => {
 		const p = toPayload({ ...toFormValues(stored), taste_profile: "x", sensitive_ingredients: "y", requires_stock_check: false });
-		for (const k of ["taste_profile", "sensitive_ingredients", "requires_stock_check", "extras", "available_extras", "combo_steps", "id"]) expect(p).not.toHaveProperty(k);
+		expect(p.requires_stock_check).toBe(false);
+		expect(toFormValues({ ...stored, left: 4 })).toMatchObject({ requires_stock_check: true, left: "4" });
+		expect(toFormValues(stored).left).toBe("");
+		for (const k of ["taste_profile", "sensitive_ingredients", "left", "extras", "available_extras", "combo_steps", "id"]) expect(p).not.toHaveProperty(k);
 	});
 
 	it("splits search words on commas and marks it a regular dish", () => {

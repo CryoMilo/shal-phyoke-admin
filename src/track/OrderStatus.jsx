@@ -178,14 +178,14 @@ function Order({ o, lang, t }) {
 			</div>
 			{Number(o.discount_amount) > 0 && (
 				<div className="tot">
-					<span>{t("discount")}</span>
+					<span>{t("discount") + (o.discount_percent ? ` ${Number(o.discount_percent)}%` : "")}</span>
 					<span>-{money(o.discount_amount)}</span>
 				</div>
 			)}
-			{Number(o.delivery_fee) > 0 && (
+			{(Number(o.delivery_fee) > 0 || o.order_type === "delivery") && (
 				<div className="tot">
 					<span>{t("delivery_fee")}</span>
-					<span>{money(o.delivery_fee)}</span>
+					{Number(o.delivery_fee) > 0 ? <span>{money(o.delivery_fee)}</span> : <span className="free">FREE</span>}
 				</div>
 			)}
 			<div className="tot big">

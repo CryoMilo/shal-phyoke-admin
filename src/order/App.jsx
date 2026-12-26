@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { act, readHistory, readMenu, readState, uploadSlip } from "../api/orderPage";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { act, readHistory, readMark, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
 import { cartExtras, cartLine, cartOver, dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
 import { Nav } from "./components/Nav";
@@ -11,6 +11,7 @@ import { AgainSheet, Orders } from "./screens/Orders";
 import { AskCancel, SureCancel, Cart, Confirming, Coupons, Lapsed, Notice, Pay, Place, Placed, Request, RequestSheet, Waiting, Cancelled } from "./screens/Flow";
 
 const POLL_MS = 3000;
+const MARK_MS = 10_000;
 // The coupon the cart holds: false, "stamp", or a given coupon's id; the page route takes { on, given }.
 const couponBody = (c) => ({ on: c === "stamp", given: c && c !== "stamp" ? c : null });
 const FRESH = { screen: "home", cat: null, cart: [], draftId: null, requestSent: false, browse: false, second: false, coupon: false, gone: [], goneSig: null, over: {}, live: null };
@@ -77,27 +78,72 @@ export default function App({ token }) {
 		return () => clearTimeout(id);
 	}, [toast]);
 
+	const loadHistory = useCallback(() => readHistory(token).then((h) => setHistory(h ?? []), () => {}), [token]);
+	const mark = useRef(null); // the customer's fingerprint the data on screen was read with
 	const load = useCallback(async () => {
+		// Asked before the reads: a change in between only costs one extra read.
+		const asked = readMark(token).catch(() => null);
 		try {
 			const [m, s] = await Promise.all([readMenu(token), readState(token).catch((e) => (e.status === 401 ? null : Promise.reject(e)))]);
 			setMenu(m && s ? m : null);
 			setState(s);
 			setFailed(false);
 			// My orders is extra: a failed read only hides the clock.
-			readHistory(token).then((h) => setHistory(h ?? []), () => {});
+			loadHistory();
+			mark.current = await asked;
 		} catch {
 			setFailed(true);
 		}
-	}, [token]);
+	}, [token, loadHistory]);
 	useEffect(() => {
 		load();
 	}, [load]);
 
 	const screen = menu === undefined ? "loading" : screenFor(state, menu, local, now);
 
+	// The page has moved under the top bar: the shadow goes under the category tabs once they stick to it, else under the bar.
+	const [shade, setShade] = useState("");
+	useEffect(() => {
+		const look = () => {
+			const tabs = document.querySelector(".tabs");
+			if (tabs) setShade(tabs.getBoundingClientRect().top <= 62 && window.scrollY > 0 ? " shade-tabs" : "");
+			else setShade(window.scrollY > 0 ? " shade-nav" : "");
+		};
+		look();
+		window.addEventListener("scroll", look, { passive: true });
+		return () => window.removeEventListener("scroll", look);
+	}, [screen]);
+
+	// The shop merged this customer or gave a coupon: Your Picks, coupons, name and saved place show by themselves (Damian, 2026-12-26).
+	// A tiny question every 10 s while the app is on screen; the data is read again only when the answer differs.
+	const loaded = !!menu;
+	useEffect(() => {
+		if (!loaded) return;
+		const ask = async () => {
+			if (document.visibilityState !== "visible") return;
+			try {
+				const next = await readMark(token);
+				if (!next || next === mark.current) return;
+				const [m, s] = await Promise.all([readMenu(token), readState(token)]);
+				if (!m || !s) return;
+				setMenu(m);
+				setState(s);
+				loadHistory();
+				mark.current = next;
+			} catch {
+				/* the next one tries again */
+			}
+		};
+		const id = setInterval(ask, MARK_MS);
+		document.addEventListener("visibilitychange", ask);
+		return () => {
+			clearInterval(id);
+			document.removeEventListener("visibilitychange", ask);
+		};
+	}, [loaded, token, loadHistory]);
+
 	// Ongoing orders move on their own: read the history again on Home and My orders, and on coming back to the window.
 	// shortcut: the count is read on open and return, not live; poll if customers leave Home open while waiting.
-	const loadHistory = useCallback(() => readHistory(token).then((h) => setHistory(h ?? []), () => {}), [token]);
 	const showsOngoing = screen === "home" || screen === "orders";
 	useEffect(() => {
 		if (!showsOngoing) return;
@@ -442,7 +488,7 @@ export default function App({ token }) {
 
 	const menuScreen = screen === "home" || screen === "category";
 	return (
-		<div className={`app${screen === "placed" ? " full" : ""}`}>
+		<div className={`app${screen === "placed" ? " full" : ""}${shade}`}>
 			{screen !== "placed" && <Nav {...navProps} />}
 			{checking && screen !== "confirming" && screen !== "waiting" && (
 				<button className="checking mm" onClick={() => patch({ browse: false })}>

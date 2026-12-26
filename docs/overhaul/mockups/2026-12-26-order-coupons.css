@@ -1,0 +1,36 @@
+.cl-list{display:grid;gap:16px;margin-top:16px}
+.rule,.used{margin:16px 0 0;text-align:center;font-size:12.5px;font-weight:600;color:var(--mut)}
+.flat .sc{transform:none;margin-top:28px}
+.flat .sc .dots i img{opacity:.85;filter:grayscale(1) contrast(1.15)}
+.used{margin-top:22px}
+.amt{display:grid;justify-items:center;line-height:1}.amt b{font-size:32px;font-weight:800;letter-spacing:-.03em}.amt i{font-style:normal;font-weight:800;font-size:15px;letter-spacing:.14em;margin:5px 0 0 .14em}
+.cl-list strong{display:block;font-weight:800;font-size:16px;line-height:1.65;text-wrap:balance}
+.cl{width:34px;height:34px;mix-blend-mode:multiply}
+.cw{filter:drop-shadow(1.7px 0 0 #1f1a14) drop-shadow(-1.7px 0 0 #1f1a14) drop-shadow(0 1.7px 0 #1f1a14) drop-shadow(0 -1.7px 0 #1f1a14) drop-shadow(4px 4px 0 #1f1a14);margin:0 2px}
+/* A torn ticket */
+.ca{display:grid;grid-template-columns:112px 1fr;min-height:112px;background:linear-gradient(90deg,var(--y) 112px,var(--card) 0);
+--m:radial-gradient(circle 11px at 112px 0,#0000 97%,#000),radial-gradient(circle 11px at 112px 100%,#0000 97%,#000),radial-gradient(circle 5px at 0 50%,#0000 95%,#000) 0 0/100% 16px round,radial-gradient(circle 5px at 100% 50%,#0000 95%,#000) 0 0/100% 16px round;-webkit-mask:var(--m);mask:var(--m);-webkit-mask-composite:source-in;mask-composite:intersect}
+.ca .stub{display:grid;place-items:center;position:relative;padding-left:6px}
+.ca .stub::after{content:"";position:absolute;right:-1.5px;top:16px;bottom:16px;border-right:3px dotted var(--ink)}
+.ca .bd{padding:14px 20px 12px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.ca .ft{display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--mut)}.ca .ft .cl{margin-left:auto}
+/* B cut-out */
+.cb{position:relative;border:2.5px dashed var(--ink);padding:7px;background:var(--card)}
+.snip{position:absolute;left:18px;top:-13px;width:24px;height:24px;background:var(--paper);padding:0 3px;box-sizing:content-box}
+.cb .in{background:var(--y);border:2px solid var(--ink);padding:14px 16px 12px;text-align:center}
+.cb .row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;border-top:2px solid var(--ink);padding-top:10px;font-size:13px;font-weight:600}
+.cb .amt{display:flex;align-items:baseline;gap:7px}.cb .amt i{margin:0}
+/* C same family as the stamp card */
+.cc{display:grid;grid-template-columns:86px 1fr 84px;align-items:center;min-height:116px;background:#5d6264;color:#fff;border-radius:10px;overflow:hidden}
+.cc .wv{align-self:stretch;background:var(--y);clip-path:ellipse(100% 75% at 0 50%);display:grid;place-items:center;padding-right:10px}
+.cc .cl{width:60px;height:60px}
+.cc .bd{padding:12px 6px 12px 10px}.cc .bd strong{font-size:15px}.cc .bd span{font-size:12.5px;font-weight:600;color:#f1ede4}
+.burst2{width:76px;height:76px;background:var(--y);color:var(--ink);display:grid;place-items:center;text-align:center;font-size:16px;line-height:1.05;clip-path:polygon(50% 0,59% 12%,73% 5%,76% 20%,91% 19%,87% 34%,100% 42%,90% 53%,97% 67%,82% 71%,80% 86%,66% 83%,57% 97%,46% 88%,33% 96%,27% 82%,12% 83%,14% 68%,1% 60%,11% 49%,3% 35%,17% 30%,16% 15%,31% 17%,38% 3%)}
+.burst2 b{font-weight:800}
+.ca{--m:radial-gradient(circle 12px at 112px 0,#0000 97%,#000),radial-gradient(circle 12px at 112px 100%,#0000 97%,#000),radial-gradient(circle 7.5px at 0 50%,#0000 96%,#000) 0 0/100% 24px round,radial-gradient(circle 7.5px at 100% 50%,#0000 96%,#000) 0 0/100% 24px round;min-height:120px}
+.ca .stub{align-content:center;gap:2px;padding-left:8px}.ca .stub .cl{width:42px;height:42px}.ca .amt b{font-size:30px}
+.ca .stub::after{top:18px;bottom:18px}
+.ca .bd{justify-content:center;gap:4px;padding:14px 22px 14px 20px}.ca .bd span{font-size:13px;font-weight:600;color:var(--mut)}
+.flat .sc{margin-top:16px}
+.h.second{margin-top:36px}
+.used{margin-top:6px}

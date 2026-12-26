@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, Minus, Plus } from "lucide-react";
 import { useShellHeader } from "../shell/useShellHeader";
 import { TopBarAction } from "../shell/TopBarAction";
-import { BOT_NAMES } from "../../../supabase/functions/telegram/templates.ts";
+import { BOLD_LINE, BOT_NAMES } from "../../../supabase/functions/telegram/templates.ts";
 import latte from "../../assets/bots/latte.png";
 import cocoa from "../../assets/bots/cocoa.png";
 import mint from "../../assets/bots/mint.png";
@@ -208,7 +208,8 @@ export const TelegramPreview = ({ bot, text, button, time }) => (
 		<div className="min-w-0 max-w-[270px]">
 			<div className="whitespace-pre-wrap break-words rounded-xl rounded-bl-sm bg-white px-2.5 pb-1.5 pt-[7px] text-[13px] leading-[1.45] shadow-[0_1px_1px_oklch(0%_0_0/.08)]">
 				<div className="mb-0.5 text-[12.5px] font-semibold text-[oklch(55%_0.13_60)]">{BOT_NAMES[bot]}</div>
-				{text}
+				{/* split keeps the bold lines at the odd places */}
+				{text.split(BOLD_LINE).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}
 				<div className="mt-0.5 text-right text-[11px] text-muted">{time}</div>
 			</div>
 			{button && (
