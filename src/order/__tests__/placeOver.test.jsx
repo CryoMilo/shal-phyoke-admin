@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({ act: vi.fn() }));
 vi.mock("../../api/orderPage", () => ({
 	readMenu: async () => ({ pillow_on: true, hours: { 0: { on: true, from: "00:00", to: "23:59" } }, places: [], picks: [], popular: [], cart_extras: [], home: { banners: [] }, items: [pal] }),
 	readState: async () => ({ draft, name: "Ma Thida", given: [], stamps: { per: 10, card: 0, coupons: 0 } }),
+	readMark: async () => "mark",
 	readHistory: async () => [],
 	act: api.act,
 	uploadSlip: vi.fn(),

@@ -24,6 +24,13 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='type'][value.value=/^(date|time|month|week|datetime-local)$/]",
+          message: "Use DateField, TimeField or DatePicker from components/ui, never the browser's own picker.",
+        },
+      ],
     },
   },
   // Every Supabase call lives in src/api (Phase 4 data layer); screens use src/queries.

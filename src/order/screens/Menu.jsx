@@ -4,6 +4,7 @@ import { foldGroups } from "../../utils/menuGroups";
 import { waitMin } from "../../utils/waitingTimeUtils";
 import { pictureUrl } from "../../api/orderPage";
 import { PICKS, addCap, catOf, catTitle, dishMove, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
+import { couponText } from "../../utils/couponUtils";
 
 // A poster tile (approved mockup B, 2026-12-24): title on top, the cut-out dish rising from the bottom, on one flat colour.
 // Without a picture (none set, or it fails to load) it is a short tile with only its title.
@@ -99,7 +100,7 @@ export function Home({ t, lang, items, cats, picks = [], stamps, open, part, bro
 				</span>
 				<p className="num">
 					{t("stamps", { n: stamps?.card ?? 0, of: per })}
-					<span className="mm">{stamps?.coupons > 0 ? t("coupon_ready", { n: stamps.coupons, v: stamps.value }) : t("stamps_sub", { per: 100 })}</span>
+					<span className="mm">{stamps?.coupons > 0 ? t("coupon_ready", { n: stamps.coupons, v: couponText({ amount: stamps.value, percent: stamps.percent }) }) : t("stamps_sub", { per: 100 })}</span>
 				</p>
 				<Icon name="right" />
 			</button>

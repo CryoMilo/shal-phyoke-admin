@@ -5,9 +5,10 @@ import { useFormContext } from "react-hook-form";
 import MenuItemEditor from "../MenuItemEditor";
 import { useMenuItemEditor } from "../useMenuItemEditor";
 
-const { state, navigate, update, create, removeImage, saveSteps, toastError } = vi.hoisted(() => ({
+const { state, navigate, update, create, removeImage, saveSteps, setStock, toastError } = vi.hoisted(() => ({
 	state: { itemId: "m1", kind: undefined, outlet: null, blocker: null, menu: null },
 	saveSteps: vi.fn(() => Promise.resolve()),
+	setStock: vi.fn(() => Promise.resolve()),
 	toastError: vi.fn(),
 	navigate: vi.fn(),
 	update: vi.fn(() => Promise.resolve({ id: "m1" })),
@@ -34,6 +35,7 @@ vi.mock("../../../queries/menu", () => ({
 	useUpdateMenuItem: () => ({ mutateAsync: update, isPending: false }),
 	useCreateMenuItem: () => ({ mutateAsync: create, isPending: false }),
 	useSaveComboSteps: () => ({ mutateAsync: saveSteps, isPending: false }),
+	useSetDishStock: () => ({ mutateAsync: setStock, isPending: false }),
 }));
 vi.mock("../../../utils/toastUtils", () => ({ showToast: { error: toastError, success: vi.fn() } }));
 vi.mock("../../../api/storage", () => ({ removeImageByUrl: removeImage }));
@@ -65,6 +67,29 @@ describe("MenuItemEditor", () => {
 		render(<MenuItemEditor />);
 		expect(screen.getByText("This item isn't on the menu")).toBeTruthy();
 		expect(screen.getByRole("link", { name: "Back to Menu" }).getAttribute("href")).toBe("/regular-menu");
+	});
+
+	it("saves Left today only when it was changed and Stock check is on", async () => {
+		state.menu = { items: [{ ...DISH, requires_stock_check: true, left: 4 }], archived: [], isPending: false };
+		state.outlet = <Grab />;
+		const saveWith = async (values) => {
+			vi.clearAllMocks();
+			cleanup();
+			render(<MenuItemEditor />);
+			await act(async () => {
+				for (const [k, v] of Object.entries(values)) form.setValue(k, v, { shouldDirty: true });
+				await api.save();
+			});
+			expect(update).toHaveBeenCalled();
+		};
+		await saveWith({ left: "9" });
+		expect(setStock).toHaveBeenCalledWith({ id: "m1", count: 9 });
+		await saveWith({ left: "" });
+		expect(setStock).toHaveBeenCalledWith({ id: "m1", count: null });
+		await saveWith({ name_english: "Soup" });
+		expect(setStock).not.toHaveBeenCalled();
+		await saveWith({ left: "9", requires_stock_check: false });
+		expect(setStock).not.toHaveBeenCalled();
 	});
 
 	it("keeps the draft while hopping between the dish's pages", () => {

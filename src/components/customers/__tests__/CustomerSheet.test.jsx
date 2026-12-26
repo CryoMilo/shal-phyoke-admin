@@ -125,15 +125,40 @@ describe("CustomerSheet: coupons (mockup G1–G2, 2026-12-24)", () => {
 		show();
 		await click("Give coupon");
 		fireEvent.click(screen.getByRole("radio", { name: "฿100" }));
-		fireEvent.change(screen.getByLabelText("Note (optional, the customer sees it)"), { target: { value: "Thank you for 1 year" } });
+		fireEvent.change(screen.getByLabelText("Note (the coupon's headline)"), { target: { value: "Thank you for 1 year" } });
 		await click("Give ฿100 coupon");
-		expect(give).toHaveBeenCalledWith({ customerId: "c1", amount: 100, note: "Thank you for 1 year", expires: null });
+		expect(give).toHaveBeenCalledWith({ customerId: "c1", amount: 100, percent: false, note: "Thank you for 1 year", expires: null });
+	});
+	it("gives a percent coupon", async () => {
+		show();
+		await click("Give coupon");
+		fireEvent.click(screen.getByRole("radio", { name: "% off" }));
+		expect(screen.getByText("On ฿300 of food, that's ฿30 off")).toBeTruthy();
+		fireEvent.click(screen.getByRole("radio", { name: "20%" }));
+		await click("Give 20% coupon");
+		expect(give).toHaveBeenCalledWith({ customerId: "c1", amount: 20, percent: true, note: "", expires: null });
+	});
+	it("the end date uses our own calendar, not the browser's", async () => {
+		show();
+		await click("Give coupon");
+		expect(document.querySelector("input[type=date]")).toBeNull();
+		await click("Ends (optional): No end date");
+		expect(screen.getByRole("dialog", { name: "Ends (optional)" })).toBeTruthy();
+	});
+	it("no more than 100%", async () => {
+		show();
+		await click("Give coupon");
+		fireEvent.click(screen.getByRole("radio", { name: "% off" }));
+		fireEvent.click(screen.getByRole("radio", { name: "Other" }));
+		fireEvent.change(screen.getByLabelText("Percent off"), { target: { value: "101" } });
+		expect(screen.getByText("A whole number, 1 to 100")).toBeTruthy();
+		expect(screen.getByRole("button", { name: /^Give …/ }).disabled).toBe(true);
 	});
 	it("Other with 12.5 keeps Give disabled", async () => {
 		show();
 		await click("Give coupon");
 		fireEvent.click(screen.getByRole("radio", { name: "Other" }));
 		fireEvent.change(screen.getByLabelText("Amount off"), { target: { value: "12.5" } });
-		expect(screen.getByRole("button", { name: /^Give ฿/ }).disabled).toBe(true);
+		expect(screen.getByRole("button", { name: /^Give …/ }).disabled).toBe(true);
 	});
 });

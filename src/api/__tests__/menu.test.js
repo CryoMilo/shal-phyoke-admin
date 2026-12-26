@@ -27,7 +27,7 @@ describe("api/menu listMenuItems", () => {
 			],
 			shared_items: [
 				{ id: "s-drum", name_burmese: "ကြက်ပေါင်", name_english: "Drumsticks", in_stock: false },
-				{ id: "s-dough", name_burmese: "အီကြာ", name_english: "Dough stick", in_stock: true },
+				{ id: "s-dough", name_burmese: "အီကြာ", name_english: "Dough stick", in_stock: true, counted: true },
 			],
 			menu_item_shared_items: [
 				{ menu_item_id: "d", shared_item_id: "s-drum" },
@@ -61,6 +61,10 @@ describe("api/menu listMenuItems", () => {
 		expect(by("b")).toMatchObject({ left: 0, kept: 2, out: "today" });
 		expect(by("e")).toMatchObject({ left: null, kept: 0, cook_until: null, out: null });
 		expect(shared("s-dough")).toMatchObject({ left: 5, uses: { a: 1, d: 2 } });
+	});
+	it("a dish whose shared items are not counted counts itself", async () => {
+		expect((await counted(row("dish", "t", 3))).by("t").left).toBe(3);
+		expect((await counted(row("dish", "a", 3))).by("a").left).toBeNull(); // the dough stick is counted: its count is asked
 	});
 	it("while an item cooks its dishes can be sold; ran out and not answered yet, they can't", async () => {
 		const until = "2026-12-25T10:00:00Z";

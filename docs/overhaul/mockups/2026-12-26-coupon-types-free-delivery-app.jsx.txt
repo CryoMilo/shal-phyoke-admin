@@ -1,0 +1,24 @@
+import { createRoot } from "react-dom/client";
+import { STRINGS } from "/Users/damianaung/Code/shal-phyoke-admin/src/order/i18n.js";
+import { Nav } from "/Users/damianaung/Code/shal-phyoke-admin/src/order/components/Nav.jsx";
+import { StampCard } from "/Users/damianaung/Code/shal-phyoke-admin/src/order/components/StampCard.jsx";
+import { Coupons } from "/Users/damianaung/Code/shal-phyoke-admin/src/order/screens/Flow.jsx";
+import { Ticket } from "/Users/damianaung/Code/shal-phyoke-admin/src/order/components/Ticket.jsx";
+import { ticketRows } from "/Users/damianaung/Code/shal-phyoke-admin/src/order/logic.js";
+import "/Users/damianaung/Code/shal-phyoke-admin/src/order/order.css";
+const hs=location.hash.slice(1);const v=hs==="F"?"F":"A";document.documentElement.lang="my";document.body.className="v"+v;
+const t=(k,x={})=>(STRINGS.my[k]??k).replace(/\{(\w+)\}/g,(_,n)=>x[n]??"");
+const stamps={card:7,per:10,value:69,coupons:1,used:2};
+const given=[{id:1,amount:100,note:"အမြဲအားပေးလို့ ကျေးဇူးအများကြီးတင်ပါတယ် 🙏🏼",expires_on:"2027-01-31"},{id:2,amount:50,note:null}];
+const list=[{a:"10%",h:"မွေးနေ့ လက်ဆောင်ပါ 🎂",d:"31 Jan အထိ"},{a:"฿100",h:given[0].note},{a:"฿69",h:"Stamp 10 ခု ပြည့်ပါပြီ"}];
+const Logo=()=><img className="cl" src="/logo.svg" alt=""/>;
+const Sc=()=><svg className="snip" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>;
+const Amt=({a})=><div className="amt num"><b>{a}</b><i>OFF</i></div>;
+const C=({c})=>v==="A"?<div className="cw"><div className="ca"><div className="stub"><Logo/><Amt a={c.a}/></div><div className="bd"><strong className="mm">{c.h}</strong>{c.d&&<span className="mm">{c.d}</span>}</div></div></div>
+:v==="B"?<div className="cb"><Sc/><div className="in"><strong className="mm">{c.h}</strong><div className="row"><Amt a={c.a}/>{c.d&&<span className="mm">{c.d}</span>}<Logo/></div></div></div>
+:<div className="cw"><div className="cc"><div className="wv"><Logo/></div><div className="bd"><strong className="mm">{c.h}</strong>{c.d&&<span className="mm">{c.d}</span>}</div><div className="burst2 num"><b>฿{c.a}<br/>OFF</b></div></div></div>;
+const tk={state:{quote:{subtotal:300,discount:30,delivery_fee:0,total:270,lines:[{quantity:2,name_burmese:"မုန့်ဟင်းခါး",line_total:300}]},draft:{fulfilment:"delivery",address:"Rich Park, B",pay:"promptpay"}}};
+createRoot(document.getElementById("r")).render(<div className="app"><Nav t={t} lang="my" setLang={()=>{}} coupons={3} onBack={()=>{}}/>{v==="F"?<main className="page"><p className="cap">Address step</p><div className="pgrp"><button className="pg-h"><span className="mmn">Rich Park</span><span className="free">FREE</span></button></div><div className="pgrp"><button className="pg-h"><span className="mmn">Rye A</span><span className="num">฿10</span></button></div>
+<p className="cap">Cart, order placed and status page</p><div className="card"><div className="tot"><span className="mm">{t("food")}</span><span className="num">฿300</span></div><div className="tot"><span className="mm">{t("discount")} 10%</span><span className="num">−฿30</span></div><div className="tot"><span className="mm">{t("delivery")}</span><span className="free">FREE</span></div><div className="tot big"><span className="mm">{t("total")}</span><span className="num">฿270</span></div></div>
+<p className="cap">Slip and print: no delivery line</p><Ticket {...tk}/></main>:<main className="page"><h1 className="h">Your Stamp Card</h1><div className="flat"><StampCard t={t} stamps={stamps}/></div><h2 className="h second">{t("coupons")}</h2><div className="cl-list">{list.map((c,i)=><C key={i} c={c}/>)}</div><p className="rule mm">{t("coupon_rule")}</p><p className="used mm">{t("coupons_used",{n:2})}</p></main>}</div>);
+const fix=()=>document.querySelectorAll("img").forEach(i=>{if(i.getAttribute("src")==="/logo.svg")i.src="file:///Users/damianaung/Code/shal-phyoke-admin/public/logo.svg"});setTimeout(fix,60);setTimeout(fix,900);

@@ -4,6 +4,7 @@ import { Pause, Plus, Trash2 } from "lucide-react";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { fieldBox } from "../ui/fieldStyles";
+import { Segmented } from "../ui/Segmented";
 import { useOrderPage, useSaveOrderPage } from "../../queries/pillow";
 import { DEFAULT_CLOCK, DEFAULT_FEES } from "./orderPageSettings";
 
@@ -73,7 +74,7 @@ export const PauseSheet = ({ open, onClose }) => {
 	);
 };
 
-const NumberRow = ({ title, sub, prefix, value, onChange }) => (
+const NumberRow = ({ title, sub, prefix, suffix, value, onChange }) => (
 	<label className="flex items-center gap-3 border-b border-base-300 px-4 py-2.5 last:border-b-0">
 		<span className="min-w-0 flex-1 text-[15px] font-semibold">
 			{title}
@@ -83,18 +84,19 @@ const NumberRow = ({ title, sub, prefix, value, onChange }) => (
 		<span className="w-20 flex-none">
 			<input aria-label={title} inputMode="numeric" className={`${fieldBox(false)} text-right tabular-nums`} value={value} onChange={(e) => onChange(numberIn(e.target.value))} />
 		</span>
+		{suffix && <span className="text-muted">{suffix}</span>}
 	</label>
 );
 
 // S5: the three numbers the stamp card uses, with the card as the order page draws it.
 export const StampsSheet = ({ open, onClose }) => {
 	const { page, save, put } = useSave(onClose);
-	const [v, setV] = useState({ per: "", stamps: "", value: "" });
+	const [v, setV] = useState({ per: "", stamps: "", value: "", type: "fixed" });
 	useEffect(() => {
-		if (open) setV({ per: String(page.stamp_per ?? 100), stamps: String(page.coupon_stamps ?? 10), value: String(page.coupon_value ?? 69) });
-	}, [open, page.stamp_per, page.coupon_stamps, page.coupon_value]);
+		if (open) setV({ per: String(page.stamp_per ?? 100), stamps: String(page.coupon_stamps ?? 10), value: String(page.coupon_value ?? 69), type: page.coupon_percent ? "percent" : "fixed" });
+	}, [open, page.stamp_per, page.coupon_stamps, page.coupon_value, page.coupon_percent]);
 	const n = (k) => Number(v[k] || 0);
-	const ok = n("per") > 0 && n("stamps") > 0 && n("stamps") <= 30 && n("value") > 0;
+	const ok = n("per") > 0 && n("stamps") > 0 && n("stamps") <= 30 && n("value") > 0 && (v.type === "fixed" || n("value") <= 100);
 	const shown = Math.min(n("stamps"), 30);
 	return (
 		<Sheet
@@ -103,15 +105,28 @@ export const StampsSheet = ({ open, onClose }) => {
 			title="Stamps & coupon"
 			description="For orders from the order page. Food only; the delivery fee earns nothing."
 			footer={
-				<Button className="w-full" disabled={!ok} loading={save.isPending} onClick={() => put({ stamp_per: n("per"), coupon_stamps: n("stamps"), coupon_value: n("value") })}>
+				<Button className="w-full" disabled={!ok} loading={save.isPending} onClick={() => put({ stamp_per: n("per"), coupon_stamps: n("stamps"), coupon_value: n("value"), coupon_percent: v.type === "percent" })}>
 					Save
 				</Button>
 			}>
 			<div className="overflow-hidden rounded-xl border border-base-300">
 				<NumberRow title="One stamp for every" sub="Spent on food in one order" prefix="฿" value={v.per} onChange={(per) => setV({ ...v, per })} />
 				<NumberRow title="Stamps for a coupon" sub="A full card" value={v.stamps} onChange={(stamps) => setV({ ...v, stamps })} />
-				<NumberRow title="Coupon value" sub="Taken off one order" prefix="฿" value={v.value} onChange={(value) => setV({ ...v, value })} />
+				<div className="border-b border-base-300 px-4 py-3">
+					<p className="mb-2 text-[15px] font-semibold">Coupon type</p>
+					{/* A new type starts with an empty value, so ฿69 never turns into 69%. */}
+					<Segmented
+						options={[
+							{ value: "fixed", label: "฿ off" },
+							{ value: "percent", label: "% off" },
+						]}
+						value={v.type}
+						onChange={(type) => type !== v.type && setV({ ...v, type, value: "" })}
+					/>
+				</div>
+				<NumberRow title="Coupon value" sub="Taken off the food in one order" prefix={v.type === "fixed" && "฿"} suffix={v.type === "percent" && "%"} value={v.value} onChange={(value) => setV({ ...v, value })} />
 			</div>
+			<p className="mx-0.5 mt-3 text-[13px] text-muted">Unused stamp coupons change to the new value too.</p>
 			<div className="mb-1.5 mt-4 text-xs font-semibold text-muted">On the order page</div>
 			<div className="rounded-xl bg-base-200 p-3">
 				<div className="flex flex-wrap gap-1.5" aria-hidden>

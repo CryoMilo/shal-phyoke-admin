@@ -1,0 +1,15 @@
+*{animation:none!important}
+/* all options: plain page, no dots */
+.vA,.vB,.vC,.vA .tabs,.vB .tabs,.vC .tabs{background:var(--paper)}
+/* A: the bar is part of the page; a soft shadow only once the page has moved */
+.vA .nav{background:var(--paper);border-bottom:0}
+.vA .tabs,.vB .tabs{top:62px}
+.vA.scrolled:not(:has(.tabs)) .nav,.vA.scrolled .tabs{box-shadow:0 10px 14px -10px rgba(58,38,10,.38)}
+/* B: solid yellow bar, no line */
+.vB .nav{background:var(--y);border-bottom:0}
+.vB.scrolled:not(:has(.tabs)) .nav,.vB.scrolled .tabs{box-shadow:0 10px 14px -10px rgba(58,38,10,.38)}
+/* C: a floating card, the same outline and shadow as the other cards */
+.vC .nav{top:10px;margin:10px 16px 0;height:58px;border:var(--b);border-radius:16px;box-shadow:var(--sh);padding:0 9px}
+.vC .bnr{margin:0 0 14px;border:var(--b);border-radius:16px;box-shadow:var(--sh)}
+.vC .nav::before{content:"";position:absolute;z-index:-1;left:-19px;right:-19px;top:-13px;height:12px;background:var(--paper)}
+.vC .tabs{top:68px;padding-top:14px}

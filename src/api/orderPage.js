@@ -30,6 +30,13 @@ export async function readHistory(token) {
 	return data;
 }
 
+// A fingerprint of this customer (who the chat is, their orders, their coupons): it differs once the shop merges them or gives a coupon.
+export async function readMark(token) {
+	const { data, error } = await client.rpc("order_page_mark", { p_token: token });
+	if (error) throw error;
+	return data;
+}
+
 async function call(path, init) {
 	const res = await fetch(`${PAGE}/${path}`, { method: "POST", ...init });
 	const body = await res.json().catch(() => null);

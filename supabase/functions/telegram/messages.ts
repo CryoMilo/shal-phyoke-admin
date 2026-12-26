@@ -1,7 +1,7 @@
 // What each bot says (docs/overhaul/2026-12-15-telegram-alerts-design.md). Pure: no Deno or network, so vitest tests it.
 // Latte = Bolt (a delivery with a ride link), Cocoa = in-house delivery, Mint = money, Wobble = trouble.
 // The wording lives in templates.ts (editable in Settings); this file picks the message and fills its blanks.
-import { type Bot, type Chat, type TelegramSettings, groupOf, isOn, render, template, textFor, unknownBlanks } from "./templates.ts";
+import { BOLD_LINE, type Bot, type Chat, type TelegramSettings, groupOf, isOn, render, template, textFor, unknownBlanks } from "./templates.ts";
 
 export type { Bot };
 export type Outgoing = { bot: Bot; chat: Chat; text: string; photo?: string; button?: { text: string; url: string } };
@@ -9,6 +9,7 @@ type Row = Record<string, unknown>;
 
 const esc = (v: unknown) =>
 	String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const bold = (escaped: string) => escaped.replace(BOLD_LINE, "<b>$1</b>");
 const no = (o: Row) => `#${String(o.order_number ?? "").split("-").pop()}`;
 const baht = (v: unknown) => {
 	const n = Number(v ?? 0);
@@ -146,7 +147,7 @@ export const buildMessages = (
 		const raw = str(x.text);
 		if (!BOTS.includes(bot) || (chat !== "admin" && chat !== "staff") || !raw.trim()) return [];
 		if (tpl && unknownBlanks(raw, tpl.blanks).length) return [];
-		const body = esc(tpl ? render(raw, tpl.sample) : raw);
+		const body = tpl ? bold(esc(render(raw, tpl.sample))) : esc(raw);
 		if (event.kind === "scheduled") return [{ bot, chat, text: body }];
 		const button = tpl && ["ride_added", "ride_updated", "bolt_out"].includes(tpl.key) ? { button: { text: "Bolt link", url: "https://bolt.eu" } } : {};
 		return [{ bot, chat: "admin", text: `🧪 Test\n\n${body}`, ...button }];
@@ -155,7 +156,7 @@ export const buildMessages = (
 	const p = pick(event.kind, o, x);
 	if (!p || !isOn(p.key, settings)) return [];
 	const g = groupOf(p.key)!;
-	const text = esc(render(textFor(p.key, settings), p.values));
+	const text = bold(esc(render(textFor(p.key, settings), p.values)));
 	const more: Partial<Outgoing> = {};
 	if (o.ride_link && ["ride_added", "ride_updated", "bolt_out"].includes(p.key)) more.button = { text: "Bolt link", url: String(o.ride_link) };
 	if (photoUrl && ["bolt_proof", "home_proof", "refund"].includes(p.key)) more.photo = photoUrl;

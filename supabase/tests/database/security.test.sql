@@ -13,7 +13,7 @@ select is((select string_agg(distinct table_name, ', ') from information_schema.
 select is((select array_agg(proname::text order by proname::text) from pg_proc p where pronamespace = 'public'::regnamespace
              and has_function_privilege('anon', p.oid, 'execute')
              and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')),
-  array['get_order_status', 'order_page_history', 'order_page_menu'], 'the public runs only the three link-locked functions');
+  array['get_order_status', 'order_page_history', 'order_page_mark', 'order_page_menu'], 'the public runs only the four link-locked functions');
 select is((select string_agg(proname, ', ') from pg_proc where pronamespace = 'public'::regnamespace and prosecdef
              and coalesce(array_to_string(proconfig, ','), '') !~ 'search_path'),
   null, 'every owner-rights function pins its search path');

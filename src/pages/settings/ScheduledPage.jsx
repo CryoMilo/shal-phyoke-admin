@@ -8,7 +8,7 @@ import { BotFace, Group, Label, Row, SettingsPage } from "../../components/setti
 import { Sheet } from "../../components/ui/Sheet";
 import { Button } from "../../components/ui/Button";
 import { Segmented } from "../../components/ui/Segmented";
-import { fieldBox } from "../../components/ui/fieldStyles";
+import { DateField, TimeField } from "../../components/ui/PickerFields";
 
 const BOTS = ["latte", "cocoa", "mint", "wobble"];
 const tomorrow = () => toBangkokDateString(new Date(Date.now() + 86_400_000));
@@ -92,7 +92,6 @@ const ScheduleSheet = ({ form, onClose }) => {
 		}
 	};
 	const ready = draft.text.trim() && draft.text.length <= 4000 && draft.date && draft.time;
-	const box = `${fieldBox(false)} outline-none`;
 
 	return (
 		<Sheet
@@ -128,12 +127,9 @@ const ScheduleSheet = ({ form, onClose }) => {
 			</div>
 			<Label>To</Label>
 			<Segmented options={Object.entries(GROUP_NAMES).map(([value, label]) => ({ value, label }))} value={draft.chat} onChange={(chat) => set({ chat })} />
-			<Label htmlFor="schedule-date" hint="Bangkok time">
-				When
-			</Label>
-			<div className="flex gap-2">
-				<input id="schedule-date" type="date" aria-label="Date" className={box} value={draft.date} min={toBangkokDateString()} onChange={(e) => set({ date: e.target.value })} />
-				<input type="time" aria-label="Time" className={`${box} !w-[110px] shrink-0`} value={draft.time} onChange={(e) => set({ time: e.target.value })} />
+			<div className="mt-4 flex gap-2">
+				<DateField label="Date" className="min-w-0 flex-1" min={toBangkokDateString()} value={draft.date} onChange={(date) => set({ date })} />
+				<TimeField label="Time" hint="Bangkok time" className="w-[120px] shrink-0" step={1} value={draft.time} onChange={(time) => set({ time })} />
 			</div>
 			{error && <p className="mt-1.5 text-[12.5px] text-error-content">{error}</p>}
 			<Label htmlFor="schedule-text" hint={draft.text.length > 3500 ? `${draft.text.length} / 4000` : undefined}>

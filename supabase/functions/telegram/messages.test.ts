@@ -70,7 +70,7 @@ describe("buildMessages", () => {
 		expect(text("late", home)).toMatch(/^ဟဲ့… Ma Thandar/);
 		const day = text("day_report", null, { day: "2026-12-15", sales: 18420, cash: 9100, qr: 9320, refunds: 296, refund_count: 1, deliveries: 23, expenses: 2150 });
 		expect(day).toContain("ဘော့စ်");
-		expect(day).toContain("ရောင်းရငွေ ฿18,420 ဘတ်");
+		expect(day).toContain("<b>💰 ရောင်းရငွေ · ฿18,420</b>");
 		expect(day).toContain("15 Dec");
 	});
 
@@ -138,16 +138,26 @@ describe("buildMessages", () => {
 		const m = buildMessages({ kind: "cash_gap", extra: { session: "Evening", drawer_counted: 9020, drawer_expected: 9140, bag_counted: 2200, bag_target: 2200, by: "Su Su" } }, null);
 		expect(m.map((x) => [x.bot, x.chat])).toEqual([["mint", "admin"]]);
 		expect(m[0].text).toContain("ညနေပိုင်း");
-		expect(m[0].text).toContain("ရေတွက် ฿9,020 / ရှိရမှာ ฿9,140 (-฿120)");
-		expect(m[0].text).toContain("(฿0)");
+		expect(m[0].text).toContain("<b>💵 အံဆွဲ · -฿120</b>\nရေတွက် - ฿9,020\nရှိရမှာ - ฿9,140\n\n<b>👛 အကြွေအိတ် · ฿0</b>");
 		expect(m[0].text).toContain("ရေတွက်သူ - Su Su");
+	});
+
+	it("cash count gap: no drawer section when only the bag was counted", () => {
+		const t = text("cash_gap", null, { session: "Morning", bag_counted: 2000, bag_target: 2200, by: "Su Su" });
+		expect(t).not.toContain("အံဆွဲ");
+		expect(t).toContain("မကိုက်ဘူး ဘော့စ်</b>\n\n<b>👛 အကြွေအိတ် · -฿200</b>");
+	});
+
+	it("bold is for whole lines of a template: a star in a name or a scheduled message stays a star", () => {
+		expect(text2("ready", { ...home, customer_name: "*Ma* <b>" }, {}, { texts: { home_ready: "*{customer}*\n{customer} *hi* now" } })).toBe("<b>*Ma* &lt;b&gt;</b>\n*Ma* &lt;b&gt; *hi* now");
+		expect(buildMessages({ kind: "scheduled", extra: { bot: "mint", chat: "staff", text: "*hi*" } }, null)[0].text).toBe("*hi*");
 	});
 
 	it("day report: Bolt and in-house money; the missed line only when something was missed", () => {
 		const base = { day: "2026-12-15", sales: 100, cash: 50, qr: 50, refunds: 0, refund_count: 0, deliveries: 3, expenses: 0 };
 		const day = text("day_report", null, { ...base, bolt_count: 2, bolt_fees: 100, bolt_rides: 150, home_count: 1, home_trips: 1, home_fees: 50, home_paid: 20, missed: 0 });
-		expect(day).toContain("Bolt 2 ခု - ပို့ခရ ฿100 / ကားခပေး ฿150 / -฿50");
-		expect(day).toContain("ဆိုင်ကပို့ 1 ခု (1 ခေါက်) - ပို့ခရ ฿50 / ပို့သူပေး ฿20 / +฿30");
+		expect(day).toContain("<b>Bolt 2 ခု · -฿50</b>\nပို့ခရ - ฿100\nကားခပေး - ฿150");
+		expect(day).toContain("<b>ဆိုင်ကပို့ 1 ခု (1 ခေါက်) · +฿30</b>\nပို့ခရ - ฿50\nပို့သူပေး - ฿20");
 		expect(day).not.toContain("alert");
 		expect(text("day_report", null, { ...base, missed: 2 })).toContain("alert 2 ခု");
 		expect(text("day_report", null, { ...base, bolt_count: 0, home_count: 0 })).not.toContain("Bolt");
@@ -157,7 +167,7 @@ describe("buildMessages", () => {
 		const w = text2("weekly", null, { from: "2026-12-14", to: "2026-12-20", sales: 121300, prev_sales: 112300, orders: 512, deliveries: 148, refunds: 890,
 			bolt_net: -1040, home_net: 3620, busiest_day: "2026-12-19", busiest_sales: 21450, top: [{ name: "မုန့်ဟင်းခါး", qty: 96 }, { name: "ရှမ်းခေါက်ဆွဲ", qty: 71 }] }, { off: [] });
 		expect(w).toContain("14 Dec – 20 Dec");
-		expect(w).toContain("฿121,300 ဘတ် (အရင်အပတ်ထက် +8%)");
+		expect(w).toContain("<b>💰 ရောင်းရငွေ · ฿121,300</b>\nအရင်အပတ်ထက် - +8%");
 		expect(w).toContain("Sat 19 Dec (฿21,450)");
 		expect(w).toContain("1. မုန့်ဟင်းခါး ×96\n2. ရှမ်းခေါက်ဆွဲ ×71");
 	});

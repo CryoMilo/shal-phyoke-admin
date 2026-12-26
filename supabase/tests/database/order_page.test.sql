@@ -77,7 +77,7 @@ insert into public.bot_orders (id, psid, source, status, items, fulfilment, fee,
   ('da000000-0000-0000-0000-000000000003', 'psid-page-1', 'page', 'collecting',
    '[{"menu_item_id":"fa000000-0000-0000-0000-000000000003","name":"x","quantity":9,"price":120,"note":null,"stock_check":true}]', 'pickup', 0, 'promptpay');
 select public.bot_place_order('da000000-0000-0000-0000-000000000003');
-select is(public.stamp_status('psid-page-1') - 'value' - 'per', '{"stamps": 11, "card": 1, "coupons": 1, "used": 0}'::jsonb, 'stamps: 1 + 10 (฿118 and ฿1080)');
+select is(public.stamp_status('psid-page-1') - 'value' - 'per' - 'percent', '{"stamps": 11, "card": 1, "coupons": 1, "used": 0}'::jsonb, 'stamps: 1 + 10 (฿118 and ฿1080)');
 insert into public.bot_orders (id, psid, source, status, items, fulfilment, fee, pay, coupon) values
   ('da000000-0000-0000-0000-000000000004', 'psid-page-1', 'page', 'collecting',
    '[{"menu_item_id":"fa000000-0000-0000-0000-000000000001","name":"x","quantity":1,"price":59,"note":null,"stock_check":false}]', 'pickup', 0, 'promptpay', true);

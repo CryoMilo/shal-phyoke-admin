@@ -1,8 +1,8 @@
-/* Customer order page: neo-brutalist cards on a dotted paper background (mockup track-link.html). */
+/* Customer order page: neo-brutalist cards on a plain paper background (mockup track-link.html). */
 *{box-sizing:border-box}
 html,body{margin:0}
 body{font-family:"Poppins","Noto Sans Myanmar","Noto Sans Thai",-apple-system,BlinkMacSystemFont,sans-serif;color:#1f1a14;
- background:#efe4d1 radial-gradient(#d8c8ad 1.2px,transparent 1.3px) 0 0/14px 14px;min-height:100vh;-webkit-font-smoothing:antialiased}
+ background:#efe4d1;min-height:100vh;-webkit-font-smoothing:antialiased}
 html[lang="my"] body{line-height:1.6}
 .track{max-width:440px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom));position:relative}
 .langs{display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px}

@@ -9,6 +9,7 @@ vi.mock("../../api/orderPage", () => ({
 		items: [item("m", "Mohinga", 59, { extras: [{ id: "egg", name_burmese: "Egg", name_english: "Egg", price: 9 }] }), item("egg", "Egg", 10, { category: "Extra", left: 2 })],
 	}),
 	readState: async () => ({ draft: null, given: [], stamps: { per: 10, card: 0, coupons: 0 } }),
+	readMark: async () => "mark",
 	readHistory: async () => [],
 	act: vi.fn(),
 	uploadSlip: vi.fn(),

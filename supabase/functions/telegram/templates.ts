@@ -76,7 +76,8 @@ export const TEMPLATES: Tpl[] = [
 		label: "Cash count gap",
 		blanks: ["session", "drawer_counted", "drawer_expected", "drawer_gap", "bag_counted", "bag_target", "bag_gap", "by"],
 		text:
-			"{session} ငွေစာရင်း မကိုက်ဘူး ဘော့စ်\n\nအံဆွဲ - ရေတွက် {drawer_counted} / ရှိရမှာ {drawer_expected} ({drawer_gap})\n\nအကြွေအိတ် - ရေတွက် {bag_counted} / ရှိရမှာ {bag_target} ({bag_gap})\n\nရေတွက်သူ - {by}",
+			"*⚠️ {session} ငွေစာရင်း မကိုက်ဘူး ဘော့စ်*\n\n*💵 အံဆွဲ · {drawer_gap}*\nရေတွက် - {drawer_counted}\nရှိရမှာ - {drawer_expected}\n\n" +
+			"*👛 အကြွေအိတ် · {bag_gap}*\nရေတွက် - {bag_counted}\nရှိရမှာ - {bag_target}\n\nရေတွက်သူ - {by}",
 		sample: {
 			session: "ညနေပိုင်း",
 			drawer_counted: "฿9,020",
@@ -96,10 +97,10 @@ export const TEMPLATES: Tpl[] = [
 			"bolt_count", "bolt_fees", "bolt_rides", "bolt_net", "home_count", "home_trips", "home_fees", "home_paid", "home_net", "missed",
 		],
 		text:
-			"ဒီနေ့ {day} စာရင်း တင်ပြပါတယ် ဘော့စ်\n\nရောင်းရငွေ {sales} ဘတ်\nCash {cash} · QR {qr}\nပြန်အမ်း {refunds} ({refund_count} ခု)\nပို့ဆောင် {deliveries} ခု\nအသုံးစရိတ် {expenses}\n\n" +
-			"Bolt {bolt_count} ခု - ပို့ခရ {bolt_fees} / ကားခပေး {bolt_rides} / {bolt_net}\n" +
-			"ဆိုင်ကပို့ {home_count} ခု ({home_trips} ခေါက်) - ပို့ခရ {home_fees} / ပို့သူပေး {home_paid} / {home_net}\n\n" +
-			"ပို့မရလိုက်တဲ့ alert {missed} ခု ရှိတယ် ဘော့စ်\n\nဒီနေ့လည်း အေးအေးဆေးဆေး ပြီးပါပြီ ဘော့စ်",
+			"*📊 ဒီနေ့ {day} စာရင်း တင်ပြပါတယ် ဘော့စ်*\n\n*💰 ရောင်းရငွေ · {sales}*\nCash - {cash}\nQR - {qr}\nပြန်အမ်း - {refunds} ({refund_count} ခု)\nအသုံးစရိတ် - {expenses}\n\n" +
+			"*🛵 ပို့ဆောင် · {deliveries} ခု*\n\n*Bolt {bolt_count} ခု · {bolt_net}*\nပို့ခရ - {bolt_fees}\nကားခပေး - {bolt_rides}\n\n" +
+			"*ဆိုင်ကပို့ {home_count} ခု ({home_trips} ခေါက်) · {home_net}*\nပို့ခရ - {home_fees}\nပို့သူပေး - {home_paid}\n\n" +
+			"⚠️ ပို့မရလိုက်တဲ့ alert {missed} ခု ရှိတယ် ဘော့စ်\n\nဒီနေ့လည်း အေးအေးဆေးဆေး ပြီးပါပြီ ဘော့စ်",
 		sample: {
 			day: "15 Dec", sales: "฿18,420", cash: "฿9,100", qr: "฿9,320", refunds: "฿296", refund_count: "1", deliveries: "23", expenses: "฿2,150",
 			bolt_count: "9", bolt_fees: "฿450", bolt_rides: "฿612", bolt_net: "-฿162",
@@ -111,8 +112,8 @@ export const TEMPLATES: Tpl[] = [
 		label: "Weekly summary",
 		blanks: ["week", "sales", "sales_change", "orders", "deliveries", "refunds", "bolt_net", "home_net", "busiest_day", "top_dishes"],
 		text:
-			"ဒီအပတ် ({week}) စာရင်း တင်ပြပါတယ် ဘော့စ်\n\nရောင်းရငွေ {sales} ဘတ် (အရင်အပတ်ထက် {sales_change})\nအော်ဒါ {orders} ခု · ပို့ဆောင် {deliveries} ခု\nပြန်အမ်း {refunds}\n\n" +
-			"Bolt {bolt_net} · ဆိုင်ကပို့ {home_net}\n\nအရောင်းရဆုံးနေ့ - {busiest_day}\n\nအရောင်းရဆုံး ဟင်းလျာ\n{top_dishes}\n\nနောက်အပတ်လည်း အားလုံး ကြိုးစားကြရအောင် ဘော့စ်",
+			"*📊 ဒီအပတ် ({week}) စာရင်း တင်ပြပါတယ် ဘော့စ်*\n\n*💰 ရောင်းရငွေ · {sales}*\nအရင်အပတ်ထက် - {sales_change}\nအော်ဒါ - {orders} ခု\nပြန်အမ်း - {refunds}\nအရောင်းရဆုံးနေ့ - {busiest_day}\n\n" +
+			"*🛵 ပို့ဆောင် · {deliveries} ခု*\nBolt · {bolt_net}\nဆိုင်ကပို့ · {home_net}\n\n*🍜 အရောင်းရဆုံး ဟင်းလျာ*\n{top_dishes}\n\nနောက်အပတ်လည်း အားလုံး ကြိုးစားကြရအောင် ဘော့စ်",
 		sample: {
 			week: "14–20 Dec", sales: "฿121,300", sales_change: "+8%", orders: "512", deliveries: "148", refunds: "฿890",
 			bolt_net: "-฿1,040", home_net: "+฿3,620", busiest_day: "Sat 19 Dec (฿21,450)", top_dishes: "1. မုန့်ဟင်းခါး ×96\n2. ရှမ်းခေါက်ဆွဲ ×71\n3. ကြက်ဆီထမင်း ×55",
@@ -122,7 +123,7 @@ export const TEMPLATES: Tpl[] = [
 		key: "bag_low",
 		label: "Change bag running low",
 		blanks: ["small_notes", "level", "by"],
-		text: "အကြွေအိတ်ထဲ ငွေစက္ကူအသေး နည်းနေပြီ ဘော့စ်\n\n100 / 50 / 20 စုစုပေါင်း {small_notes} ပဲ ကျန်တယ် (အနည်းဆုံး {level})\n\nရေတွက်သူ - {by}",
+		text: "*👛 အကြွေအိတ်ထဲ ငွေစက္ကူအသေး နည်းနေပြီ ဘော့စ်*\n\n100 / 50 / 20 စုစုပေါင်း {small_notes} ပဲ ကျန်တယ် (အနည်းဆုံး {level})\n\nရေတွက်သူ - {by}",
 		sample: { small_notes: "฿640", level: "฿1,000", by: "Su Su" },
 	},
 	{
@@ -181,6 +182,9 @@ export const render = (text: string, values: Record<string, string>) =>
 		.join("\n")
 		.replace(/\n{3,}/g, "\n\n")
 		.trim();
+
+// A whole line between stars (*like this*) is bold in Telegram; stars anywhere else stay as typed.
+export const BOLD_LINE = /^\*(.+)\*$/gm;
 
 // The saved text, or the default when there is none or it names a blank the message doesn't have.
 export const textFor = (key: string, settings: TelegramSettings = {}) => {

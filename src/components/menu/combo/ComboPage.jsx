@@ -14,6 +14,7 @@ import { useShellHeader } from "../../shell/useShellHeader";
 import { useMenuItemEditor } from "../useMenuItemEditor";
 import MenuTrail from "../MenuTrail";
 import ItemActions from "../ItemActions";
+import StockCheckCard from "../StockCheckCard";
 import StepEditor from "./StepEditor";
 
 const card = "rounded-box bg-base-100 p-4 shadow-card";
@@ -184,6 +185,7 @@ const ComboPage = () => {
 						</span>
 						<input type="checkbox" role="switch" className="toggle toggle-primary" {...register("is_active")} />
 					</label>
+					<StockCheckCard />
 					{desktop && editor && (
 						<div className={card}>
 							<p className="mb-3 font-semibold">Edit step</p>

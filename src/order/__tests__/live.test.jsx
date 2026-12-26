@@ -7,6 +7,7 @@ const old = { id: "h1", at: "2026-12-24T12:08", order_number: "ORD-9", fulfilmen
 vi.mock("../../api/orderPage", () => ({
 	readMenu: async () => ({ pillow_on: true, hours: { open: "00:00", close: "23:59" }, closed_days: [], items: [], picks: [], popular: [], cart_extras: [], home: { banners: [] } }),
 	readState: async () => ({ draft: placed, quote: { lines: [], subtotal: 99, total: 119, delivery_fee: 20 }, stamps: { per: 10, card: 1, coupons: 0 }, given: [] }),
+	readMark: async () => "mark",
 	readHistory: async () => [old],
 	act: vi.fn(),
 	uploadSlip: vi.fn(),
