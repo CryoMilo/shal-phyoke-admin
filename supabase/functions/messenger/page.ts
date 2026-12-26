@@ -25,6 +25,8 @@ export type MenuItem = {
 export type PageItem = Item & { choices?: PageLine["choices"] };
 export type Source = { kind: "dish" | "shared"; source_id: string; uses: number; name: string };
 export type StockRow = { kind: string; source_id: string; left: number; state: "ok" | "out" | "cooking" | "done" };
+// Safe to sell first: sold of the safe number so far (stock_safe).
+export type SafeRow = { kind: string; source_id: string; safe: number; sold: number };
 // used: which cart lines need it, for the POS count bar (2026-12-23): a dish itself, a set's part, or an add-on.
 export type Use = { as: "dish" | "set" | "addon"; line: string; qty: number; each: number };
 export type Ask = { kind: "dish" | "shared"; source_id: string; name: string; need: number; parts: string; used: Use[]; numbers: number[] };
@@ -87,14 +89,16 @@ const uses = (it: PageItem) => [
 const key = (s: { kind: string; source_id: string }) => `${s.kind}:${s.source_id}`;
 
 // The stock questions for this cart: one per source whose count is unknown, for lines that need a check.
-export function asks(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[], checked: Set<string> = new Set()): Ask[] {
+// One with a safe number is asked about only when this cart would pass it (Damian, 2026-12-27).
+export function asks(items: PageItem[], sources: Record<string, Source[]>, left: StockRow[], safe: SafeRow[] = []): Ask[] {
 	const known = new Set(left.map(key));
+	const room = new Map(safe.map((r) => [key(r), r.safe - r.sold]));
 	const out = new Map<string, Ask & { bits: string[] }>();
 
 	for (const it of items) {
 		for (const u of uses(it)) {
 			for (const s of sources[u.id] ?? []) {
-				if (known.has(key(s)) || checked.has(key(s))) continue;
+				if (known.has(key(s))) continue;
 				const a = out.get(key(s)) ?? { kind: s.kind, source_id: s.source_id, name: s.name, need: 0, parts: "", used: [], numbers: [], bits: [] };
 				a.need += u.qty * s.uses;
 				const name = u.id === it.menu_item_id ? it.name : `${it.name} +`;
@@ -104,7 +108,7 @@ export function asks(items: PageItem[], sources: Record<string, Source[]>, left:
 			}
 		}
 	}
-	return [...out.values()].map(({ bits, ...a }) => ({ ...a, parts: bits.join(", "), numbers: Array.from({ length: Math.min(a.need - 1, 6) }, (_, i) => i + 1) }));
+	return [...out.values()].filter((a) => a.need > (room.get(key(a)) ?? 0)).map(({ bits, ...a }) => ({ ...a, parts: bits.join(", "), numbers: Array.from({ length: Math.min(a.need - 1, 6) }, (_, i) => i + 1) }));
 }
 
 export type StoredAsk = Ask & { message_id: number | null; answer: null | "yes" | number | "dropped" };

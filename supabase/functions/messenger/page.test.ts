@@ -44,9 +44,21 @@ describe("stock asks", () => {
 				used: [{ as: "dish", line: "ပဲအီကြာ", qty: 2, each: 2 }, { as: "addon", line: "မုန့်ဟင်းခါး", qty: 2, each: 1 }], numbers: [1, 2, 3, 4, 5] },
 		]);
 	});
+	it("asks about and holds the dishes picked in a set", () => {
+		const set = toItems([{ menu_item_id: "plate", quantity: 2, choices: [{ step_id: "curry", menu_item_id: "chicken" }] }], menu);
+		const byPick = { chicken: [S(1)] };
+		expect(asks(set, byPick, [])[0]).toMatchObject({ source_id: "ek", need: 2, used: [{ as: "set", line: "ဖက်တီးထမင်း", qty: 2, each: 1 }] });
+		expect(sourceNeeds(set, byPick)).toEqual([{ kind: "shared", source_id: "ek", qty: 2 }]);
+		expect(overCount(set, byPick, [{ kind: "shared", source_id: "ek", left: 1, state: "ok" }])).toEqual([{ index: 0, max: 1 }]);
+	});
 	it("skips known counts and answered ones", () => {
 		expect(asks(items, sources, [{ kind: "shared", source_id: "ek", left: 9, state: "ok" }])).toEqual([]);
-		expect(asks(items, sources, [], new Set(["shared:ek"]))).toEqual([]);
+			});
+	it("safe to sell first: asks only when the order would pass the number", () => {
+		const safe = (sold: number) => [{ kind: "shared", source_id: "ek", safe: 8, sold }];
+		expect(asks(items, sources, [], safe(2))).toEqual([]);
+		expect(asks(items, sources, [], safe(3))[0]).toMatchObject({ source_id: "ek", need: 6 });
+		expect(asks(items, sources, [], [{ ...safe(0)[0], source_id: "other" }])).toHaveLength(1);
 	});
 	it("stops the number buttons at 6", () => {
 		expect(asks(toItems([{ menu_item_id: "pal", quantity: 5 }], menu), sources, [])[0].numbers).toEqual([1, 2, 3, 4, 5, 6]);

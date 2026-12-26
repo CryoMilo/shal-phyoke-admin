@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { UtensilsCrossed } from "lucide-react";
 import { useMenuItems, useToggleMenuActive } from "../../queries/menu";
-import { countedShared } from "../../utils/menuAvailabilityUtils";
+import { countedShared, safeText } from "../../utils/menuAvailabilityUtils";
 import { Group, IconTile, Row, Switch } from "../settings/parts";
 import StockDishSheet from "./StockDishSheet";
 
 const stockText = (d) => {
 	const out = !d.is_active ? "Sold out" : d.out_by?.length ? `Out: ${d.out_by.join(", ")}` : null;
 	if (out) return <span className="font-medium text-error">{out}</span>;
-	return <b className="text-base-content">{d.left == null ? "Not counted yet" : d.left > 0 ? `${d.left} left` : "Sold out today"}</b>;
+	return <b className="text-base-content">{d.left == null ? (safeText(d) ?? "Not counted yet") : d.left > 0 ? `${d.left} left` : "Sold out today"}</b>;
 };
 
 // The Menu page's dishes and sets that staff count on their own, under Shared items (mockup 2026-12-26-dish-stock-check.png).

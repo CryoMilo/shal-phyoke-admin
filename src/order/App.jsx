@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { act, readHistory, readMark, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
-import { cartExtras, cartLine, cartOver, dropOne, oldName, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf } from "./logic";
+import { cartExtras, cartLine, cartOver, dropOne, oldName, opensSheet, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf, withSets } from "./logic";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -210,8 +210,9 @@ export default function App({ token }) {
 	}, [choosing, token]);
 
 	const part = partOf(bkkTime(now));
-	const items = useMemo(() => (menu ? visibleItems(menu, part) : []), [menu, part]);
-	const byId = useMemo(() => Object.fromEntries((menu?.items ?? []).map((i) => [i.id, i])), [menu]);
+	const all = useMemo(() => withSets(menu?.items ?? []), [menu]);
+	const items = useMemo(() => visibleItems({ items: all }, part), [all, part]);
+	const byId = useMemo(() => Object.fromEntries(all.map((i) => [i.id, i])), [all]);
 	const cats = useMemo(() => categories(items), [items]);
 	const popular = useMemo(() => (menu?.popular ?? []).map((id) => items.find((i) => i.id === id)).filter(Boolean), [menu, items]);
 	// Your Picks: at most 8 of the customer's frequent dishes that are on the menu right now.
@@ -273,10 +274,8 @@ export default function App({ token }) {
 		setSheet(null);
 	};
 	const pick = (item) => {
-		if (item.isGroup) return setSheet(item);
-		const plain = !item.extras.length && !item.steps.length && !item.requires_addon;
-		if (plain) return addLine(cartLine(item, {}));
-		setSheet(item);
+		if (opensSheet(item)) return setSheet(item);
+		addLine(cartLine(item, {}));
 	};
 
 	const drop = (item) => patch((cur) => ({ cart: dropOne(cur.cart, item.id) }));
@@ -498,7 +497,7 @@ export default function App({ token }) {
 			)}
 			{body}
 			{menuScreen && canOrder && <CartBar t={t} cart={local.cart} onOpen={() => go("cart")} />}
-			{sheet && <DishSheet item={sheet} cart={local.cart} notes={state?.dish_notes?.[sheet.id] ?? []} lang={lang} t={t} onAdd={addLine} onClose={() => setSheet(null)} />}
+			{sheet && <DishSheet item={sheet} cart={local.cart} notes={state?.dish_notes?.[sheet.id] ?? []} lang={lang} t={t} look={!canOrder} onAdd={addLine} onClose={() => setSheet(null)} />}
 			{sure && !asking && (screen === "waiting" || screen === "pay") && <SureCancel t={t} busy={busy} onCancel={cancelOwn} onKeep={() => setSure(false)} />}
 			{noting && !asking && screen === "waiting" && (
 				<RequestSheet

@@ -20,6 +20,7 @@ export const menuSchema = z.object({
 	aliases: z.any().optional().default([]),
 	requires_addon: z.boolean().default(false),
 	requires_stock_check: z.boolean().default(false),
+	safe_count: z.string().optional().default(""), // Safe to sell first, as typed (menuDraft toPayload)
 	suggest_id: z.string().nullable().optional().default(null), // If out, suggest (Pillow offers it)
 	group_name: z.string().max(60, "Keep the group name short").optional().default(""), // menu grouping (2026-12-23)
 	// A combo's steps live in the combo_steps tables (api/menu saveComboSteps).

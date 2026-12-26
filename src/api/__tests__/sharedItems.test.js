@@ -26,3 +26,10 @@ it("a count nobody changed is not sent; nor one of an item no longer counted", a
 	await saveSharedItem({ ...item, counted: false, refill: false, stock_count: 5 });
 	expect(log.some(([r]) => r === "stock")).toBe(false);
 });
+it("the safe number is saved with the item, none when it is not counted", async () => {
+	await saveSharedItem({ ...item, safe_count: 4 });
+	expect(log[0][2]).toMatchObject({ safe_count: 4 });
+	log.length = 0;
+	await saveSharedItem({ ...item, safe_count: undefined });
+	expect(log[0][2]).toMatchObject({ safe_count: null });
+});

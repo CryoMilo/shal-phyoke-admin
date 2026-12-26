@@ -3,7 +3,7 @@ import { Icon } from "../components/Icon";
 import { foldGroups } from "../../utils/menuGroups";
 import { waitMin } from "../../utils/waitingTimeUtils";
 import { pictureUrl } from "../../api/orderPage";
-import { PICKS, addCap, catOf, catTitle, dishMove, dishName, homeBanners, homeCards, homeTags, tagItems, tagOf } from "../logic";
+import { PICKS, addCap, catOf, catTitle, dishMove, dishName, homeBanners, homeCards, homeTags, opensSheet, tagItems, tagOf } from "../logic";
 import { couponText } from "../../utils/couponUtils";
 
 // A poster tile (approved mockup B, 2026-12-24): title on top, the cut-out dish rising from the bottom, on one flat colour.
@@ -144,17 +144,21 @@ export function Category({ t, lang, cat, cats, items, popular, picks = [], cart,
 						const inGroup = cart.filter((l) => item.members.some((m) => m.id === l.menu_item_id)).reduce((n, l) => n + l.quantity, 0);
 						const open = item.members.some((m) => m.is_active !== false && m.left !== 0 && addCap(m, cart) > 0);
 						return (
-							<div key={item.id} className={`lrow${inGroup ? " has" : ""}${open ? "" : " out"}`}>
-								<button className="lmain" disabled={!canOrder || !open} onClick={() => onPick(item)}>
+							<div key={item.id} className={`lrow${inGroup && canOrder ? " has" : ""}${open ? "" : " out"}`}>
+								<button className="lmain" disabled={!open} onClick={() => onPick(item)}>
 									<div className="mmn">{item.name_burmese}</div>
 									<div className="why mm">{open ? t("kinds", { n: item.members.length }) : t("sold_out")}</div>
 								</button>
-								<button className="lend" disabled={!canOrder || !open} aria-label={`${t("add")} ${item.name_burmese}`} onClick={() => onPick(item)}>
+								{canOrder ? (
+									<button className="lend" disabled={!open} aria-label={`${t("add")} ${item.name_burmese}`} onClick={() => onPick(item)}>
+										<span className="p num mm">{t("from_price", { p: Number(item.price) })}</span>
+										<span className="pl" aria-hidden="true">
+											{inGroup ? <b className="num">{inGroup}</b> : <Icon name="plus" />}
+										</span>
+									</button>
+								) : (
 									<span className="p num mm">{t("from_price", { p: Number(item.price) })}</span>
-									<span className="pl" aria-hidden="true">
-										{inGroup ? <b className="num">{inGroup}</b> : <Icon name="plus" />}
-									</span>
-								</button>
+								)}
 							</div>
 						);
 					}
@@ -162,10 +166,11 @@ export function Category({ t, lang, cat, cats, items, popular, picks = [], cart,
 					const out = item.is_active === false || item.left === 0;
 					const why = out ? t(item.is_active !== false && item.out === "soon" ? "out_soon" : "sold_out") : item.held ? t("on_hold") : item.cook_until ? t("out_wait", { n: waitMin(item.cook_until) }) : null;
 					const cap = addCap(item, cart);
-					const blocked = !canOrder || out || (cap < 1 && !inCart);
+					// Not taking orders: no buttons to add with; a dish with parts or add-ons still opens to look (Damian, 2026-12-27).
+					const blocked = out || (cap < 1 && !inCart) || (!canOrder && !opensSheet(item));
 					// In the cart: "− ฿price +" (Damian, 2026-12-23); the count sits on the plus.
 					return (
-						<div key={item.id} className={`lrow${inCart ? " has" : ""}${out || item.held ? " out" : ""}`}>
+						<div key={item.id} className={`lrow${inCart && canOrder ? " has" : ""}${out || item.held ? " out" : ""}`}>
 							<button className="lmain" disabled={blocked} onClick={() => onPick(item)}>
 								<div className="mmn">
 									{dishName(item, lang)}
@@ -173,13 +178,15 @@ export function Category({ t, lang, cat, cats, items, popular, picks = [], cart,
 								</div>
 								{why && <div className="why">{why}</div>}
 							</button>
-							{inCart ? (
+							{!canOrder ? (
+								<span className="p num">฿{Number(item.price)}</span>
+							) : inCart ? (
 								<div className="lstep">
 									<button className="pl" aria-label={t("less")} onClick={() => onDrop(item)}>
 										<Icon name="minus" />
 									</button>
 									<span className="p num">฿{Number(item.price)}</span>
-									<button className="pl plus" aria-label={t("more")} disabled={!canOrder || out || cap < 1} onClick={() => onPick(item)}>
+									<button className="pl plus" aria-label={t("more")} disabled={out || cap < 1} onClick={() => onPick(item)}>
 										<Icon name="plus" />
 										<b className="cnt num" key={inCart}>
 											{inCart}

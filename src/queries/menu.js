@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../api/menu";
 import * as sharedApi from "../api/sharedItems";
-import { stockKeys, useStockLeft } from "./stock";
+import { stockKeys, useStockLeft, useStockSafe } from "./stock";
 import { showToast } from "../utils/toastUtils";
 
 export const menuKeys = { all: ["menu"], extras: (id) => ["menu", "extras", id] };
@@ -17,7 +17,8 @@ export const useMenu = () => useQuery({ queryKey: menuKeys.all, queryFn: api.lis
 export const useMenuItems = () => {
 	const q = useMenu();
 	const left = useStockLeft().data;
-	const m = useMemo(() => api.withStock(q.data ?? EMPTY, left), [q.data, left]);
+	const safe = useStockSafe().data;
+	const m = useMemo(() => api.withStock(q.data ?? EMPTY, left, safe), [q.data, left, safe]);
 	return { ...q, items: m.active, archived: m.archived, shared: m.shared ?? [] };
 };
 

@@ -12,7 +12,7 @@ import { parseEvents, verifySignature, type BotEvent } from "./bot.ts";
 import { statusPlan, parseCallback, tapPlan, greetingPicture, followUps, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
 import { SAY, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { batchShort, customerName, sentName, keepsMatches, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
+import { batchShort, customerName, sentName, keepsMatches, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type SafeRow, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -174,7 +174,9 @@ async function onTelegram(update: any) {
 }
 
 // ---- the database says an order was delivered
-async function onEvent(ev: { kind: string; order_id: string; draft_id?: string }) {
+async function onEvent(ev: { kind: string; order_id: string; draft_id?: string; names?: string[] }) {
+	// Safe to sell first: that many are sold (stock_tick).
+	if (ev.kind === "stock_safe") return notice(`🔢 Stock count needed · ${(ev.names ?? []).join(", ")}`, "stock");
 	if (ev.kind === "request_clock") return requestClock(serviceClient());
 	if (!["delivered", "status", "proof"].includes(ev.kind)) return;
 	const db = serviceClient();
@@ -435,7 +437,7 @@ async function pagePlace(db: Db, psid: string, body: Record<string, unknown>) {
 	const left = await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id });
 	const over = overCount(items, sources, left);
 	if (over.length) throw new Http(422, { code: "over", over });
-	const list: StoredAsk[] = asks(items, sources, left).map((a) => ({ ...a, message_id: null, answer: null }));
+	const list: StoredAsk[] = asks(items, sources, left, await rpc<SafeRow[]>(db, "stock_safe", {})).map((a) => ({ ...a, message_id: null, answer: null }));
 	const now = new Date().toISOString();
 	const counting = list.length > 0;
 	// A chat with no customer yet: old customers it may be, for an admin to settle before Approve (2026-12-24).
@@ -520,8 +522,9 @@ async function placeDraft(db: Db, d: Row, by: string) {
 
 const isCount = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 999;
 
-// One count answers the same question in every waiting request: each goes on, or back to the cart when it wants more.
-async function answerAsks(db: Db, kind: string, id: string, n: number) {
+// One answer settles the same question in every waiting request: each goes on, or back to the cart when it wants more
+// than was counted. "yes": Still plenty.
+async function answerAsks(db: Db, kind: string, id: string, n: number | "yes") {
 	const { data: rows, error } = await db.from("bot_orders").select("id").eq("source", "page").in("status", ["approval_wait", "stock_wait", "fee_wait"]);
 	if (error) throw error;
 	for (const { id: draft } of rows ?? []) {
@@ -547,6 +550,16 @@ const STOCK_ACTIONS = ["cook", "done", "more", "ready", "count", "set"];
 async function stockAnswer(db: Db, body: Record<string, unknown>) {
 	const { action, n } = body;
 	const item = String(body.item ?? "");
+	// At the safe number: a count, or n null for Still plenty.
+	if (action === "safe") {
+		const kind = body.kind === "dish" ? "dish" : "shared";
+		if (!/^[0-9a-f-]{36}$/i.test(item)) throw new Http(422, { code: "action" });
+		if (n !== null && !isCount(n)) throw new Http(422, { code: "count" });
+		if (!(await rpc<boolean>(db, "stock_safe_answer", { p_kind: kind, p_id: item, p_n: n }))) throw new Http(409, { code: "no_longer" });
+		await answerAsks(db, kind, item, n ?? "yes");
+		if (kind === "shared") await settleBatch(db, item);
+		return;
+	}
 	if (!STOCK_ACTIONS.includes(String(action)) || !/^[0-9a-f-]{36}$/i.test(item)) throw new Http(422, { code: "action" });
 	if (action === "cook" && ![5, 10, 15, 20, 30, 45, 60].includes(n as number)) throw new Http(422, { code: "minutes" });
 	if ((action === "count" || action === "set") && !isCount(n) && !(action === "set" && n === null)) throw new Http(422, { code: "count" });

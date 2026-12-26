@@ -3,6 +3,7 @@ import { Link2, Plus } from "lucide-react";
 import { useMenuItems, useToggleShared } from "../../queries/menu";
 import { Group, IconTile, Row, Switch } from "../settings/parts";
 import SharedItemSheet from "./SharedItemSheet";
+import { safeText } from "../../utils/menuAvailabilityUtils";
 import { waitMin } from "../../utils/waitingTimeUtils";
 
 export const OutTag = () => (
@@ -14,7 +15,7 @@ const stockText = (s) =>
 	!s.counted
 		? null
 		: s.left == null
-			? "Not counted yet"
+			? (safeText(s) ?? "Not counted yet")
 			: s.state === "cooking"
 				? `Cooking · ${waitMin(s.cook_until)} min`
 				: s.left > 0

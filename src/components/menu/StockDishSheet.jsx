@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useSetDishStock, useUpdateMenuItem } from "../../queries/menu";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
-import { LeftToday, SwitchRow } from "./StockRows";
+import { LeftToday, SafeFirst, SwitchRow } from "./StockRows";
 
 // One stock-checked dish: In stock, Stock check and Left today, without opening its page.
 const StockDishSheet = ({ dish, onClose }) => {
@@ -13,12 +13,13 @@ const StockDishSheet = ({ dish, onClose }) => {
 	const setStock = useSetDishStock();
 	const [inStock, setInStock] = useState(Boolean(dish.is_active));
 	const [checked, setChecked] = useState(true);
+	const [safe, setSafe] = useState(dish.safe_count == null ? "" : String(dish.safe_count));
 	const [startLeft] = useState(dish.left == null ? "" : String(dish.left));
 	const [left, setLeft] = useState(startLeft);
 
 	const save = async () => {
 		try {
-			await update.mutateAsync({ id: dish.id, data: { is_active: inStock, requires_stock_check: checked } });
+			await update.mutateAsync({ id: dish.id, data: { is_active: inStock, requires_stock_check: checked, safe_count: Number(safe) || null } });
 			// Only a changed number: sales may have lowered it while this was open.
 			if (checked && left !== startLeft) await setStock.mutateAsync({ id: dish.id, count: left === "" ? null : Number(left) });
 		} catch {
@@ -40,7 +41,12 @@ const StockDishSheet = ({ dish, onClose }) => {
 			}>
 			<SwitchRow title="In stock" sub="Off marks it sold out in POS and the app" on={inStock} onChange={setInStock} />
 			<SwitchRow title="Stock check" sub="Staff are asked how many are left" on={checked} onChange={setChecked} />
-			{checked && <LeftToday value={left} onChange={setLeft} />}
+			{checked && (
+				<>
+					<SafeFirst value={safe} onChange={setSafe} />
+					<LeftToday value={left} onChange={setLeft} />
+				</>
+			)}
 			<div className="border-t border-base-300">
 				<button
 					type="button"

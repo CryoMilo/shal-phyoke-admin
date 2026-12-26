@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "./Icon";
-import { addCap, cartLine, dishName, sheetState, startPicks } from "../logic";
+import { addCap, cartLine, dishName, lineCap, sheetState, startPicks } from "../logic";
 
 // Group titles in the customer's language (Damian, 2026-12-21): combo step labels are English in the POS.
 function stepTitle(s, lang, t) {
@@ -12,9 +12,10 @@ function stepTitle(s, lang, t) {
 }
 
 // The dish pop-up, no pictures: a group per step, the add-ons, a note; the button names the price.
+// look: not taking orders, so parts and add-ons only, no note, count or Add (Damian, 2026-12-27).
 // A menu group (2026-12-23) opens here too: pick one of its dishes first (nothing picked at first), then that dish's add-ons.
 const NO_DISH = { price: 0, steps: [], extras: [] };
-export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
+export function DishSheet({ item, cart, notes = [], lang, t, look = false, onAdd, onClose }) {
 	const group = item.isGroup ? item : null;
 	const [member, setMember] = useState(null);
 	const dish = group ? member : item;
@@ -27,8 +28,10 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 	const [extras, setExtras] = useState([]);
 	const [note, setNote] = useState("");
 	const [qty, setQty] = useState(1);
-	const cap = dish ? addCap(dish, cart) : 0;
-	const picks = { steps, extras, qty, note };
+	const cap = dish ? lineCap(dish, Object.values(steps).flat(), cart) : 0;
+	// Another pick may have fewer left than the count already chosen.
+	const count = Math.min(qty, Math.max(1, cap));
+	const picks = { steps, extras, qty: count, note };
 	const { missing, price } = sheetState(d, picks);
 	// Another dish of the group: its own parts; keep only the add-ons it also has.
 	const pickMember = (m) => {
@@ -161,53 +164,57 @@ export function DishSheet({ item, cart, notes = [], lang, t, onAdd, onClose }) {
 							))}
 						</section>
 					)}
-					<section className="grp">
-						<div className="gh">
-							<b>{t("note_title")}</b>
-							<span>{t("for_kitchen")}</span>
-							<em>{t("optional")}</em>
-						</div>
-						<label className="notein">
-							<Icon name="pen" />
-							<textarea value={note} maxLength={200} rows={2} placeholder={t("note_ph")} onChange={(e) => setNote(e.target.value)} aria-label={t("note_title")} />
-						</label>
-						{/* Only this customer's own notes from past orders (Damian: no shop quick notes). */}
-						{notes.length > 0 && (
-							<div className="chips" style={{ margin: "0 0 10px" }}>
-								{notes.map((x) => (
-									<button key={x} className="mm" aria-pressed={note === x} onClick={() => setNote((cur) => (cur === x ? "" : x))}>
-										{x}
-									</button>
-								))}
+					{!look && (
+						<section className="grp">
+							<div className="gh">
+								<b>{t("note_title")}</b>
+								<span>{t("for_kitchen")}</span>
+								<em>{t("optional")}</em>
 							</div>
-						)}
-					</section>
+							<label className="notein">
+								<Icon name="pen" />
+								<textarea value={note} maxLength={200} rows={2} placeholder={t("note_ph")} onChange={(e) => setNote(e.target.value)} aria-label={t("note_title")} />
+							</label>
+							{/* Only this customer's own notes from past orders (Damian: no shop quick notes). */}
+							{notes.length > 0 && (
+								<div className="chips" style={{ margin: "0 0 10px" }}>
+									{notes.map((x) => (
+										<button key={x} className="mm" aria-pressed={note === x} onClick={() => setNote((cur) => (cur === x ? "" : x))}>
+											{x}
+										</button>
+									))}
+								</div>
+							)}
+						</section>
+					)}
 				</div>
-				<div className="ft">
-					<div className="stepper">
-						<button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="−">
-							<Icon name="minus" />
-						</button>
-						<b className="num" aria-live="polite">
-							{qty}
-						</b>
-						<button onClick={() => setQty((q) => q + 1)} disabled={qty >= cap} aria-label="+">
-							<Icon name="plus" />
+				{!look && (
+					<div className="ft">
+						<div className="stepper">
+							<button onClick={() => setQty(count - 1)} disabled={count <= 1} aria-label="−">
+								<Icon name="minus" />
+							</button>
+							<b className="num" aria-live="polite">
+								{count}
+							</b>
+							<button onClick={() => setQty(count + 1)} disabled={count >= cap} aria-label="+">
+								<Icon name="plus" />
+							</button>
+						</div>
+						<button className="cta" disabled={!dish || !!missing || cap < 1} onClick={() => onAdd(cartLine(dish, picks))}>
+							{!dish ? (
+								<span className="mm">{t("add")}</span>
+							) : missing || cap < 1 ? (
+								<span className="mm">{t("continue")}</span>
+							) : (
+								<>
+									<span className="mm">{t("add")}</span>
+									<span className="num">฿{price}</span>
+								</>
+							)}
 						</button>
 					</div>
-					<button className="cta" disabled={!dish || !!missing || cap < 1} onClick={() => onAdd(cartLine(dish, picks))}>
-						{!dish ? (
-							<span className="mm">{t("add")}</span>
-						) : missing || cap < 1 ? (
-							<span className="mm">{t("continue")}</span>
-						) : (
-							<>
-								<span className="mm">{t("add")}</span>
-								<span className="num">฿{price}</span>
-							</>
-						)}
-					</button>
-				</div>
+				)}
 			</div>
 		</>
 	);
