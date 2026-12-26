@@ -14,7 +14,6 @@
 		"test:db": "supabase db reset && docker restart supabase_edge_runtime_shal-phyoke-admin supabase_kong_shal-phyoke-admin && supabase test db && node supabase/tests/accounts.e2e.mjs && node supabase/tests/orders.e2e.mjs && node supabase/tests/status_link.e2e.mjs && node supabase/tests/storage.e2e.mjs"
 	},
 	"dependencies": {
-		"@fontsource/noto-sans-myanmar": "^5.3.1",
 		"@hookform/resolvers": "^5.2.0",
 		"@supabase/supabase-js": "^2.57.4",
 		"@tailwindcss/vite": "^4.1.11",

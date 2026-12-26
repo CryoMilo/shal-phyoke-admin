@@ -20,7 +20,6 @@ export const employeeKeys = {
 	payTrips: (month, id) => ["trips", "pay", month, id ?? "all"],
 	payslips: (month) => ["payslips", "month", month],
 	personPayslips: (id) => ["payslips", "person", id],
-	payslip: (id) => ["payslips", "one", id],
 };
 
 export const useEmployees = () => useQuery({ queryKey: employeeKeys.all, queryFn: api.listEmployees, staleTime: FIVE_MIN });
@@ -47,7 +46,6 @@ export const usePayTrips = (month, id) =>
 export const usePayslips = (month) => useQuery({ queryKey: employeeKeys.payslips(month), queryFn: () => api.listPayslips(month) });
 export const usePersonPayslips = (id) =>
 	useQuery({ queryKey: employeeKeys.personPayslips(id), queryFn: () => api.listEmployeePayslips(id), enabled: !!id });
-export const usePayslip = (id) => useQuery({ queryKey: employeeKeys.payslip(id), queryFn: () => api.getPayslip(id), enabled: !!id });
 
 // One write helper: toast, then refresh the given key prefixes.
 const useWrite = (mutationFn, success, prefixes) => {
@@ -88,3 +86,4 @@ export const useDeleteAdvance = () => useWrite(api.deleteAdvance, "Advance remov
 export const useSavePayslip = () =>
 	useWrite(api.savePayslip, (_d, v) => (v.id ? "Payslip saved" : "Payslip generated"), ["payslips"]);
 export const useMarkPaid = () => useWrite(api.markPayslipPaid, "Paid. That month's trips are cleared", ["payslips", "trips", "mistakes"]);
+export const usePrintPayslip = () => useWrite(api.printPayslip, "Payslip sent to the printer", []);

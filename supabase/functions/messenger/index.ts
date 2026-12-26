@@ -9,7 +9,7 @@ import { sameSecret } from "../_shared/secret.ts";
 import { language } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { parseEvents, verifySignature, type BotEvent } from "./bot.ts";
-import { statusPlan, parseCallback, tapPlan, greetingPicture, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
+import { statusPlan, parseCallback, tapPlan, greetingPicture, followUps, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
 import { SAY, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
 import { batchShort, customerName, sentName, keepsMatches, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type Source, type StockRow } from "./page.ts";
@@ -142,7 +142,7 @@ async function onCustomer(ev: BotEvent) {
 	}
 	const { data: open } = await db.from("bot_orders").select("source, status").eq("psid", ev.psid).in("status", OPEN).maybeSingle();
 	if (open?.source === "page" && open.status !== "collecting") return; // the page is mid-order: stay quiet
-	return pageMode(db, ev, greetingPicture(pillow));
+	return pageMode(db, ev, greetingPicture(pillow), followUps(pillow));
 }
 
 // ---- a Telegram button: Approve or ✅ Paid, from the Admins group only. A tap does what the POS button does.
@@ -179,7 +179,7 @@ async function onEvent(ev: { kind: string; order_id: string; draft_id?: string }
 	if (!["delivered", "status", "proof"].includes(ev.kind)) return;
 	const db = serviceClient();
 	const { data: d } = await db.from("bot_orders").select("*").eq("order_id", ev.order_id).maybeSingle();
-	const { data: o } = await db.from("orders").select("order_number, proof_path, order_type, pos_order_status, ride_link, customers(messenger_psid)").eq("id", ev.order_id).maybeSingle();
+	const { data: o } = await db.from("orders").select("order_number, proof_path, order_type, pos_order_status, ride_link, created_at, customer_id, customers(messenger_psid)").eq("id", ev.order_id).maybeSingle();
 	if (!o) return;
 	// deno-lint-ignore no-explicit-any
 	const psid: string | null = d?.psid ?? (o as any).customers?.messenger_psid ?? null;
@@ -196,9 +196,14 @@ async function onEvent(ev: { kind: string; order_id: string; draft_id?: string }
 	}
 	// Only after an order Pillow handled with no person: here Pillow introduces itself (Damian, 2026-12-24).
 	const { data: placedEv } = d ? await db.from("bot_events").select("hands_free").eq("draft_id", d.id).eq("kind", "placed").limit(1).maybeSingle() : { data: null };
+	// Their first order ever? POS orders of a linked customer count, cancelled ones don't. Not sure (no customer, or the
+	// count failed): not asked.
+	const { count: earlier } = d && o.customer_id
+		? await db.from("orders").select("id", { count: "exact", head: true }).eq("customer_id", o.customer_id).lt("created_at", o.created_at).neq("pos_order_status", "cancelled")
+		: { count: null };
 	const L = SAY.my;
 	// Sent even when Pillow is switched off; Meta refuses outside 24 h of the customer's last message, and that is only logged.
-	for (const step of deliveredPlan(o, d ? { hands_free: !!placedEv?.hands_free, feedback: d.feedback ?? null } : null)) {
+	for (const step of deliveredPlan(o, d ? { hands_free: !!placedEv?.hands_free, feedback: d.feedback ?? null, first: earlier === 0 } : null)) {
 		if (step === "delivered") await say(db, psid, L.delivered);
 		if (step === "thanks") await say(db, psid, L.thanks);
 		if (step === "feedback") {
@@ -835,7 +840,7 @@ async function onPos(req: Request, route: string) {
 	}
 }
 
-async function pageMode(db: Db, ev: BotEvent, picture: string | null) {
+async function pageMode(db: Db, ev: BotEvent, picture: string | null, more: string[]) {
 	const { data: sent } = await db.from("bot_events").select("created_at").eq("psid", ev.psid).eq("kind", "page_button").gte("created_at", new Date(Date.now() - 12 * 3600_000).toISOString());
 	const plan = buttonPlan((sent ?? []).map((s) => ({ at: s.created_at })), new Date());
 	if (plan === "quiet") return;
@@ -848,5 +853,6 @@ async function pageMode(db: Db, ev: BotEvent, picture: string | null) {
 	const card = plan === "first" && picture ? await sendCard(ev.psid, `${env("SUPABASE_URL")}/storage/v1/object/public/order-page/${picture}`, text, SAY.my.pageButton, url) : null;
 	const mid = card ?? (await sendButton(ev.psid, text, SAY.my.pageButton, url));
 	if (mid) await db.from("bot_messages").insert({ psid: ev.psid, role: "bot", mid, text });
-	return logEvent(db, ev.psid, "page_button");
+	await logEvent(db, ev.psid, "page_button"); // before the follow-ups: a second message meanwhile must not greet again
+	if (plan === "first" && mid) for (const line of more) await say(db, ev.psid, line);
 }

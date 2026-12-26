@@ -39,8 +39,6 @@ import Customers from "./pages/Customers";
 import ProtectedRoute from "./components/ProtectedRoute";
 import UiPreview from "./pages/UiPreview";
 
-// Only the payslip page needs the Burmese font; load it there.
-const PayslipPrint = lazy(() => import("./pages/PayslipPrint"));
 const CheckInPrint = lazy(() => import("./pages/CheckInPrint"));
 
 const rootRoute = createRootRoute({
@@ -218,24 +216,13 @@ const oldDeliveryTripsRoute = redirect("/delivery-trips", "/employees", { tab: "
 const oldTripSummaryRoute = redirect("/trip-summary", "/employees", { tab: "trips" });
 const oldStaffAccessRoute = redirect("/staff-access-settings", "/settings");
 
-// Staff: their own profile. The payslip page prints bare (no sidebar); the database shows staff only their own paid ones.
+// Staff: their own profile.
 const myProfileRoute = createRoute({
 	path: "/me",
 	getParentRoute: () => rootRoute,
 	component: () => (
 		<ProtectedRoute>
 			<MyProfile />
-		</ProtectedRoute>
-	),
-});
-const payslipRoute = createRoute({
-	path: "/payslips/$payslipId",
-	getParentRoute: () => rootRoute,
-	component: () => (
-		<ProtectedRoute>
-			<Suspense fallback={null}>
-				<PayslipPrint />
-			</Suspense>
 		</ProtectedRoute>
 	),
 });
@@ -268,7 +255,6 @@ const routeTree = rootRoute.addChildren([
 	appHomeRoute,
 	cashRoute,
 	myProfileRoute,
-	payslipRoute,
 	oldEmployeesRoute,
 	oldDeliveryTripsRoute,
 	oldTripSummaryRoute,
