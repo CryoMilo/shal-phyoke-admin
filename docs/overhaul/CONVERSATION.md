@@ -1555,3 +1555,5 @@ Damian said "Release it". Both pages went live at 23:20; Claude checked the live
 **"Don't ask this … to old customers. Plus we should have follow up text crud setting for Pillow after first greeting. We should be able to add multiple. Let's see the mockup."** Claude found the question goes out after every hands-free delivery and proposed asking only after someone's first order ever. Mocked up a Follow-up messages row and sheet in Settings › Pillow (add, edit, reorder, off, delete), with two timings to choose from.
 
 **"A, right after."** Claude built the follow-up messages and the first-order rule for the feedback question. No follow-ups go out until Damian writes some. Both this and the payslip printing wait for his go to release.
+
+**"Release both."** Claude released the payslip printing and the Pillow changes, and merged the printer program to its main. Left for Damian: update the shop laptop, print one payslip, and write the follow-up messages.
