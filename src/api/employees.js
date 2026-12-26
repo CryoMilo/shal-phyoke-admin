@@ -2,6 +2,8 @@ import { supabase } from "../services/supabase";
 import { run, ApiError } from "./client";
 import { accountAction } from "./accounts";
 import { compressImage } from "../utils/compressImage";
+import { payslipSlip } from "../utils/payslipSlip";
+import { getStaffAccess } from "./settings";
 
 // ── Months: "yyyy-mm", in Bangkok time ──
 const nextMonth = (month) => {
@@ -194,7 +196,11 @@ export const listMonthTripsForPay = (month, employeeId) => {
 export const listPayslips = (month) => run(supabase.from("payslips").select("*").eq("month", `${month}-01`));
 export const listEmployeePayslips = (employeeId) =>
 	run(supabase.from("payslips").select("*").eq("employee_id", employeeId).order("month", { ascending: false }));
-export const getPayslip = (id) => run(supabase.from("payslips").select("*, employee:employee_id(*)").eq("id", id).single());
+// Sends a saved payslip to the shop's thermal printer (print-bridge, payslip_prints).
+export const printPayslip = async (id) => {
+	const [payslip, access] = await Promise.all([run(supabase.from("payslips").select("*, employee:employee_id(*)").eq("id", id).single()), getStaffAccess()]);
+	return run(supabase.rpc("print_payslip", { p_payslip_id: id, p_slip: payslipSlip(payslip, access.openingDays) }));
+};
 
 // Insert (Generate) or update (Save changes) the frozen payslip.
 export const savePayslip = (row) =>

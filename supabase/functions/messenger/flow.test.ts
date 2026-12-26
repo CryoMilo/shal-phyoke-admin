@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseCallback, tapPlan, greetingPicture, countApplies, total, chatFor, isHandsFree, parseFeedback, deliveredPlan, type Draft, statusPlan } from "./flow";
+import { parseCallback, tapPlan, greetingPicture, followUps, countApplies, total, chatFor, isHandsFree, parseFeedback, deliveredPlan, type Draft, statusPlan } from "./flow";
 
 const base: Draft = { id: "d1", status: "collecting", items: [], fulfilment: null, address: null, fee: null, messenger_name: "Ko Test" };
 const item = (over = {}) => ({ menu_item_id: "a", name: "မုန့်ဟင်းခါး", quantity: 2, price: 59, note: null, stock_check: false, ...over });
@@ -32,10 +32,10 @@ describe("Delivered for Messenger-bound deliveries (Damian, 2026-12-21)", () => 
 	it("no photo, no photo step", () => expect(deliveredPlan({ order_type: "delivery", proof_path: null }, null)).toEqual(["delivered", "thanks"]));
 	it("nothing for a takeaway Pillow didn't take", () => expect(deliveredPlan({ order_type: "takeaway", proof_path: null }, null)).toEqual([]));
 	it("Pillow's hands-free order still asks for feedback", () =>
-		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: null })).toEqual(["delivered", "thanks", "feedback"]));
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: null, first: true })).toEqual(["delivered", "thanks", "feedback"]));
 	it("no feedback twice, or after a person stepped in", () => {
-		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: "up" })).toEqual(["delivered", "thanks"]);
-		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: false, feedback: null })).toEqual(["delivered", "thanks"]);
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: true, feedback: "up", first: true })).toEqual(["delivered", "thanks"]);
+		expect(deliveredPlan({ order_type: "delivery", proof_path: null }, { hands_free: false, feedback: null, first: true })).toEqual(["delivered", "thanks"]);
 	});
 });
 
@@ -71,7 +71,7 @@ describe("status messages (Damian, 2026-12-24)", () => {
 		expect(statusPlan({ order_type: "delivery", status: "out_for_delivery", ride_link: null })).toEqual(["လာပို့နေပါပြီရှင့်"]);
 	});
 	it("the photo is no longer a delivered step", () =>
-		expect(deliveredPlan({ order_type: "delivery", proof_path: "x.jpg" }, { hands_free: true, feedback: null })).toEqual(["delivered", "thanks", "feedback"]));
+		expect(deliveredPlan({ order_type: "delivery", proof_path: "x.jpg" }, { hands_free: true, feedback: null, first: true })).toEqual(["delivered", "thanks", "feedback"]));
 });
 
 describe("Telegram buttons (Damian, 2026-12-24)", () => {
@@ -99,4 +99,17 @@ describe("tapPlan: who may tap and when (Damian, 2026-12-24)", () => {
 		for (const status of ["approval_wait", "pay_wait", "placed", "cancelled", null]) expect(tapPlan(paid, "ADMINS", "ADMINS", status)).toBe("handled");
 	});
 	it("an unset Admins id never matches", () => expect(tapPlan(approve, "", "", "approval_wait")).toBe("ignore"));
+});
+
+describe("old customers (Damian, 2026-12-26)", () => {
+	it("are not asked how the order went", () =>
+		expect(deliveredPlan({ order_type: "delivery" }, { hands_free: true, feedback: null, first: false })).toEqual(["delivered", "thanks"]));
+});
+
+describe("followUps", () => {
+	it("gives the texts that are on, in order, without empty ones", () => {
+		const follow_ups = [{ key: "a", text: " one ", on: true }, { key: "b", text: "two", on: false }, { key: "c", text: "  ", on: true }, { key: "d", text: "three\nlines", on: true }];
+		expect(followUps({ follow_ups })).toEqual(["one", "three\nlines"]);
+		expect(followUps({})).toEqual([]);
+	});
 });

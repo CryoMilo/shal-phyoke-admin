@@ -1539,3 +1539,19 @@ Damian said "Release it". Both pages went live at 23:20; Claude checked the live
 **"Build it with A".** Claude built the coupons page, both coupon types and FREE delivery in one branch. Calls Claude made: % rounds to the nearest baht with no maximum; switching the stamp coupon's type empties its value so ฿69 can't become 69%; the percent is named on a bill only while the whole discount is exactly that percent; a placed order keeps what its coupon took off even if the setting changes later. Found and fixed a live bug: the order placed card showed the full price after a shop-given coupon. Not tried on a phone. Waits for release with the two earlier updates.
 
 **"Fix mint's daily report and cash reports' text formatting … Now it looks really messy" and "check if the admin app's date/time pickers are using the common customized component."** Claude gave Mint's four report messages bold headings, one figure per line and spaces between sections, keeping Damian's wording. Three fields still used the browser's picker (coupon end date, scheduled message date and time); they now use the shop's own, and lint blocks new ones. Picture: mockups/2026-12-26-mint-reports.png. Waits for the release; the telegram function must be deployed too.
+
+**"Release now".** All four waiting updates went live on Saturday 26 December around 22:50, after closing. Live files on both sites were checked; not tried on a phone. Customers with the Order App open and shop devices with the POS open must reload once.
+
+**"Can we design the payslips for our printer's format? Let's see it."** Claude drew the payslip at the ticket printer's real size: same Burmese words and figures as the A4 page, in one column, net pay in a big box, two signature lines. Two made-up examples (cash and bank). The printer font lacks ฿, × and ·, so amounts are plain numbers. Proposed for the build: a "Print slip" button beside the A4 one, its own admin-only print queue (never `print_jobs`), and a print-bridge update on the shop laptop.
+
+**"I don't think signs at the end won't be necessary. Instead add a small heartfelt thank you … randomize so that it's different for everystaff."** Claude removed the signatures and drafted 12 Burmese thank-you lines. The payslip number picks the line, so everyone's differs in a month and a reprint matches the first print. The Burmese is a draft for Damian to check.
+
+**"Nevermind, it's cringe. Let's say just \"Deeply thank you\"".** Claude removed the list and the heart; every payslip ends with that one line.
+
+**"I mean in Burmese."** The closing line is now "အထူးကျေးဇူးတင်ပါတယ်".
+
+**"Build it and drop the A4 one."** Claude built the printed payslip: the app writes the text, a new admin-only queue holds it, print-bridge draws it. The A4 page is gone, so staff no longer open a PDF from My profile; they still see each month's amount. The slip prints the saved payslip, so changes must be saved first. Waiting for Damian: the release, the shop laptop update and one try on real paper.
+
+**"Don't ask this … to old customers. Plus we should have follow up text crud setting for Pillow after first greeting. We should be able to add multiple. Let's see the mockup."** Claude found the question goes out after every hands-free delivery and proposed asking only after someone's first order ever. Mocked up a Follow-up messages row and sheet in Settings › Pillow (add, edit, reorder, off, delete), with two timings to choose from.
+
+**"A, right after."** Claude built the follow-up messages and the first-order rule for the feedback question. No follow-ups go out until Damian writes some. Both this and the payslip printing wait for his go to release.

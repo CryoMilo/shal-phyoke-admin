@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
-import { Building2, ChevronLeft, ChevronRight, Coins, Image, Landmark, ListChecks, Pause, QrCode, ThumbsDown, ThumbsUp, Ticket, Timer, Wallet } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, Coins, Image, Landmark, ListChecks, MessagesSquare, Pause, QrCode, ThumbsDown, ThumbsUp, Ticket, Timer, Wallet } from "lucide-react";
 import { useOrderPage, usePillow, usePillowDay, useSaveOrderPage, useSavePillow, useWays } from "../../queries/pillow";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { hoursOf, statusLine, validRange } from "../../utils/pillowHours";
@@ -14,11 +14,17 @@ import { ClockSheet, FeeButtonsSheet, PauseSheet, StampsSheet, TicksSheet } from
 import { DEFAULT_CLOCK, DEFAULT_FEES, pauseState } from "../../components/settings/orderPageSettings";
 import { Button } from "../../components/ui/Button";
 import { GreetingSheet } from "../../components/settings/GreetingSheet";
+import { FollowUpsSheet } from "../../components/settings/FollowUpsSheet";
 import pillowFace from "../../assets/bots/pillow.png";
 import { couponText } from "../../utils/couponUtils";
 
 // The greeting picture row: whether Pillow's first message carries it.
 const greetingSub = (g) => (g?.path ? (g.on ? "Sending" : "Off") : "None yet");
+
+const followUpsSub = (list = []) => {
+	const on = list.filter((f) => f.on).length;
+	return [on && `${on} sending`, list.length > on && `${list.length - on} off`].filter(Boolean).join(" · ") || "None yet";
+};
 
 const METHOD_ICON = { promptpay: QrCode, truemoney: Wallet, kpay: Landmark };
 
@@ -57,7 +63,7 @@ const PillowPage = () => {
 	const { data: n } = usePillowDay(day);
 	const { data: orderPage } = useOrderPage();
 	const { data: ways = [] } = useWays();
-	const [sheet, setSheet] = useState(null); // "pause" | "stamps" | "ticks" | "fees" | "clock" | a method
+	const [sheet, setSheet] = useState(null); // "pause" | "stamps" | "ticks" | "fees" | "clock" | "greeting" | "followUps" | a method
 	const savePage = useSaveOrderPage();
 	const [clockNow, setClockNow] = useState(() => new Date());
 	useEffect(() => {
@@ -155,6 +161,7 @@ const PillowPage = () => {
 						onClick={() => setSheet("places")}
 					/>
 					<Row lead={<IconTile icon={Image} />} title="Greeting picture" sub={greetingSub(settings?.greeting)} onClick={() => setSheet("greeting")} />
+					<Row lead={<IconTile icon={MessagesSquare} />} title="Follow-up messages" sub={followUpsSub(settings?.follow_ups)} onClick={() => !isPending && setSheet("followUps")} />
 					<Row
 						lead={<IconTile icon={Ticket} />}
 						title="Stamps & coupon"
@@ -211,7 +218,7 @@ const PillowPage = () => {
 					</div>
 				</Group>
 
-				<Group title="Feedback" help="Asked after each hands-free order is delivered.">
+				<Group title="Feedback" help="Asked once, after a customer's first order, if it was hands-free.">
 					<Row lead={<IconTile icon={ThumbsUp} />} title="Smooth" value={num(n?.feedback_up)} />
 					<Row lead={<IconTile icon={ThumbsDown} />} title="Not smooth" value={num(n?.feedback_down)} />
 				</Group>
@@ -229,6 +236,13 @@ const PillowPage = () => {
 				saving={save.isPending}
 				onClose={() => setSheet(null)}
 				onSave={(greeting) => save.mutateAsync({ ...settings, greeting }).then(() => setSheet(null), () => {})}
+			/>
+			<FollowUpsSheet
+				open={sheet === "followUps"}
+				followUps={settings?.follow_ups}
+				saving={save.isPending}
+				onClose={() => setSheet(null)}
+				onSave={(follow_ups) => save.mutateAsync({ ...settings, follow_ups }).then(() => setSheet(null), () => {})}
 			/>
 			<MethodSheet open={sheet in METHODS} method={sheet in METHODS ? sheet : "promptpay"} onClose={() => setSheet(null)} />
 		</SettingsPage>

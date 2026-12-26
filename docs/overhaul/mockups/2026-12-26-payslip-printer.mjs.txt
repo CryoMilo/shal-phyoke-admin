@@ -1,0 +1,60 @@
+import { createRequire } from "module"; import { writeFileSync } from "fs";
+import { computePayslip, cashNotes, shopDaysIn } from "/Users/damianaung/Code/shal-phyoke-admin/src/utils/payslip.js";
+import { bahtInBurmese } from "/Users/damianaung/Code/shal-phyoke-admin/src/utils/burmeseWords.js";
+const { createCanvas, loadImage, registerFont } = createRequire("/Users/damianaung/Code/print-bridge/package.json")("canvas");
+registerFont("/Users/damianaung/Code/print-bridge/fonts/Pyidaungsu.ttf", { family: "Pyidaungsu" });
+const logo = await loadImage("/Users/damianaung/Code/print-bridge/images/slip-logo.png");
+const W=576, M=12, num=(n)=>Number(n).toLocaleString("en-US");
+const date=(d)=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const day=(d)=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const seg=new Intl.Segmenter("my",{granularity:"word"});
+function slip({p,e,month,paidAt,number}){
+  const big=createCanvas(W,4000), c=big.getContext("2d"); c.fillStyle="#fff"; c.fillRect(0,0,W,4000); c.fillStyle="#000"; c.textBaseline="alphabetic";
+  let y=6; const font=(s)=>{c.font=s+'px "Pyidaungsu"'};
+  const t=(s,x,base,size,{bold,align}={})=>{font(size);const w=c.measureText(s).width;const X=align==="right"?x-w:align==="center"?x-w/2:x;c.fillText(s,X,base);if(bold){c.fillText(s,X+1,base);if(size>=36)c.fillText(s,X+2,base)}return w};
+  const wrap=(s,size,max)=>{font(size);const out=[];let cur="";for(const {segment} of seg.segment(s)){if(c.measureText(cur+segment).width>max&&cur){out.push(cur.trim());cur=segment}else cur+=segment}if(cur.trim())out.push(cur.trim());return out};
+  const rule=(h=2)=>{c.fillRect(M,y,W-2*M,h);y+=h};
+  const dash=()=>{for(let x=M;x<W-M;x+=10)c.fillRect(x,y,Math.min(5,W-M-x),2);y+=2};
+  const row=(l,r,{size=28,bold,detail}={})=>{const rw=(font(size),c.measureText(r).width);const ls=wrap(l,size,W-2*M-rw-24);ls.forEach((s,i)=>{t(s,M,y+36+i*42,size,{bold});});t(r,W-M,y+36,size,{bold,align:"right"});y+=ls.length*42+6;if(detail)for(const s of wrap(detail,24,W-2*M-90)){t(s,M,y+24,24);y+=34}y+=4};
+  c.drawImage(logo,Math.round((W-logo.width)/2),y);y+=logo.height+4;
+  t("လစာစာရင်း",W/2,y+46,42,{bold:true,align:"center"});y+=72;
+  t(new Date(month+"-15T12:00:00Z").toLocaleDateString("en-GB",{month:"long",year:"numeric"}),W/2,y+24,28,{align:"center"});y+=46;
+  rule(4);y+=6;
+  t(e.name,M,y+42,38,{bold:true});y+=62;
+  row(e.position,e.salary!=null?num(e.salary)+" / လ":num(e.daily_rate)+" / ရက်",{size:26});
+  y+=4;rule();
+  const LT={base:(l)=>e.salary!=null?["လစာ",l.detail]:["အလုပ်ဆင်းရက်",l.days+" ရက် x "+num(e.daily_rate)],trips:(l)=>["ပို့ဆောင်ခ",l.trips+" ကြိမ် - အော်ဒါ "+l.orders],reward:()=>["ရက်မပျက်ဆု"],manual:(l)=>[l.label],
+   absence:(l)=>[(l.absenceKind==="absent"?"ပျက်ကွက်":"ခွင့်")+(l.points===0.5?"၊ နေ့တစ်ဝက်":""),day(l.date)],mistake:(l)=>["အမှားအတွက် နုတ်ငွေ",day(l.date)+" - "+l.note],advance:(l)=>["ကြိုတင်ငွေ",[day(l.date),l.note].filter(Boolean).join(" - ")]};
+  const sect=(title,ls,total,sum)=>{y+=16;c.fillRect(M,y,W-2*M,48);c.fillStyle="#fff";t(title,M+12,y+33,26,{bold:true});c.fillStyle="#000";y+=54;
+    for(const l of ls){const [a,d]=LT[l.kind](l);row(a,num(Math.abs(l.amount)),{detail:d})}
+    y+=10;dash();y+=4;row(total,num(sum),{bold:true});};
+  const plus=p.lines.filter(l=>l.amount>0),minus=p.lines.filter(l=>l.amount<0);
+  sect("ရငွေ",plus,"ရငွေ စုစုပေါင်း",p.earnings);
+  if(minus.length)sect("နုတ်ငွေ",minus,"နုတ်ငွေ စုစုပေါင်း",p.deductions);
+  y+=14;const top=y;y+=14;t("အသားတင်လစာ",W/2,y+30,28,{bold:true,align:"center"});y+=48;
+  t(num(p.net),W/2,y+74,84,{bold:true,align:"center"});y+=98;
+  for(const s of wrap(bahtInBurmese(p.net),24,W-80)){t(s,W/2,y+24,24,{align:"center"});y+=38}y+=8;
+  c.lineWidth=4;c.strokeRect(M+2,top+2,W-2*M-4,y-top-4);y+=14;
+  if(p.payMethod==="bank"){row("ပေးချေပုံ","ဘဏ်လွှဲ",{size:26});row(e.bank_name,"xxx "+e.bank_account.slice(-4),{size:26})}
+  else{row("ပေးချေပုံ","ငွေသား",{size:26});const {notes,coins}=cashNotes(p.net);const parts=notes.map(([v,n])=>num(v)+" x "+n);if(coins)parts.push("အကြွေ "+coins);const cw=(W-2*M)/3;parts.forEach((s,i)=>t(s,M+(i%3)*cw,y+30+Math.floor(i/3)*40,26,{bold:true}));y+=Math.ceil(parts.length/3)*40+8}
+  row("ပေးသည့်နေ့",paidAt?date(paidAt):"-",{size:26});
+  y+=4;dash();y+=8;
+  const ab=p.lines.filter(l=>l.kind==="absence"),s=(k)=>ab.filter(a=>(a.absenceKind==="absent")===k).reduce((n,a)=>n+a.points,0),h=(n)=>n%1?(Math.floor(n)||"")+"½":String(n);
+  [[String(p.shopDays),"ဆိုင်ဖွင့်ရက်"],[h(s(false)),"ခွင့်"],[h(s(true)),"ပျက်ကွက်"]].forEach(([b,l],i)=>{const x=M+(W-2*M)*(i+.5)/3;t(b,x,y+38,38,{bold:true,align:"center"});t(l,x,y+76,24,{align:"center"})});y+=96;
+  dash();y+=22;
+  t("အထူးကျေးဇူးတင်ပါတယ်",W/2,y+30,30,{bold:true,align:"center"});y+=56;
+  t("အမှတ် "+number,W/2,y+24,24,{align:"center"});y+=52;
+  const o=createCanvas(W,y);o.getContext("2d").drawImage(big,0,0);
+  const im=o.getContext("2d").getImageData(0,0,W,y);for(let i=0;i<im.data.length;i+=4){const k=.299*im.data[i]+.587*im.data[i+1]+.114*im.data[i+2]<128?0:255;im.data[i]=im.data[i+1]=im.data[i+2]=k}
+  o.getContext("2d").putImageData(im,0,0);return o;
+}
+const open=[1,2,3,4,5,6];
+const A={name:"Ma Hnin",position:"Kitchen",salary:15000,daily_rate:null,hire_date:"2026-02-01"};
+const B={name:"Ko Thu",position:"Delivery",salary:null,daily_rate:450,hire_date:"2026-05-10",bank_name:"KBank",bank_account:"0000001234"};
+const pa=computePayslip({employee:A,month:"2026-11",openingDays:open,absences:[{id:1,status:"approved",absence_date:"2026-11-12",kind:"day_off",points:1,deducted:true},{id:2,status:"approved",absence_date:"2026-11-20",kind:"day_off",points:.5,deducted:false}],trips:Array.from({length:14},()=>({trip_fee:20,order_count:2})),advances:[{id:1,paid_on:"2026-11-15",amount:2000,note:"အိမ်လခ"}],mistakes:[{amount:60,mistake:{id:1,what:"အော်ဒါမှားပို့",happened_on:"2026-11-18"}}],manualLines:[{label:"အချိန်ပိုကြေး",amount:300}]});
+const pb=computePayslip({employee:B,month:"2026-11",openingDays:open,absences:[],trips:Array.from({length:41},()=>({trip_fee:20,order_count:2})),advances:[]});
+const a=slip({p:pa,e:A,month:"2026-11",paidAt:"2026-11-30",number:"PS-2026-11-003"}),b=slip({p:pb,e:B,month:"2026-11",paidAt:"2026-11-30",number:"PS-2026-11-004"});
+const mm=(o)=>Math.round(o.height/80);
+const G=64,PAD=32,H=Math.max(a.height,b.height)+G*2+70,o=createCanvas((W+PAD*2)*2+G*3,H),x=o.getContext("2d");x.fillStyle="#e4e4e2";x.fillRect(0,0,o.width,H);
+[[a,"Monthly salary, cash  (80 mm x "+mm(a)+" cm)"],[b,"Daily rate, bank transfer  (80 mm x "+mm(b)+" cm)"]].forEach(([s,l],i)=>{const X=G+i*(W+PAD*2+G);x.fillStyle="#333";x.font="600 24px Helvetica";x.fillText(l,X,G+10);x.fillStyle="#fff";x.fillRect(X,G+40,W+PAD*2,s.height+16);x.drawImage(s,X+PAD,G+48)});
+writeFileSync("/Users/damianaung/Code/shal-phyoke-admin/docs/overhaul/mockups/2026-12-26-payslip-printer.png",o.toBuffer());console.log(mm(a),mm(b),o.width,o.height);

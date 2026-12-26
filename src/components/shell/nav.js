@@ -49,7 +49,7 @@ export const visibleNav = (allowedPaths) => {
 	return { groups, showTitles: count > 5 };
 };
 
-const TITLES = { "/settings": "Settings", "/me": "My profile", "/payslips": "Payslip" };
+const TITLES = { "/settings": "Settings", "/me": "My profile" };
 NAV_GROUPS.forEach((g) => g.items.forEach((i) => (TITLES[i.path] = i.name)));
 
 // Nested pages (/regular-menu/abc) take their section's title.

@@ -1,0 +1,57 @@
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { ChevronDown, ChevronUp, Image, MessagesSquare, Building2, Ticket, Plus, Trash2 } from "lucide-react";
+import { Sheet } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/ui/Sheet.jsx";
+import { Button } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/ui/Button.jsx";
+import { Group, IconTile, Row, Switch } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/settings/parts.jsx";
+import { fieldBox } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/ui/fieldStyles.js";
+import face from "/Users/damianaung/Code/shal-phyoke-admin/src/assets/bots/pillow.png";
+const no = () => {};
+const FIRST = [
+	{ key: 1, text: "ကြိုက်တဲ့ဟင်းကို ရွေးပြီး App ထဲမှာပဲ ငွေလွှဲ slip တင်လို့ရပါတယ်", on: true },
+	{ key: 2, text: "အနီးနားဆို မိနစ် ၃၀ အတွင်း ပို့ပေးပါတယ်", on: true },
+	{ key: 3, text: "မေးစရာရှိရင် ဒီမှာ စာရေးထားခဲ့ပါ", on: false },
+];
+const Setup = () => (
+	<div className="min-h-screen bg-base-200 p-4">
+		<Group title="Setup" help="Changes reach Pillow with the next message she answers.">
+			<Row lead={<IconTile icon={Building2} />} title="Delivery places" sub="6 places · order page" onClick={no} />
+			<Row lead={<IconTile icon={Image} />} title="Greeting picture" sub="Sending" onClick={no} />
+			<Row lead={<IconTile icon={MessagesSquare} />} title="Follow-up messages" sub="2 sending · 1 off" onClick={no} />
+			<Row lead={<IconTile icon={Ticket} />} title="Stamps & coupon" sub="฿100 a stamp · 10 stamps = ฿69 off" onClick={no} />
+		</Group>
+	</div>
+);
+const Follow = () => {
+	const [rows, setRows] = useState(FIRST);
+	const set = (i, p) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x)));
+	return (
+		<Sheet open onOpenChange={no} title="Follow-up messages" description="Sent after Pillow's first greeting, from top to bottom" footer={<Button className="w-full">Save messages</Button>}>
+			<ul className="flex flex-col gap-2">
+				{rows.map((r, i) => (
+					<li key={r.key} className="border-b border-base-200 pb-2 last:border-0">
+						<div className="flex items-center">
+							<span className={`flex-1 text-[13px] font-medium ${r.on ? "" : "text-muted"}`}>Message {i + 1}{r.on ? "" : " · off"}</span>
+							<button type="button" aria-label="Move up" disabled={!i} className="press grid size-11 place-items-center text-muted disabled:opacity-40"><ChevronUp className="size-4" /></button>
+							<button type="button" aria-label="Move down" disabled={i === rows.length - 1} className="press grid size-11 place-items-center text-muted disabled:opacity-40"><ChevronDown className="size-4" /></button>
+							<button type="button" aria-label="Remove" className="press grid size-11 place-items-center text-muted"><Trash2 className="size-4" /></button>
+							<Switch label="Send" on={r.on} onChange={(on) => set(i, { on })} />
+						</div>
+						<div className={fieldBox(false)} style={{ height: "auto", padding: 0 }}>
+							<textarea rows={2} className={`w-full resize-none bg-transparent px-3 py-2 text-[15px] leading-relaxed outline-none ${r.on ? "" : "text-muted"}`} value={r.text} onChange={(e) => set(i, { text: e.target.value })} />
+						</div>
+					</li>
+				))}
+			</ul>
+			<button type="button" className="press mt-2 flex items-center gap-1.5 text-sm font-semibold"><Plus className="size-4" />Add a message</button>
+		</Sheet>
+	);
+};
+const me = { alignSelf: "flex-end", background: "#0a7cff", color: "#fff" }, base = { maxWidth: 270, borderRadius: 18, padding: "9px 13px", fontSize: 15, lineHeight: 1.6 };
+const Bot = ({ children }) => <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}><img src={face} alt="" style={{ width: 28, height: 28, borderRadius: 99, objectFit: "cover" }} /><div style={{ ...base, background: "#f0f0f2" }}>{children}</div></div>;
+const Time = ({ children }) => <div style={{ textAlign: "center", fontSize: 12.5, color: "#6b6b70", margin: "4px 0" }}>{children}</div>;
+const Greet = () => <Bot>မင်္ဂလာပါရှင့် ဒီမှာ မီနူးကြည့်ပြီး မှာလို့ရပါတယ်ရှင့်<div style={{ background: "#fff", borderRadius: 10, textAlign: "center", padding: "7px 0", marginTop: 8, fontWeight: 600 }}>မီနူးကြည့်ပြီး မှာမယ်</div></Bot>;
+const Chat = ({ children }) => <div style={{ minHeight: "100vh", background: "#fff", padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>{children}</div>;
+const A = () => <Chat><Time>12:01</Time><div style={{ ...base, ...me }}>မင်္ဂလာပါ</div><Greet /><Bot>{FIRST[0].text}</Bot><Bot>{FIRST[1].text}</Bot></Chat>;
+const B = () => <Chat><Time>12:01</Time><div style={{ ...base, ...me }}>မင်္ဂလာပါ</div><Greet /><Time>12:06</Time><div style={{ ...base, ...me }}>ဘယ်လိုမှာရမလဲ</div><Bot>{FIRST[0].text}</Bot><Time>12:10</Time><div style={{ ...base, ...me }}>ဘယ်လောက်ကြာမလဲ</div><Bot>{FIRST[1].text}</Bot></Chat>;
+createRoot(document.getElementById("r")).render({ 1: <Setup />, 2: <Follow />, 3: <A />, 4: <B /> }[location.hash.slice(1)]);
