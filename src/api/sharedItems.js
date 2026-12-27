@@ -18,6 +18,10 @@ const relink = async (column, id, rows) => {
 // Left today of a dish that counts itself (null clears it). set_stock starts counting from now.
 export const setDishStock = (id, count) => run(supabase.rpc("set_stock", { p_kind: "dish", p_id: id, p_count: count }));
 
+// The staff Menu page's count. ask: the app order question waiting for this dish ({ draft, index }), answered by the same number.
+export const setLeft = ({ kind, id, n, ask }) =>
+	kind === "shared" ? posAct("stock", { item: id, action: "set", n }) : ask ? posAct("count", { ...ask, n }) : setDishStock(id, n);
+
 export const saveSharedItem = async ({ id, name_burmese, name_english, in_stock, counted, refill, safe_count, dish_ids, uses = {}, stock_count }) => {
 	const fields = { name_burmese: name_burmese.trim(), name_english: name_english.trim() || null, in_stock, counted, refill, safe_count: safe_count ?? null, updated_at: new Date().toISOString() };
 	const row = id

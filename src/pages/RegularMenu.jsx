@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import { useAuth } from "../contexts/AuthContext";
 import { useMenuItems, useToggleMenuActive } from "../queries/menu";
 import { SearchFilterBar } from "../components/ui/SearchFilterBar";
 import { FilterGroups } from "../components/ui/FilterGroups";
@@ -10,12 +11,13 @@ import { Button } from "../components/ui/Button";
 import SharedItemsCard from "../components/menu/SharedItemsCard";
 import StockDishesCard from "../components/menu/StockDishesCard";
 import NightMenuSwitch from "../components/menu/NightMenuSwitch";
+import StaffMenu from "../components/menu/StaffMenu";
 import MenuRow from "../components/menu/MenuRow";
 import NewItemSheet from "../components/menu/NewItemSheet";
 import { MENU_FILTER_GROUPS, defaultMenuFilters, menuChips, menuGroups } from "../components/menu/menuFilters";
 
-// The Menu page: dishes and combos in one searchable list. Each opens its own page.
-const RegularMenu = () => {
+// The admins' Menu page: dishes and combos in one searchable list. Each opens its own page.
+const AdminMenu = () => {
 	const navigate = useNavigate();
 	const { items, archived, isPending, isError, refetch } = useMenuItems();
 	const toggle = useToggleMenuActive();
@@ -96,5 +98,8 @@ const RegularMenu = () => {
 		</div>
 	);
 };
+
+// Staff get the short list: sold out, what to count, the rest folded.
+const RegularMenu = () => (useAuth().isStaff ? <StaffMenu /> : <AdminMenu />);
 
 export default RegularMenu;

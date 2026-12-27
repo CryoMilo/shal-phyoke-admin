@@ -43,7 +43,7 @@ export const menuChips = (filters) => {
 	}));
 };
 
-const matches = (item, q) => {
+export const matches = (item, q) => {
 	if (!q) return true;
 	const price = Number(item.price);
 	const words = [

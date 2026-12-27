@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { Link, Outlet, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Link, Navigate, Outlet, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useAuth } from "../../contexts/AuthContext";
 import { menuSchema } from "../../validations/menuSchema";
 import { useCreateMenuItem, useMenuItems, useSaveComboSteps, useSetDishStock, useUpdateMenuItem } from "../../queries/menu";
 import { stepsError } from "../../utils/comboLogic";
@@ -96,8 +97,11 @@ const MenuItemEditor = () => {
 	const { itemId } = useParams({ strict: false });
 	const { kind } = useSearch({ strict: false });
 	const { items, archived, isPending } = useMenuItems();
+	const { isStaff } = useAuth();
 	const item = itemId === "new" ? null : [...items, ...archived].find((i) => i.id === itemId);
 
+	// Staff count and switch dishes on the Menu page; editing one is the admins' (Damian, 2026-12-27).
+	if (isStaff) return <Navigate to="/regular-menu" replace />;
 	if (isPending) return <SkeletonRows count={5} className="mx-auto max-w-3xl rounded-box bg-base-100 px-3 shadow-card lg:max-w-none" />;
 	if (item === undefined) {
 		return (

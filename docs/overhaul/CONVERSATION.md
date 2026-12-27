@@ -1569,3 +1569,15 @@ Damian said "Release it". Both pages went live at 23:20; Claude checked the live
 **Right at the mark.** Damian liked "Still plenty" and chose asking as soon as the safe number is sold. Claude drew the mockup and waits for approval.
 
 **"Build it", "Release all after that".** Safe to sell first is built as in the mockup. Damian asked to release it together with the set rule and the off-schedule menu.
+
+**Released.** All three are live since early Sunday 27 December. Damian still has to set the safe numbers and reload the POS devices before Monday.
+
+**Speed check.** Damian called the app perfect in every feature and asked what is slow and how to make it fast. Claude measured Saturday's live traffic, changing nothing: the database is small and gets crowded by repeat questions (the customer's waiting screen, and staff phones re-reading everything on waking). Proposed, in order: lighter waiting screen, smarter wake-up, smaller first load; a bigger database only if still slow.
+
+Damian asked whether the speed fixes change what users see, and whether fix 1 drops long polling. Claude: nothing visible changes; the 3-second check stays but becomes tiny, with a full read every 30 s as a safety net, and admin pages load in the background after opening.
+
+**2026-12-27, simpler menu page for staff.** Damian dropped the speed fixes and said Menu Management shows staff too much. I found staff get the same page as admins, about 80 rows, with counted dishes shown twice. I mocked up A (sold out, how many left, the rest folded by category, count-only pop-up) and B (photo tiles), and picked A. Waiting for the choice, and for a yes that staff no longer edit names, prices and settings.
+
+**2026-12-27, stock check diagram.** Damian asked for the full stock check workflow with staff and admin jobs highlighted. I drew it from the live code: blue for admins, yellow for staff, grey for what happens by itself. The staff Menu page choice (A or B) is still open.
+
+**2026-12-27, staff Menu page built.** Damian picked A. Built as drawn: sold out, how many left, the rest folded, count-only pop-up. Admins keep their page. Committed locally on `feat/staff-menu`; waiting for a try on a phone and a go to merge.
