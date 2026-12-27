@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Stock check workflow</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#1c1917;font:17px/1.45 -apple-system,system-ui,"Myanmar Sangam MN",sans-serif;width:1800px;padding:44px}
+h1{font-size:36px;line-height:1.2;margin:0}.top{display:flex;justify-content:space-between;align-items:end;margin-bottom:26px}.key{display:flex;gap:22px;font-size:17px}.key span{display:flex;align-items:center;gap:8px}.key i{width:24px;height:24px;border-radius:7px;border:2px solid}
+main{position:relative}svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.g{display:grid;grid-template-columns:480px 530px 490px;column-gap:90px;row-gap:38px;align-items:center;width:1670px}
+.head{font-size:23px;font-weight:700;text-align:center;border-radius:12px;padding:12px}
+h2{grid-column:1/-1;font-size:24px;margin:22px 0 -8px;padding-top:24px;border-top:2px solid #e7e5e4}
+.b{border:2px solid;border-radius:16px;padding:16px 20px;position:relative;background:#fff}.b b.t{display:block;font-size:20px;line-height:1.35;margin-bottom:4px}.b p{margin:0}.b ul{margin:6px 0 0;padding-left:20px}.b li{margin:3px 0}
+.a{background:#dbeafe;border-color:#2563eb}.s{background:#fef08a;border-color:#a16207}.y{background:#f5f5f4;border-color:#a8a29e}
+.n{border:2px dashed #a8a29e;border-radius:16px;padding:16px 20px;color:#44403c}.n b{color:#1c1917}
+.btn{display:inline-block;background:#fff;border:1.5px solid #78716c;border-radius:7px;padding:0 8px;font-weight:600;font-size:16px;white-space:nowrap}
+text{font:600 16px -apple-system,system-ui;fill:#1c1917;paint-order:stroke;stroke:#fff;stroke-width:7px}
+</style>
+<div class="top"><h1>Stock check: who does what</h1><div class="key"><span><i class="a"></i>Admins</span><span><i class="y"></i>Happens by itself</span><span><i class="s"></i>Staff</span></div></div>
+<main><div class="g">
+<div class="head a">Admins</div><div class="head y">The system</div><div class="head s">Staff</div>
+
+<h2>1. Before selling</h2>
+<div class="b a" id="set"><b class="t">Choose what gets counted (once)</b><p>In Menu Management:</p><ul><li><b>Stock check</b> on a dish, or <b>Count this item</b> on a shared item</li><li><b>Safe to sell first</b> for soups, for example 3</li><li><b>Cooked again when it runs out</b> for drumsticks</li></ul></div>
+<div class="b y" id="seven"><b class="t">Every morning at 7:00</b><p>Yesterday's counts are cleared and everything sold out goes back on sale.</p></div>
+<div class="b s" id="open"><b class="t">Count at opening (optional)</b><p>Type <b>Left today</b> in Menu Management. If it is skipped, the system asks when it needs a number.</p></div>
+
+<h2>2. While selling</h2>
+<div class="n"><b>Admins see the same cards</b> and can answer them too. The first answer wins and the card closes on every phone.</div>
+<div class="b y" id="sell"><b class="t">Selling</b><p>Every sale comes off the count: tables, app orders, add-ons and dishes inside sets. Counted dishes show how many are left.</p></div>
+<div></div>
+
+<div></div>
+<div class="b y" id="t1"><b class="t">An app order has a dish with no count yet</b><p>Not asked while a soup is still under its safe number.</p></div>
+<div class="b s" id="s1"><b class="t">Card: Count what's left</b><p>Count it, then <span class="btn">Send count</span></p></div>
+
+<div></div>
+<div class="b y" id="t2"><b class="t">The safe number is sold</b><p>For example, 3 bowls of အုန်းနို့ခေါက်ဆွဲ.</p></div>
+<div class="b s" id="s2"><b class="t">Card: Count what's left</b><ul><li>Pot is low: count, <span class="btn">Send count</span></li><li>Pot is still full: <span class="btn">Still plenty</span><br>Sells 3 more, then asks again</li></ul></div>
+
+<div></div>
+<div class="b y" id="t3"><b class="t">A cooked-again item reaches 0</b><p>For example, ကြက်ပေါင်ကြော်. Nobody can order it until staff answer.</p></div>
+<div class="b s" id="s3"><b class="t">Card: Ran out</b><ul><li>More coming: pick the minutes, <span class="btn">Cooking</span></li><li>Finished: <span class="btn">No more today</span></li></ul></div>
+
+<div></div>
+<div class="b y" id="t4"><b class="t">Cooking</b><p>It can be ordered again, with the cooking time added to the wait. When the time is up, staff are asked.</p></div>
+<div class="b s" id="s4"><b class="t">Card: Ready, how many now?</b><ul><li>Count the whole batch, <span class="btn">Send count</span></li><li>Not ready: <span class="btn">+5 min</span></li></ul></div>
+
+<div></div>
+<div class="b y" id="t5"><b class="t">Any other counted item reaches 0</b><p>Sold out by itself until 7:00 tomorrow. A set is sold out too if it always includes that dish.</p></div>
+<div class="n"><b>Nothing to do.</b> If more turns up, type the new number in Menu Management.</div>
+
+<h2>3. Finishing an app order</h2>
+<div class="b a" id="ap"><b class="t">Approve</b><p>Set the delivery fee if needed, then <span class="btn">Approve</span>. Stock is checked once more and the food is kept for this order.</p></div>
+<div class="b y" id="en"><b class="t">Is there enough for this order?</b><p>Checked as soon as staff send the count.</p></div>
+<div class="n"><b>How staff are told</b><br>A card at the top of Active orders and a sound, up to 3 times, one minute apart. A new count is also sent to the Staff group in Telegram.</div>
+
+<div class="b a" id="pay"><b class="t">Confirm payment</b><p>Check the slip, then confirm. The order prints in the kitchen.</p></div>
+<div class="b y" id="cart"><b class="t">The customer changes the cart</b><p>They are shown what is short, and send the order again.</p></div>
+<div class="n"><b>If nobody answers</b><br>After 10 minutes the customer is asked to wait or cancel. 15 minutes after sending, the order is cancelled.</div>
+
+<div class="b a" id="chk"><b class="t">Check who has just paid</b><p>Telegram names the orders that were sent back.</p></div>
+<div class="b y" id="short"><b class="t">A new batch is too small</b><p>Approved orders with no slip yet go back to the customer, newest first. Paid orders are never touched.</p></div>
+<div></div>
+</div><svg id="v"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#44403c"/></marker></defs></svg></main>
+<script>
+const o=document.querySelector("main").getBoundingClientRect(),v=document.getElementById("v");
+const r=id=>{const b=document.getElementById(id).getBoundingClientRect();return{l:b.left-o.left,r:b.right-o.left,t:b.top-o.top,b:b.bottom-o.top,x:(b.left+b.right)/2-o.left,y:(b.top+b.bottom)/2-o.top}};
+const el=(n,a,t)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;v.append(e)};
+const line=(d,arrow=1)=>el("path",{d,fill:"none",stroke:"#44403c","stroke-width":2.5,"stroke-linejoin":"round",...(arrow&&{"marker-end":"url(#m)"})});
+const lab=(x,y,t,a="middle")=>el("text",{x,y,"text-anchor":a},t);
+const right=(a,b)=>{const p=r(a),q=r(b);line(`M${p.r} ${p.y}H${q.l-3}`)},left=(a,b,t)=>{const p=r(a),q=r(b);line(`M${p.l} ${p.y}H${q.r+3}`);if(t)lab((p.l+q.r)/2,p.y-12,t)};
+const down=(a,b,t)=>{const p=r(a),q=r(b);line(`M${p.x} ${p.b}V${q.t-3}`);if(t)lab(p.x+14,(p.b+q.t)/2+6,t,"start")};
+right("set","seven");right("seven","open");down("seven","sell");
+for(const i of[1,2,3,4])right("t"+i,"s"+i);
+const S=r("sell"),rail=S.l-42;line(`M${S.l} ${S.y}H${rail}V${r("t5").y}`,0);for(const i of[1,2,3,5]){const q=r("t"+i);line(`M${rail} ${q.y}H${q.l-3}`)}
+const back=r("s1").r+38;line(`M${r("s4").r} ${r("s4").y}H${back}V${S.y}H${S.r+3}`);for(const i of[1,2]){const q=r("s"+i);line(`M${q.r} ${q.y}H${back}`,0)}lab((S.r+back)/2+10,S.y-14,"The answer is saved and selling goes on");
+{const p=r("s3"),q=r("t4"),y=(p.b+r("s4").t)/2;line(`M${p.x} ${p.b}V${y}H${q.x}V${q.t-3}`);lab(q.r+45,y+24,"Cooking")}
+left("en","ap","Yes");down("en","cart","No");down("ap","pay");left("short","chk");
+document.body.dataset.h=document.documentElement.scrollHeight;document.title=document.body.dataset.h;
+</script></html>

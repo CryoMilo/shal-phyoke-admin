@@ -20,6 +20,7 @@ vi.mock("@tanstack/react-router", () => ({
 	useParams: () => ({ itemId: state.itemId }),
 	useSearch: () => ({ kind: state.kind }),
 	useNavigate: () => navigate,
+	Navigate: ({ to }) => <p>sent to {to}</p>,
 	Outlet: () => state.outlet,
 	useBlocker: (opts) => {
 		state.blocker = opts;
@@ -30,6 +31,7 @@ vi.mock("@tanstack/react-router", () => ({
 		</a>
 	),
 }));
+vi.mock("../../../contexts/AuthContext", () => ({ useAuth: () => ({ isStaff: state.isStaff }) }));
 vi.mock("../../../queries/menu", () => ({
 	useMenuItems: () => state.menu,
 	useUpdateMenuItem: () => ({ mutateAsync: update, isPending: false }),
@@ -56,11 +58,24 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	state.itemId = "m1";
 	state.kind = undefined;
+	state.isStaff = false;
 	state.menu = { items: [DISH], archived: [], isPending: false };
 });
 afterEach(cleanup);
 
 describe("MenuItemEditor", () => {
+	it("sends staff back to the Menu page, for a dish or a new one", () => {
+		state.isStaff = true;
+		state.outlet = <Other />;
+		for (const id of ["m1", "new"]) {
+			state.itemId = id;
+			render(<MenuItemEditor />);
+			expect(screen.getByText("sent to /regular-menu")).toBeTruthy();
+			expect(screen.queryByText("other page")).toBeNull();
+			cleanup();
+		}
+	});
+
 	it("an unknown item shows a way back instead of a blank page", () => {
 		state.itemId = "gone";
 		state.outlet = <Other />;
