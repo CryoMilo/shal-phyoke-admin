@@ -1581,3 +1581,9 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-27, stock check diagram.** Damian asked for the full stock check workflow with staff and admin jobs highlighted. I drew it from the live code: blue for admins, yellow for staff, grey for what happens by itself. The staff Menu page choice (A or B) is still open.
 
 **2026-12-27, staff Menu page built.** Damian picked A. Built as drawn: sold out, how many left, the rest folded, count-only pop-up. Admins keep their page. Committed locally on `feat/staff-menu`; waiting for a try on a phone and a go to merge.
+
+**2026-12-27, staff Menu page on develop.** Merged with PR #149 on his word. The live sites are unchanged. I offered to lock menu editing to admins in the database as well; no answer yet, so not built.
+
+**2026-12-27, staff Menu page released.** Damian said release it; the shop was closed (Sunday night). Only this page went out, and I checked the live admin site has it. Still to try with a staff login on a phone.
+
+**2026-12-27, camera test fixed.** The Help check-in test looked a split second too early; it now waits. Test only, the app is unchanged. Committed locally with the release notes.
