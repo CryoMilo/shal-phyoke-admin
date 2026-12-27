@@ -7,6 +7,8 @@ import MenuRow from "../../components/menu/MenuRow";
 const { navigate, toggle, state } = vi.hoisted(() => ({ navigate: vi.fn(), toggle: vi.fn(), state: { menu: null } }));
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ isStaff: state.isStaff }) }));
+vi.mock("../../components/menu/StaffMenu", () => ({ default: () => <div>staff list</div> }));
 vi.mock("../../queries/menu", () => ({
 	useMenuItems: () => state.menu,
 	useToggleMenuActive: () => ({ mutate: toggle }),
@@ -34,6 +36,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
 	vi.clearAllMocks();
+	state.isStaff = false;
 	state.menu = { items: ITEMS, archived: [], isPending: false, isError: false };
 });
 afterEach(cleanup);
@@ -52,6 +55,13 @@ describe("Menu list", () => {
 		render(<MenuRow item={item({ id: "p", name_burmese: "ဖက်တီး", name_english: "Phat Tee", price: 99, out_by: ["ကြက်ပေါင်"] })} onOpen={() => {}} onToggle={() => {}} />);
 		expect(screen.getByText(line("Out: ကြက်ပေါင် · Phat Tee"))).toBeTruthy();
 		expect(screen.getByRole("switch", { name: "Available: ဖက်တီး" }).checked).toBe(true);
+	});
+
+	it("staff get the short list and none of the editing", () => {
+		state.isStaff = true;
+		render(<RegularMenu />);
+		expect(screen.getByText("staff list")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "New item" })).toBeNull();
 	});
 
 	it("the Shared items card sits on the Menu page", () => {
