@@ -54,6 +54,12 @@ describe("the Menu page for staff", () => {
 		expect(toggleDish).toHaveBeenCalledWith({ id: "shan", isActive: false });
 	});
 
+	it("shared items have a section of their own, after the counted dishes", () => {
+		render(<StaffMenu />);
+		expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["Sold out now", "How many left", "Shared items", "Everything else"]);
+		expect(within(screen.getByRole("heading", { name: "Shared items" }).nextSibling).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["ကြက်ပေါင်: 6 left"]);
+	});
+
 	it("puts a dish and a shared item back on sale from Sold out now", () => {
 		render(<StaffMenu />);
 		fireEvent.click(sw("မ-tea"));

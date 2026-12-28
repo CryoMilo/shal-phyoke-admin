@@ -35,6 +35,7 @@ import OrderRequests from "./pages/OrderRequests";
 import Employees from "./pages/Employees";
 import EmployeeProfile from "./pages/EmployeeProfile";
 import MyProfile from "./pages/MyProfile";
+import ClosingStock from "./pages/ClosingStock";
 import Customers from "./pages/Customers";
 import ProtectedRoute from "./components/ProtectedRoute";
 import UiPreview from "./pages/UiPreview";
@@ -154,6 +155,16 @@ const quickNoteSettingsRoute = createRoute({
 	),
 });
 
+const closingStockRoute = createRoute({
+	path: "/closing-stock",
+	getParentRoute: () => rootRoute,
+	component: () => (
+		<ProtectedRoute>
+			<ClosingStock />
+		</ProtectedRoute>
+	),
+});
+
 const dailyExpensesRoute = createRoute({
 	path: "/daily-expenses",
 	getParentRoute: () => rootRoute,
@@ -239,6 +250,7 @@ const routeTree = rootRoute.addChildren([
 	countCashRoute,
 	customersRoute,
 	quickNoteSettingsRoute,
+	closingStockRoute,
 	dailyExpensesRoute,
 	monthlyOverheadsRoute,
 	employeesRoute,

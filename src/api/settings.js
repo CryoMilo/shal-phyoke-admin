@@ -14,6 +14,7 @@ export const DEFAULT_PERMISSIONS = {
 		"/cash",
 		"/employees",
 		"/quick-note-settings",
+		"/closing-stock",
 	],
 	staff: [
 		"/orders",
@@ -21,6 +22,7 @@ export const DEFAULT_PERMISSIONS = {
 		"/regular-menu",
 		"/daily-expenses",
 		"/quick-note-settings",
+		"/closing-stock",
 	],
 };
 

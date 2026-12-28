@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Eye, GripVertical, Plus, X } from "lucide-react";
+import { Eye, Plus, X } from "lucide-react";
 import { useOrderPage, useSaveOrderPage } from "../../queries/pillow";
 import { useMenuItems } from "../../queries/menu";
 import { homePictureUrl, pruneHomePictures } from "../../api/pillow";
@@ -10,52 +10,13 @@ import { Sheet } from "../../components/ui/Sheet";
 import { Group, Switch } from "../../components/settings/parts";
 import { BannerSheet, CardSheet, CardThumb, HomePreview } from "../../components/settings/AppHomeSheets";
 import { CartExtraSheet } from "../../components/settings/CartExtraSheet";
+import { SortRows } from "../../components/settings/SortRows";
 import { moveItem } from "../../components/settings/appHome";
 import { PICKS, cardLook, cardRows, catOf, catTitle, homeCards, homeTags, homeTitle, tagItems, tagOf } from "../../order/logic";
 
 const nth = (n) => {
 	const s = ["th", "st", "nd", "rd"];
 	return n + (s[((n % 100) - 20) % 10] || s[n % 100] || s[0]);
-};
-
-// Rows you drag by the grip (or move with the arrow keys on it). Each drop saves the new order.
-const SortRows = ({ items, keyOf, label, onMove, children }) => {
-	const [drag, setDrag] = useState(null); // {from, dy, h}
-	const start = useRef(0);
-	const to = drag ? Math.max(0, Math.min(items.length - 1, drag.from + Math.round(drag.dy / drag.h))) : null;
-	return items.map((item, i) => {
-		const moving = drag?.from === i;
-		const shift = drag && !moving ? (i > drag.from && i <= to ? -drag.h : i < drag.from && i >= to ? drag.h : 0) : 0;
-		return (
-			<div
-				key={keyOf(item)}
-				className={`relative flex min-h-[64px] items-center gap-3 border-t border-base-200 bg-base-100 px-3 first:border-0 ${moving ? "z-10 shadow-raised" : "transition-transform"}`}
-				style={{ transform: `translateY(${moving ? drag.dy : shift}px)` }}>
-				<button
-					type="button"
-					aria-label={`Move ${label(item)}`}
-					className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-base-content/40 outline-none focus-visible:ring-2 focus-visible:ring-primary active:cursor-grabbing"
-					onKeyDown={(e) => {
-						if (e.key === "ArrowUp" && i > 0) onMove(i, i - 1);
-						if (e.key === "ArrowDown" && i < items.length - 1) onMove(i, i + 1);
-					}}
-					onPointerDown={(e) => {
-						e.currentTarget.setPointerCapture(e.pointerId);
-						start.current = e.clientY;
-						setDrag({ from: i, dy: 0, h: e.currentTarget.parentElement.offsetHeight });
-					}}
-					onPointerMove={(e) => drag && setDrag({ ...drag, dy: e.clientY - start.current })}
-					onPointerUp={() => {
-						if (drag && to !== drag.from) onMove(drag.from, to);
-						setDrag(null);
-					}}
-					onPointerCancel={() => setDrag(null)}>
-					<GripVertical className="size-5" aria-hidden />
-				</button>
-				{children(item, i)}
-			</div>
-		);
-	});
 };
 
 // Order requests › App home (approved mockup H1, 2026-12-23): the order page's banners and category cards.

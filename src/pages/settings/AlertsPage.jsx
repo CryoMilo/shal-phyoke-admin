@@ -12,7 +12,7 @@ const SECTIONS = [
 	["Wobble · worries", "wobble"],
 ];
 const WITH_BUTTON = ["ride_added", "ride_updated", "bolt_out"];
-const where = (chats) => (chats.length > 1 ? "Both groups" : "Admins");
+const where = (chats) => (chats.length > 1 ? "Both groups" : chats[0] === "staff" ? "Staff" : "Admins");
 
 // Settings › Bot alerts: timings, one switch per alert, and each alert's wording.
 const AlertsPage = () => {

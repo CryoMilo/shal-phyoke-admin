@@ -1262,3 +1262,10 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-28: looked for a 10x runtime win (tip from Damian's friend): found it in stock_sold(), about 36x faster as one query, same answers. Read-only, not built.
 - 2026-12-28: "Build it": stock_sold as one query, branch perf/stock-sold, local only. 9 new tests pass on the old and the new function.
 - 2026-12-28: "Merge to develop": perf/stock-sold goes to develop by PR. Not released.
+- 2026-12-28: checked what staff logins load (read-only). Improvement proposed, not built.
+- 2026-12-28: Damian asked for the daily leftovers sheet as an app page. Matched it to stock data (about 4 of 14 lines have a number), proposed a design.
+- 2026-12-28: "Yes, mockup next": closing stock mockup drawn (staff fill and saved, admin days, items, edit item, computer). Waiting for approval.
+- 2026-12-28: "Hook it up with Wobble to report them. Also no table format in mobile ( make it row view )": closing stock mockup round 2 drawn (phone day rows, missed day, Wobble message to Staff, Bot alerts switch). Waiting for approval.
+- 2026-12-28: "Approve, build it": closing stock built on feat/closing-stock (page, items, Wobble report, Bot alerts switch, page access for staff). App tests 1,259 pass; new database tests 36 pass; the same 5 older database tests fail from leftover local data. Not pushed.
+- 2026-12-28: Damian: no "ဟဲ့…" in the closing stock message; removed from both wordings (Wobble's other messages unchanged). Staff menu: shared items now have their own section. 1,260 app tests pass. Not pushed.
+- 2026-12-28: "Merge to develop": closing stock, the plainer Wobble opening and the staff menu Shared items section merged to develop. Not released.

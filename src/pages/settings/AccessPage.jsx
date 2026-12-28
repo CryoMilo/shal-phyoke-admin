@@ -12,6 +12,7 @@ const PAGES = [
 	["Monthly overheads", "/monthly-overheads"],
 	["Employees", "/employees", true],
 	["Quick notes", "/quick-note-settings"],
+	["Closing stock", "/closing-stock"],
 ];
 
 // Settings › Pages each role sees: one switch per page, saved straight away.
