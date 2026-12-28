@@ -32,7 +32,7 @@ function App() {
 	if (loading) {
 		return (
 			<div className="min-h-screen flex items-center justify-center bg-base-100">
-				<Loading message="Initializing application..." />
+				<Loading />
 			</div>
 		);
 	}
