@@ -1280,3 +1280,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29: fraction buttons approved and built on feat/closing-pot, same as the mockup. Not merged.
 - 2026-12-29: pot slider and fraction buttons merged to develop (PR #159, a811cfb) on Damian's word. Not released.
 - 2026-12-29 01:04: released pot slider, fraction buttons, startup spinner (release PR #160, main e4c4338), app only, both sites checked. First closing report was saved 00:17 for 28 Dec. Found: units ချောင်း and ထုပ်စာ crowd the amount box; wider box proposed.
+- 2026-12-29: first closing report checked: Wobble posted it 00:04; the 00:17 correction could not update it because the message was no longer in the Staff group (deleted). New days are not affected.
