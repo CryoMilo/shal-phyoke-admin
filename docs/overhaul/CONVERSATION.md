@@ -1683,3 +1683,7 @@ Damian approved the mockup and took eight unused items off the list. I built it 
 Damian then asked to merge it to develop. It is not released.
 
 After the merge the automatic review found that a login without an employee could count items nobody has. Fixed and merged to develop as well, before any release.
+
+## 2026-12-29: simpler staff screens
+
+Damian asked if the staff screens are too complicated and said the Ran out buttons are too big and alarming. The review agreed: too many banners, buttons and other people's answers on each page. I drew a calmer version and am waiting for his approval.
