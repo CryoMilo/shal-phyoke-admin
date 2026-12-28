@@ -1275,3 +1275,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29: slip checker idea dropped by Damian (payments stay checked by hand). Startup screen: gray box and "Initializing application..." gone, only a spinner (`Loading.jsx`, also used by the page guard and Closing stock). Branch fix/startup-spinner, local.
 - 2026-12-29: startup spinner merged to develop (PR #158, ba4bb37) on Damian's word. Not released.
 - 2026-12-29: Damian: no "–" button in Closing stock; items with unit "pot" open a sheet with a pot and a vertical slider. Mockup `mockups/2026-12-29-closing-pot.html/.png` (branch feat/closing-pot), waiting for approval. Stops Full, 3/4, 2/3, 1/2, 1/3, 1/4, Empty (= ကုန်). Open question: can more than one pot be left.
+- 2026-12-29: "Never, build it": pot sheet built on feat/closing-pot (`PotSheet.jsx`, `ClosingForm.jsx`), identical to the mockup (0 pixels different). One pot at most. Not merged.

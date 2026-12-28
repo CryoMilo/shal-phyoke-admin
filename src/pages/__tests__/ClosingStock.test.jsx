@@ -34,7 +34,78 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("Closing stock: items counted in pots", () => {
+	const row = () => within(screen.getByRole("group", { name: "Soup" }));
+	const slider = () => screen.getByRole("slider");
+	const key = (k, times = 1) => { for (let i = 0; i < times; i++) fireEvent.keyDown(slider(), { key: k }); };
+	const chosen = () => row().getAllByRole("radio").find((r) => r.getAttribute("aria-checked") === "true")?.textContent;
+	beforeEach(() => {
+		window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
+		Element.prototype.setPointerCapture = vi.fn();
+		h.sheet = { day: "2026-12-28", report: null, items: [{ id: "p", name: "Soup", unit: "Pot", app: null }] };
+	});
+
+	it("ကျန် opens the pot, full; sliding down sets the amount and Done puts it in the list", async () => {
+		render(<ClosingStock />);
+		pick("Soup", "ကျန်");
+		expect(slider().getAttribute("aria-valuetext")).toBe("1 pot");
+		expect(chosen()).toBeUndefined();
+		key("ArrowDown", 3);
+		expect(slider().getAttribute("aria-valuetext")).toBe("1/2 pot");
+		fireEvent.click(button("Done"));
+		expect(screen.queryByRole("slider")).toBeNull();
+		expect(chosen()).toBe("ကျန်");
+		expect(button(/^Amount of Soup/).textContent).toBe("1/2pot");
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(h.save.mock.calls[0][0].lines).toEqual([{ id: "p", state: "left", amount: "1/2" }]));
+	});
+
+	it("dragging the pot settles on the nearest amount, and the box opens it again where it was", () => {
+		render(<ClosingStock />);
+		fireEvent.click(button(/^Amount of Soup/));
+		const area = slider().parentElement;
+		fireEvent.pointerDown(area, { clientY: 62, pointerId: 1 });
+		fireEvent.pointerMove(area, { clientY: 205, pointerId: 1 });
+		fireEvent.pointerUp(area, { pointerId: 1 });
+		expect(slider().getAttribute("aria-valuetext")).toBe("1/3 pot");
+		fireEvent.pointerMove(area, { clientY: 62, pointerId: 1 });
+		expect(slider().getAttribute("aria-valuetext")).toBe("1/3 pot");
+		fireEvent.click(button("Done"));
+		fireEvent.click(button(/^Amount of Soup/));
+		expect(slider().getAttribute("aria-valuetext")).toBe("1/3 pot");
+	});
+
+	it("an empty pot is ကုန်, Cancel changes nothing, and ကုန် needs no pot", () => {
+		render(<ClosingStock />);
+		pick("Soup", "ကျန်");
+		key("Home");
+		fireEvent.click(button("Cancel"));
+		expect(chosen()).toBeUndefined();
+		pick("Soup", "ကျန်");
+		key("Home");
+		expect(slider().getAttribute("aria-valuetext")).toBe("Empty");
+		fireEvent.click(button("Done"));
+		expect(chosen()).toBe("ကုန်");
+		pick("Soup", "ကျန်");
+		key("End");
+		fireEvent.click(button("Done"));
+		expect(button(/^Amount of Soup/).textContent).toBe("1pot");
+		pick("Soup", "ကုန်");
+		expect(screen.queryByRole("slider")).toBeNull();
+		expect(button(/^Amount of Soup/).textContent).toBe("Amountpot");
+	});
+});
+
 describe("Closing stock for staff", () => {
+	it("offers only ကုန် and ကျန်; an old report's – is kept until someone changes it", async () => {
+		h.sheet = { ...h.sheet, report: { ...report, lines: [{ ...lines[0], state: "none", amount: null }, lines[1]] } };
+		render(<ClosingStock />);
+		expect(screen.getAllByRole("radio").map((r) => r.textContent)).toEqual(["ကုန်", "ကျန်", "ကုန်", "ကျန်"]);
+		pick("Onion", "ကျန်");
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(h.save.mock.calls[0][0].lines).toMatchObject([{ id: "a", state: "none", amount: null }, { id: "b", state: "left" }]));
+	});
+
 	it("nothing is filled in for them, and the app's number shows only where there is one", () => {
 		render(<ClosingStock />);
 		expect(screen.getByText("Mon 28 Dec")).toBeTruthy();
@@ -62,9 +133,9 @@ describe("Closing stock for staff", () => {
 		h.sheet = { ...h.sheet, report };
 		render(<ClosingStock />);
 		expect(button("Saved").disabled).toBe(true);
-		pick("Drum", "Not made");
+		pick("Drum", "ကုန်");
 		fireEvent.click(button("Save"));
-		expect(h.save.mock.calls[0][0]).toMatchObject({ seen: report.saved_at, lines: [{ id: "a", state: "none", amount: null }, { id: "b" }] });
+		expect(h.save.mock.calls[0][0]).toMatchObject({ seen: report.saved_at, lines: [{ id: "a", state: "out" }, { id: "b" }] });
 	});
 
 	it("words are not an amount", () => {

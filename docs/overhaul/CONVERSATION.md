@@ -1637,3 +1637,5 @@ Damian dropped the slip checker: payments stay checked by hand. They asked to re
 Damian said merge: the startup spinner is on develop, not live yet.
 
 Damian asked to drop the "–" button from Closing stock and, for items counted in pots, to open a sheet with a pot and a slider that lowers the liquid. Claude made a mockup you can drag. Not built yet.
+
+Damian said more than one pot is never left, and to build it. Built exactly as the mockup; not merged yet.

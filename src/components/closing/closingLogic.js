@@ -1,7 +1,9 @@
 import { formatBangkokTime, toBangkokDateString } from "../../utils/dateUtils";
 import { countedShared } from "../../utils/menuAvailabilityUtils";
 
+// none: "not made", no longer offered (Damian, 2026-12-29); older reports still show it.
 export const STATES = { out: "ကုန်", left: "ကျန်", none: "–" };
+export const isPot = (item) => /^pots?$/i.test((item.unit ?? "").trim());
 
 // Days are "2026-12-28" keys. The shop's day turns at 07:00 with the stock counts (closing_day() in the database).
 export const shopDay = (now = new Date()) => toBangkokDateString(new Date(now.getTime() - 7 * 3_600_000));
