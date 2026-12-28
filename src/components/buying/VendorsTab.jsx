@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { useDeleteVendor, useSaveItem, useSaveVendor } from "../../queries/buying";
+import { useDeleteVendor, useSaveItem, useSaveVendor, useSetCheckers } from "../../queries/buying";
 import { Button } from "../ui/Button";
 import { TimeField } from "../ui/PickerFields";
 import { Sheet } from "../ui/Sheet";
-import { plural } from "./buyingLogic";
+import { names, plural } from "./buyingLogic";
 import { Select } from "./fields";
-import { Chip, card } from "./parts";
+import { Chip, H3, card } from "./parts";
+import { PeopleTicks } from "./PeopleTicks";
 import { TapRow } from "./TapRow";
 
 const DAYS = [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]];
@@ -82,9 +83,35 @@ const VendorSheet = ({ vendor, onClose }) => {
 	);
 };
 
-// vendors: without Emergency, which is built in and only listed.
-export const VendorsTab = ({ items, vendors }) => {
+// One of them checks each delivery, in turn.
+const CheckersSheet = ({ people, checkers, onClose }) => {
+	const [chosen, setChosen] = useState(checkers.map((c) => c.id));
+	const save = useSetCheckers();
+	return (
+		<Sheet
+			open
+			onOpenChange={(o) => !o && onClose()}
+			title="Who checks arrivals?"
+			description="They take turns, one person for each delivery. Someone off is next when they are back."
+			footer={
+				<>
+					<Button variant="danger" onClick={onClose}>
+						Cancel
+					</Button>
+					<Button loading={save.isPending} onClick={() => save.mutate(chosen, { onSuccess: onClose })}>
+						Save
+					</Button>
+				</>
+			}>
+			<PeopleTicks people={people} chosen={chosen} onChange={setChosen} />
+		</Sheet>
+	);
+};
+
+// checkers: [{ id, name }], whose turn is next first. vendors: without Emergency, which is built in and only listed.
+export const VendorsTab = ({ items, vendors, people, checkers }) => {
 	const [editing, setEditing] = useState(null);
+	const [choosing, setChoosing] = useState(false);
 	const [fixing, setFixing] = useState(false);
 	const saveItem = useSaveItem();
 	const lost = items.filter((i) => !vendors.some((v) => v.id === i.vendor_id));
@@ -115,6 +142,18 @@ export const VendorsTab = ({ items, vendors }) => {
 				<Plus className="size-5" aria-hidden />
 				Add vendor
 			</Button>
+			<section className="mt-6">
+				<H3>Arrivals</H3>
+				<ul className={card}>
+					<TapRow
+						title="Who checks arrivals"
+						sub={checkers.length ? `Next: ${checkers[0].name}${checkers.length > 1 ? `, then ${names(checkers.slice(1).map((c) => c.name))}` : ""}` : "Nobody yet, so you check them yourself"}
+						right={checkers.length ? "" : "Choose"}
+						onClick={() => setChoosing(true)}
+					/>
+				</ul>
+			</section>
+			{choosing && <CheckersSheet people={people} checkers={checkers} onClose={() => setChoosing(false)} />}
 			{editing && <VendorSheet key={editing.id ?? "new"} vendor={editing} onClose={() => setEditing(null)} />}
 			<Sheet open={fixing && lost.length > 0} onOpenChange={setFixing} title="Choose a vendor" description="Pick one for each item">
 				{lost.map((i) => (

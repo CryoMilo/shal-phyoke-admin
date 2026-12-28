@@ -1,77 +1,66 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { HandHelping, Siren } from "lucide-react";
 import { useAddEmergency, useEmergency, useMine } from "../queries/buying";
-import { Button } from "../components/ui/Button";
+import { useT } from "../i18n/language";
 import { ErrorState } from "../components/ui/ErrorState";
-import { Sheet } from "../components/ui/Sheet";
 import { SkeletonRows } from "../components/ui/Skeleton";
-import { dayText, lastText, plural } from "../components/buying/buyingLogic";
+import { lastText, staffTasks } from "../components/buying/buyingLogic";
 import { PickSheet } from "../components/buying/PickSheet";
-import { Head, card, listRow } from "../components/buying/parts";
-import { formatBangkokTime } from "../utils/dateUtils";
+import { TaskList } from "../components/buying/TaskCards";
+import { H3, Quiet, card, listRow } from "../components/buying/parts";
 
-// When this vendor is counted; once my part is saved, the way back in to change it.
-const When = ({ round, coming }) => {
-	if (round?.lines.every((l) => l.counted))
-		return (
-			<Link to="/stock/count/$roundId" params={{ roundId: round.id }} className="-my-3 py-3 text-sm text-muted underline underline-offset-4">
-				Counted, change it
-			</Link>
-		);
-	const text = round ? (round.count_by ? `Count ${dayText(round.count_by)}, before ${formatBangkokTime(round.count_by)}` : "Count now") : coming && `Count ${dayText(coming.count_on)}, before ${coming.count_by}`;
-	return text ? <span className="text-sm text-muted">{text}</span> : null;
-};
-
-// My items (approved mockup, 2026-12-29): what this person counts, and where something that ran out is reported.
+// My items (approved mockup: buying-simple-staff): what to do now, then what this person counts.
 const Stock = () => {
+	const t = useT();
 	const go = useNavigate();
 	const { data, error, refetch } = useMine();
 	const emergency = useEmergency();
 	const add = useAddEmergency();
 	const [picking, setPicking] = useState(false);
-	const [out, setOut] = useState(null);
-	if (error && !data) return <ErrorState title="Couldn't load your items" onRetry={refetch} />;
+	if (error && !data) return <ErrorState title={t("couldntLoad")} message={t("checkConnection")} retryLabel={t("tryAgain")} onRetry={refetch} />;
 	if (!data) return <SkeletonRows count={6} className="mx-auto max-w-xl rounded-box bg-base-100 px-4 shadow-card" />;
-	const { items, rounds, coming } = data;
+	const { items, rounds } = data;
+	const tasks = staffTasks(data, t);
 	const toEmergency = () => go({ to: "/stock/emergency" });
-	const order = (ids, close) =>
-		add.mutate(ids, {
-			onSuccess: () => {
-				close();
-				toEmergency();
-			},
-		});
+	// Saved, but not ordered yet: the way back in to change it.
+	const counted = rounds.filter((r) => r.lines.every((l) => l.counted));
 
 	return (
 		<div className="mx-auto max-w-xl">
-			<Head title="My items" sub={items.length ? "You count these before each order" : "No items are yours yet"} right={items.length ? plural(items.length) : ""} />
-			{[...new Set([...items, ...rounds].map((x) => x.vendor))].map((vendor) => {
+			{tasks.length > 0 && (
+				<section className="mb-6">
+					<H3>{t("toDo")}</H3>
+					<TaskList tasks={tasks} />
+				</section>
+			)}
+			<div className="mx-1 mb-3 flex items-center justify-between gap-3">
+				<h2 className="text-lg font-semibold leading-[1.7]">{t("myItems")}</h2>
+				<button type="button" onClick={() => setPicking(true)} className="press h-11 flex-none rounded-field bg-base-300 px-3 text-[15px] font-semibold">
+					{t("ranOut")}
+				</button>
+			</div>
+			{!items.length && <p className="mx-1 mb-5 text-[15px] leading-[1.7] text-muted">{t("noItems")}</p>}
+			{[...new Set([...items, ...counted].map((x) => x.vendor))].map((vendor) => {
 				const list = items.filter((i) => i.vendor === vendor);
+				const done = counted.find((r) => r.vendor === vendor);
 				return (
 					<section key={vendor} className="mb-5">
-						<div className="mx-1 mb-2 flex items-baseline justify-between gap-3">
-							<h3 className="text-[15px] font-semibold">{vendor ?? "No vendor"}</h3>
-							<When round={rounds.find((r) => r.vendor === vendor)} coming={coming.find((c) => c.vendor === vendor)} />
+						<div className="flex items-baseline justify-between gap-3">
+							<H3>{vendor ?? t.label("Other")}</H3>
+							{done ? (
+								<Link to="/stock/count/$roundId" params={{ roundId: done.id }} className="-my-3 mr-1 py-3 text-sm text-muted underline underline-offset-4">
+									{t("countedChange")}
+								</Link>
+							) : (
+								<span className="mr-1 text-sm text-muted">{t("lastCount")}</span>
+							)}
 						</div>
 						{list.length > 0 && (
 							<ul className={card}>
 								{list.map((i) => (
-									<li key={i.item} className={`flex min-h-16 items-center gap-3 px-4 py-2 ${listRow}`}>
-										<span className="min-w-0 flex-1">
-											<b className="block text-base font-semibold leading-[1.7]">{i.my}</b>
-											<span className="block text-sm text-muted">{lastText(i)}</span>
-										</span>
-										{i.emergency && (
-											<button
-												type="button"
-												aria-label={`${i.my} ran out`}
-												onClick={() => setOut(i)}
-												className="press flex h-11 flex-none items-center gap-2 rounded-field bg-error/10 px-3 text-[15px] font-semibold">
-												<Siren className="size-5 text-error" aria-hidden />
-												Ran out
-											</button>
-										)}
+									<li key={i.item} className={`flex min-h-12 items-center justify-between gap-3 px-4 py-1.5 ${listRow}`}>
+										<b className="min-w-0 text-base font-semibold leading-[1.7]">{i.my}</b>
+										<span className="flex-none text-[15px] text-muted">{lastText(i, t)}</span>
 									</li>
 								))}
 							</ul>
@@ -79,38 +68,23 @@ const Stock = () => {
 					</section>
 				);
 			})}
-			<Button variant="secondary" className="mb-3 w-full" onClick={() => go({ to: "/stock/volunteer" })}>
-				<HandHelping className="size-5" aria-hidden />
-				Volunteer for others
-			</Button>
-			<Button variant="secondary" className="w-full" onClick={() => (data.emergency ? toEmergency() : setPicking(true))}>
-				<Siren className="size-5" aria-hidden />
-				{data.emergency ? "Open emergency order" : "Something else ran out"}
-			</Button>
-			<Sheet
-				open={Boolean(out)}
-				onOpenChange={(o) => !o && setOut(null)}
-				title={out ? `${out.my} ran out?` : ""}
-				description={data.emergency ? "Goes into the open emergency order" : "Starts an emergency order. Everyone is asked to add theirs or pass"}
-				footer={
-					<>
-						<Button variant="danger" onClick={() => setOut(null)}>
-							Cancel
-						</Button>
-						<Button loading={add.isPending} onClick={() => order([out.item], () => setOut(null))}>
-							{data.emergency ? "Add to order" : "Start order"}
-						</Button>
-					</>
-				}
-			/>
+			{data.emergency && !data.emergency.open && <Quiet onClick={toEmergency}>{t("openEmergency")}</Quiet>}
+			<Quiet onClick={() => go({ to: "/stock/volunteer" })}>{t("volunteerForOthers")}</Quiet>
 			<PickSheet
 				choices={emergency.data?.choices ?? []}
+				mine={items.map((i) => i.item)}
 				open={picking}
 				onOpenChange={setPicking}
 				busy={add.isPending}
-				title="What ran out?"
-				description="Everyone is asked to add theirs or pass"
-				onPick={order}
+				title={t("whatRanOut")}
+				onPick={(ids, close) =>
+					add.mutate(ids, {
+						onSuccess: () => {
+							close();
+							toEmergency();
+						},
+					})
+				}
 			/>
 		</div>
 	);

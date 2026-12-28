@@ -12,7 +12,7 @@ import { CountForm } from "./CountPage";
 import { EmergencyPage } from "./EmergencyPage";
 import { ArrivesSheet, MessageSheet } from "./OrderSheets";
 import { PaySheet } from "./PaySheet";
-import { amount, arrivedText, leftText, messageFor, nextText, personText, plural, whenText } from "./buyingLogic";
+import { amount, arrivedText, checkerText, leftText, messageFor, nextText, personText, plural, whenText } from "./buyingLogic";
 import { Bar, Empty, H3, Head, LowLine, TickRow, card, listRow } from "./parts";
 import { useDraft } from "./useDraft";
 
@@ -46,23 +46,21 @@ const Idle = ({ vendor }) => {
 	);
 };
 
-// Who has counted (or checked what arrived), and who volunteered. onCount: an admin counts it for them.
-const People = ({ round, word, onCount }) => (
+// Who has counted, and who volunteered. onCount: an admin counts it for them.
+const People = ({ round, onCount }) => (
 	<ul className={card}>
 		{round.people.map((p) => (
 			<li key={p.id ?? "none"} className={`flex min-h-16 items-center gap-3 px-4 py-2 ${listRow}`}>
 				<span className="min-w-0 flex-1">
 					<b className="block text-base font-semibold">{p.name}</b>
-					<span className="block text-sm text-muted">{personText(p, word)}</span>
+					<span className="block text-sm text-muted">{personText(p)}</span>
 				</span>
 				{p.done ? (
-					<Check className="size-6 flex-none text-success" aria-label={word === "count" ? "Counted" : "Checked"} />
+					<Check className="size-6 flex-none text-success" aria-label="Counted" />
 				) : (
-					onCount && (
-						<button type="button" aria-label={`Count ${p.name}'s items`} onClick={() => onCount(p)} className="press h-11 flex-none rounded-field bg-base-200 px-3 text-[15px] font-semibold">
-							Count it
-						</button>
-					)
+					<button type="button" aria-label={`Count ${p.name}'s items`} onClick={() => onCount(p)} className="press h-11 flex-none rounded-field bg-base-200 px-3 text-[15px] font-semibold">
+						Count it
+					</button>
 				)}
 			</li>
 		))}
@@ -89,7 +87,7 @@ const Counting = ({ round }) => {
 	return (
 		<div className="mx-auto max-w-xl pb-24">
 			<Head title={round.vendor} sub={`Order ${whenText(`${round.order_on}T${round.order_at}:00+07:00`)}`} right={`${round.people.length - waiting.length} of ${round.people.length} counted`} />
-			<People round={round} word="count" onCount={setPerson} />
+			<People round={round} onCount={setPerson} />
 			{low.length > 0 && (
 				<section className="mt-5">
 					<H3>Low so far</H3>
@@ -215,19 +213,20 @@ const Ready = ({ round, onDone }) => {
 	);
 };
 
-// Ordered or arrived: who still has to check, and the way to finish it without them.
+// Ordered or arrived: who checks it, and the way to finish it without them.
 const OnTheWay = ({ round, onDone }) => {
 	const [step, setStep] = useState(null);
 	const arrived = round.state === "arrived";
 	const lines = round.lines.filter((l) => l.order_qty > 0);
-	const open = lines.filter((l) => l.came_qty == null).map((l) => ({ item: l.item, my: l.my, unit: l.buy_unit, ordered: l.order_qty }));
-	if (step === "check" && open.length) return <ArrivalForm round={round.id} vendor={round.vendor} arrivesAt={round.arrives_at} lines={open} onDone={onDone} />;
+	const open = lines.filter((l) => l.came_qty == null).map((l) => ({ item: l.item, my: l.my, unit: l.buy_unit, ordered: l.order_qty, person: l.person, from_name: l.from_name }));
+	if (step === "check" && open.length) return <ArrivalForm round={round.id} lines={open} onDone={onDone} />;
 	return (
 		<div className="mx-auto max-w-xl pb-24">
 			<Head title={round.vendor} sub={arrived ? arrivedText(round) : `Arrives ${whenText(round.arrives_at)}`} right={plural(lines.length)} />
 			{!arrived && (
 				<section className="mb-5">
-					<People round={round} word="check" />
+					<H3>Who checks it</H3>
+					<p className={`${card} px-4 py-3 text-base font-semibold`}>{checkerText(round)}</p>
 				</section>
 			)}
 			<H3>Ordered</H3>

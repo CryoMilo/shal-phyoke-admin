@@ -6,8 +6,10 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useMediaQuery, DESKTOP } from "../../hooks/useMediaQuery";
 import ChangePinModal from "../accounts/ChangePinModal";
 import SidebarNav from "./SidebarNav";
+import { LanguageSwitch } from "./LanguageSwitch";
 import { TaskCards } from "../buying/TaskCards";
 import { pageTitle } from "./nav";
+import { useT } from "../../i18n/language";
 import { ShellHeaderProvider, ShellTitle } from "./ShellHeader";
 
 // Computers: the sidebar stays open on the left. Phones and tablets: a top bar and a drawer from the right (thumb side).
@@ -15,6 +17,7 @@ const AppShell = () => {
 	const desktop = useMediaQuery(DESKTOP);
 	const { pathname } = useLocation();
 	const { role, mustChangePin, adoptSession } = useAuth();
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	const [showChangePin, setShowChangePin] = useState(false);
 	const hasPin = role === "staff" || role === "device";
@@ -25,7 +28,7 @@ const AppShell = () => {
 			{desktop ? (
 				<div className="flex min-h-dvh">
 					<aside className="sticky top-0 h-dvh w-64 shrink-0 border-r border-base-300 bg-base-100">
-						<SidebarNav onChangePin={openChangePin} />
+						<SidebarNav onChangePin={openChangePin} extra={<LanguageSwitch className="ml-auto" />} />
 					</aside>
 					<main className="flex-1 min-w-0 p-4 overflow-x-clip">
 						<TaskCards className="mb-4 overflow-hidden rounded-box shadow-card" />
@@ -36,9 +39,10 @@ const AppShell = () => {
 				<div className="flex min-h-dvh flex-col">
 					<header className="sticky top-0 z-30 border-b border-base-300 bg-base-100 pt-[env(safe-area-inset-top)]">
 						<div className="flex h-14 items-center justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]">
-							<ShellTitle fallback={pageTitle(pathname)} />
+							<ShellTitle fallback={t.label(pageTitle(pathname))} />
 							{/* Pages can put a control here with a portal (New Order puts Drafts for staff). */}
 							<div id="topbar-actions" className="ml-auto flex items-center" />
+							<LanguageSwitch />
 							<button
 								type="button"
 								aria-label="Open menu"

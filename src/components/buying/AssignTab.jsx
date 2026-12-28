@@ -6,6 +6,7 @@ import { Button } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
 import { plural, shareEvenly } from "./buyingLogic";
 import { Bar, Tick, card, listRow } from "./parts";
+import { PeopleTicks } from "./PeopleTicks";
 import { VendorFilter } from "./VendorFilter";
 
 // It replaces who counts everything shown, so it asks first. People who already count start ticked.
@@ -28,24 +29,7 @@ const ShareSheet = ({ items, people, onShare, onClose }) => {
 					</Button>
 				</>
 			}>
-			<ul>
-				{people.map((p) => {
-					const on = chosen.includes(p.id);
-					return (
-						<li key={p.id} className={listRow}>
-							<button
-								type="button"
-								role="checkbox"
-								aria-checked={on}
-								onClick={() => setChosen((l) => (on ? l.filter((x) => x !== p.id) : [...l, p.id]))}
-								className="press flex min-h-14 w-full items-center gap-3 text-left text-base font-semibold">
-								<Tick on={on} />
-								{p.name}
-							</button>
-						</li>
-					);
-				})}
-			</ul>
+			<PeopleTicks people={people} chosen={chosen} onChange={setChosen} />
 		</Sheet>
 	);
 };

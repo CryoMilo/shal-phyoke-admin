@@ -8,7 +8,7 @@ Staff count four papers one item at a time, every day. The papers are hard to re
 ## Goals
 - Each person counts only their own items, only for the vendor coming up.
 - Admins order only after every count is in, from amounts the app worked out.
-- What arrives is checked by the people who counted it; what is missing is reported.
+- What arrives is checked by one person, in turn; what is missing is reported.
 - The payment lands in Monthly overheads without typing it twice.
 - Something running out can be bought at once (Emergency), and one phone can answer for everyone.
 
@@ -46,10 +46,9 @@ Recipes, stock value, price history, linking to Makro's app, sending to vendors 
 
 ### Volunteering (replaces handover, 2026-12-29)
 - Nothing moves by itself. Each line keeps its person; a volunteer is only for this order, never the assignment.
-- Staff can take someone's uncounted items, or unchecked ones on the arrival day, and give back what they have not done yet. Nobody can take them from a volunteer, unless that volunteer is off or has left.
+- Volunteering is only for counting. Staff can take someone's uncounted items and give back what they have not done yet. Nobody can take them from a volunteer, unless that volunteer is off or has left.
 - Someone off, someone who left, or items nobody has: every staff phone shows a card asking for a volunteer.
-- Nobody volunteers: an admin counts it (Count it) or checks the arrival.
-- After the order, the arrival check goes back to the item's own person.
+- Nobody volunteers: an admin counts it (Count it).
 
 ### Buy and Low
 - Buy while counting: at least one is on the order, with the name of who asked.
@@ -61,7 +60,11 @@ Recipes, stock value, price history, linking to Makro's app, sending to vendors 
 - Then the arrival day and time.
 
 ### Arrivals
-- On the arrival day each person sees their own items. They tick what came, correct short amounts, or volunteer for someone else's.
+- One person checks a whole delivery (Damian, 2026-12-29; replaces everyone checking their own items). Admins choose who takes turns: Buying > Vendors > Who checks arrivals. Nobody else is asked.
+- Picked on the arrival day, one for each delivery: whoever's last turn was longest ago (`buy_pick_checkers`, every minute and right after an order for today). Someone off is passed over, so they come first next time.
+- Off, gone or taken off the list after being picked: the delivery moves to the next person, and that turn was not used.
+- Nobody chosen, or none of them here: an admin checks it. Admins always can.
+- The checker sees every item in one list, in sections by whose item it is. They tick what came and correct short amounts.
 - When every item is checked the round is `arrived`. If anything is missing or short, Mint sends one report. Nothing missing: silent.
 
 ### Paying
@@ -87,11 +90,14 @@ Its items stay, without a vendor, and a red notice on the Vendors page asks for 
 All are templates with their own switch in Settings › Bot alerts. A phone cannot ring while the app is closed, so the Wobble message is what reaches people; it is Claude's addition.
 
 ## Access
-- Staff read and write only through the functions. They may count, check and send on only the lines that are theirs in that round. Emergency answers are open to all staff, by design.
+- Staff read and write only through the functions. They may count only the lines that are theirs in that round, and check only a delivery that is their turn. Emergency answers are open to all staff, by design.
 - Vendors, items, assignments, orders and payments: admins only. Roles from `jwt_role()`. Device accounts: no access.
 
 ## Differences from the mockup (needed to work)
 1. **Pay later** shows a due date, because Overheads needs one.
 2. **Share evenly** first asks who counts, with everyone who already counts ticked, because it replaces every assignment shown.
-3. **An ordered vendor's page** lists who has not checked the arrival yet.
+3. **An ordered vendor's page** says who checks the arrival.
 4. The notices stay out of the page they open.
+
+## Language
+Staff screens are in English and Burmese (`src/i18n/`): `words.js` holds `[English, Burmese]` for each text, `useT()` gives the chosen one. The switch is in the phone's top bar and beside the logo on computers, and is kept on that device. Until someone chooses, staff get Burmese and everyone else English. Other pages get their words later. Item names stay as typed. Browsers often have no Burmese dates, so day and month names are written out.

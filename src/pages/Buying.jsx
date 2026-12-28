@@ -28,7 +28,7 @@ const Setup = ({ tab }) => {
 	const Tab = { items: ItemsTab, vendors: VendorsTab, assign: AssignTab }[tab];
 	return (
 		<Loaded queries={[useBuyItems(), useBuyVendors(), useStaffDirectory(), useBoard()]}>
-			{(items, vendors, staff, board) => <Tab items={items} vendors={vendors.filter((v) => !v.emergency)} people={staff.filter((p) => p.is_active)} low={board.low} />}
+			{(items, vendors, staff, board) => <Tab items={items} vendors={vendors.filter((v) => !v.emergency)} people={staff.filter((p) => p.is_active)} low={board.low} checkers={board.checkers} />}
 		</Loaded>
 	);
 };

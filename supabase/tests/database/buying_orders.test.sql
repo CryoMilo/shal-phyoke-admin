@@ -1,7 +1,7 @@
 -- Buying system: counts, what to buy, orders, arrivals, payments, emergency orders and what Telegram is told.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(95);
+select plan(110);
 
 insert into auth.users (id, email) select ('bd000000-0000-0000-0000-00000000000' || n)::uuid, 'b' || n || '@local.test' from unnest(array[1,2,3,9]) n;
 insert into public.employees (id, name, phone, salary, is_active) select ('be000000-0000-0000-0000-00000000000' || n)::uuid, 'Zz ' || n, n::text, 1, true from generate_series(1, 4) n;
@@ -24,6 +24,22 @@ create function pg_temp.bought(p_round text) returns jsonb language sql security
 create function pg_temp.sounds() returns int language sql security definer as $$ select count(*)::int from realtime.messages where topic = 'shop-sound-alerts' and payload ->> 'sound' = 'stock_check' $$;
 create function pg_temp.today() returns date language sql as $$ select (now() at time zone 'Asia/Bangkok')::date $$;
 create function pg_temp.back(p text, h int) returns void language sql security definer as $$ update public.buy_rounds set arrives_at = now() - make_interval(hours => h) where id = pg_temp.r(p) $$;
+create function pg_temp.checker(p text) returns text language sql security definer as $$ select e.name from public.buy_rounds r join public.employees e on e.id = r.checker where r.id = pg_temp.r(p) $$;
+create function pg_temp.turns() returns text language sql security definer as $$ select string_agg(name, ',' order by turn nulls first, place) from public.buy_checker_turns() $$;
+create function pg_temp.tick() returns void language sql security definer as $$ select public.buy_tick(now()) $$;
+create function pg_temp.off(n int, d date) returns void language sql security definer as $$ insert into public.employee_absences (employee_id, absence_date, points, status) values (pg_temp.e(n), d, 1, 'approved') $$;
+create function pg_temp.back_in(n int) returns void language sql security definer as $$ delete from public.employee_absences where employee_id = pg_temp.e(n) $$;
+-- One more delivery for today, after the others are checked, and who checks it.
+create function pg_temp.delivery(p_name text) returns text language plpgsql security definer as $$
+declare v uuid; r uuid;
+begin
+  update public.buy_rounds set state = 'arrived' where state = 'ordered';
+  insert into public.buy_vendors (name) values (p_name) returning id into v;
+  insert into public.buy_rounds (vendor_id, order_on, state, ordered_at, arrives_at) values (v, pg_temp.today(), 'ordered', now(), now()) returning id into r;
+  insert into public.buy_lines (round_id, item_id, person, order_qty) values (r, pg_temp.i('oil'), pg_temp.e(2), 1);
+  perform public.buy_tick(now());
+  return pg_temp.checker(p_name);
+end $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 delete from vault.secrets where name in ('project_url', 'telegram_secret');
@@ -116,23 +132,29 @@ select is(public.buy_need(pg_temp.i('leg'), 0, '0'), 15, 'but not a day after it
 update public.buy_rounds set arrives_at = now() + interval '2 days' where id = pg_temp.r('Veg');
 set local role authenticated;
 select pg_temp.who(1);
-select is(jsonb_array_length(public.buy_mine() -> 'arrivals'), 0, 'nothing to check before the arrival day');
+select throws_ok($$select public.buy_set_checkers(array[pg_temp.e(1)])$$, '42501', null, 'staff cannot choose who checks');
+select pg_temp.who(9, 'admin');
+select lives_ok($$select public.buy_set_checkers(array[pg_temp.e(2), pg_temp.e(3)])$$, 'the admin chooses who takes turns');
+select is(pg_temp.turns(), 'Zz 2,Zz 3', 'the first one chosen starts');
+select is(pg_temp.checker('Veg'), null, 'nobody is picked before the arrival day');
 select pg_temp.back('Veg', 0);
-select is((select string_agg(l ->> 'my' || (l ->> 'ordered'), ',') from jsonb_array_elements(public.buy_mine() #> '{arrivals,0,lines}') l), 'က10,ခ2', 'on the day: my items and amounts');
-select lives_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('leg'), 'came', 8)))$$, 'I check one');
+select pg_temp.tick();
+select is(pg_temp.checker('Veg'), 'Zz 2', 'on the day one person has it');
+select is(pg_temp.turns(), 'Zz 3,Zz 2', 'the other one is next');
+select pg_temp.tick();
+select is(pg_temp.checker('Veg'), 'Zz 2', 'and it stays with them');
+select pg_temp.who(1);
+select is(jsonb_array_length(public.buy_mine() -> 'arrivals') + jsonb_array_length(public.buy_mine() -> 'help'), 0, 'the others have nothing to check, also not their own items');
+select throws_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('egg'), 'came', 2)))$$, '42501', null, 'nor can they');
+select throws_ok($$select public.buy_volunteer(pg_temp.r('Veg'), pg_temp.e(2))$$, 'P0001', 'Someone already did these', 'no volunteering for an arrival');
+select pg_temp.who(2);
+select is((select string_agg(concat(l ->> 'from_name', ' ', l ->> 'my', l ->> 'ordered'), ',') from jsonb_array_elements(public.buy_mine() #> '{arrivals,0,lines}') l), 'Zz 1 က10,Zz 1 ခ2', 'the checker sees everything, with whose it is');
+select lives_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('leg'), 'came', 8)))$$, 'one is checked');
 select pg_temp.who(9, 'admin');
 select is(pg_temp.lows(), 'egg,salt', 'what arrived is not low any more');
-select pg_temp.who(2);
-select is(public.buy_mine() #>> '{help,0,people,0,free}', '1', 'one is left to check');
-select lives_ok($$select public.buy_volunteer(pg_temp.r('Veg'), pg_temp.e(1))$$, 'someone volunteers for it');
-select pg_temp.who(1);
-select is(jsonb_array_length(public.buy_mine() -> 'arrivals'), 0, 'mine is empty');
-select throws_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('egg'), 'came', 2)))$$, '42501', null, 'it is no longer mine');
-select pg_temp.who(9, 'admin');
 select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 100, 'paid')$$, 'P0001', 'Check what arrived first', 'no paying before the check');
 select pg_temp.who(2);
-select is(public.buy_mine() #>> '{arrivals,0,lines,0,my}', 'ခ', 'the other person has it');
-select lives_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('egg'), 'came', 0)))$$, 'it did not come');
+select lives_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('egg'), 'came', 0)))$$, 'the other did not come');
 select is(pg_temp.st('Veg'), 'arrived', 'everything is checked');
 select is(pg_temp.told('buy_missing'), 1, 'Mint reports once');
 select is((select string_agg(concat(l ->> 'name', l ->> 'ordered', '>', l ->> 'came'), ',') from jsonb_array_elements(pg_temp.said('buy_missing') -> 'lines') l), 'က10>8,ခ2>0', 'both the short and the missing one');
@@ -210,5 +232,32 @@ select is(pg_temp.st('Emergency'), 'counting', 'waiting for the third');
 insert into public.employee_absences (employee_id, absence_date, points, status) values (pg_temp.e(3), pg_temp.today(), 1, 'approved');
 select public.buy_tick(now());
 select is(pg_temp.st('Emergency'), 'ready', 'nobody waits for someone who is off');
+
+-- ── Whose turn it is to check ──
+delete from public.buy_rounds;
+select pg_temp.back_in(3);
+set local role authenticated;
+select pg_temp.who(9, 'admin');
+select public.buy_set_checkers(array[pg_temp.e(1), pg_temp.e(2), pg_temp.e(3)]);
+select is(concat_ws(',', pg_temp.delivery('Zz A'), pg_temp.delivery('Zz B'), pg_temp.delivery('Zz C'), pg_temp.delivery('Zz D')), 'Zz 1,Zz 2,Zz 3,Zz 1', 'the turn moves on with every delivery');
+select pg_temp.off(2, pg_temp.today());
+select is(pg_temp.delivery('Zz E'), 'Zz 3', 'someone off is passed over');
+select pg_temp.back_in(2);
+select is(concat_ws(',', pg_temp.delivery('Zz F'), pg_temp.delivery('Zz G')), 'Zz 2,Zz 1', 'and comes first when back');
+-- Off after being picked: the delivery moves on, and the turn was not used.
+select is(pg_temp.delivery('Zz H'), 'Zz 3', 'three again');
+select pg_temp.off(3, pg_temp.today());
+select pg_temp.tick();
+select is(pg_temp.checker('Zz H'), 'Zz 2', 'someone else takes over');
+select pg_temp.back_in(3);
+select is(pg_temp.delivery('Zz I'), 'Zz 3', 'whose turn comes on the very next delivery');
+select public.buy_set_checkers(array[pg_temp.e(1)]);
+select is(pg_temp.checker('Zz I'), 'Zz 1', 'taken off the list: an open delivery moves to who is on it');
+select is((select r ->> 'checker' from jsonb_array_elements(public.buy_board() -> 'rounds') r where r ->> 'vendor' = 'Zz I'), 'Zz 1', 'admins see who checks');
+select pg_temp.off(1, pg_temp.today());
+select is(pg_temp.delivery('Zz J'), null, 'nobody here: nobody is picked');
+select lives_ok($$select public.buy_save_arrival(pg_temp.r('Zz J'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('oil'), 'came', 1)))$$, 'so the admin checks it');
+select throws_ok($$select public.buy_set_checkers(array[gen_random_uuid()])$$, 'P0001', 'Bad request', 'only people who work here');
+reset role;
 select * from finish();
 rollback;
