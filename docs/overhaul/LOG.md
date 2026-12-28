@@ -1307,3 +1307,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29 Damian wants the staff buying screens in natural Burmese. Mockup redrawn in Burmese, word list in 2026-12-29-buying-burmese.md, waiting for his check. Nothing built.
 - 2026-12-29 Damian: language switch between English and Burmese in the top bar, starting with the staff buying screens. Built with the simpler screens from the mockup. Burmese dates are written out because Chrome has none.
 - 2026-12-29 Damian: one person checks each arrival, chosen by admins, in turn; someone absent is next; list by item owner. Replaces volunteering for arrivals. Built with database tests; not merged, not released.
+- 2026-12-29 Damian: merge to develop. Simpler staff screens, language switch and one arrival checker merged as PR 164. main unchanged, nothing released.
