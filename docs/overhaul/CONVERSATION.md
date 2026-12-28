@@ -1681,3 +1681,5 @@ Damian finds volunteering makes more sense than handing items over, for both cou
 Damian approved the mockup and took eight unused items off the list. I built it as drawn: staff volunteer for counts and arrivals, mark sure buys, and start emergency orders from My items; admins see what is low and can count for someone. My own calls: an arrival goes back to the item's own person, a saved count can be reopened from My items, and a volunteer who goes off frees the items again. Not merged or released yet.
 
 Damian then asked to merge it to develop. It is not released.
+
+After the merge the automatic review found that a login without an employee could count items nobody has. Fixed and merged to develop as well, before any release.

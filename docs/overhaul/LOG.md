@@ -1302,3 +1302,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29 Damian approved the volunteer mockup and removed eight items the shop no longer uses (beef, sausage, mala pack, bay leaf, cinnamon, Tone Tone set, yogurt, boiled chickpeas): 107 left.
 - 2026-12-29 Built on feat/buying-volunteer: volunteering and giving back, Buy flag, Low flags, My items, Count it for admins; hand-over and Send to someone removed. Not merged, not released.
 - 2026-12-29 Damian: "Merge to develop". Volunteering, Buy, Low and My items merged. Not released.
+- 2026-12-29 Buying: saving a count now always needs a login linked to an employee (or an admin), also for items nobody has. Found by the automatic review after PR #162, fixed before any release.

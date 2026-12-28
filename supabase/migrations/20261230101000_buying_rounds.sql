@@ -289,7 +289,7 @@ begin
   end if;
   for c in select value ->> 'item' as item, value -> 'parts' as parts, coalesce(value -> 'buy' = 'true', false) as buy from jsonb_array_elements(p_counts) loop
     select * into v_line from public.buy_lines where round_id = p_round and item_id::text = c.item;
-    if v_line.item_id is null or (public.jwt_role() <> 'admin' and coalesce(v_line.helper, v_line.person) is distinct from public.my_employee_id()) then
+    if v_line.item_id is null or (public.jwt_role() <> 'admin' and (coalesce(v_line.helper, v_line.person) = public.my_employee_id()) is not true) then
       raise exception 'Someone else is doing this item. Reload the page' using errcode = '42501';
     end if;
     select * into v_item from public.buy_items where id = v_line.item_id;
