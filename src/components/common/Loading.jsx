@@ -1,10 +1,6 @@
-export const Loading = ({ message = "Loading..." }) => {
-	return (
-		<div className="min-h-screen bg-base-200 flex items-center justify-center">
-			<div className="text-center">
-				<span className="loading loading-spinner loading-md text-base-content/40"></span>
-				<p className="mt-3 text-sm text-muted">{message}</p>
-			</div>
-		</div>
-	);
-};
+// Just the spinner: no background of its own, so it sits on whatever is behind it.
+export const Loading = () => (
+	<div role="status" aria-label="Loading" className="flex w-full justify-center py-16">
+		<span className="loading loading-spinner loading-lg text-base-content/40" aria-hidden />
+	</div>
+);

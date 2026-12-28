@@ -1631,3 +1631,5 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-29, slip checker brainstorm.** Damian pasted a brief for a Rust payment slip checker and asked how efficient it would be and whether photos taken by other phones work. They will not use SlipOK. Claude tested QR reading on made-up photos, compared the other ways to confirm money, and advised starting with app orders in the existing Pillow function instead of Rust. Nothing built.
 
 Damian then decided: no outside checker, just read the amount, date and time off the picture and compare. Claude tested it on made-up slips (good when the photo is close and sharp), warned that an edited picture passes, and suggested also refusing reused slip QRs.
+
+Damian dropped the slip checker: payments stay checked by hand. They asked to replace the ugly startup screen with a spinner. The gray box came from the shared loader's own background, so Claude fixed it there.
