@@ -10,6 +10,7 @@ import { useUnpaidOverheads } from "../../queries/overheads";
 import { useCashNextStep } from "../../queries/cash";
 import { reminderDue } from "../../utils/cashLogic";
 import { useOrderRequests } from "../../queries/requests";
+import { useT } from "../../i18n/language";
 import { needsAdmin } from "../requests/requestLogic";
 
 const row = "press flex w-full items-center gap-3 rounded-field px-3 h-11 text-[15px] text-left transition-colors";
@@ -18,6 +19,7 @@ const current = "bg-primary text-primary-content font-semibold";
 
 const NavLink = ({ item, active, onNavigate, dot = false, count = 0 }) => {
 	const Icon = item.icon;
+	const t = useT();
 	return (
 		<Link
 			to={item.path}
@@ -25,7 +27,7 @@ const NavLink = ({ item, active, onNavigate, dot = false, count = 0 }) => {
 			aria-current={active ? "page" : undefined}
 			className={`${row} ${active ? current : idle}`}>
 			<Icon className="size-5 shrink-0" aria-hidden />
-			<span>{item.name}</span>
+			<span>{t.label(item.name)}</span>
 			{dot && <span className="ml-auto size-2 rounded-full bg-error" role="img" aria-label="needs attention" />}
 			{count > 0 && (
 				<span className={`ml-auto min-w-6 rounded-md px-1.5 text-center text-xs font-extrabold leading-6 ${active ? "bg-primary-content text-primary" : "bg-secondary text-secondary-content"}`} aria-label={`${count} waiting`}>
@@ -52,8 +54,9 @@ const ProfileRow = ({ active, onNavigate }) => {
 	);
 };
 
+// extra: a control beside the logo (computers have no top bar).
 // The sidebar's content: header, the pages this person may open (scrolls), and the fixed account actions.
-const SidebarNav = ({ onNavigate, onChangePin }) => {
+const SidebarNav = ({ onNavigate, onChangePin, extra }) => {
 	const { pathname } = useLocation();
 	const { profile, signOut, isAdmin, role, modules } = useAuth();
 	const permissions = useStaffAccess().data?.permissions ?? DEFAULT_PERMISSIONS;
@@ -84,6 +87,7 @@ const SidebarNav = ({ onNavigate, onChangePin }) => {
 						{(profile?.full_name ?? profile?.email) && ` · ${profile.full_name ?? profile.email}`}
 					</p>
 				</div>
+				{extra}
 			</div>
 
 			<nav aria-label="Main" className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3">

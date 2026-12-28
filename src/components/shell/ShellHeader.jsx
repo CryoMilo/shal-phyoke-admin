@@ -15,7 +15,7 @@ export const ShellTitle = ({ fallback }) => {
 		<div className="flex min-w-0 items-center gap-1">
 			<Link to={header.backTo} className="press -ml-2 flex shrink-0 items-center rounded-field py-2 pl-1 pr-2 text-[15px] text-muted outline-none focus-visible:ring-2 focus-visible:ring-primary">
 				<ChevronLeft className="size-5" aria-hidden />
-				{header.backLabel}
+				<span className={header.iconOnly ? "sr-only" : ""}>{header.backLabel}</span>
 			</Link>
 			<p className="truncate text-[17px] font-semibold">{header.title}</p>
 		</div>

@@ -4,7 +4,7 @@ import { amountIn, unitIn } from "../../../supabase/functions/telegram/units.ts"
 // How a count is saved ("out") and what staff read.
 export const WORDS = { out: "ကုန်", low: "နည်း", have: "ရှိ" };
 
-export const amount = (qty, unit) => amountIn(Number(qty), unit, "en");
+export const amount = (qty, unit, lang = "en") => amountIn(Number(qty), unit, lang);
 export const plural = (n, word = "item") => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const names = (list) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
 
@@ -28,10 +28,11 @@ export const countDiff = (lines, typed) =>
 		.filter(({ parts, buy, was }) => !was.counted || buy !== Boolean(was.buy) || JSON.stringify(parts) !== JSON.stringify(was.left_parts))
 		.map(({ item, parts, buy }) => ({ item, parts, buy }));
 
+const numberOf = (v) => (v === "1/2" ? 0.5 : parseFloat(v));
 // total: null when it is out or counted in words. some: the states that have any.
 const added = ({ left_parts, parts }) => {
 	const some = left_parts.map((v, n) => [v, parts?.[n]]).filter(([v]) => v !== "0");
-	return { some, total: some.length > 1 ? String(some.reduce((sum, [v]) => sum + (v === "1/2" ? 0.5 : parseFloat(v)), 0)) : (some[0]?.[0] ?? null) };
+	return { some, total: some.length > 1 ? String(some.reduce((sum, [v]) => sum + numberOf(v), 0)) : (some[0]?.[0] ?? null) };
 };
 export const leftText = (l) => {
 	if (!l.left_parts) return "";
@@ -39,11 +40,16 @@ export const leftText = (l) => {
 	const { some, total } = added(l);
 	return total ? `${total} left${l.parts ? ` (${some.map(([v, p]) => `${v} ${p}`).join(", ")})` : ""}` : WORDS.out;
 };
-export const lastText = (l) => {
-	if (!l.left_parts) return "Not counted yet";
+// What staff see beside their own item.
+export const lastText = (l, t) => {
+	if (!l.left_parts) return t("notCounted");
 	const total = l.kind === "words" ? null : added(l).total;
-	return `${total ? `${total} ${unitIn(l.unit, "en", total === "1/2" ? 1 : parseFloat(total))}` : leftText(l)} at the last count`;
+	if (total) return `${total} ${unitIn(l.unit, t.lang, total === "1/2" ? 1 : parseFloat(total))}`;
+	return t(l.kind === "words" ? l.left_parts[0] : "out");
 };
+// Below what is kept, so it is bought without asking. The database decides the same way (buy_low).
+export const isLow = (l, value) =>
+	l.kind === "words" ? value[0] !== "have" : l.target != null && value.reduce((sum, v) => sum + numberOf(v), 0) < Number(l.target);
 export const lowText = (l) => (l.kind === "words" ? leftText(l) : `${leftText(l)}, keep ${amount(l.target, l.unit)}`);
 
 // One person's part of a count or an arrival. word: count or check.
@@ -84,44 +90,56 @@ export const shareEvenly = (items, people) => {
 // ── Days, in Bangkok ──
 const key = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : toBangkokDateString(d));
 const inDays = (d, now) => Math.round((Date.parse(key(d)) - Date.parse(toBangkokDateString(now))) / 86_400_000);
-export const dayText = (d, now = new Date()) => {
+// Written out: browsers often have no Burmese dates and fall back to English.
+const DAYS_MY = ["တနင်္ဂနွေ", "တနင်္လာ", "အင်္ဂါ", "ဗုဒ္ဓဟူး", "ကြာသပတေး", "သောကြာ", "စနေ"];
+const MONTHS_MY = ["ဇန်နဝါရီ", "ဖေဖော်ဝါရီ", "မတ်", "ဧပြီ", "မေ", "ဇွန်", "ဇူလိုင်", "ဩဂုတ်", "စက်တင်ဘာ", "အောက်တိုဘာ", "နိုဝင်ဘာ", "ဒီဇင်ဘာ"];
+export const dayText = (d, now = new Date(), lang = "en") => {
 	const days = inDays(d, now);
+	const near = days > 0 && days < 7;
+	const date = new Date(`${key(d)}T00:00:00Z`);
+	if (lang === "my") {
+		const day = DAYS_MY[date.getUTCDay()];
+		return days === 0 ? "ဒီနေ့" : near ? day : `${MONTHS_MY[date.getUTCMonth()]} ${date.getUTCDate()} ${day}`;
+	}
 	if (days === 0) return "today";
-	const show = (opts) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...opts }).format(new Date(`${key(d)}T00:00:00Z`)).replace(",", "");
-	return days > 0 && days < 7 ? show({ weekday: "short" }) : show({ weekday: "short", day: "numeric", month: "short" });
+	return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", ...(!near && { day: "numeric", month: "short" }) }).format(date).replace(",", "");
 };
 export const whenText = (at, now) => `${dayText(at, now)} ${formatBangkokTime(at)}`;
-export const dueText = (countBy, now) => (countBy ? `${dayText(countBy, now)} before ${formatBangkokTime(countBy)}` : "now");
-
 export const arrivedText = (r) => {
 	const day = dayText(r.arrived_at);
 	return `Arrived ${day === "today" ? "" : `${day} `}${formatBangkokTime(r.arrived_at)}, ${r.missing ? `${plural(r.missing)} missing` : "nothing missing"}`;
 };
 export const nextText = (v) => (v.next_order ? `Order ${dayText(v.next_order)} ${v.order_at}` : "No order day");
 
-// What this person is asked to do, as the cards under the top bar.
-export const staffCards = (mine, pathname, now = new Date()) => {
+// What this person is asked to do, most urgent first. short: how the line under the top bar names it.
+export const staffTasks = (mine, t, now = new Date()) => {
 	if (!mine) return [];
-	const cards = [];
-	if (mine.emergency?.open) cards.push({ kind: "emergency", title: `${mine.emergency.names.join(", ")} ran out`, sub: "Add what you need too, or pass", to: "/stock/emergency" });
+	const tasks = [];
+	const cap = (text) => text[0].toUpperCase() + text.slice(1);
 	for (const r of mine.rounds) {
-		const open = r.lines.filter((l) => !l.counted).length;
-		if (open) cards.push({ kind: "count", title: `Count for ${r.vendor}`, sub: `${plural(open)}, ${dueText(r.count_by, now)}`, to: `/stock/count/${r.id}` });
+		if (r.lines.every((l) => l.counted)) continue;
+		const when = r.count_by && { day: dayText(r.count_by, now, t.lang), time: formatBangkokTime(r.count_by) };
+		const by = when ? t("before", { ...when, day: inDays(r.count_by, now) ? when.day : "" }).trim() : "";
+		tasks.push({
+			kind: "count",
+			title: t("countFor", r),
+			sub: when ? cap(t("before", when)) : t("now"),
+			short: t("firstCount", { vendor: r.vendor, by: by && t.lang === "en" ? ` ${by}` : by }),
+			to: `/stock/count/${r.id}`,
+		});
 	}
+	if (mine.emergency?.open) tasks.push({ kind: "emergency", title: t("emergencyOrder"), sub: t("needAnything", mine.emergency), to: "/stock/emergency" });
+	for (const a of mine.arrivals)
+		tasks.push({ kind: "arrival", title: t("checkVendor", a), sub: t("arrives", { day: dayText(a.arrives_at, now, t.lang), time: formatBangkokTime(a.arrives_at) }), to: `/stock/arrival/${a.round}` });
 	const away = mine.help.flatMap((h) => h.people).filter((p) => p.free && (p.off || p.gone));
 	if (away.length) {
 		const off = [...new Set(away.filter((p) => p.off).map((p) => p.name))];
-		const free = away.reduce((sum, p) => sum + p.free, 0);
-		cards.push({
+		tasks.push({
 			kind: "help",
-			title: off.length ? `${names(off)} ${off.length > 1 ? "are" : "is"} off today` : "Some items have nobody",
-			sub: `${plural(free)} ${free === 1 ? "needs" : "need"} a volunteer`,
+			title: off.length ? t("offToday", { names: off }) : t("someHaveNobody"),
+			sub: t("needVolunteer", { n: away.reduce((sum, p) => sum + p.free, 0) }),
 			to: "/stock/volunteer",
 		});
 	}
-	// Counting and volunteering come first there; the arrival shows again on every other page.
-	if (!/^\/stock\/(count|volunteer)/.test(pathname))
-		for (const a of mine.arrivals)
-			cards.push({ kind: "arrival", title: `${a.vendor} arrives ${dayText(a.arrives_at, now)}, ${formatBangkokTime(a.arrives_at)}`, sub: `Check your ${plural(a.lines.length)} when it comes`, to: `/stock/arrival/${a.round}` });
-	return cards.filter((c) => c.to !== pathname);
+	return tasks;
 };

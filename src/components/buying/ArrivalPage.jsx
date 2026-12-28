@@ -1,18 +1,19 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { HandHelping } from "lucide-react";
 import { useGiveBack, useMine, useSaveArrival } from "../../queries/buying";
 import { Button } from "../ui/Button";
 import { ErrorState } from "../ui/ErrorState";
 import { Sheet } from "../ui/Sheet";
 import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
-import { arrivalLines, dayText, plural } from "./buyingLogic";
-import { Bar, Empty, Head, HelpHead, TickRow, card } from "./parts";
+import { useT } from "../../i18n/language";
+import { arrivalLines } from "./buyingLogic";
+import { Bar, Empty, Head, HelpHead, Quiet, StaffRow, card } from "./parts";
 import { useDraft } from "./useDraft";
 
-// lines: [{ item, my, unit, ordered, helping, person, from_name }]. onVolunteer: left out for admins.
-export const ArrivalForm = ({ round, vendor, arrivesAt, lines, onVolunteer, onDone }) => {
+// lines: [{ item, my, unit, ordered, helping, person, from_name }]. Also used by an admin checking it alone.
+export const ArrivalForm = ({ round, lines, onDone }) => {
+	const t = useT();
 	const [ticks, put, clear] = useDraft(`buy-arrival-${round}`);
 	const [asking, setAsking] = useState(false);
 	const save = useSaveArrival();
@@ -31,18 +32,17 @@ export const ArrivalForm = ({ round, vendor, arrivesAt, lines, onVolunteer, onDo
 	const list = (some) => (
 		<ul className={`${card} mb-5`}>
 			{some.map((l) => {
-				const t = ticks[l.item];
-				const qty = t?.qty ?? l.ordered;
+				const row = ticks[l.item];
+				const qty = row?.qty ?? l.ordered;
 				return (
-					<TickRow
+					<StaffRow
 						key={l.item}
 						name={l.my}
-						label="Came:"
 						qty={qty}
 						unit={l.unit}
-						sub={qty !== l.ordered ? `Ordered ${l.ordered}` : ""}
-						done={Boolean(t?.done)}
-						onTick={() => put(l.item, { done: !t?.done })}
+						sub={qty !== l.ordered ? t("ordered", { n: l.ordered }) : ""}
+						done={Boolean(row?.done)}
+						onTick={() => put(l.item, { done: !row?.done })}
 						onQty={(q) => put(l.item, { qty: q })}
 					/>
 				);
@@ -52,7 +52,7 @@ export const ArrivalForm = ({ round, vendor, arrivesAt, lines, onVolunteer, onDo
 
 	return (
 		<div className="mx-auto max-w-xl pb-24">
-			<Head title={`${vendor}, ${dayText(arrivesAt)}`} sub="Tick what came. Tap an amount if it's short" right={`${lines.length - missing} of ${lines.length}`} />
+			<Head title={t("tickWhatCame")} />
 			{own.length > 0 && list(own)}
 			{[...new Set(helping.map((l) => l.person))].map((person) => {
 				const theirs = helping.filter((l) => l.person === person);
@@ -63,29 +63,24 @@ export const ArrivalForm = ({ round, vendor, arrivesAt, lines, onVolunteer, onDo
 					</section>
 				);
 			})}
-			{onVolunteer && (
-				<Button variant="secondary" className="w-full" onClick={onVolunteer}>
-					<HandHelping className="size-5" aria-hidden />
-					Volunteer for others
-				</Button>
-			)}
+			{none && <Quiet onClick={() => setAsking(true)}>{t("nothingCame")}</Quiet>}
 			<Bar>
-				<Button loading={save.isPending} variant={none ? "secondary" : "primary"} onClick={() => (none ? setAsking(true) : saveAll())}>
-					{none ? "Nothing came" : missing ? `Save, ${missing} didn't come` : "Save"}
+				<Button loading={save.isPending} disabled={none} onClick={saveAll}>
+					{none || !missing ? t("save") : t("saveMissing", { n: missing })}
 				</Button>
 			</Bar>
 			<Sheet
 				open={asking}
 				onOpenChange={setAsking}
-				title="Nothing came?"
-				description={`${plural(lines.length)} will be reported as missing`}
+				title={t("nothingCameSure")}
+				description={t("reportMissing", { n: lines.length })}
 				footer={
 					<>
 						<Button variant="danger" onClick={() => setAsking(false)}>
-							Cancel
+							{t("cancel")}
 						</Button>
 						<Button loading={save.isPending} onClick={saveAll}>
-							Yes, nothing came
+							{t("yesNothing")}
 						</Button>
 					</>
 				}
@@ -95,18 +90,19 @@ export const ArrivalForm = ({ round, vendor, arrivesAt, lines, onVolunteer, onDo
 };
 
 export const StaffArrivalPage = () => {
+	const t = useT();
 	const { roundId } = useParams({ strict: false });
 	const go = useNavigate();
 	const { data, error, refetch } = useMine();
 	const arrival = data?.arrivals.find((a) => a.round === roundId);
-	useShellHeader({ backTo: "/stock", backLabel: "My items", title: "Arrivals" });
-	if (error && !data) return <ErrorState title="Couldn't load your list" onRetry={refetch} />;
+	useShellHeader({ backTo: "/stock", backLabel: t("myItems"), title: arrival?.vendor ?? "", iconOnly: true });
+	if (error && !data) return <ErrorState title={t("couldntLoad")} message={t("checkConnection")} retryLabel={t("tryAgain")} onRetry={refetch} />;
 	if (!data) return <SkeletonRows count={6} className="mx-auto max-w-xl rounded-box bg-base-100 px-4 shadow-card" />;
 	if (!arrival)
 		return (
-			<Empty title="Nothing to check here">
-				<Link to="/stock" className="text-[15px] font-semibold underline underline-offset-4">Open My items</Link>
+			<Empty title={t("nothingToCheck")}>
+				<Link to="/stock" className="text-[15px] font-semibold underline underline-offset-4">{t("openMyItems")}</Link>
 			</Empty>
 		);
-	return <ArrivalForm key={roundId} round={roundId} vendor={arrival.vendor} arrivesAt={arrival.arrives_at} lines={arrival.lines} onVolunteer={() => go({ to: "/stock/volunteer" })} onDone={() => go({ to: "/" })} />;
+	return <ArrivalForm key={roundId} round={roundId} lines={arrival.lines} onDone={() => go({ to: "/" })} />;
 };

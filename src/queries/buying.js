@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../api/buying";
+import { useT } from "../i18n/language";
 import { showToast } from "../utils/toastUtils";
 
 const KEY = ["buying"];
@@ -15,9 +16,17 @@ export const useBuyVendors = () => useQuery({ queryKey: [...KEY, "vendors"], que
 // Every save re-reads all of it: one count can finish a round, clear a card and unlock an order.
 const useWrite = (mutationFn, success, extra) => {
 	const client = useQueryClient();
+	const t = useT();
 	return useMutation({
-		mutationFn,
-		onSuccess: () => success && showToast.success(success),
+		mutationFn: async (vars) => {
+			try {
+				return await mutationFn(vars);
+			} catch (error) {
+				error.message = t.error(error.message);
+				throw error;
+			}
+		},
+		onSuccess: () => success && showToast.success(success === "Saved" ? t("saved") : success),
 		onSettled: () => client.invalidateQueries({ queryKey: KEY }),
 		...extra?.(client),
 	});

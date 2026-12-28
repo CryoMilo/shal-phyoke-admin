@@ -23,6 +23,7 @@ import { StaffArrivalPage } from "../../components/buying/ArrivalPage";
 import { StaffEmergencyPage } from "../../components/buying/EmergencyPage";
 import { VolunteerPage } from "../../components/buying/VolunteerPage";
 import { TaskCards } from "../../components/buying/TaskCards";
+import { useLanguage } from "../../i18n/language";
 
 const line = (x) => ({ item: x.my, en: x.my, unit: "kg", kind: "num", target: 10, parts: null, place: "Fridge", left_parts: null, counted: false, buy: false, helping: false, person: "p1", from_name: "Su Su", ...x });
 const person = (x) => ({ items: 2, open: 2, free: 2, done: false, off: false, gone: false, helpers: [], mine: false, ...x });
@@ -30,6 +31,7 @@ const button = (name) => screen.getByRole("button", { name });
 const row = (name) => within(screen.getByRole("group", { name }));
 
 beforeEach(() => {
+	useLanguage.setState({ chosen: "en" });
 	localStorage.clear();
 	window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
 	Element.prototype.scrollIntoView = vi.fn();
@@ -60,23 +62,25 @@ afterEach(cleanup);
 
 describe("Counting", () => {
 	const fill = () => {
-		fireEvent.change(screen.getByLabelText("Leg raw left"), { target: { value: "5" } });
-		fireEvent.click(row("Leg done").getByRole("button", { name: "ကုန်" }));
+		fireEvent.change(screen.getByLabelText("Leg raw left"), { target: { value: "12" } });
+		fireEvent.click(row("Leg done").getByRole("button", { name: "Out" }));
 		fireEvent.click(row("Oil").getByRole("button", { name: "2+" }));
-		fireEvent.click(row("Herb").getByRole("button", { name: "နည်း" }));
+		fireEvent.click(row("Herb").getByRole("button", { name: "Low" }));
 	};
 	it("walks to the next open item, then saves everything", async () => {
 		render(<CountPage />);
-		fireEvent.click(button("Next: Leg"));
+		fireEvent.click(button("3 left to count"));
 		expect(h.saveCount).not.toHaveBeenCalled();
-		expect(screen.getByText("For Nilar, you volunteered")).toBeTruthy();
+		expect(screen.getByText("Nilar's items")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: /Buy anyway/ })).toBeNull();
 		fill();
-		fireEvent.click(button("Buy Oil for sure"));
-		expect(button("Buy Oil for sure").getAttribute("aria-pressed")).toBe("true");
-		expect(screen.getByText("3 of 3")).toBeTruthy();
+		expect(screen.getAllByText("Will be bought")).toHaveLength(1);
+		expect(screen.queryByRole("button", { name: "Herb: Buy anyway" })).toBeNull();
+		fireEvent.click(button("Oil: Buy anyway"));
+		expect(button("Oil: Buy anyway").getAttribute("aria-pressed")).toBe("true");
 		fireEvent.click(button("Save"));
 		await waitFor(() => expect(h.go).toHaveBeenCalledWith({ to: "/" }));
-		expect(h.saveCount).toHaveBeenCalledWith({ round: "r1", counts: [{ item: "Leg", parts: ["5", "0"], buy: false }, { item: "Oil", parts: ["2+"], buy: true }, { item: "Herb", parts: ["low"], buy: false }] });
+		expect(h.saveCount).toHaveBeenCalledWith({ round: "r1", counts: [{ item: "Leg", parts: ["12", "0"], buy: false }, { item: "Oil", parts: ["2+"], buy: true }, { item: "Herb", parts: ["low"], buy: false }] });
 		expect(localStorage.length).toBe(0);
 	});
 	it("keeps what was typed after a reload and after a failed save", async () => {
@@ -87,7 +91,7 @@ describe("Counting", () => {
 		await waitFor(() => expect(h.saveCount).toHaveBeenCalled());
 		cleanup();
 		render(<CountPage />);
-		expect(screen.getByLabelText("Leg raw left").value).toBe("5");
+		expect(screen.getByLabelText("Leg raw left").value).toBe("12");
 		expect(h.go).not.toHaveBeenCalled();
 	});
 	it("gives back what I volunteered for, until it is counted", () => {
@@ -117,6 +121,7 @@ describe("Arrivals", () => {
 	});
 	it("nothing came asks first", async () => {
 		render(<StaffArrivalPage />);
+		expect(button("Save").disabled).toBe(true);
 		fireEvent.click(button("Nothing came"));
 		expect(h.saveArrival).not.toHaveBeenCalled();
 		fireEvent.click(button("Yes, nothing came"));
@@ -125,31 +130,44 @@ describe("Arrivals", () => {
 	it("someone else's items are apart, and can be given back", () => {
 		Object.assign(h.mine.arrivals[0].lines[1], { helping: true, person: "p2", from_name: "Nilar" });
 		render(<StaffArrivalPage />);
-		expect(screen.getByText("For Nilar, you volunteered")).toBeTruthy();
+		expect(screen.getByText("Nilar's items")).toBeTruthy();
 		fireEvent.click(button("Give back"));
 		expect(h.back).toHaveBeenCalledWith({ round: "r1", person: "p2" });
-		fireEvent.click(button("Volunteer for others"));
-		expect(h.go).toHaveBeenCalledWith({ to: "/stock/volunteer" });
 	});
 });
 
 describe("Emergency order", () => {
-	it("shows who answered and passes for one or for all left", () => {
+	it("asks me first, and answers for the others only when asked to", () => {
 		render(<StaffEmergencyPage />);
-		expect(screen.getByText("2 of 4")).toBeTruthy();
-		expect(screen.getByText("Passed by Ko Min")).toBeTruthy();
-		fireEvent.click(button("Pass for Aye"));
-		expect(h.pass).toHaveBeenCalledWith(["p3"]);
-		fireEvent.click(button("Pass for all 2 left"));
-		expect(h.pass).toHaveBeenLastCalledWith(["p1", "p3"]);
+		expect(screen.getByText("Waiting for Aye")).toBeTruthy();
+		expect(screen.queryByText("Hla")).toBeNull();
+		fireEvent.click(button("Nothing for me"));
+		expect(h.pass).toHaveBeenCalledWith(["p1"]);
+		cleanup();
+		Object.assign(h.em.people[0], { answer: "passed" });
+		h.em.people.push({ id: "p5", name: "Zaw", answer: null });
+		render(<StaffEmergencyPage />);
+		expect(screen.queryByRole("button", { name: "Nothing for me" })).toBeNull();
+		expect(button("Back")).toBeTruthy();
+		fireEvent.click(button("Answer for them"));
+		fireEvent.click(button("Nothing for Aye"));
+		expect(h.pass).toHaveBeenLastCalledWith(["p3"]);
+		fireEvent.click(button("Nothing for all of them"));
+		expect(h.pass).toHaveBeenLastCalledWith(["p3", "p5"]);
+	});
+	it("everyone answered: Done", () => {
+		h.em.people.forEach((p) => (p.answer = "passed"));
+		render(<StaffEmergencyPage />);
+		fireEvent.click(button("Done"));
+		expect(h.go).toHaveBeenCalledWith({ to: "/stock" });
 	});
 	it("adds an item found by its Thai name", () => {
 		render(<StaffEmergencyPage />);
 		fireEvent.click(button("Add item"));
-		fireEvent.change(screen.getByLabelText("Search items"), { target: { value: "ไข่" } });
+		fireEvent.change(screen.getByLabelText("Search"), { target: { value: "ไข่" } });
 		expect(screen.queryByRole("checkbox", { name: /နို့/ })).toBeNull();
 		fireEvent.click(screen.getByRole("checkbox", { name: /ကြက်ဥ/ }));
-		fireEvent.click(button("Add 1 item"));
+		fireEvent.click(button("Send 1 item"));
 		expect(h.add).toHaveBeenCalledWith(["egg"]);
 	});
 	it("none open: a way back instead of an empty page", () => {
@@ -160,19 +178,19 @@ describe("Emergency order", () => {
 });
 
 describe("Volunteering", () => {
-	it("says who has what, and takes over the rest", async () => {
+	it("only open work, people who are away first", async () => {
+		h.mine.help[0].people.push(person({ id: "p6", name: "Zaw", free: 1 }));
 		render(<VolunteerPage />);
-		expect(screen.getByText("You are counting these")).toBeTruthy();
-		expect(screen.getByText("Aye is counting these")).toBeTruthy();
-		expect(screen.getByText("Counted")).toBeTruthy();
-		expect(screen.getAllByRole("button")).toHaveLength(2);
-		fireEvent.click(button("Volunteer for Ko Min, Makro"));
+		expect(screen.getAllByRole("heading", { level: 3 }).map((x) => x.textContent)).toEqual(["Off today", "Some items have nobody", "Working today"]);
+		expect(screen.getAllByRole("button")).toHaveLength(3);
+		for (const name of ["Nilar", "Aye", "Hla"]) expect(screen.queryByText(name)).toBeNull();
+		fireEvent.click(button("Volunteer: Ko Min, Count 2 for Makro"));
 		await waitFor(() => expect(h.go).toHaveBeenCalledWith({ to: "/stock/count/$roundId", params: { roundId: "r1" } }));
 		expect(h.take).toHaveBeenCalledWith({ round: "r1", person: "p3" });
 	});
 	it("arrivals too, also items nobody has", async () => {
 		render(<VolunteerPage />);
-		fireEvent.click(button("Volunteer for Nobody, Veg"));
+		fireEvent.click(button("Volunteer: Nobody, Check 1 from Veg"));
 		await waitFor(() => expect(h.go).toHaveBeenCalledWith({ to: "/stock/arrival/$roundId", params: { roundId: "r2" } }));
 		expect(h.take).toHaveBeenCalledWith({ round: "r2", person: null });
 	});
@@ -183,53 +201,71 @@ describe("Volunteering", () => {
 	});
 });
 
-describe("My items and cards", () => {
-	it("my own items by vendor, with the last count", () => {
+describe("My items and the line on every page", () => {
+	const links = () => screen.queryAllByRole("link").map((a) => a.getAttribute("href"));
+	it("what to do, then my items by vendor with the last count", () => {
 		render(<Stock />);
-		expect(screen.getByText("3 items")).toBeTruthy();
-		expect(screen.getByText("12 kg at the last count")).toBeTruthy();
-		expect(screen.getByText("Not counted yet")).toBeTruthy();
-		expect(screen.getByText("Count now")).toBeTruthy();
-		expect(screen.getByText("Count Sat 4 Jan, before 22:00")).toBeTruthy();
+		expect(links()).toEqual(["/stock/count/r1", "/stock/arrival/r1", "/stock/volunteer"]);
+		for (const text of ["12 kg", "Not counted yet", "1 pack", "Packaging"]) expect(screen.getByText(text)).toBeTruthy();
+		fireEvent.click(button("Volunteer for others"));
+		expect(h.go).toHaveBeenCalledWith({ to: "/stock/volunteer" });
 	});
 	it("a saved count can still be opened and changed", () => {
 		h.mine.rounds[0].lines.forEach((l) => (l.counted = true));
 		render(<Stock />);
 		expect(screen.getByRole("link", { name: "Counted, change it" }).getAttribute("href")).toBe("/stock/count/r1");
 	});
-	it("Ran out starts the emergency order, only for items that can be bought that way", async () => {
+	it("Something ran out: my own items first, everyone's one tap further", async () => {
+		h.mine.items.push({ item: "egg", my: "ကြက်ဥ", unit: "piece", kind: "num", parts: null, emergency: true, vendor: "Makro", left_parts: ["5"] });
 		render(<Stock />);
-		expect(screen.queryByRole("button", { name: "Leg ran out" })).toBeNull();
-		fireEvent.click(button("Oil ran out"));
+		fireEvent.click(button("Something ran out"));
+		expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+		fireEvent.click(button("Show everyone's items"));
+		expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+		fireEvent.click(screen.getByRole("checkbox", { name: /ကြက်ဥ/ }));
 		expect(h.add).not.toHaveBeenCalled();
-		fireEvent.click(button("Start order"));
+		fireEvent.click(button("Send 1 item"));
 		await waitFor(() => expect(h.go).toHaveBeenCalledWith({ to: "/stock/emergency" }));
-		expect(h.add).toHaveBeenCalledWith(["oil"]);
+		expect(h.add).toHaveBeenCalledWith(["egg"]);
 	});
-	it("with one open already, it goes into that one", () => {
+	it("an emergency order I already answered can still be opened", () => {
 		h.mine.emergency = { id: "e1", names: ["Salt"], open: false };
 		render(<Stock />);
-		expect(button("Open emergency order")).toBeTruthy();
-		fireEvent.click(button("Oil ran out"));
-		expect(button("Add to order")).toBeTruthy();
+		fireEvent.click(button("Open emergency order"));
+		expect(h.go).toHaveBeenCalledWith({ to: "/stock/emergency" });
 	});
-	it("something else is picked from everyone's list", async () => {
-		render(<Stock />);
-		fireEvent.click(button("Something else ran out"));
-		fireEvent.click(screen.getByRole("checkbox", { name: /ကြက်ဥ/ }));
-		fireEvent.click(button("Add 1 item"));
-		await waitFor(() => expect(h.go).toHaveBeenCalledWith({ to: "/stock/emergency" }));
-	});
-	it("cards show on any page for staff, and nobody else asks for them", () => {
+	it("one line for staff on any page: to the task, or to the list when there are more", () => {
 		render(<TaskCards />);
-		expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/stock/count/r1", "/stock/volunteer", "/stock/arrival/r1"]);
+		expect(links()).toEqual(["/stock"]);
+		expect(screen.getByText("3 things to do")).toBeTruthy();
+		expect(screen.getByText("First, count for Makro")).toBeTruthy();
 		cleanup();
+		Object.assign(h.mine, { arrivals: [], help: [] });
+		render(<TaskCards />);
+		expect(links()).toEqual(["/stock/count/r1"]);
+		cleanup();
+		h.path = "/stock/count/r1";
+		render(<TaskCards />);
+		expect(links()).toEqual([]);
+	});
+	it("nobody but staff is asked", () => {
 		for (const role of ["admin", "device"]) {
 			h.role = role;
 			render(<TaskCards />);
 			expect(h.enabled).toBe(false);
-			expect(screen.queryAllByRole("link")).toEqual([]);
+			expect(links()).toEqual([]);
 			cleanup();
 		}
+	});
+	it("staff read Burmese until they choose, admins English", () => {
+		useLanguage.setState({ chosen: null });
+		render(<CountPage />);
+		expect(screen.getByText("ဘယ်လောက်ကျန်လဲ")).toBeTruthy();
+		expect(screen.getByText("ရေခဲသေတ္တာ")).toBeTruthy();
+		expect(button("စစ်စရာ 3 မျိုးကျန်သေးတယ်")).toBeTruthy();
+		cleanup();
+		h.role = "admin";
+		render(<CountPage />);
+		expect(screen.getByText("What is left?")).toBeTruthy();
 	});
 });

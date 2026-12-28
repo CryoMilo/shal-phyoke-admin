@@ -221,7 +221,7 @@ const OnTheWay = ({ round, onDone }) => {
 	const arrived = round.state === "arrived";
 	const lines = round.lines.filter((l) => l.order_qty > 0);
 	const open = lines.filter((l) => l.came_qty == null).map((l) => ({ item: l.item, my: l.my, unit: l.buy_unit, ordered: l.order_qty }));
-	if (step === "check" && open.length) return <ArrivalForm round={round.id} vendor={round.vendor} arrivesAt={round.arrives_at} lines={open} onDone={onDone} />;
+	if (step === "check" && open.length) return <ArrivalForm round={round.id} lines={open} onDone={onDone} />;
 	return (
 		<div className="mx-auto max-w-xl pb-24">
 			<Head title={round.vendor} sub={arrived ? arrivedText(round) : `Arrives ${whenText(round.arrives_at)}`} right={plural(lines.length)} />

@@ -23,7 +23,7 @@ Everyday spoken Burmese. Change anything in the Burmese column. Numbers stay 1, 
 | My items | Volunteer for others | တခြားသူကို ကူစစ်ပေးမယ် |
 | Ran out | What ran out? | ဘာကုန်နေလဲ |
 | Ran out | Show everyone's items | အားလုံးရဲ့ပစ္စည်းတွေ ပြပါ |
-| Ran out | Tick items | ကုန်တာကို ရွေးပါ |
+| Ran out | Tick items | ရွေးပါ |
 | Ran out | Send 1 item | 1 မျိုး ပို့မယ် |
 | Volunteer | Volunteer (title) | ကူစစ်ပေးရန် |
 | Volunteer | Off today | ဒီနေ့နားတဲ့သူ |

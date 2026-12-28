@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useLanguage } from "../../../i18n/language";
 import AppShell from "../AppShell";
 
 let pathname = "/orders";
@@ -110,12 +111,26 @@ describe("AppShell", () => {
 		setWide(false);
 		auth = authFor("staff");
 		render(<AppShell />);
-		expect(within(screen.getByRole("banner")).getByRole("link", { name: /Oil ran out/ }).getAttribute("href")).toBe("/stock/emergency");
+		expect(within(screen.getByRole("banner")).getByRole("link", { name: /Oil ကုန်နေပြီ/ }).getAttribute("href")).toBe("/stock/emergency");
 		cleanup();
 		auth = authFor("admin");
 		render(<AppShell />);
-		expect(screen.queryByText(/ran out/)).toBeNull();
+		expect(screen.queryByRole("link", { name: /Oil/ })).toBeNull();
 		mine = undefined;
+	});
+
+	it("the language switch is in the phone top bar, and beside the logo on computers", () => {
+		setWide(false);
+		auth = authFor("staff");
+		render(<AppShell />);
+		fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Switch to English" }));
+		expect(JSON.parse(localStorage.getItem("language")).state.chosen).toBe("en");
+		cleanup();
+		setWide(true);
+		render(<AppShell />);
+		fireEvent.click(screen.getByRole("button", { name: "မြန်မာလို ပြောင်းမယ်" }));
+		expect(screen.getByRole("button", { name: "Switch to English" })).toBeTruthy();
+		act(() => useLanguage.setState({ chosen: null }));
 	});
 
 	it("admins see a red dot on Employees when a document is expired or due", () => {
