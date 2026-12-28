@@ -1627,3 +1627,5 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-28, merged to develop.** Damian asked to merge the closing stock page and the staff menu change. Not released. Claude shortened the staff access note first, because the repo is public.
 
 **2026-12-28, release.** Damian asked to release everything and check in detail so nothing fails tomorrow. All of it is live: closing stock, live orders, the discount fix, the faster stock count and the staff menu section. Claude tried the new parts on production with trials that were rolled back, and fixed one thing first: an admin saving a closing report now shows as "Admin", not an email.
+
+**2026-12-29, slip checker brainstorm.** Damian pasted a brief for a Rust payment slip checker and asked how efficient it would be and whether photos taken by other phones work. They will not use SlipOK. Claude tested QR reading on made-up photos, compared the other ways to confirm money, and advised starting with app orders in the existing Pillow function instead of Rust. Nothing built.
