@@ -1256,3 +1256,6 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-28: Damian asked about egress with Realtime: it drops; measured sizes in PROJECT-CONTEXT. Found the pay screen downloads the QR picture again on every poll. Not built.
 - 2026-12-28: Damian asked for the full build list, then whether a Realtime button must be opened on tables: no (Broadcast from a trigger); leave the five printing/pager tables on.
 - 2026-12-28: "Yes, build it": built live order updates, 30 s backup check, saved menu on refresh, quiet retries, kept QR links, POS stock once on waking, no retry after a timeout. Branch feat/live-order-app, local only. 1,238 app tests pass; signal tried on the local database (~0.1 s, own customer only). Not merged, not released.
+- 2026-12-28: Damian asked for a CSV of repeat customers for lifetime value: 418 customers (orders on 2+ days), read-only from production, saved in exports/ (git-ignored). No phone or address.
+- 2026-12-28: checked "only admins change the discount of a paid order" (order 104, table 20): our bug in the 2026-12-23 discount rule, 3 failed tries 17:37-17:40. Re-entered as 107 at full price. Fix proposed, not built.
+- 2026-12-28: on Damian's word: live orders merged to develop (PR #152); staff discount fix built (migration 20261229101000) and merged to develop after it. Neither released.

@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 delete from public.cash_records; -- counts made on this stack by hand; rolled back at the end
-select plan(17);
+select plan(20);
 
 create function pg_temp.as_app(app jsonb) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'bbbbbbbb-0000-0000-0000-000000000001', 'role', 'authenticated', 'app_metadata', app)::text, true);
@@ -51,9 +51,22 @@ select pg_temp.as_app('{"role":"device","allowed_modules":["pos"]}');
 update public.orders set payment_status = 'unpaid', payment_method = null where id = 'a7000000-0000-0000-0000-000000000001';
 select lives_ok($$update public.orders set subtotal = 50, discount_amount = 10, total_amount = 40 where id = 'a7000000-0000-0000-0000-000000000001'$$,
   'a POS account can give a discount');
-update public.orders set payment_status = 'paid', payment_method = 'cash' where id = 'a7000000-0000-0000-0000-000000000001';
+update public.orders set payment_status = 'paid', payment_method = 'cash', created_at = now() - interval '1 minute' where id = 'a7000000-0000-0000-0000-000000000001';
 select throws_ok($$update public.orders set discount_amount = 20, total_amount = 30 where id = 'a7000000-0000-0000-0000-000000000001'$$,
   '42501', null, 'but not on a paid order');
+
+-- A new order with Cash or QR picked first is saved as paid, then gets its discount (order 104, 2026-12-28).
+insert into auth.users (id, email) values ('bbbbbbbb-0000-0000-0000-000000000001', 'pos@device.local') on conflict do nothing;
+insert into public.menu_items (id, name_burmese, name_english, price, category) values ('a7000000-0000-0000-0000-0000000000d1', 'D-mm', 'D', 227, 'Rice');
+create temp table paid_first (id uuid, total numeric, discount numeric, status text);
+select lives_ok($$insert into paid_first select id, total_amount, discount_amount, payment_status::text from public.create_order('{
+  "client_request_id": "a7000000-0000-0000-0000-0000000000d2", "order_type": "dine_in", "table_number": 20, "payment_method": "qr",
+  "discount_amount": 60, "lines": [{"menu_item_id": "a7000000-0000-0000-0000-0000000000d1", "quantity": 1}]}'::jsonb)$$,
+  'a POS account can process a new order with the payment picked and a discount');
+select results_eq('select total, discount, status from paid_first', $$values (167.00, 60.00, 'paid')$$, 'and it is saved paid, with the discount off');
+update public.orders set created_at = now() - interval '1 minute' where id = (select id from paid_first);
+select throws_ok($$update public.orders set discount_amount = 10, total_amount = 217 where id = (select id from paid_first)$$,
+  '42501', null, 'once saved, its discount is for admins only');
 
 select * from finish();
 rollback;
