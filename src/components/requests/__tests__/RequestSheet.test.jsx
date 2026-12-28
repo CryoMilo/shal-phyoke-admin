@@ -162,6 +162,14 @@ describe("RequestSheet: stock", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Close" }));
 		await waitFor(() => expect(screen.queryByText("Not enough left")).toBeNull());
 	});
+	it("a dish switched off meanwhile: Approve says which one", async () => {
+		api.posAct.mockRejectedValue(Object.assign(new Error("x"), { code: "short", short: [{ name: "Mohinga", need: 2, left: 0, off: true }] }));
+		show(req);
+		fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+		expect(await screen.findByText("switched off")).toBeTruthy();
+		expect(screen.getByText("Not available")).toBeTruthy();
+		expect(screen.queryByText(/needs 2|Not enough left/)).toBeNull();
+	});
 	it("a count still open waits for the Stock Check card", () => {
 		show({ ...req, stock_done: null, count_at: new Date().toISOString(), asks: [{ answer: null }] });
 		expect(screen.getByText("1 item to count in Active orders")).toBeTruthy();

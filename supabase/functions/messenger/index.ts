@@ -12,7 +12,7 @@ import { parseEvents, verifySignature, type BotEvent } from "./bot.ts";
 import { statusPlan, parseCallback, tapPlan, greetingPicture, followUps, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
 import { SAY, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { batchShort, customerName, sentName, keepsMatches, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, keptLinks, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type SafeRow, type Source, type StockRow } from "./page.ts";
+import { batchShort, customerName, sentName, keepsMatches, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, keptLinks, remindDue, sourceNeeds, takingOrders, slipType, switchedOff, type DishRow, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type SafeRow, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -160,14 +160,14 @@ async function onTelegram(update: any) {
 	const d = data ? (asDraft(data as Row) as PageRow) : null;
 	const plan = tapPlan(tap, String(msg.chat.id), adminChat(), d?.status ?? null);
 	let done = false;
-	let short = false;
+	let short: Short | null = null;
 	if (d && plan === "approve") {
 		const r = await approveDraft(db, d, by);
 		done = r === true;
-		short = Array.isArray(r);
+		short = Array.isArray(r) ? r : null;
 	}
 	if (d && plan === "paid") done = !!(await placeDraft(db, d as Row, by));
-	const mark = short ? "Not enough left. The customer is choosing again" : !done ? (d && matchOpen(d) ? "Decide the match in the POS" : "Already handled") : tap.kind === "approve" ? `👍 Approved by ${by}` : `✅ Paid by ${by}`;
+	const mark = short ? `${short.some((s) => s.off) ? `Switched off: ${short.map((s) => s.name).join(", ")}` : "Not enough left"}. The customer is choosing again` : !done ? (d && matchOpen(d) ? "Decide the match in the POS" : "Already handled") : tap.kind === "approve" ? `👍 Approved by ${by}` : `✅ Paid by ${by}`;
 	const photo = !!msg.photo;
 	const text = `${(photo ? msg.caption : msg.text) ?? ""}\n${mark}`.slice(0, photo ? 1024 : 4096);
 	await tg(photo ? "editMessageCaption" : "editMessageText", { chat_id: msg.chat.id, message_id: msg.message_id, [photo ? "caption" : "text"]: text, reply_markup: { inline_keyboard: [] } });
@@ -400,9 +400,11 @@ const sourcesOf = (db: Db, items: PageItem[]) => rpc<Record<string, Source[]>>(d
 const overOf = async (db: Db, d: { id: string }, items: PageItem[]) => overCount(items, await sourcesOf(db, items), await rpc<StockRow[]>(db, "stock_left", { p_draft: d.id }));
 const backPatch = (over: { index: number; max: number }[]) =>
 	({ stock_done: false, sold_out: over.filter((o) => o.max === 0).map((o) => o.index), status: "collecting", stage_at: null, count_at: null, discount: 0 }) as Partial<PageRow>;
-// Short on stock: back to the cart, where the page shows what is gone and the most each line can have.
-async function backToCart(db: Db, d: PageRow) {
-	if (!(await saveIfUnchanged(db, d as Row, backPatch(await overOf(db, d, d.items as PageItem[])) as Partial<Row>))) return false;
+// Short on stock, or dishes switched off (off: their lines): back to the cart, where the page shows what is gone and the
+// most each line can have.
+async function backToCart(db: Db, d: PageRow, off: number[] = []) {
+	const over = (await overOf(db, d, d.items as PageItem[])).filter((o) => !off.includes(o.index));
+	if (!(await saveIfUnchanged(db, d as Row, backPatch([...over, ...off.map((index) => ({ index, max: 0 }))]) as Partial<Row>))) return false;
 	await rpc(db, "release_holds", { p_draft: d.id });
 	return true;
 }
@@ -748,11 +750,16 @@ async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: str
 
 // Approve, from the POS or the Telegram button: false when the request has moved on or isn't ready, or what is short.
 // The line between tables and app orders: food is checked and kept here, never before (Damian, 2026-12-25).
-type Short = { name: string; need: number; left: number }[];
+type Short = { name: string; need: number; left: number; off?: true }[];
 async function approveDraft(db: Db, d: PageRow, by: string): Promise<boolean | Short> {
 	if (d.status !== "approval_wait" || !approvable(d)) return false;
 	const patch = { status: "pay_wait", stage_at: new Date().toISOString(), approved_by: by, nudged_at: null, ask_cancel: false, extended: false };
 	const items = live(d);
+	// Switched off while it waited: the customer must not be asked to pay for it (Damian, 2026-12-29).
+	const { data: rows, error } = await db.from("menu_items").select("id, name_burmese, is_active, archived_at, menu_item_shared_items(shared_items(in_stock))").in("id", lineIds(items));
+	if (error) throw error;
+	const off = switchedOff(d.items as PageItem[], rows as unknown as DishRow[]);
+	if (off.lines.length) return (await backToCart(db, d, off.lines)) ? off.dishes : false;
 	// 30 minutes to pay, plus slack.
 	const short = await rpc<Short>(db, "hold_stock", { p_draft: d.id, p_needs: sourceNeeds(items, await sourcesOf(db, items)), p_minutes: 35 });
 	if (short.length) return (await backToCart(db, d)) ? short.map(({ name, need, left }) => ({ name, need, left })) : false;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sentName, keepsMatches, customerName, nearbyAddress, pausedNow, approvable, batchShort, cartBlock, clockActions, keptLinks, editingOrder, sourceNeeds, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { sentName, keepsMatches, customerName, nearbyAddress, pausedNow, approvable, batchShort, cartBlock, clockActions, keptLinks, editingOrder, sourceNeeds, takingOrders, remindDue, slipType, switchedOff, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -30,6 +30,31 @@ describe("toItems", () => {
 	it("takes a valid combo", () => {
 		const [it0] = toItems([{ menu_item_id: "plate", quantity: 1, choices: [{ step_id: "curry", menu_item_id: "chicken" }] }], menu);
 		expect(it0.choices).toEqual([{ step_id: "curry", menu_item_id: "chicken" }]);
+	});
+});
+
+describe("switchedOff", () => {
+	const row = (id: string, more = {}) => ({ id, name_burmese: id, is_active: true, archived_at: null, menu_item_shared_items: [], ...more });
+	const items = toItems([
+		{ menu_item_id: "mohinga", quantity: 2, extras: [{ menu_item_id: "egg", quantity: 1 }] },
+		{ menu_item_id: "plate", quantity: 1, choices: [{ step_id: "curry", menu_item_id: "chicken" }] },
+		{ menu_item_id: "pal", quantity: 3 },
+	], menu);
+	const all = ["mohinga", "egg", "plate", "chicken", "pal"];
+	const rows = (off: string, how: object) => all.map((id) => row(id, id === off ? how : {}));
+	it("finds nothing while every dish is on", () => {
+		expect(switchedOff(items, rows("", {}))).toEqual({ lines: [], dishes: [] });
+	});
+	it("finds the line of a dish, an extra or a set's pick that is off", () => {
+		expect(switchedOff(items, rows("pal", { is_active: false }))).toEqual({ lines: [2], dishes: [{ name: "pal", need: 3, left: 0, off: true }] });
+		expect(switchedOff(items, rows("egg", { is_active: null }))).toEqual({ lines: [0], dishes: [{ name: "egg", need: 2, left: 0, off: true }] });
+		expect(switchedOff(items, rows("chicken", { archived_at: "2026-12-29" })).lines).toEqual([1]);
+	});
+	it("counts a dish whose shared item is switched off, as the menu does", () => {
+		expect(switchedOff(items, rows("pal", { menu_item_shared_items: [{ shared_items: { in_stock: true } }, { shared_items: { in_stock: false } }] })).lines).toEqual([2]);
+	});
+	it("counts a dish deleted meanwhile, by the name on the order", () => {
+		expect(switchedOff(items, rows("", {}).filter((r) => r.id !== "pal")).dishes).toEqual([{ name: "ပဲအီကြာ", need: 3, left: 0, off: true }]);
 	});
 });
 
