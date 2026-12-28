@@ -153,7 +153,7 @@ export const TEMPLATES: Tpl[] = [
 		label: "Something left",
 		blanks: ["day", "left_count", "left", "out_count", "out", "none_count", "none", "by"],
 		text:
-			"*📦 ပိတ်ချိန် လက်ကျန်စာရင်း · {day}*\n\nဟဲ့… ဒီနေ့ ဒါတွေ ကျန်သေးတယ်\n\n*ကျန် · {left_count} ခု*\n{left}\n\n*ကုန် · {out_count} ခု*\n{out}\n\n" +
+			"*📦 ပိတ်ချိန် လက်ကျန်စာရင်း · {day}*\n\nဒီနေ့ ဒါတွေ ကျန်သေးတယ်\n\n*ကျန် · {left_count} ခု*\n{left}\n\n*ကုန် · {out_count} ခု*\n{out}\n\n" +
 			"*မလုပ် · {none_count} ခု*\n{none}\n\nစစ်ဆေးသူ - {by}",
 		sample: {
 			day: "28 Dec", left_count: "2", left: "ကြက်ပေါင်ကြော် - 11 (App 3)\nကြက်သွန်နှစ် - 3 kg", out_count: "2", out: "အီကြာကွေး\nပဲဟူးနွေး",
@@ -165,7 +165,7 @@ export const TEMPLATES: Tpl[] = [
 		label: "Nothing left",
 		blanks: ["day", "out_count", "out", "none_count", "none", "by"],
 		text:
-			"*📦 ပိတ်ချိန် လက်ကျန်စာရင်း · {day}*\n\nဟဲ့… ဒီနေ့ ဘာမှ မကျန်တော့ဘူး\n\n*ကုန် · {out_count} ခု*\n{out}\n\n*မလုပ် · {none_count} ခု*\n{none}\n\nစစ်ဆေးသူ - {by}",
+			"*📦 ပိတ်ချိန် လက်ကျန်စာရင်း · {day}*\n\nဒီနေ့ ဘာမှ မကျန်တော့ဘူး\n\n*ကုန် · {out_count} ခု*\n{out}\n\n*မလုပ် · {none_count} ခု*\n{none}\n\nစစ်ဆေးသူ - {by}",
 		sample: { day: "28 Dec", out_count: "2", out: "အီကြာကွေး\nပဲဟူးနွေး", none_count: "1", none: "ကော်ရည်ခေါက်ဆွဲ", by: "Su Su" },
 	},
 ];

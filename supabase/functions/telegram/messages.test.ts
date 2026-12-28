@@ -196,13 +196,13 @@ describe("closing stock", () => {
 		const out = buildMessages({ kind: "closing_stock", extra: report }, null);
 		expect(out.map((m) => [m.bot, m.chat])).toEqual([["wobble", "staff"]]);
 		expect(out[0].text).toBe(
-			"<b>📦 ပိတ်ချိန် လက်ကျန်စာရင်း · 28 Dec</b>\n\nဟဲ့… ဒီနေ့ ဒါတွေ ကျန်သေးတယ်\n\n<b>ကျန် · 4 ခု</b>\nDrum - 11 (App 3)\nDough - 4\nOnion &lt;b&gt; - 3 kg\nRice (App 2)\n\n<b>ကုန် · 2 ခု</b>\nMohinga - 1\nTofu\n\n<b>မလုပ် · 1 ခု</b>\nKaw yay\n\nစစ်ဆေးသူ - Su Su",
+			"<b>📦 ပိတ်ချိန် လက်ကျန်စာရင်း · 28 Dec</b>\n\nဒီနေ့ ဒါတွေ ကျန်သေးတယ်\n\n<b>ကျန် · 4 ခု</b>\nDrum - 11 (App 3)\nDough - 4\nOnion &lt;b&gt; - 3 kg\nRice (App 2)\n\n<b>ကုန် · 2 ခု</b>\nMohinga - 1\nTofu\n\n<b>မလုပ် · 1 ခု</b>\nKaw yay\n\nစစ်ဆေးသူ - Su Su",
 		);
 	});
 
 	it("nothing left: says so, without empty headings", () => {
 		const [m] = buildMessages({ kind: "closing_stock", extra: { ...report, lines: [line("Tofu", "out", null, "", 2)] } }, null);
-		expect(m.text).toBe("<b>📦 ပိတ်ချိန် လက်ကျန်စာရင်း · 28 Dec</b>\n\nဟဲ့… ဒီနေ့ ဘာမှ မကျန်တော့ဘူး\n\n<b>ကုန် · 1 ခု</b>\nTofu (App 2)\n\nစစ်ဆေးသူ - Su Su");
+		expect(m.text).toBe("<b>📦 ပိတ်ချိန် လက်ကျန်စာရင်း · 28 Dec</b>\n\nဒီနေ့ ဘာမှ မကျန်တော့ဘူး\n\n<b>ကုန် · 1 ခု</b>\nTofu (App 2)\n\nစစ်ဆေးသူ - Su Su");
 	});
 
 	it("is quiet when switched off", () => {
