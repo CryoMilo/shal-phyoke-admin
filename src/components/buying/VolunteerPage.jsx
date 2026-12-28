@@ -6,7 +6,7 @@ import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
 import { Empty, H3, card, listRow } from "./parts";
 
-// Only what still needs someone, people who are away first. Taking one moves its items to my list.
+// Only counts that still need someone, people who are away first. Taking one moves its items to my list.
 export const VolunteerPage = () => {
 	const t = useT();
 	const go = useNavigate();
@@ -15,14 +15,14 @@ export const VolunteerPage = () => {
 	useShellHeader({ backTo: "/stock", backLabel: t("myItems"), title: t("volunteerTitle"), iconOnly: true });
 	if (error && !data) return <ErrorState title={t("couldntLoad")} message={t("checkConnection")} retryLabel={t("tryAgain")} onRetry={refetch} />;
 	if (!data) return <SkeletonRows count={6} className="mx-auto max-w-xl rounded-box bg-base-100 px-4 shadow-card" />;
-	const open = data.help.flatMap(({ people, ...h }) => people.filter((p) => p.free).map((p) => ({ ...h, ...p, counting: h.state === "counting" })));
+	const open = data.help.flatMap(({ people, ...h }) => people.filter((p) => p.free).map((p) => ({ ...h, ...p })));
 	const groups = [
 		["offTodayTitle", open.filter((p) => p.off)],
 		["someHaveNobody", open.filter((p) => p.gone && !p.off)],
 		["workingToday", open.filter((p) => !p.off && !p.gone)],
 	];
-	const onTake = ({ round, id, counting }) =>
-		take.mutate({ round, person: id }, { onSuccess: () => go({ to: counting ? "/stock/count/$roundId" : "/stock/arrival/$roundId", params: { roundId: round } }) });
+	const onTake = ({ round, id }) =>
+		take.mutate({ round, person: id }, { onSuccess: () => go({ to: "/stock/count/$roundId", params: { roundId: round } }) });
 	return (
 		<div className="mx-auto max-w-xl">
 			{!open.length && <Empty title={t("nobodyNeedsHelp")} />}
@@ -33,7 +33,7 @@ export const VolunteerPage = () => {
 							<H3>{t(title)}</H3>
 							<ul className={card}>
 								{list.map((p) => {
-									const what = t(p.counting ? "countSome" : "checkSome", { n: p.free, vendor: p.vendor });
+									const what = t("countSome", { n: p.free, vendor: p.vendor });
 									return (
 										<li key={`${p.round} ${p.id}`} className={`flex min-h-16 items-center gap-3 px-4 py-2 ${listRow}`}>
 											<span className="min-w-0 flex-1">

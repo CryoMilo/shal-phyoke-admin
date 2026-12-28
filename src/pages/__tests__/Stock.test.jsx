@@ -47,8 +47,7 @@ beforeEach(() => {
 			{ item: "cup", my: "Cup", unit: "pack", kind: "steps", parts: null, emergency: false, vendor: "Packaging", left_parts: ["1"] },
 		],
 		help: [
-			{ round: "r1", state: "counting", vendor: "Makro", arrives_at: null, people: [person({ id: "p2", name: "Nilar", off: true, helpers: ["Su Su"], mine: true, free: 0 }), person({ id: "p3", name: "Ko Min", off: true }), person({ id: "p4", name: "Aye", open: 0, free: 0 }), person({ id: "p5", name: "Hla", free: 0, helpers: ["Aye"] })] },
-			{ round: "r2", state: "ordered", vendor: "Veg", arrives_at: new Date().toISOString(), people: [person({ id: null, name: "Nobody", gone: true, open: 1, free: 1 })] },
+			{ round: "r1", vendor: "Makro", people: [person({ id: "p2", name: "Nilar", off: true, helpers: ["Su Su"], mine: true, free: 0 }), person({ id: "p3", name: "Ko Min", off: true }), person({ id: "p4", name: "Aye", open: 0, free: 0 }), person({ id: "p5", name: "Hla", free: 0, helpers: ["Aye"] })] },
 		],
 	};
 	h.em = {
@@ -127,12 +126,13 @@ describe("Arrivals", () => {
 		fireEvent.click(button("Yes, nothing came"));
 		await waitFor(() => expect(h.saveArrival.mock.calls[0][0].lines.map((l) => l.came)).toEqual([0, 0]));
 	});
-	it("someone else's items are apart, and can be given back", () => {
-		Object.assign(h.mine.arrivals[0].lines[1], { helping: true, person: "p2", from_name: "Nilar" });
+	it("one list, under whose items they are", () => {
+		const [a, b] = h.mine.arrivals[0].lines;
+		h.mine.arrivals[0].lines = [{ ...a, person: "p2", from_name: "Nilar" }, { ...b, person: "p1", from_name: "Su Su" }, { ...b, item: "c", my: "Rice", person: null, from_name: null }];
 		render(<StaffArrivalPage />);
-		expect(screen.getByText("Nilar's items")).toBeTruthy();
-		fireEvent.click(button("Give back"));
-		expect(h.back).toHaveBeenCalledWith({ round: "r1", person: "p2" });
+		expect(screen.getAllByRole("heading", { level: 3 }).map((x) => x.textContent)).toEqual(["Nilar", "Su Su", "Nobody"]);
+		expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+		expect(screen.queryByRole("button", { name: "Give back" })).toBeNull();
 	});
 });
 
@@ -179,7 +179,7 @@ describe("Emergency order", () => {
 
 describe("Volunteering", () => {
 	it("only open work, people who are away first", async () => {
-		h.mine.help[0].people.push(person({ id: "p6", name: "Zaw", free: 1 }));
+		h.mine.help[0].people.push(person({ id: "p6", name: "Zaw", free: 1 }), person({ id: null, name: "Nobody", gone: true, open: 1, free: 1 }));
 		render(<VolunteerPage />);
 		expect(screen.getAllByRole("heading", { level: 3 }).map((x) => x.textContent)).toEqual(["Off today", "Some items have nobody", "Working today"]);
 		expect(screen.getAllByRole("button")).toHaveLength(3);
@@ -188,11 +188,12 @@ describe("Volunteering", () => {
 		await waitFor(() => expect(h.go).toHaveBeenCalledWith({ to: "/stock/count/$roundId", params: { roundId: "r1" } }));
 		expect(h.take).toHaveBeenCalledWith({ round: "r1", person: "p3" });
 	});
-	it("arrivals too, also items nobody has", async () => {
+	it("items nobody has", async () => {
+		h.mine.help[0].people = [person({ id: null, name: "Nobody", gone: true, open: 1, free: 1 })];
 		render(<VolunteerPage />);
-		fireEvent.click(button("Volunteer: Nobody, Check 1 from Veg"));
-		await waitFor(() => expect(h.go).toHaveBeenCalledWith({ to: "/stock/arrival/$roundId", params: { roundId: "r2" } }));
-		expect(h.take).toHaveBeenCalledWith({ round: "r2", person: null });
+		fireEvent.click(button("Volunteer: Nobody, Count 1 for Makro"));
+		await waitFor(() => expect(h.go).toHaveBeenCalledWith({ to: "/stock/count/$roundId", params: { roundId: "r1" } }));
+		expect(h.take).toHaveBeenCalledWith({ round: "r1", person: null });
 	});
 	it("nothing open says so", () => {
 		h.mine.help = [];

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useGiveBack, useMine, useSaveArrival } from "../../queries/buying";
+import { useMine, useSaveArrival } from "../../queries/buying";
 import { Button } from "../ui/Button";
 import { ErrorState } from "../ui/ErrorState";
 import { Sheet } from "../ui/Sheet";
@@ -8,16 +8,16 @@ import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
 import { useT } from "../../i18n/language";
 import { arrivalLines } from "./buyingLogic";
-import { Bar, Empty, Head, HelpHead, Quiet, StaffRow, card } from "./parts";
+import { Bar, Empty, H3, Head, Quiet, StaffRow, card } from "./parts";
 import { useDraft } from "./useDraft";
 
-// lines: [{ item, my, unit, ordered, helping, person, from_name }]. Also used by an admin checking it alone.
+// One person checks a whole delivery, item by item, under whose items they are.
+// lines: [{ item, my, unit, ordered, person, from_name }], already by owner. Also used by an admin checking it alone.
 export const ArrivalForm = ({ round, lines, onDone }) => {
 	const t = useT();
 	const [ticks, put, clear] = useDraft(`buy-arrival-${round}`);
 	const [asking, setAsking] = useState(false);
 	const save = useSaveArrival();
-	const back = useGiveBack();
 	const missing = lines.filter((l) => !ticks[l.item]?.done).length;
 	const none = missing === lines.length;
 	const finish = {
@@ -27,8 +27,7 @@ export const ArrivalForm = ({ round, lines, onDone }) => {
 		},
 	};
 	const saveAll = () => save.mutate({ round, lines: arrivalLines(lines, ticks) }, finish);
-	const own = lines.filter((l) => !l.helping);
-	const helping = lines.filter((l) => l.helping);
+	const owners = [...new Set(lines.map((l) => l.person))];
 	const list = (some) => (
 		<ul className={`${card} mb-5`}>
 			{some.map((l) => {
@@ -53,12 +52,11 @@ export const ArrivalForm = ({ round, lines, onDone }) => {
 	return (
 		<div className="mx-auto max-w-xl pb-24">
 			<Head title={t("tickWhatCame")} />
-			{own.length > 0 && list(own)}
-			{[...new Set(helping.map((l) => l.person))].map((person) => {
-				const theirs = helping.filter((l) => l.person === person);
+			{owners.map((person) => {
+				const theirs = lines.filter((l) => l.person === person);
 				return (
 					<section key={person}>
-						<HelpHead name={theirs[0].from_name} busy={back.isPending} onBack={() => back.mutate({ round, person })} />
+						<H3>{theirs[0].from_name ?? t.label("Nobody")}</H3>
 						{list(theirs)}
 					</section>
 				);

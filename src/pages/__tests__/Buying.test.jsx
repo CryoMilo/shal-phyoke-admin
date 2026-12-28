@@ -10,7 +10,7 @@ vi.mock("../../queries/buying", () => ({
 	useBoard: () => ({ data: h.board, refetch: vi.fn() }), useBuyItems: () => ({ data: h.items, refetch: vi.fn() }), useBuyVendors: () => ({ data: h.vendors, refetch: vi.fn() }),
 	useEmergency: () => ({ data: undefined }), useAddEmergency: write("x"), usePassEmergency: write("x"), useEmergencyQty: write("x"), useMine: () => ({}), useGiveBack: write("x"), useSaveCount: write("count"),
 	useStartCount: write("start"), useOrderRound: write("order"), useCloseRound: write("close"), usePayRound: write("pay"), useSaveArrival: write("arrive"),
-	useSaveItem: write("saveItem"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"),
+	useSaveItem: write("saveItem"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"), useSetCheckers: write("checkers"),
 }));
 vi.mock("../../queries/employees", () => ({ useStaffDirectory: () => ({ data: [{ id: "p1", name: "Su Su", is_active: true }, { id: "p2", name: "Ko Min", is_active: true }, { id: "p3", name: "Gone", is_active: false }] }) }));
 vi.mock("../../utils/clipboard", () => ({ copyText: (t) => h.copy(t) }));
@@ -30,11 +30,11 @@ beforeEach(() => {
 	localStorage.clear();
 	window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
 	window.confirm = vi.fn(() => true);
-	for (const k of ["x", "start", "count", "order", "close", "pay", "arrive", "saveItem", "saveVendor", "deleteVendor", "assign", "copy"]) h[k] = vi.fn(async () => {});
+	for (const k of ["x", "start", "count", "order", "close", "pay", "arrive", "saveItem", "saveVendor", "deleteVendor", "assign", "copy", "checkers"]) h[k] = vi.fn(async () => {});
 	h.go = vi.fn();
 	h.items = [item({ id: "egg" }), item({ id: "milk", employee_id: "p2" }), item({ id: "herb", vendor_id: null })];
 	h.vendors = [vendor({}), vendor({ id: "v2", name: "Veg", by_message: true, days: [], position: 2 }), vendor({ id: "ve", name: "Emergency", emergency: true, position: 9 })];
-	h.board = { vendors: [], rounds: [] };
+	h.board = { vendors: [], rounds: [], checkers: [] };
 });
 afterEach(cleanup);
 
@@ -139,10 +139,18 @@ describe("One vendor", () => {
 		fireEvent.click(button("Close"));
 		expect(h.close).toHaveBeenCalledWith("r1");
 	});
-	it("ordered: who hasn't checked, and the admin can check it", () => {
-		show(round({ state: "ordered", arrives_at: "2027-01-07T03:00:00Z", people: [who({ id: "p1", name: "Su Su" })], lines: [line({ en: "Oil", order_qty: 2 })] }));
-		expect(screen.getByText("1 item left to check")).toBeTruthy();
+	it("ordered: who checks it, and the admin can do it instead", () => {
+		const ordered = (x) => show(round({ state: "ordered", arrives_at: new Date().toISOString(), people: null, lines: [line({ en: "Oil", order_qty: 2, from_name: "Su Su" })], ...x }));
+		ordered({ checker: "Ko Min" });
+		expect(screen.getByText("Ko Min")).toBeTruthy();
+		cleanup();
+		ordered({ checker: null, arrives_at: "2099-01-07T03:00:00Z" });
+		expect(screen.getByText("Picked on the day it arrives")).toBeTruthy();
+		cleanup();
+		ordered({ checker: null });
+		expect(screen.getByText("Nobody. Check it yourself")).toBeTruthy();
 		fireEvent.click(button("Check it yourself"));
+		expect(screen.getByRole("heading", { name: "Su Su" })).toBeTruthy();
 		fireEvent.click(screen.getByRole("checkbox", { name: "Came: Oil" }));
 		fireEvent.click(button("Save"));
 		expect(h.arrive).toHaveBeenCalledWith({ round: "r1", lines: [{ item: "Oil", came: 2 }] });
@@ -242,6 +250,20 @@ describe("Vendors", () => {
 		window.confirm = vi.fn(() => true);
 		fireEvent.click(button("Delete"));
 		expect(h.deleteVendor).toHaveBeenCalledWith("v2");
+	});
+	it("who checks arrivals: whose turn is next, and choosing them", () => {
+		const open = () => { render(<Buying />); fireEvent.click(screen.getByText("Vendors")); };
+		open();
+		expect(screen.getByText("Nobody yet, so you check them yourself")).toBeTruthy();
+		cleanup();
+		h.board.checkers = [{ id: "p2", name: "Ko Min" }];
+		open();
+		expect(screen.getByText("Next: Ko Min")).toBeTruthy();
+		fireEvent.click(button(/Who checks arrivals/));
+		expect(screen.queryByRole("checkbox", { name: "Gone" })).toBeNull();
+		fireEvent.click(screen.getByRole("checkbox", { name: "Su Su" }));
+		fireEvent.click(button("Save"));
+		expect(h.checkers).toHaveBeenCalledWith(["p2", "p1"]);
 	});
 });
 

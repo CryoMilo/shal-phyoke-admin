@@ -67,7 +67,6 @@ export const WORDS = {
 	offTodayTitle: ["Off today", "ဒီနေ့နားတဲ့သူ"],
 	workingToday: ["Working today", "ဒီနေ့ဆင်းတဲ့သူ"],
 	countSome: [({ n, vendor }) => `Count ${n} for ${vendor}`, ({ n, vendor }) => `${vendor} လက်ကျန် ${n} မျိုး`],
-	checkSome: [({ n, vendor }) => `Check ${n} from ${vendor}`, ({ n, vendor }) => `${vendor} ကလာမယ့် ${n} မျိုး`],
 	nobodyNeedsHelp: ["Nobody needs help now", "အခု ကူစရာမရှိဘူး"],
 
 	// Arrivals
@@ -115,6 +114,7 @@ export const NAMES = {
 
 export const ERRORS = {
 	"Someone else is doing this item. Reload the page": "ဒါကို တခြားသူ စစ်နေပြီ",
+	"Someone else is checking this. Reload the page": "ဒါကို တခြားသူ စစ်နေပြီ",
 	"Someone already did these": "တခြားသူ စစ်ပြီးသွားပြီ",
 	"Already checked": "စစ်ပြီးသွားပြီ",
 	"Already ordered": "မှာပြီးသွားပြီ",

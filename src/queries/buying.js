@@ -57,6 +57,7 @@ export const usePayRound = () =>
 	}));
 export const useSaveItem = () => useWrite(api.saveItem, "Saved");
 export const useSaveVendor = () => useWrite(api.saveVendor, "Saved");
+export const useSetCheckers = () => useWrite(api.setCheckers, "Saved");
 export const useDeleteVendor = () => useWrite(api.deleteVendor, "Vendor deleted");
 export const useAssignItems = () =>
 	useWrite(api.assignItems, null, (client) => ({

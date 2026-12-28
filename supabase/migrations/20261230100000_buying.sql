@@ -40,6 +40,12 @@ create table public.buy_items (
 create index buy_items_vendor on public.buy_items (vendor_id);
 create index buy_items_employee on public.buy_items (employee_id);
 
+-- Who takes turns checking what arrives.
+create table public.buy_checkers (
+  employee_id uuid primary key references public.employees (id) on delete cascade,
+  position int not null default 0
+);
+
 create table public.buy_rounds (
   id uuid primary key default gen_random_uuid(),
   vendor_id uuid not null references public.buy_vendors (id) on delete restrict,
@@ -51,19 +57,22 @@ create table public.buy_rounds (
   ordered_at timestamptz,
   arrives_at timestamptz,
   arrived_at timestamptz,
+  checker uuid references public.employees (id) on delete set null, -- whose turn it is to check it; picked on the day it arrives
+  checker_at timestamptz,
   paid_how text check (paid_how in ('paid', 'later', 'drawer')),
   record_id uuid references public.overhead_records (id) on delete set null,
   created_at timestamptz not null default clock_timestamp()
 );
 create unique index buy_rounds_one_open on public.buy_rounds (vendor_id) where state in ('counting', 'ready');
 create index buy_rounds_vendor on public.buy_rounds (vendor_id, order_on);
+create index buy_rounds_checker on public.buy_rounds (checker);
 create index buy_rounds_record on public.buy_rounds (record_id);
 
 create table public.buy_lines (
   round_id uuid not null references public.buy_rounds (id) on delete cascade,
   item_id uuid not null references public.buy_items (id) on delete restrict,
-  person uuid references public.employees (id) on delete set null, -- whose item it is: they count it and check it when it comes
-  helper uuid references public.employees (id) on delete set null, -- who volunteered to do it this time
+  person uuid references public.employees (id) on delete set null, -- whose item it is: they count it
+  helper uuid references public.employees (id) on delete set null, -- who volunteered to count it this time
   left_parts jsonb,
   left_qty numeric, -- null for items counted in words
   buy_name text, -- who said it must be bought for sure
@@ -94,11 +103,12 @@ create index buy_answers_employee on public.buy_answers (employee_id);
 
 alter table public.buy_vendors enable row level security;
 alter table public.buy_items enable row level security;
+alter table public.buy_checkers enable row level security;
 alter table public.buy_rounds enable row level security;
 alter table public.buy_lines enable row level security;
 alter table public.buy_answers enable row level security;
-revoke all on public.buy_vendors, public.buy_items, public.buy_rounds, public.buy_lines, public.buy_answers from anon, authenticated;
-grant select on public.buy_vendors, public.buy_items, public.buy_rounds, public.buy_lines, public.buy_answers to authenticated;
+revoke all on public.buy_vendors, public.buy_items, public.buy_checkers, public.buy_rounds, public.buy_lines, public.buy_answers from anon, authenticated;
+grant select on public.buy_vendors, public.buy_items, public.buy_checkers, public.buy_rounds, public.buy_lines, public.buy_answers to authenticated;
 -- Not the emergency mark, and not removed_at: a vendor is deleted through buy_delete_vendor.
 grant insert (name, days, order_at, count_by, days_before, by_message, lang, intro, category, position),
   update (name, days, order_at, count_by, days_before, by_message, lang, intro, category, position) on public.buy_vendors to authenticated;
@@ -109,6 +119,7 @@ create policy "buy_vendors: admin update" on public.buy_vendors for update to au
 create policy "buy_items: admin select" on public.buy_items for select to authenticated using ((select public.is_admin()));
 create policy "buy_items: admin insert" on public.buy_items for insert to authenticated with check ((select public.is_admin()));
 create policy "buy_items: admin update" on public.buy_items for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy "buy_checkers: admin select" on public.buy_checkers for select to authenticated using ((select public.is_admin()));
 create policy "buy_rounds: admin select" on public.buy_rounds for select to authenticated using ((select public.is_admin()));
 create policy "buy_lines: admin select" on public.buy_lines for select to authenticated using ((select public.is_admin()));
 create policy "buy_answers: admin select" on public.buy_answers for select to authenticated using ((select public.is_admin()));

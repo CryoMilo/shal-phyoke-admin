@@ -1689,3 +1689,6 @@ After the merge the automatic review found that a login without an employee coul
 Damian asked if the staff screens are too complicated and said the Ran out buttons are too big and alarming. The review agreed: too many banners, buttons and other people's answers on each page. I drew a calmer version and am waiting for his approval.
 
 He said yes to Burmese and asked for it to sound natural. I put it into the mockup and wrote a word list for him to correct.
+
+## 2026-12-29: language switch, simpler staff screens, one arrival checker
+Damian asked for an English/Burmese switch ready in the top bar, starting with the staff buying page. Claude took that as the go-ahead for the simpler screens and built them in both languages. While that was being built, Damian changed arrivals: no volunteering, one checker per delivery, admins choose who takes turns, someone absent comes first next time, and the checker sees the full list divided by item owner. Claude built it on the same branch. Claude's calls: the checker is picked on the arrival day; if they go off later that day it moves on; with nobody available an admin checks it.

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useBuyItems } from "../../queries/buying";
-import { arrivedText, nextText, plural, whenText } from "./buyingLogic";
+import { arrivedText, checkerText, nextText, plural, whenText } from "./buyingLogic";
 import { H3, Low, card } from "./parts";
 import { PaySheet } from "./PaySheet";
 import { TapRow } from "./TapRow";
@@ -78,7 +78,7 @@ export const Overview = ({ board }) => {
 					<H3>Coming up</H3>
 					<ul className={card}>
 						{ordered.map((r) => (
-							<TapRow key={r.id} title={r.vendor} sub={`Arrives ${whenText(r.arrives_at)}`} onClick={() => open(r.id)} />
+							<TapRow key={r.id} title={r.vendor} sub={<><span className="block">Arrives {whenText(r.arrives_at)}</span>Check: {checkerText(r)}</>} onClick={() => open(r.id)} />
 						))}
 						{idle.map((v) => (
 							<TapRow key={v.id} title={v.name} sub={idleText(v)} onClick={() => open(v.id)} />

@@ -52,11 +52,11 @@ export const isLow = (l, value) =>
 	l.kind === "words" ? value[0] !== "have" : l.target != null && value.reduce((sum, v) => sum + numberOf(v), 0) < Number(l.target);
 export const lowText = (l) => (l.kind === "words" ? leftText(l) : `${leftText(l)}, keep ${amount(l.target, l.unit)}`);
 
-// One person's part of a count or an arrival. word: count or check.
-export const personText = (p, word) => {
+// One person's part of a count.
+export const personText = (p) => {
 	const why = p.off ? "Off today, " : p.gone && p.id ? "No longer here, " : "";
 	if (!p.open) return plural(p.items);
-	return why + (p.free ? `${plural(p.open)} left to ${word}` : `${names(p.helpers)} volunteered`);
+	return why + (p.free ? `${plural(p.open)} left to count` : `${names(p.helpers)} volunteered`);
 };
 
 // ── Lists ──
@@ -109,6 +109,8 @@ export const arrivedText = (r) => {
 	const day = dayText(r.arrived_at);
 	return `Arrived ${day === "today" ? "" : `${day} `}${formatBangkokTime(r.arrived_at)}, ${r.missing ? `${plural(r.missing)} missing` : "nothing missing"}`;
 };
+// Who checks a delivery: picked on the day it arrives, or nobody chosen for it is here.
+export const checkerText = (r, now = new Date()) => r.checker ?? (inDays(r.arrives_at, now) > 0 ? "Picked on the day it arrives" : "Nobody. Check it yourself");
 export const nextText = (v) => (v.next_order ? `Order ${dayText(v.next_order)} ${v.order_at}` : "No order day");
 
 // What this person is asked to do, most urgent first. short: how the line under the top bar names it.

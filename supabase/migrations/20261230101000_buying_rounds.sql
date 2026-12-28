@@ -126,6 +126,35 @@ begin
   return v_round;
 end $$;
 
+-- ── Who checks what arrives ──
+
+-- Whose turn: the longest ago first, then as the admin chose them. A delivery handed on is no longer theirs, so that turn is still to come.
+create function public.buy_checker_turns() returns table (id uuid, name text, turn timestamptz, place int)
+language sql stable security definer set search_path = '' as $$
+  select e.id, e.name, (select max(r.checker_at) from public.buy_rounds r where r.checker = e.id), c.position
+  from public.buy_checkers c join public.employees e on e.id = c.employee_id where e.is_active
+$$;
+
+-- One person for each delivery due by today. Picked again when they are off, have left, or are taken off the list.
+create function public.buy_pick_checkers(p_day date default (now() at time zone 'Asia/Bangkok')::date) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  r record;
+  v_next uuid;
+begin
+  perform pg_advisory_xact_lock(hashtext('buy_pick_checkers')); -- two at once would give one person both
+  for r in
+    select b.id from public.buy_rounds b
+    where b.state = 'ordered' and (b.arrives_at at time zone 'Asia/Bangkok')::date <= p_day
+      and not exists (select 1 from public.buy_checker_turns() t where t.id = b.checker and t.id not in (select public.buy_off(p_day)))
+    order by b.arrives_at, b.ordered_at for update of b skip locked
+  loop
+    select t.id into v_next from public.buy_checker_turns() t where t.id not in (select public.buy_off(p_day)) order by t.turn nulls first, t.place limit 1;
+    update public.buy_rounds set checker = v_next, checker_at = case when v_next is not null then clock_timestamp() end
+    where id = r.id and checker is distinct from v_next;
+  end loop;
+end $$;
+
 -- ── Every minute ──
 create function public.buy_tick(p_now timestamptz default now()) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -181,6 +210,11 @@ begin
   if v_play then
     perform public.shop_sound('stock_check', 'Stock check');
   end if;
+  begin
+    perform public.buy_pick_checkers(v_day);
+  exception when others then
+    raise warning 'buy_tick: checkers %', sqlerrm;
+  end;
 end $$;
 
 -- ── Staff and admins ──
@@ -234,7 +268,7 @@ begin
   return v_round;
 end $$;
 
--- Volunteering: someone's open items become mine for this order, to count or to check. The assignment stays.
+-- Volunteering: someone's uncounted items become mine for this order. The assignment stays.
 -- p_person null: items nobody has.
 create function public.buy_volunteer(p_round uuid, p_person uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -249,7 +283,7 @@ begin
   end if;
   update public.buy_lines set helper = v_me
   where round_id = p_round and person is not distinct from p_person and public.buy_free(helper, (now() at time zone 'Asia/Bangkok')::date)
-    and case r.state when 'counting' then counted_at is null when 'ordered' then order_qty > 0 and came_at is null else false end;
+    and r.state = 'counting' and counted_at is null;
   if not found then
     raise exception 'Someone already did these' using errcode = 'P0001';
   end if;
@@ -264,7 +298,7 @@ begin
   r := public.buy_lock(p_round);
   update public.buy_lines set helper = null
   where round_id = p_round and person is not distinct from p_person and helper = public.my_employee_id()
-    and case r.state when 'counting' then counted_at is null when 'ordered' then came_at is null else false end;
+    and r.state = 'counting' and counted_at is null;
 end $$;
 
 -- p_counts: [{ item, parts: ["5", "0"], buy }]. buy: it must be bought for sure, at least one. parts: one value for an item without parts:
@@ -340,13 +374,27 @@ begin
   end if;
   update public.buy_lines b set
     bought = case when (l.value ->> 'qty')::int > 0 then (l.value ->> 'bought')::boolean end,
-    order_qty = case when (l.value ->> 'bought')::boolean then (l.value ->> 'qty')::int else 0 end,
-    helper = null
+    order_qty = case when (l.value ->> 'bought')::boolean then (l.value ->> 'qty')::int else 0 end
   from jsonb_array_elements(p_lines) l where b.round_id = p_round and b.item_id::text = l.value ->> 'item';
   if not exists (select 1 from public.buy_lines where round_id = p_round and order_qty > 0) then
     raise exception 'Nothing to order' using errcode = 'P0001';
   end if;
   update public.buy_rounds set state = 'ordered', ordered_at = now(), arrives_at = p_arrives where id = p_round;
+  perform public.buy_pick_checkers();
+end $$;
+
+-- Who takes turns checking arrivals, in the order given. Turns already taken still count.
+create function public.buy_set_checkers(p_people uuid[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.buy_guard(true);
+  if p_people is null or exists (select 1 from unnest(p_people) x where not exists (select 1 from public.employees e where e.id = x and e.is_active)) then
+    raise exception 'Bad request' using errcode = 'P0001';
+  end if;
+  delete from public.buy_checkers where employee_id <> all (p_people);
+  insert into public.buy_checkers (employee_id, position) select x, min(n) from unnest(p_people) with ordinality u(x, n) group by x
+  on conflict (employee_id) do update set position = excluded.position;
+  perform public.buy_pick_checkers();
 end $$;
 
 -- Everything is still there, or a false alarm: the round ends without an order.
@@ -363,7 +411,7 @@ begin
   update public.buy_rounds set state = 'skipped' where id = p_round;
 end $$;
 
--- p_lines: [{ item, came }]; 0: it didn't come. The last one checked ends the arrival; Mint reports only what is missing.
+-- p_lines: [{ item, came }]; 0: it didn't come. Only the delivery's checker, or an admin. The last one checked ends the arrival; Mint reports only what is missing.
 create function public.buy_save_arrival(p_round uuid, p_lines jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -379,10 +427,12 @@ begin
     or exists (select 1 from jsonb_array_elements(p_lines) l where coalesce(l ->> 'came', '') !~ '^\d{1,3}$') then
     raise exception 'Bad request' using errcode = 'P0001';
   end if;
+  if public.jwt_role() <> 'admin' and (r.checker = public.my_employee_id()) is not true then
+    raise exception 'Someone else is checking this. Reload the page' using errcode = '42501';
+  end if;
   if exists (select 1 from jsonb_array_elements(p_lines) l where not exists (select 1 from public.buy_lines b
-      where b.round_id = p_round and b.item_id::text = l ->> 'item' and b.order_qty > 0
-        and (public.jwt_role() = 'admin' or coalesce(b.helper, b.person) = public.my_employee_id()))) then
-    raise exception 'Someone else is doing this item. Reload the page' using errcode = '42501';
+      where b.round_id = p_round and b.item_id::text = l ->> 'item' and b.order_qty > 0)) then
+    raise exception 'Bad request' using errcode = 'P0001';
   end if;
   update public.buy_lines b set came_qty = (l.value ->> 'came')::int, came_at = now(), came_name = public.buy_actor()
   from jsonb_array_elements(p_lines) l where b.round_id = p_round and b.item_id::text = l.value ->> 'item';
@@ -583,7 +633,7 @@ end $$;
 
 -- ── What the pages read ──
 
--- Whose items a round has, and how far they are. Counting: still to count. Ordered: still to check.
+-- Whose items a round has, and how far the count is.
 -- open: not done yet. free: of those, how many nobody volunteered for. helpers: who volunteered.
 create function public.buy_people(r public.buy_rounds, p_not uuid default null) returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -595,9 +645,9 @@ language sql stable security definer set search_path = '' as $$
   from (select l.person, count(*) as items, count(*) filter (where d.open) as open,
       count(*) filter (where d.open and d.free) as free, array_agg(distinct l.helper) filter (where not d.free) as helpers
     from public.buy_lines l
-    cross join lateral (select case when r.state in ('counting', 'ready') then l.counted_at is null else l.came_at is null end as open,
+    cross join lateral (select l.counted_at is null as open,
       public.buy_free(l.helper, (now() at time zone 'Asia/Bangkok')::date) as free) d
-    where l.round_id = r.id and (r.state in ('counting', 'ready') or l.order_qty > 0) group by l.person) x
+    where l.round_id = r.id group by l.person) x
   left join public.employees e on e.id = x.person
   where p_not is null or x.person is distinct from p_not
 $$;
@@ -616,11 +666,12 @@ begin
           'place', i.place, 'left_parts', l.left_parts, 'counted', l.counted_at is not null, 'buy', l.buy_name is not null, 'helping', l.helper is not null, 'person', l.person, 'from_name', e.name) order by i.position, i.name_my) as lines
         from public.buy_lines l join public.buy_items i on i.id = l.item_id left join public.employees e on e.id = l.person where l.round_id = r.id and coalesce(l.helper, l.person) = v_me) x
       where r.state in ('counting', 'ready') and not v.emergency and x.lines is not null), '[]'),
+    -- Deliveries that are my turn: every item, by whose it is.
     'arrivals', coalesce((select jsonb_agg(jsonb_build_object('round', r.id, 'vendor', v.name, 'arrives_at', r.arrives_at, 'lines', x.lines) order by r.arrives_at)
       from public.buy_rounds r join public.buy_vendors v on v.id = r.vendor_id
-      cross join lateral (select jsonb_agg(jsonb_build_object('item', i.id, 'my', i.name_my, 'unit', coalesce(i.buy_unit, i.unit), 'ordered', l.order_qty, 'helping', l.helper is not null, 'person', l.person, 'from_name', e.name) order by i.position, i.name_my) as lines
-        from public.buy_lines l join public.buy_items i on i.id = l.item_id left join public.employees e on e.id = l.person where l.round_id = r.id and coalesce(l.helper, l.person) = v_me and l.order_qty > 0 and l.came_at is null) x
-      where r.state = 'ordered' and (r.arrives_at at time zone 'Asia/Bangkok')::date <= v_day and x.lines is not null), '[]'),
+      cross join lateral (select jsonb_agg(jsonb_build_object('item', i.id, 'my', i.name_my, 'unit', coalesce(i.buy_unit, i.unit), 'ordered', l.order_qty, 'person', l.person, 'from_name', e.name) order by e.name nulls last, l.person, i.position, i.name_my) as lines
+        from public.buy_lines l join public.buy_items i on i.id = l.item_id left join public.employees e on e.id = l.person where l.round_id = r.id and l.order_qty > 0 and l.came_at is null) x
+      where r.state = 'ordered' and r.checker = v_me and x.lines is not null), '[]'),
     'emergency', (select jsonb_build_object('id', r.id, 'names', (select jsonb_agg(i.name_my order by i.position, i.name_my) from public.buy_lines l join public.buy_items i on i.id = l.item_id where l.round_id = r.id),
         'open', r.state = 'counting' and v_me in (select public.buy_emergency_team()) and v_me not in (select public.buy_off(v_day)) and not exists (select 1 from public.buy_answers a where a.round_id = r.id and a.employee_id = v_me))
       from public.buy_rounds r join public.buy_vendors v on v.id = r.vendor_id where v.emergency and r.state in ('counting', 'ready')),
@@ -631,10 +682,10 @@ begin
     'items', coalesce((select jsonb_agg(jsonb_build_object('item', i.id, 'my', i.name_my, 'unit', i.unit, 'kind', i.kind, 'parts', i.parts, 'emergency', i.emergency, 'vendor', v.name,
         'left_parts', (select l.left_parts from public.buy_lines l where l.item_id = i.id and l.counted_at is not null order by l.counted_at desc limit 1)) order by v.position nulls last, i.position, i.name_my)
       from public.buy_items i left join public.buy_vendors v on v.id = i.vendor_id where i.employee_id = v_me and i.removed_at is null), '[]'),
-    -- What anyone can volunteer for: counts that are open, and arrivals due by today.
-    'help', coalesce((select jsonb_agg(jsonb_build_object('round', r.id, 'state', r.state, 'vendor', v.name, 'arrives_at', r.arrives_at, 'people', public.buy_people(r, v_me)) order by r.state, r.order_on, v.position)
+    -- What anyone can volunteer for.
+    'help', coalesce((select jsonb_agg(jsonb_build_object('round', r.id, 'vendor', v.name, 'people', public.buy_people(r, v_me)) order by r.order_on, v.position)
       from public.buy_rounds r join public.buy_vendors v on v.id = r.vendor_id
-      where (r.state = 'counting' and not v.emergency) or (r.state = 'ordered' and (r.arrives_at at time zone 'Asia/Bangkok')::date <= v_day)), '[]'));
+      where r.state = 'counting' and not v.emergency), '[]'));
 end $$;
 
 create function public.buy_board() returns jsonb
@@ -642,19 +693,20 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform public.buy_guard(true);
   return jsonb_build_object(
+    'checkers', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'name', t.name) order by t.turn nulls first, t.place) from public.buy_checker_turns() t), '[]'), -- whose turn is next first
     'vendors', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'name', v.name, 'next_order', o.d, 'order_at', to_char(v.order_at, 'HH24:MI'), 'count_on', case when o.d is not null then public.buy_count_day(o.d, v.days_before) end) order by o.d nulls last, v.position)
       from public.buy_vendors v cross join lateral (select public.buy_next_order(v.id, now()) as d) o where v.removed_at is null and not v.emergency), '[]'),
     'rounds', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'vendor_id', v.id, 'vendor', v.name, 'emergency', v.emergency, 'by_message', v.by_message, 'lang', v.lang, 'intro', v.intro, 'category', coalesce(nullif(trim(v.category), ''), v.name),
-        'state', r.state, 'order_on', r.order_on, 'order_at', to_char(v.order_at, 'HH24:MI'), 'arrives_at', r.arrives_at, 'arrived_at', r.arrived_at,
+        'state', r.state, 'order_on', r.order_on, 'order_at', to_char(v.order_at, 'HH24:MI'), 'arrives_at', r.arrives_at, 'arrived_at', r.arrived_at, 'checker', (select e.name from public.employees e where e.id = r.checker),
         'missing', (select count(*) from public.buy_lines l where l.round_id = r.id and l.came_qty < l.order_qty),
         -- An emergency order: who answered.
         'people', case when v.emergency and r.state in ('counting', 'ready') then
             (select jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name, 'items', 0, 'done', a.answer is not null) order by e.name)
              from public.employees e left join public.buy_answers a on a.round_id = r.id and a.employee_id = e.id
              where e.id in (select public.buy_emergency_team()) and (a.answer is not null or e.id not in (select public.buy_off((now() at time zone 'Asia/Bangkok')::date))))
-          else public.buy_people(r) end,
+          when r.state in ('counting', 'ready') then public.buy_people(r) end,
         'lines', (select jsonb_agg(jsonb_build_object('item', i.id, 'my', i.name_my, 'en', i.name_en, 'th', i.name_th, 'unit', i.unit, 'buy_unit', coalesce(i.buy_unit, i.unit), 'kind', i.kind, 'target', i.target, 'parts', i.parts, 'place', i.place,
-            'person', l.person, 'counted', l.counted_at is not null, 'buy_name', l.buy_name, 'low', public.buy_low(i, l), 'left_parts', l.left_parts, 'need', l.need, 'order_qty', l.order_qty, 'bought', l.bought, 'came_qty', l.came_qty, 'added_name', l.added_name,
+            'person', l.person, 'from_name', (select e.name from public.employees e where e.id = l.person), 'counted', l.counted_at is not null, 'buy_name', l.buy_name, 'low', public.buy_low(i, l), 'left_parts', l.left_parts, 'need', l.need, 'order_qty', l.order_qty, 'bought', l.bought, 'came_qty', l.came_qty, 'added_name', l.added_name,
             'missed', coalesce((select b.bought is false or b.came_qty < b.order_qty from public.buy_rounds q join public.buy_lines b on b.round_id = q.id and b.item_id = i.id
               where q.vendor_id = r.vendor_id and q.id <> r.id and q.ordered_at is not null order by q.ordered_at desc limit 1), false)) order by i.position, i.name_my)
           from public.buy_lines l join public.buy_items i on i.id = l.item_id where l.round_id = r.id)) order by v.emergency desc, r.order_on, v.position)
@@ -669,12 +721,13 @@ end $$;
 
 revoke execute on function public.buy_team(), public.buy_emergency_team(), public.buy_off(date), public.buy_actor(), public.buy_count_day(date, int), public.buy_next_order(uuid, timestamptz),
   public.buy_free(uuid, date), public.buy_low(public.buy_items, public.buy_lines), public.buy_people(public.buy_rounds, uuid), public.buy_emergency_list(uuid), public.buy_settle(uuid, date), public.buy_need(uuid, numeric, text), public.buy_open(uuid, date, timestamptz, date),
+  public.buy_checker_turns(), public.buy_pick_checkers(date), public.buy_set_checkers(uuid[]),
   public.buy_tick(timestamptz), public.buy_guard(boolean), public.buy_lock(uuid), public.buy_start(uuid), public.buy_volunteer(uuid, uuid), public.buy_give_back(uuid, uuid),
   public.buy_save_count(uuid, jsonb), public.buy_order(uuid, jsonb, timestamptz), public.buy_close(uuid), public.buy_save_arrival(uuid, jsonb),
   public.buy_pay(uuid, numeric, text, date), public.buy_delete_vendor(uuid), public.buy_assign(jsonb), public.buy_emergency_round(), public.buy_emergency_add(uuid[]),
   public.buy_emergency_qty(uuid, int), public.buy_emergency_pass(uuid[]), public.buy_emergency(), public.buy_mine(), public.buy_board() from public, anon, authenticated;
 grant execute on function public.buy_start(uuid), public.buy_volunteer(uuid, uuid), public.buy_give_back(uuid, uuid), public.buy_save_count(uuid, jsonb), public.buy_order(uuid, jsonb, timestamptz), public.buy_close(uuid),
-  public.buy_save_arrival(uuid, jsonb), public.buy_pay(uuid, numeric, text, date), public.buy_delete_vendor(uuid), public.buy_assign(jsonb),
+  public.buy_save_arrival(uuid, jsonb), public.buy_pay(uuid, numeric, text, date), public.buy_delete_vendor(uuid), public.buy_assign(jsonb), public.buy_set_checkers(uuid[]),
   public.buy_emergency_add(uuid[]), public.buy_emergency_qty(uuid, int), public.buy_emergency_pass(uuid[]), public.buy_emergency(), public.buy_mine(), public.buy_board() to authenticated;
 
 select cron.schedule('buy-tick', '* * * * *', 'select public.buy_tick()');

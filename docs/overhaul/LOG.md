@@ -1305,3 +1305,5 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29 Buying: saving a count now always needs a login linked to an employee (or an admin), also for items nobody has. Found by the automatic review after PR #162, fixed before any release.
 - 2026-12-29 Damian: staff screens may be too complicated, Ran out buttons too big and alarming. Reviewed with impeccable, drew simpler ones (mockups/2026-12-29-buying-simple-staff). Waiting for approval, nothing built.
 - 2026-12-29 Damian wants the staff buying screens in natural Burmese. Mockup redrawn in Burmese, word list in 2026-12-29-buying-burmese.md, waiting for his check. Nothing built.
+- 2026-12-29 Damian: language switch between English and Burmese in the top bar, starting with the staff buying screens. Built with the simpler screens from the mockup. Burmese dates are written out because Chrome has none.
+- 2026-12-29 Damian: one person checks each arrival, chosen by admins, in turn; someone absent is next; list by item owner. Replaces volunteering for arrivals. Built with database tests; not merged, not released.

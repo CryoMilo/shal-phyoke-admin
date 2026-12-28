@@ -29,7 +29,6 @@ Everyday spoken Burmese. Change anything in the Burmese column. Numbers stay 1, 
 | Volunteer | Off today | ဒီနေ့နားတဲ့သူ |
 | Volunteer | Working today | ဒီနေ့ဆင်းတဲ့သူ |
 | Volunteer | Count 2 for Makro | Makro လက်ကျန် 2 မျိုး |
-| Volunteer | Check 2 from Veg | Veg ကလာမယ့် 2 မျိုး |
 | Volunteer | Volunteer (button) | ကူစစ်မယ် |
 | Count | What is left? | ဘယ်လောက်ကျန်လဲ |
 | Count | Will be bought | ဝယ်မှာပါ |

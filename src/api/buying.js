@@ -24,6 +24,7 @@ export const orderRound = ({ round, lines, arrives }) => call("buy_order", { p_r
 export const closeRound = (round) => call("buy_close", { p_round: round });
 export const payRound = ({ round, amount, how, due }) => call("buy_pay", { p_round: round, p_amount: amount, p_how: how, p_due: due ?? null });
 export const assignItems = (map) => call("buy_assign", { p: map });
+export const setCheckers = (people) => call("buy_set_checkers", { p_people: people });
 export const deleteVendor = (vendor) => call("buy_delete_vendor", { p_vendor: vendor });
 
 export const listItems = () => run(supabase.from("buy_items").select("*").is("removed_at", null).order("position").order("name_my"));

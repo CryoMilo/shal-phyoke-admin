@@ -59,11 +59,11 @@ describe("counting", () => {
 	});
 	it("one person's part", () => {
 		const p = { id: "p", items: 3, open: 2, free: 2, helpers: [], off: false, gone: false };
-		expect(personText(p, "count")).toBe("2 items left to count");
-		expect(personText({ ...p, off: true, free: 0, helpers: ["Su Su"] }, "count")).toBe("Off today, Su Su volunteered");
-		expect(personText({ ...p, gone: true }, "check")).toBe("No longer here, 2 items left to check");
-		expect(personText({ ...p, id: null, gone: true }, "count")).toBe("2 items left to count");
-		expect(personText({ ...p, open: 0, free: 0, off: true }, "count")).toBe("3 items");
+		expect(personText(p)).toBe("2 items left to count");
+		expect(personText({ ...p, off: true, free: 0, helpers: ["Su Su"] })).toBe("Off today, Su Su volunteered");
+		expect(personText({ ...p, gone: true })).toBe("No longer here, 2 items left to count");
+		expect(personText({ ...p, id: null, gone: true })).toBe("2 items left to count");
+		expect(personText({ ...p, open: 0, free: 0, off: true })).toBe("3 items");
 	});
 	it("says what is left", () => {
 		expect(leftText({ kind: "num", left_parts: ["5", "0"], parts: ["နှပ်ပြီး", "ရိုးရိုး"] })).toBe("5 left (5 နှပ်ပြီး)");
