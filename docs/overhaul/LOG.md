@@ -1279,3 +1279,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29: Damian asked for a mockup of fraction buttons in Closing stock: 1/4 1/3 1/2 2/3 3/4 under an amount box when tapped, number keypad. `mockups/2026-12-29-closing-fractions.html/.png`, on feat/closing-pot, waiting for approval.
 - 2026-12-29: fraction buttons approved and built on feat/closing-pot, same as the mockup. Not merged.
 - 2026-12-29: pot slider and fraction buttons merged to develop (PR #159, a811cfb) on Damian's word. Not released.
+- 2026-12-29 01:04: released pot slider, fraction buttons, startup spinner (release PR #160, main e4c4338), app only, both sites checked. First closing report was saved 00:17 for 28 Dec. Found: units ချောင်း and ထုပ်စာ crowd the amount box; wider box proposed.

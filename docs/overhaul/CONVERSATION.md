@@ -1645,3 +1645,5 @@ Damian asked how fractions are typed in the other boxes. By hand with a slash, w
 Damian approved the fraction buttons; built the same as the mockup, on the same branch as the pot slider. Not merged yet.
 
 Damian said merge: the pot slider and fraction buttons are on develop, not live yet.
+
+Damian said release: pot slider, fraction buttons and spinner are live. Claude noticed that two long units crowd the amount box and proposed a wider box.
