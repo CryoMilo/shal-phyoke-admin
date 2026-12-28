@@ -1661,3 +1661,5 @@ Damian confirmed Wednesday and Saturday. Claude mocked up the staff check and th
 Damian laid out the whole system: thin lists for every staff member, alarms, vendor schedules, sharing the list, checking arrivals, and payments going into Overheads. Claude read the Myanmar Zayy and Veg papers, agreed with the flow, and flagged absences, phone alarms, double-counted noodles and items on two papers. Next: full mockup, if Damian agrees.
 
 Damian sent the meat paper, so Claude mocked up the whole system in 12 phone screens. Meat counted in two states is added together. Waiting for approval.
+
+Damian reworked the flow: counts per vendor only, no check-out block, random handover on absence, admin waits for every count, editable vendors, drag and drop assigning, and an Emergency vendor. Claude redrew the mockup to match. Waiting for approval.
