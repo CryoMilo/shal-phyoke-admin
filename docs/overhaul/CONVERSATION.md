@@ -1657,3 +1657,5 @@ Damian asked for research on how other restaurants do it. Claude found the targe
 Damian sent a photo of the Makro paper. It shows about two trips a week, flagged items that were missed on a trip, and ten items that never changed all week. Claude suggested counting only the evening before a trip and asked to confirm the buying days.
 
 Damian confirmed Wednesday and Saturday. Claude mocked up the staff check and the buying list with the real items from the paper and guessed targets. Waiting for their yes.
+
+Damian laid out the whole system: thin lists for every staff member, alarms, vendor schedules, sharing the list, checking arrivals, and payments going into Overheads. Claude read the Myanmar Zayy and Veg papers, agreed with the flow, and flagged absences, phone alarms, double-counted noodles and items on two papers. Next: full mockup, if Damian agrees.
