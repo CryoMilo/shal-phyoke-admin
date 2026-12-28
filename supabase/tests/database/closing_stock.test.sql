@@ -1,7 +1,7 @@
 -- Closing stock: the shift's leftovers report, one a day. Record only: it never changes a stock count.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
 delete from vault.secrets where name in ('project_url', 'telegram_secret');
 select vault.create_secret('http://functions.test', 'project_url');
@@ -17,7 +17,7 @@ insert into public.shop_accounts (id, username, kind, employee_id) values
 
 create function pg_temp.who(n int, role text default 'staff') returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', 'cd000000-0000-0000-0000-00000000000' || n,
-    'role', 'authenticated', 'app_metadata', jsonb_build_object('role', role))::text, true);
+    'email', n || '@private.test', 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', role))::text, true);
 $$;
 create function pg_temp.it(n int) returns uuid language sql as $$ select ('c1000000-0000-0000-0000-00000000000' || n)::uuid $$;
 create function pg_temp.line(n int, s text, a text default null) returns jsonb language sql as $$
@@ -85,15 +85,19 @@ insert into public.closing_reports (day, lines, saved_name) values (public.closi
 set local role authenticated;
 select pg_temp.who(9, 'admin');
 select lives_ok($$select public.save_closing(public.closing_day() - 1, jsonb_build_array(pg_temp.line(1, 'left', '8')), (public.closing_sheet(public.closing_day() - 1) -> 'report' ->> 'saved_at')::timestamptz)$$, 'an admin corrects an old day');
+select is((pg_temp.report(public.closing_day() - 1)).saved_name, 'Admin', 'an admin with no staff record is "Admin", never their email');
 select is((pg_temp.report(public.closing_day() - 1)).lines -> 0, jsonb_build_object('id', pg_temp.it(1), 'state', 'left', 'amount', '8', 'unit', 'pcs', 'app', 9), 'its app number and unit stay');
 select lives_ok($$select public.save_closing(public.closing_day() - 2, jsonb_build_array(pg_temp.line(1, 'out')), null)$$, 'and fills in a missed one');
+select pg_temp.who(8);
+select is(public.save_closing(public.closing_day(), jsonb_build_array(pg_temp.line(1, 'out')), (public.closing_sheet() -> 'report' ->> 'saved_at')::timestamptz) -> 'report' ->> 'saved_name', '8', 'nor is a staff login without one');
+select pg_temp.who(9, 'admin');
 select throws_ok($$select public.save_closing(public.closing_day() + 1, jsonb_build_array(pg_temp.line(1, 'out')), null)$$, 'P0001', 'Bad request', 'never tomorrow');
 update public.closing_items set removed_at = now() where id = pg_temp.it(1);
 select is((select string_agg(i ->> 'name', ', ') from jsonb_array_elements(public.closing_sheet(public.closing_day() - 3) -> 'items') i), 'Zz Onion, Zz Gone', 'a removed item is no longer asked for');
 select is((select string_agg(i ->> 'name', ', ') from jsonb_array_elements(public.closing_sheet(public.closing_day() - 1) -> 'items') i), 'Zz Drum', 'but an old report keeps it, and asks for nothing else');
 select throws_ok($$delete from public.closing_items$$, '42501', null, 'items are never deleted');
 reset role;
-select is(jsonb_array_length(pg_temp.sent()), 3, 'a missed day filled in late is not announced');
+select is(jsonb_array_length(pg_temp.sent()), 4, 'a missed day filled in late is not announced');
 
 -- ── Everyone else ──
 set local role authenticated;
