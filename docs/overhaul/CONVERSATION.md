@@ -1621,3 +1621,5 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-28, closing stock mockup round 2.** Damian asked for Wobble to report the closing stock and for rows instead of a table on phones. Redrawn: one day at a time in rows, Wobble posts to the Staff group on the first Save, corrections edit the same message. Staff group is Claude's call, following the rule that stock messages go to Staff. Waiting for approval.
 
 **2026-12-28, closing stock built.** Damian approved the mockup. Built as drawn. Claude's calls: Save needs every item answered, admins get Cancel beside Save when correcting, a second Wobble wording for a day with nothing left, a report saved after midnight counts as that night until 07:00, and nobody can overwrite a report they have not seen. Waiting for his check and go to merge.
+
+**2026-12-28, two follow-ups.** Damian does not want "ဟဲ့…" in the closing stock report, so both wordings start with "ဒီနေ့". Damian also asked to separate shared items on the staff Menu page: they now have their own section, with sold-out ones still at the top under Sold out now.

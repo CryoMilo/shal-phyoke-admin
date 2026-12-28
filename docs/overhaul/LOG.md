@@ -1267,3 +1267,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-28: "Yes, mockup next": closing stock mockup drawn (staff fill and saved, admin days, items, edit item, computer). Waiting for approval.
 - 2026-12-28: "Hook it up with Wobble to report them. Also no table format in mobile ( make it row view )": closing stock mockup round 2 drawn (phone day rows, missed day, Wobble message to Staff, Bot alerts switch). Waiting for approval.
 - 2026-12-28: "Approve, build it": closing stock built on feat/closing-stock (page, items, Wobble report, Bot alerts switch, page access for staff). App tests 1,259 pass; new database tests 36 pass; the same 5 older database tests fail from leftover local data. Not pushed.
+- 2026-12-28: Damian: no "ဟဲ့…" in the closing stock message; removed from both wordings (Wobble's other messages unchanged). Staff menu: shared items now have their own section. 1,260 app tests pass. Not pushed.
