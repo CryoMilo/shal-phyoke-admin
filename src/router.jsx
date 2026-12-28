@@ -41,6 +41,7 @@ import Buying from "./pages/Buying";
 import { CountPage } from "./components/buying/CountPage";
 import { StaffArrivalPage } from "./components/buying/ArrivalPage";
 import { StaffEmergencyPage } from "./components/buying/EmergencyPage";
+import { VolunteerPage } from "./components/buying/VolunteerPage";
 import { VendorPage } from "./components/buying/VendorPage";
 import Customers from "./pages/Customers";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -161,7 +162,7 @@ const quickNoteSettingsRoute = createRoute({
 	),
 });
 
-// Stock (staff): what to count next, with a count, an arrival check and the emergency order nested under it.
+// My items (staff), with a count, an arrival check, volunteering and the emergency order nested under it.
 const stockRoute = createRoute({
 	path: "/stock",
 	getParentRoute: () => rootRoute,
@@ -174,6 +175,7 @@ const stockRoute = createRoute({
 const stockIndexRoute = createRoute({ path: "/", getParentRoute: () => stockRoute, component: Stock });
 const stockCountRoute = createRoute({ path: "count/$roundId", getParentRoute: () => stockRoute, component: CountPage });
 const stockArrivalRoute = createRoute({ path: "arrival/$roundId", getParentRoute: () => stockRoute, component: StaffArrivalPage });
+const stockVolunteerRoute = createRoute({ path: "volunteer", getParentRoute: () => stockRoute, component: VolunteerPage });
 const stockEmergencyRoute = createRoute({ path: "emergency", getParentRoute: () => stockRoute, component: StaffEmergencyPage });
 
 // Buying (admins): orders, items, vendors and who counts what. $id is a round, or a vendor with none open.
@@ -285,7 +287,7 @@ const routeTree = rootRoute.addChildren([
 	customersRoute,
 	quickNoteSettingsRoute,
 	closingStockRoute,
-	stockRoute.addChildren([stockIndexRoute, stockCountRoute, stockArrivalRoute, stockEmergencyRoute]),
+	stockRoute.addChildren([stockIndexRoute, stockCountRoute, stockArrivalRoute, stockVolunteerRoute, stockEmergencyRoute]),
 	buyingRoute.addChildren([buyingIndexRoute, buyingVendorRoute]),
 	dailyExpensesRoute,
 	monthlyOverheadsRoute,

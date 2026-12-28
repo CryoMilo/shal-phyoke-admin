@@ -1,53 +1,69 @@
 import { useRef } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useMine, useSaveCount } from "../../queries/buying";
+import { useGiveBack, useMine, useSaveCount } from "../../queries/buying";
 import { Button } from "../ui/Button";
 import { ErrorState } from "../ui/ErrorState";
 import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
-import { answered, countDiff, dueText } from "./buyingLogic";
+import { answered, buyKey, countDiff, wanted } from "./buyingLogic";
 import { CountRow } from "./CountRow";
-import { Bar, Empty, H3, Head, card } from "./parts";
+import { Bar, Empty, H3, Head, HelpHead, card } from "./parts";
 import { useDraft } from "./useDraft";
 
-const Form = ({ round }) => {
+// Shelf by shelf, then what I volunteered for, person by person. Also used by an admin counting for someone.
+export const CountForm = ({ round, lines, onDone }) => {
 	const rows = useRef({});
-	const go = useNavigate();
 	const save = useSaveCount();
-	const [typed, put, clear] = useDraft(`buy-count-${round.id}`);
+	const back = useGiveBack();
+	const [typed, put, clear] = useDraft(`buy-count-${round}`);
 	const valueOf = (l) => typed[l.item] ?? l.left_parts;
-	const { lines } = round;
 	const open = lines.filter((l) => !answered(l, valueOf(l)));
-	// Shelf by shelf, then what came from someone else.
-	const titleOf = (l) => (l.from_name ? `From ${l.from_name}${l.from_reason === "off" ? ", off today" : ""}` : l.place || "Other");
-	const own = lines.filter((l) => !l.from_name);
-	const groups = [...new Set([...own, ...lines.filter((l) => l.from_name)].map(titleOf))];
+	const own = lines.filter((l) => !l.helping);
+	const helping = lines.filter((l) => l.helping);
 
 	const onSave = () => {
 		if (open.length) return rows.current[open[0].item]?.scrollIntoView({ behavior: "smooth", block: "center" });
 		const counts = countDiff(lines, typed);
 		const done = () => {
 			clear();
-			go({ to: "/" });
+			onDone();
 		};
-		return counts.length ? save.mutate({ round: round.id, counts }, { onSuccess: done }) : done();
+		return counts.length ? save.mutate({ round, counts }, { onSuccess: done }) : done();
 	};
+	const list = (some) => (
+		<ul className={card}>
+			{some.map((l) => (
+				<CountRow
+					key={l.item}
+					line={l}
+					value={valueOf(l)}
+					onChange={(v) => put(l.item, v)}
+					buy={wanted(l, typed)}
+					onBuy={(on) => put(buyKey(l), { on })}
+					rowRef={(el) => (rows.current[l.item] = el)}
+				/>
+			))}
+		</ul>
+	);
 
 	return (
 		<div className="mx-auto max-w-xl pb-24">
-			<Head title="What is left?" sub={`For ${round.vendor}, ${dueText(round.count_by)}`} right={`${lines.length - open.length} of ${lines.length}`} />
-			{groups.map((title) => (
-				<section key={title} className="mb-5">
-					<H3>{title}</H3>
-					<ul className={card}>
-						{lines
-							.filter((l) => titleOf(l) === title)
-							.map((l) => (
-								<CountRow key={l.item} line={l} value={valueOf(l)} onChange={(v) => put(l.item, v)} rowRef={(el) => (rows.current[l.item] = el)} />
-							))}
-					</ul>
+			<Head title="What is left?" sub="Tap Buy if it must be bought for sure" right={`${lines.length - open.length} of ${lines.length}`} />
+			{[...new Set(own.map((l) => l.place || "Other"))].map((place) => (
+				<section key={place} className="mb-5">
+					<H3>{place}</H3>
+					{list(own.filter((l) => (l.place || "Other") === place))}
 				</section>
 			))}
+			{[...new Set(helping.map((l) => l.person))].map((person) => {
+				const theirs = helping.filter((l) => l.person === person);
+				return (
+					<section key={person} className="mb-5">
+						<HelpHead name={theirs[0].from_name} busy={back.isPending} onBack={theirs.some((l) => !l.counted) && (() => back.mutate({ round, person }))} />
+						{list(theirs)}
+					</section>
+				);
+			})}
 			<Bar>
 				<Button loading={save.isPending} onClick={onSave}>
 					{open.length ? `Next: ${open[0].my}` : "Save"}
@@ -57,19 +73,20 @@ const Form = ({ round }) => {
 	);
 };
 
-// One vendor's count: only this person's items (approved mockup, 2026-12-29).
+// One vendor's count: this person's items, and those they volunteered for (approved mockup, 2026-12-29).
 export const CountPage = () => {
 	const { roundId } = useParams({ strict: false });
+	const go = useNavigate();
 	const { data, error, refetch } = useMine();
 	const round = data?.rounds.find((r) => r.id === roundId);
-	useShellHeader({ backTo: "/stock", backLabel: "Stock", title: round?.vendor ?? "Count" });
+	useShellHeader({ backTo: "/stock", backLabel: "My items", title: round?.vendor ?? "Count" });
 	if (error && !data) return <ErrorState title="Couldn't load your list" onRetry={refetch} />;
 	if (!data) return <SkeletonRows count={8} className="mx-auto max-w-xl rounded-box bg-base-100 px-4 shadow-card" />;
 	if (!round)
 		return (
 			<Empty title="Nothing to count here">
-				<Link to="/stock" className="text-[15px] font-semibold underline underline-offset-4">Open Stock</Link>
+				<Link to="/stock" className="text-[15px] font-semibold underline underline-offset-4">Open My items</Link>
 			</Empty>
 		);
-	return <Form key={round.id} round={round} />;
+	return <CountForm key={round.id} round={round.id} lines={round.lines} onDone={() => go({ to: "/" })} />;
 };

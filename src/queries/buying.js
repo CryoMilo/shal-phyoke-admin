@@ -25,7 +25,8 @@ const useWrite = (mutationFn, success, extra) => {
 
 export const useSaveCount = () => useWrite(api.saveCount, "Saved");
 export const useSaveArrival = () => useWrite(api.saveArrival, "Saved");
-export const useSendArrival = () => useWrite(api.sendArrival, "Sent");
+export const useVolunteer = () => useWrite(api.volunteer);
+export const useGiveBack = () => useWrite(api.giveBack);
 export const useAddEmergency = () => useWrite(api.addEmergency);
 export const usePassEmergency = () => useWrite(api.passEmergency);
 // The number changes at once, and taps are saved one after another so the last one wins.
@@ -39,7 +40,6 @@ export const useEmergencyQty = () =>
 	}));
 
 export const useStartCount = () => useWrite(api.startCount);
-export const useHandOver = () => useWrite(api.handOver);
 export const useOrderRound = () => useWrite(api.orderRound, "Saved");
 export const useCloseRound = () => useWrite(api.closeRound, "Closed");
 export const usePayRound = () =>

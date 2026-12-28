@@ -1296,3 +1296,9 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29 Buying system built on `feat/buying`: 4 tables, `buy_*` functions, `buy-tick` cron, 5 Telegram messages, `/stock`, `/buying`, task cards, item form with unit and buying unit, 115 items seeded with nobody assigned.
 - 2026-12-29 Checks: 1,336 unit tests, 70 database tests (3 needed leftover local rows hidden), lint, build, two simulated weeks (18 orders), renders at 390/320/1180 px. Not tried on a phone. Production untouched.
 - 2026-12-29 My calls: emergency asks only people with an emergency item; automatic counts wait until all items have a person; "Nothing came" asks first; "Close without ordering"; admin can check an arrival; Delete on items; Share evenly asks who counts.
+- 2026-12-29 PR #161 merged to develop (buying system). Not released.
+- 2026-12-29 Damian: replace hand-over with "Volunteer" for counting and arrivals; a Buy flag while counting; flag items below the keep level to admins; staff see their own items from the sidebar and start emergency orders there.
+- 2026-12-29 Mockup drawn: `mockups/2026-12-29-buying-volunteer.html`. Nothing built.
+- 2026-12-29 Damian approved the volunteer mockup and removed eight items the shop no longer uses (beef, sausage, mala pack, bay leaf, cinnamon, Tone Tone set, yogurt, boiled chickpeas): 107 left.
+- 2026-12-29 Built on feat/buying-volunteer: volunteering and giving back, Buy flag, Low flags, My items, Count it for admins; hand-over and Send to someone removed. Not merged, not released.
+- 2026-12-29 Damian: "Merge to develop". Volunteering, Buy, Low and My items merged. Not released.

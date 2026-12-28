@@ -6,7 +6,7 @@ import { Button } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
 import { amount, cleanNumber } from "./buyingLogic";
 import { Line, NumberLine, Select, TextLine } from "./fields";
-import { card } from "./parts";
+import { LowLine, card } from "./parts";
 import { TapRow } from "./TapRow";
 import { VendorFilter } from "./VendorFilter";
 
@@ -121,24 +121,33 @@ const ItemSheet = ({ item, places, vendors, people, onClose }) => {
 
 const keepText = (i) => (i.kind === "words" ? `Buy ${amount(i.usual_qty, i.buy_unit ?? i.unit)}` : `Keep ${amount(i.target, i.unit)}`);
 
-export const ItemsTab = ({ items, vendors, people }) => {
+export const ItemsTab = ({ items, vendors, people, low = [] }) => {
 	const [filter, setFilter] = useState("all");
 	const [editing, setEditing] = useState(null);
 	const vendorOf = Object.fromEntries(vendors.map((v) => [v.id, v.name]));
 	const personOf = Object.fromEntries(people.map((p) => [p.id, p.name]));
-	const shown = items.filter((i) => filter === "all" || i.vendor_id === filter);
+	// What the last count found below the amount to keep comes first.
+	const leftOf = Object.fromEntries(low.map((l) => [l.item, l.left_parts]));
+	const shown = items.filter((i) => filter === "all" || (filter === "low" ? leftOf[i.id] : i.vendor_id === filter)).sort((a, b) => Boolean(leftOf[b.id]) - Boolean(leftOf[a.id]));
+	const lows = items.filter((i) => leftOf[i.id]).length;
 	const last = Math.max(0, ...items.map((i) => i.position));
 	return (
 		<>
-			<VendorFilter vendors={vendors} value={filter} onChange={setFilter} />
+			<VendorFilter vendors={vendors} extra={lows || filter === "low" ? [{ id: "low", name: `Low, ${lows}` }] : []} value={filter} onChange={setFilter} />
 			{shown.length > 0 && (
 				<ul className={card}>
 					{shown.map((i) => (
-						<TapRow key={i.id} title={i.name_my} sub={`${vendorOf[i.vendor_id] ?? "No vendor"}, ${personOf[i.employee_id] ?? "nobody yet"}`} right={keepText(i)} onClick={() => setEditing(i)} />
+						<TapRow
+							key={i.id}
+							title={i.name_my}
+							sub={leftOf[i.id] ? <LowLine line={{ ...i, left_parts: leftOf[i.id] }} /> : `${vendorOf[i.vendor_id] ?? "No vendor"}, ${personOf[i.employee_id] ?? "nobody yet"}`}
+							right={leftOf[i.id] ? "" : keepText(i)}
+							onClick={() => setEditing(i)}
+						/>
 					))}
 				</ul>
 			)}
-			<Button variant="secondary" className="mt-4 w-full" onClick={() => setEditing(blank(filter === "all" ? null : filter, last + 1))}>
+			<Button variant="secondary" className="mt-4 w-full" onClick={() => setEditing(blank(["all", "low"].includes(filter) ? null : filter, last + 1))}>
 				<Plus className="size-5" aria-hidden />
 				Add item
 			</Button>

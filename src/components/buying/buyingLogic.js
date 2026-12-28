@@ -1,5 +1,5 @@
 import { formatBangkokTime, toBangkokDateString } from "../../utils/dateUtils";
-import { amountIn } from "../../../supabase/functions/telegram/units.ts";
+import { amountIn, unitIn } from "../../../supabase/functions/telegram/units.ts";
 
 // How a count is saved ("out") and what staff read.
 export const WORDS = { out: "ကုန်", low: "နည်း", have: "ရှိ" };
@@ -19,20 +19,38 @@ export const cleanNumber = (typed, digits = 4) => {
 	return /\d/.test(text) ? text : undefined;
 };
 const tidy = (v) => (/^[\d.]+$/.test(v) ? String(Number(v)) : v);
-// typed: { itemId: [values] }. What is already saved is not sent again.
+// typed: { itemId: [values], "buy itemId": { on } }. What is already saved is not sent again.
+export const buyKey = (l) => `buy ${l.item}`;
+export const wanted = (l, typed) => typed[buyKey(l)]?.on ?? Boolean(l.buy);
 export const countDiff = (lines, typed) =>
 	lines
-		.map((l) => ({ item: l.item, parts: (typed[l.item] ?? l.left_parts ?? []).map(tidy), was: l }))
-		.filter(({ parts, was }) => !was.counted || JSON.stringify(parts) !== JSON.stringify(was.left_parts))
-		.map(({ item, parts }) => ({ item, parts }));
+		.map((l) => ({ item: l.item, parts: (typed[l.item] ?? l.left_parts ?? []).map(tidy), buy: wanted(l, typed), was: l }))
+		.filter(({ parts, buy, was }) => !was.counted || buy !== Boolean(was.buy) || JSON.stringify(parts) !== JSON.stringify(was.left_parts))
+		.map(({ item, parts, buy }) => ({ item, parts, buy }));
 
-export const leftText = ({ kind, left_parts, parts }) => {
-	if (!left_parts) return "";
-	if (kind === "words") return WORDS[left_parts[0]];
+// total: null when it is out or counted in words. some: the states that have any.
+const added = ({ left_parts, parts }) => {
 	const some = left_parts.map((v, n) => [v, parts?.[n]]).filter(([v]) => v !== "0");
-	if (!some.length) return WORDS.out;
-	const total = some.length === 1 ? some[0][0] : String(some.reduce((sum, [v]) => sum + (v === "1/2" ? 0.5 : parseFloat(v)), 0));
-	return `${total} left${parts ? ` (${some.map(([v, p]) => `${v} ${p}`).join(", ")})` : ""}`;
+	return { some, total: some.length > 1 ? String(some.reduce((sum, [v]) => sum + (v === "1/2" ? 0.5 : parseFloat(v)), 0)) : (some[0]?.[0] ?? null) };
+};
+export const leftText = (l) => {
+	if (!l.left_parts) return "";
+	if (l.kind === "words") return WORDS[l.left_parts[0]];
+	const { some, total } = added(l);
+	return total ? `${total} left${l.parts ? ` (${some.map(([v, p]) => `${v} ${p}`).join(", ")})` : ""}` : WORDS.out;
+};
+export const lastText = (l) => {
+	if (!l.left_parts) return "Not counted yet";
+	const total = l.kind === "words" ? null : added(l).total;
+	return `${total ? `${total} ${unitIn(l.unit, "en", total === "1/2" ? 1 : parseFloat(total))}` : leftText(l)} at the last count`;
+};
+export const lowText = (l) => (l.kind === "words" ? leftText(l) : `${leftText(l)}, keep ${amount(l.target, l.unit)}`);
+
+// One person's part of a count or an arrival. word: count or check.
+export const personText = (p, word) => {
+	const why = p.off ? "Off today, " : p.gone && p.id ? "No longer here, " : "";
+	if (!p.open) return plural(p.items);
+	return why + (p.free ? `${plural(p.open)} left to ${word}` : `${names(p.helpers)} volunteered`);
 };
 
 // ── Lists ──
@@ -87,18 +105,23 @@ export const staffCards = (mine, pathname, now = new Date()) => {
 	const cards = [];
 	if (mine.emergency?.open) cards.push({ kind: "emergency", title: `${mine.emergency.names.join(", ")} ran out`, sub: "Add what you need too, or pass", to: "/stock/emergency" });
 	for (const r of mine.rounds) {
-		const open = r.lines.filter((l) => !l.counted);
-		const handed = open.filter((l) => l.from_name);
-		const own = open.length - handed.length;
-		const to = `/stock/count/${r.id}`;
-		if (own) cards.push({ kind: "count", title: `Count for ${r.vendor}`, sub: `${plural(own)}, ${dueText(r.count_by, now)}`, to });
-		if (handed.length) {
-			const from = [...new Set(handed.map((l) => l.from_name))];
-			const off = handed.every((l) => l.from_reason === "off");
-			cards.push({ kind: "handed", title: `${plural(handed.length, "more item")} for you`, sub: off ? `${names(from)} ${from.length > 1 ? "are" : "is"} off today` : `From ${names(from)}`, to });
-		}
+		const open = r.lines.filter((l) => !l.counted).length;
+		if (open) cards.push({ kind: "count", title: `Count for ${r.vendor}`, sub: `${plural(open)}, ${dueText(r.count_by, now)}`, to: `/stock/count/${r.id}` });
 	}
-	for (const a of mine.arrivals)
-		cards.push({ kind: "arrival", title: `${a.vendor} arrives ${dayText(a.arrives_at, now)}, ${formatBangkokTime(a.arrives_at)}`, sub: `Check your ${plural(a.lines.length)} when it comes`, to: `/stock/arrival/${a.round}` });
+	const away = mine.help.flatMap((h) => h.people).filter((p) => p.free && (p.off || p.gone));
+	if (away.length) {
+		const off = [...new Set(away.filter((p) => p.off).map((p) => p.name))];
+		const free = away.reduce((sum, p) => sum + p.free, 0);
+		cards.push({
+			kind: "help",
+			title: off.length ? `${names(off)} ${off.length > 1 ? "are" : "is"} off today` : "Some items have nobody",
+			sub: `${plural(free)} ${free === 1 ? "needs" : "need"} a volunteer`,
+			to: "/stock/volunteer",
+		});
+	}
+	// Counting and volunteering come first there; the arrival shows again on every other page.
+	if (!/^\/stock\/(count|volunteer)/.test(pathname))
+		for (const a of mine.arrivals)
+			cards.push({ kind: "arrival", title: `${a.vendor} arrives ${dayText(a.arrives_at, now)}, ${formatBangkokTime(a.arrives_at)}`, sub: `Check your ${plural(a.lines.length)} when it comes`, to: `/stock/arrival/${a.round}` });
 	return cards.filter((c) => c.to !== pathname);
 };

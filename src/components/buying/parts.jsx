@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Check, Minus, Plus } from "lucide-react";
-import { amount } from "./buyingLogic";
+import { Check, Minus, Plus, TriangleAlert, Undo2 } from "lucide-react";
+import { amount, lowText } from "./buyingLogic";
 
 export const card = "overflow-hidden rounded-box bg-base-100 shadow-card";
 export const listRow = "border-b border-base-200 last:border-0";
@@ -21,6 +21,33 @@ export const Head = ({ title, sub, right }) => (
 );
 
 export const H3 = ({ children }) => <h3 className="mx-1 mb-2 text-[15px] font-semibold">{children}</h3>;
+
+export const Low = () => (
+	<span className="inline-flex items-center gap-1 font-semibold text-error">
+		<TriangleAlert className="size-4" aria-hidden />
+		Low
+	</span>
+);
+// Below what is kept. mark={false} under a title that already says so.
+export const LowLine = ({ line, mark = true }) => (
+	<span className="flex flex-wrap items-center gap-x-2">
+		{mark && <Low />}
+		<span>{lowText(line)}</span>
+	</span>
+);
+
+// Over the items someone volunteered for.
+export const HelpHead = ({ name, onBack, busy }) => (
+	<div className="mx-1 mb-1 flex items-center justify-between gap-3">
+		<h3 className="text-[15px] font-semibold">{name ? `For ${name}, you volunteered` : "You volunteered"}</h3>
+		{onBack && (
+			<button type="button" disabled={busy} onClick={onBack} className="press flex h-11 flex-none items-center gap-1.5 px-1 text-[15px] text-muted">
+				<Undo2 className="size-4" aria-hidden />
+				Give back
+			</button>
+		)}
+	</div>
+);
 
 export const Chip = ({ on, children, className = "", ...rest }) => (
 	<button

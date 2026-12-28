@@ -106,7 +106,7 @@ describe("AppShell", () => {
 	});
 
 	it("a stock task sits under the phone top bar for staff, not for admins", () => {
-		mine = { emergency: { open: true, names: ["Oil"] }, rounds: [], arrivals: [] };
+		mine = { emergency: { open: true, names: ["Oil"] }, rounds: [], arrivals: [], help: [] };
 		setWide(false);
 		auth = authFor("staff");
 		render(<AppShell />);

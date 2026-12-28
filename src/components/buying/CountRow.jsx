@@ -1,3 +1,4 @@
+import { Check, ShoppingCart } from "lucide-react";
 import { WORDS, cleanNumber, kindOf, stepsFor } from "./buyingLogic";
 import { unitIn } from "../../../supabase/functions/telegram/units.ts";
 import { Chip, listRow } from "./parts";
@@ -26,8 +27,8 @@ const OutOrNumber = ({ label, unit, value, onChange }) => (
 	</>
 );
 
-// value: a list, one entry for each state the item is counted in.
-export const CountRow = ({ line, value, onChange, rowRef }) => {
+// value: a list, one entry for each state the item is counted in. buy: it must be bought for sure.
+export const CountRow = ({ line, value, onChange, buy, onBuy, rowRef }) => {
 	const kind = kindOf(line);
 	const unit = unitIn(line.unit, "en");
 	const set = (n, v) => {
@@ -38,12 +39,20 @@ export const CountRow = ({ line, value, onChange, rowRef }) => {
 	const choices = kind === "words" ? Object.entries(WORDS) : kind === "steps" ? stepsFor(Number(line.target)).map((s) => [s, s === "0" ? WORDS.out : s]) : null;
 	return (
 		<li ref={rowRef} className={`scroll-mt-20 px-4 py-3 ${listRow}`}>
-			<div className="mb-2 flex items-baseline justify-between gap-3">
+			<div className="mb-2 flex items-start justify-between gap-3">
 				<span className="min-w-0">
 					<span className="block text-base font-semibold leading-[1.7]">{line.my}</span>
-					<span className="block text-[13px] text-muted">{line.en}</span>
+					<span className="block text-[13px] text-muted">{kind === "steps" ? `${line.en}, ${unit}` : line.en}</span>
 				</span>
-				{kind === "steps" && <span className="flex-none text-[13px] text-muted">{unit}</span>}
+				<button
+					type="button"
+					aria-pressed={buy}
+					aria-label={`Buy ${line.my} for sure`}
+					onClick={() => onBuy(!buy)}
+					className={`press flex h-11 flex-none items-center gap-2 rounded-field px-3 text-[15px] font-semibold transition-colors ${buy ? "bg-primary text-primary-content" : "bg-base-200"}`}>
+					{buy ? <Check className="size-5" aria-hidden /> : <ShoppingCart className="size-5" aria-hidden />}
+					Buy
+				</button>
 			</div>
 			{line.parts ? (
 				<div className="space-y-2">

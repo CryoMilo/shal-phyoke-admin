@@ -1,10 +1,10 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { ArrowRightLeft, ChevronRight, ClipboardList, Siren, Truck } from "lucide-react";
+import { ChevronRight, ClipboardList, HandHelping, Siren, Truck } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useMine } from "../../queries/buying";
 import { staffCards } from "./buyingLogic";
 
-const ICONS = { emergency: Siren, count: ClipboardList, handed: ArrowRightLeft, arrival: Truck };
+const ICONS = { emergency: Siren, count: ClipboardList, help: HandHelping, arrival: Truck };
 
 // What this person has to count, check or answer: under the top bar on every page until it is done. Staff only.
 export const TaskCards = ({ className = "" }) => {
