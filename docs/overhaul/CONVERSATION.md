@@ -1653,3 +1653,5 @@ Damian wants to replace the daily paper checks (Meat, Dry goods, Vegs, Makro) be
 Damian confirmed the old inventory was never used, and that recipes per dish are too big because of waste and spills. So: no recipes, only what is left and what was bought.
 
 Damian asked for research on how other restaurants do it. Claude found the target-amount method is the common one, that dry goods are checked far less often than meat, and recommended targets plus a minimum mark on the shelf. Still waiting for the buying routine.
+
+Damian sent a photo of the Makro paper. It shows about two trips a week, flagged items that were missed on a trip, and ten items that never changed all week. Claude suggested counting only the evening before a trip and asked to confirm the buying days.
