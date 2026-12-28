@@ -1276,3 +1276,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29: startup spinner merged to develop (PR #158, ba4bb37) on Damian's word. Not released.
 - 2026-12-29: Damian: no "–" button in Closing stock; items with unit "pot" open a sheet with a pot and a vertical slider. Mockup `mockups/2026-12-29-closing-pot.html/.png` (branch feat/closing-pot), waiting for approval. Stops Full, 3/4, 2/3, 1/2, 1/3, 1/4, Empty (= ကုန်). Open question: can more than one pot be left.
 - 2026-12-29: "Never, build it": pot sheet built on feat/closing-pot (`PotSheet.jsx`, `ClosingForm.jsx`), identical to the mockup (0 pixels different). One pot at most. Not merged.
+- 2026-12-29: Damian asked for a mockup of fraction buttons in Closing stock: 1/4 1/3 1/2 2/3 3/4 under an amount box when tapped, number keypad. `mockups/2026-12-29-closing-fractions.html/.png`, on feat/closing-pot, waiting for approval.
