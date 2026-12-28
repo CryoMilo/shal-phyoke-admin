@@ -32,6 +32,8 @@ let cashStep = { next: "done", closes: 2 };
 vi.mock("../../../queries/cash", () => ({ useCashNextStep: () => ({ data: cashStep }) }));
 vi.mock("../../../queries/overheads", () => ({ useUnpaidOverheads: () => ({ data: unpaidOverheads }) }));
 vi.mock("../../../queries/requests", () => ({ useOrderRequests: () => ({ data: [] }) }));
+let mine;
+vi.mock("../../../queries/buying", () => ({ useMine: ({ enabled }) => ({ data: enabled ? mine : undefined }) }));
 vi.mock("../../accounts/ChangePinModal", () => ({
 	default: ({ forced }) => <div>change pin forced={String(forced)}</div>,
 }));
@@ -101,6 +103,19 @@ describe("AppShell", () => {
 		expect(screen.queryByText("Change PIN")).toBeNull();
 		expect(screen.queryByText("Sign out")).toBeNull();
 		expect(screen.queryByText("Settings")).toBeNull();
+	});
+
+	it("a stock task sits under the phone top bar for staff, not for admins", () => {
+		mine = { emergency: { open: true, names: ["Oil"] }, rounds: [], arrivals: [] };
+		setWide(false);
+		auth = authFor("staff");
+		render(<AppShell />);
+		expect(within(screen.getByRole("banner")).getByRole("link", { name: /Oil ran out/ }).getAttribute("href")).toBe("/stock/emergency");
+		cleanup();
+		auth = authFor("admin");
+		render(<AppShell />);
+		expect(screen.queryByText(/ran out/)).toBeNull();
+		mine = undefined;
 	});
 
 	it("admins see a red dot on Employees when a document is expired or due", () => {

@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useMediaQuery, DESKTOP } from "../../hooks/useMediaQuery";
 import ChangePinModal from "../accounts/ChangePinModal";
 import SidebarNav from "./SidebarNav";
+import { TaskCards } from "../buying/TaskCards";
 import { pageTitle } from "./nav";
 import { ShellHeaderProvider, ShellTitle } from "./ShellHeader";
 
@@ -27,6 +28,7 @@ const AppShell = () => {
 						<SidebarNav onChangePin={openChangePin} />
 					</aside>
 					<main className="flex-1 min-w-0 p-4 overflow-x-clip">
+						<TaskCards className="mb-4 overflow-hidden rounded-box shadow-card" />
 						<Outlet />
 					</main>
 				</div>
@@ -45,6 +47,7 @@ const AppShell = () => {
 								<Menu className="size-6" aria-hidden />
 							</button>
 						</div>
+						<TaskCards className="border-t border-base-300" />
 					</header>
 					<main className="flex-1 min-w-0 p-4 overflow-x-hidden">
 						<Outlet />

@@ -7,6 +7,7 @@ export const REFRESH = {
 	"shop:orders": [["orders"], ["kitchenLoad"], ["stock"]],
 	"shop:menu": [["menu"], ["quickNotes"], ["stock"]],
 	"shop:requests": [["requests"], ["stock"]],
+	"shop:buying": [["buying"]],
 };
 
 // Mounted once while signed in. Turns shop broadcasts into query refreshes; every message for a
