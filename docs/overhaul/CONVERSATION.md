@@ -1605,3 +1605,7 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-28, staff discount error.** Damian sent the POS error and the refund notice for order 104. The rule meant for already paid orders also blocks a new order when payment is picked with a discount. Workaround given; fix waits for his go.
 
 **2026-12-28, both on develop.** Damian wanted live orders merged first, then the discount fix built and merged. Both are on develop, waiting for a release.
+
+**2026-12-28, the 10x win.** A friend of Damian said one was hiding in the runtime. It is the stock count function in the database. Measured, not built.
+
+**2026-12-28, faster stock count built.** Damian said build it. One database function, same answers, on its own branch until he wants it merged.
