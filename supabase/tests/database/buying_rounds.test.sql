@@ -1,7 +1,7 @@
 -- Buying system: when a count opens, who can volunteer, and the speaker.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(46);
 
 insert into auth.users (id, email) values ('bd000000-0000-0000-0000-000000000001', 'b1@local.test'), ('bd000000-0000-0000-0000-000000000009', 'bboss@local.test');
 insert into public.employees (id, name, phone, salary, is_active)
@@ -137,6 +137,11 @@ select is(pg_temp.one(4, 'gone'), 'true', 'someone who left needs a volunteer to
 select pg_temp.who(9, 'admin');
 select throws_ok($$select public.buy_volunteer(pg_temp.r('Zz Shop'), pg_temp.e(4))$$, 'P0001', 'Bad request', 'an admin counts it instead of volunteering');
 select lives_ok($$select public.buy_save_count(pg_temp.r('Zz Shop'), pg_temp.cnt(8, '5'))$$, 'which works');
+reset role;
+update public.buy_lines set person = null, helper = null, counted_at = null where round_id = pg_temp.r('Zz Shop') and item_id = (select id from public.buy_items where name_en = 'zz7');
+set local role authenticated;
+select pg_temp.who(7);
+select throws_ok($$select public.buy_save_count(pg_temp.r('Zz Shop'), pg_temp.cnt(7, '5'))$$, '42501', null, 'an item nobody has is not open to a login without an employee');
 reset role;
 select * from finish();
 rollback;
