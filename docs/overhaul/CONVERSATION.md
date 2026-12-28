@@ -1649,3 +1649,7 @@ Damian said merge: the pot slider and fraction buttons are on develop, not live 
 Damian said release: pot slider, fraction buttons and spinner are live. Claude noticed that two long units crowd the amount box and proposed a wider box.
 
 Damian wants to replace the daily paper checks (Meat, Dry goods, Vegs, Makro) because they take long, are hard to read, and lead to missed and double buying. Claude looked at the old inventory feature, found it was barely used, and proposed asking staff only about items that are due. Waiting for how buying days work.
+
+Damian confirmed the old inventory was never used, and that recipes per dish are too big because of waste and spills. So: no recipes, only what is left and what was bought.
+
+Damian asked for research on how other restaurants do it. Claude found the target-amount method is the common one, that dry goods are checked far less often than meat, and recommended targets plus a minimum mark on the shelf. Still waiting for the buying routine.
