@@ -36,6 +36,14 @@ describe("AlertsPage", () => {
 		expect(screen.getByText("💵 အံဆွဲ · -฿120").tagName).toBe("B");
 	});
 
+	it("the closing stock report goes to Staff", () => {
+		settings.current = {};
+		render(<AlertsPage />);
+		fireEvent.click(screen.getByText("Closing stock report"));
+		expect(screen.getByText("Wobble · staff")).toBeTruthy();
+		expect(screen.getByText("ကျန် · 2 ခု").tagName).toBe("B");
+	});
+
 	it("a switch saves the alert as off, keeping the other settings", () => {
 		settings.current = { lateMinutes: 45, texts: { late: "x {customer}" } };
 		render(<AlertsPage />);

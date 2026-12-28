@@ -1611,3 +1611,13 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-28, faster stock count built.** Damian said build it. One database function, same answers, on its own branch until he wants it merged.
 
 **2026-12-28, faster stock count merged.** Damian asked for it on develop. The release is still waiting for the go.
+
+**2026-12-28, staff page switches.** Damian asked what staff logins load. Checked, improvement proposed.
+
+**2026-12-28, closing stock page.** Damian shared the sheet staff fill at the end of the shift and wants it in the app, with predicted numbers beside what staff enter, for the record only. Design proposed, mockup next if approved.
+
+**2026-12-28, closing stock mockup.** Damian agreed to the design; the mockup is sent and waiting for approval.
+
+**2026-12-28, closing stock mockup round 2.** Damian asked for Wobble to report the closing stock and for rows instead of a table on phones. Redrawn: one day at a time in rows, Wobble posts to the Staff group on the first Save, corrections edit the same message. Staff group is Claude's call, following the rule that stock messages go to Staff. Waiting for approval.
+
+**2026-12-28, closing stock built.** Damian approved the mockup. Built as drawn. Claude's calls: Save needs every item answered, admins get Cancel beside Save when correcting, a second Wobble wording for a day with nothing left, a report saved after midnight counts as that night until 07:00, and nobody can overwrite a report they have not seen. Waiting for his check and go to merge.

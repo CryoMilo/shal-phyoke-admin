@@ -68,6 +68,42 @@ async function askCheckIn(db: Db, id: string) {
 	return 1;
 }
 
+// Tonight's leftovers: one message a day in Staff. A correction changes that message instead of posting another.
+async function closingStock(db: Db, day: string, first: boolean) {
+	const read = async () => {
+		const [report, saved] = await Promise.all([
+			db.rpc("closing_report", { p_day: day }),
+			db.from("app_settings").select("value").eq("key", "telegram").maybeSingle(),
+		]);
+		if (report.error) throw report.error;
+		const [m] = report.data ? buildMessages({ kind: "closing_stock", extra: report.data }, null, null, saved.data?.value ?? {}) : [];
+		return { report: report.data, text: m?.text };
+	};
+	const chat_id = Deno.env.get("STAFF_CHAT_ID");
+	const edit = async (message_id: number, text: string) => {
+		const { error } = await wobble("editMessageText", { chat_id, message_id, parse_mode: "HTML", text });
+		if (error && !error.includes("not modified")) console.error("telegram: closing stock edit", error);
+	};
+	const { report, text } = await read();
+	if (!text) return 0; // switched off
+	if (report.telegram_id) {
+		await edit(report.telegram_id, text);
+		return 0;
+	}
+	if (!first) return 0; // the first message is still sending (it checks for corrections below), or never went out
+	const sent = await wobble("sendMessage", { chat_id, parse_mode: "HTML", text });
+	if (!sent.id) {
+		console.error("telegram: closing stock", sent.error);
+		await db.from("telegram_failures").insert({ kind: "closing_stock", bot: "wobble", chat: "staff", error: String(sent.error).slice(0, 500) });
+		return 0;
+	}
+	const { error } = await db.from("closing_reports").update({ telegram_id: sent.id }).eq("day", day);
+	if (error) throw error;
+	const now = await read(); // corrected while this was sending
+	if (now.text && now.text !== text) await edit(sent.id, now.text);
+	return 1;
+}
+
 // deno-lint-ignore no-explicit-any
 async function onTap(update: any) {
 	const tap = update.callback_query;
@@ -107,6 +143,7 @@ Deno.serve(async (req) => {
 			await settleCheckIn(db, event.extra?.id);
 			return json({ sent: 0 });
 		}
+		if (event.kind === "closing_stock") return json({ sent: await closingStock(db, event.extra?.day, event.extra?.first === true) });
 		let order = null;
 		let photo: Blob | null = null;
 		if (event.order_id) {
