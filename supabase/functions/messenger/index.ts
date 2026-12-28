@@ -12,7 +12,7 @@ import { parseEvents, verifySignature, type BotEvent } from "./bot.ts";
 import { statusPlan, parseCallback, tapPlan, greetingPicture, followUps, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
 import { SAY, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
-import { batchShort, customerName, sentName, keepsMatches, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type SafeRow, type Source, type StockRow } from "./page.ts";
+import { batchShort, customerName, sentName, keepsMatches, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, keptLinks, remindDue, sourceNeeds, takingOrders, slipType, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type SafeRow, type Source, type StockRow } from "./page.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const groups = () => ({ admins: adminChat(), staff: staffChat() });
@@ -310,7 +310,9 @@ async function onPage(req: Request, route: string) {
 	}
 }
 
-// The state, plus the ways to pay with short-lived links to the private QR pictures.
+// Links to the private QR pictures: good for 2 hours, handed out for 1, so each has at least an hour left.
+const qrLink = keptLinks(3600_000);
+// The state, plus the ways to pay.
 async function pageState(db: Db, token: string) {
 	const state = await rpc<Record<string, unknown>>(db, "order_page_state", { p_token: token });
 	const ways = await Promise.all(
@@ -318,7 +320,7 @@ async function pageState(db: Db, token: string) {
 			.filter((w) => (w as PayWay & { enabled?: boolean }).enabled !== false)
 			.map(async ({ image_path, ...w }: PayWay & { image_path?: string | null }) => ({
 				...w,
-				qr_url: image_path ? ((await db.storage.from("pillow").createSignedUrl(image_path, 3600)).data?.signedUrl ?? null) : null,
+				qr_url: image_path ? await qrLink(image_path, async () => (await db.storage.from("pillow").createSignedUrl(image_path, 7200)).data?.signedUrl ?? null) : null,
 			})),
 	);
 	const psid = await rpc<string | null>(db, "order_page_psid", { p_token: token });

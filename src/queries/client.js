@@ -7,9 +7,12 @@ export const PERSISTED_KEYS = ["menu", "quickNotes", "settings"];
 const PERSIST_KEY = "sp-query-cache";
 const MAX_AGE = 7 * 24 * 3600 * 1000;
 
+// The database or its queue gave up on the read: asking again at once only makes a busy lunch slower.
+const TIMED_OUT = ["57014", "PGRST003"];
+
 export const queryClient = new QueryClient({
 	defaultOptions: {
-		queries: { staleTime: 60_000, retry: 2 },
+		queries: { staleTime: 60_000, retry: (failed, error) => failed < 2 && !TIMED_OUT.includes(error?.code) },
 		mutations: { retry: 0 },
 	},
 	// One error toast per failed save; a failed load shows its own state, never a toast.

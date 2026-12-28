@@ -31,8 +31,11 @@ export const useShopRealtime = () => {
 		const stops = Object.entries(REFRESH).map(([topic, keys]) =>
 			subscribeShop(topic, (msg) => {
 				// RESYNC: back from hidden, messages may have been missed, so refresh now whatever their age.
-				if (msg?.op === "RESYNC") keys.forEach((queryKey) => client.invalidateQueries({ queryKey }));
-				else keys.forEach(refresh);
+				// Every topic names the stock and each resyncs: that one goes through the merge, so it is read once.
+				for (const queryKey of keys) {
+					if (msg?.op === "RESYNC" && queryKey[0] !== "stock") client.invalidateQueries({ queryKey });
+					else refresh(queryKey);
+				}
 			})
 		);
 		return () => {
