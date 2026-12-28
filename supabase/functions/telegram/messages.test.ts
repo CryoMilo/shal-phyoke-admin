@@ -183,3 +183,29 @@ describe("buildMessages", () => {
 		expect(buildMessages({ kind: "test", extra: { bot: "cocoa", text: "Hi <all>" } }, null)).toEqual([{ bot: "cocoa", chat: "admin", text: "🧪 Test\n\nHi &lt;all&gt;" }]);
 	});
 });
+
+describe("closing stock", () => {
+	const line = (name: string, state: string, amount: string | null = null, unit = "", app: number | null = null) => ({ name, state, amount, unit, app });
+	const report = {
+		day: "2026-12-28",
+		by: "Su Su",
+		lines: [line("Mohinga", "out", "1"), line("Kaw yay", "none"), line("Tofu", "out", null, "", 0), line("Drum", "left", "11", "", 3), line("Dough", "left", "4", "", 4), line("Onion <b>", "left", "3", "kg"), line("Rice", "left", null, "", 2)],
+	};
+
+	it("Wobble tells Staff what is left, ran out and wasn't made; the app's number only when it doesn't match", () => {
+		const out = buildMessages({ kind: "closing_stock", extra: report }, null);
+		expect(out.map((m) => [m.bot, m.chat])).toEqual([["wobble", "staff"]]);
+		expect(out[0].text).toBe(
+			"<b>📦 ပိတ်ချိန် လက်ကျန်စာရင်း · 28 Dec</b>\n\nဒီနေ့ ဒါတွေ ကျန်သေးတယ်\n\n<b>ကျန် · 4 ခု</b>\nDrum - 11 (App 3)\nDough - 4\nOnion &lt;b&gt; - 3 kg\nRice (App 2)\n\n<b>ကုန် · 2 ခု</b>\nMohinga - 1\nTofu\n\n<b>မလုပ် · 1 ခု</b>\nKaw yay\n\nစစ်ဆေးသူ - Su Su",
+		);
+	});
+
+	it("nothing left: says so, without empty headings", () => {
+		const [m] = buildMessages({ kind: "closing_stock", extra: { ...report, lines: [line("Tofu", "out", null, "", 2)] } }, null);
+		expect(m.text).toBe("<b>📦 ပိတ်ချိန် လက်ကျန်စာရင်း · 28 Dec</b>\n\nဒီနေ့ ဘာမှ မကျန်တော့ဘူး\n\n<b>ကုန် · 1 ခု</b>\nTofu (App 2)\n\nစစ်ဆေးသူ - Su Su");
+	});
+
+	it("is quiet when switched off", () => {
+		expect(buildMessages({ kind: "closing_stock", extra: report }, null, null, { off: ["closing_stock"] })).toEqual([]);
+	});
+});

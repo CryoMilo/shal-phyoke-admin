@@ -129,6 +129,18 @@ type CapRow = { status: string; order_status: string | null; delivered_at: strin
 const BEFORE_PAID = ["approval_wait", "pay_wait", "slip_wait"];
 const unfinished = (r: CapRow) =>
 	BEFORE_PAID.includes(r.status) || (r.status === "placed" && !r.delivered_at && !["completed", "cancelled"].includes(r.order_status ?? ""));
+// Signed links kept by path: a new link each time makes the phone download the same QR picture again.
+export function keptLinks(ms: number, now: () => number = Date.now) {
+	const kept = new Map<string, { url: string; until: number }>();
+	return async (path: string, sign: () => Promise<string | null>) => {
+		const old = kept.get(path);
+		if (old && now() < old.until) return old.url;
+		const url = await sign();
+		if (url) kept.set(path, { url, until: now() + ms });
+		return url;
+	};
+}
+
 export const cartBlock = (rows: CapRow[]): null | "first_waiting" | "two_open" =>
 	rows.some((r) => BEFORE_PAID.includes(r.status)) ? "first_waiting" : rows.filter(unfinished).length >= 2 ? "two_open" : null;
 

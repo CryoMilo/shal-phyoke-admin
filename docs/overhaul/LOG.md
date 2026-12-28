@@ -1245,3 +1245,27 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-27: Damian dropped the speed fixes ("Nevermind then"). Asked for a simpler Menu Management for staff. Made mockups/2026-12-27-staff-menu.png (A one short list, my pick; B photo tiles). Nothing built.
 - 2026-12-27: Damian asked for a full stock check workflow diagram (staff vs admins). Made assets/stock-check-workflow.{png,html} from the live rules. No code changed.
 - 2026-12-27: Damian: "A is good. Build it". Built the staff Menu page on feat/staff-menu (StaffMenu, CountSheet, staffRows), staff kept out of dish edit pages. 1222 tests pass, lint clean, rendered against the mockup. Not merged.
+- 2026-12-27: Damian: "Merge to develop". PR #149 merged into develop (GitHub check still queued; same checks passed locally). Not released. Open question to Damian: lock menu editing to admins in the database.
+- 2026-12-27 22:28 Bangkok: Damian: "Release it". PR #150 merged develop into main (277efe9). Admin site checked live with the staff Menu page (main-CG7GH3iy.js). Customer site up, holds no admin code, nothing changed there. No migration, no function deploy.
+- 2026-12-27: GitHub check on main (277efe9) failed once on HelpCheckIn.test.jsx:65 (camera stop checked before React's clean-up ran; test timing, not the app; 6/6 pass locally). Re-ran it. Fix offered: wrap that line in waitFor.
+- 2026-12-27: Damian: "Fix the test". HelpCheckIn.test.jsx now waits for the camera to stop; 12/12 runs pass, and it still fails when the camera is left on. Local branch fix/camera-test-timing, not pushed.
+- 2026-12-27: Damian: "Merge to develop". PR #151 (camera test fix, release notes) merged into develop. Not released; nothing in the app changed.
+- 2026-12-28: Damian: app slow, two customers could not refresh. Checked read-only: database overloaded at lunch (about 280 timeouts), Netlify fine. Cause and suggested fixes in PROJECT-CONTEXT. Nothing changed.
+- 2026-12-28: Damian asked for the fixes explained, whether zustand could replace fix 3 (no: per browser; saved menu on the phone fits fix 2), and about the POS. POS is slowed by the same overload; four POS suggestions in PROJECT-CONTEXT. Nothing built.
+- 2026-12-28: Damian: use Supabase Realtime on the customer app? Yes: broadcast replaces the 3 s poll in fix 1, with a slow safety check. Not built.
+- 2026-12-28: Damian asked about egress with Realtime: it drops; measured sizes in PROJECT-CONTEXT. Found the pay screen downloads the QR picture again on every poll. Not built.
+- 2026-12-28: Damian asked for the full build list, then whether a Realtime button must be opened on tables: no (Broadcast from a trigger); leave the five printing/pager tables on.
+- 2026-12-28: "Yes, build it": built live order updates, 30 s backup check, saved menu on refresh, quiet retries, kept QR links, POS stock once on waking, no retry after a timeout. Branch feat/live-order-app, local only. 1,238 app tests pass; signal tried on the local database (~0.1 s, own customer only). Not merged, not released.
+- 2026-12-28: Damian asked for a CSV of repeat customers for lifetime value: 418 customers (orders on 2+ days), read-only from production, saved in exports/ (git-ignored). No phone or address.
+- 2026-12-28: checked "only admins change the discount of a paid order" (order 104, table 20): our bug in the 2026-12-23 discount rule, 3 failed tries 17:37-17:40. Re-entered as 107 at full price. Fix proposed, not built.
+- 2026-12-28: on Damian's word: live orders merged to develop (PR #152); staff discount fix built (migration 20261229101000) and merged to develop after it. Neither released.
+- 2026-12-28: looked for a 10x runtime win (tip from Damian's friend): found it in stock_sold(), about 36x faster as one query, same answers. Read-only, not built.
+- 2026-12-28: "Build it": stock_sold as one query, branch perf/stock-sold, local only. 9 new tests pass on the old and the new function.
+- 2026-12-28: "Merge to develop": perf/stock-sold goes to develop by PR. Not released.
+- 2026-12-28: checked what staff logins load (read-only). Improvement proposed, not built.
+- 2026-12-28: Damian asked for the daily leftovers sheet as an app page. Matched it to stock data (about 4 of 14 lines have a number), proposed a design.
+- 2026-12-28: "Yes, mockup next": closing stock mockup drawn (staff fill and saved, admin days, items, edit item, computer). Waiting for approval.
+- 2026-12-28: "Hook it up with Wobble to report them. Also no table format in mobile ( make it row view )": closing stock mockup round 2 drawn (phone day rows, missed day, Wobble message to Staff, Bot alerts switch). Waiting for approval.
+- 2026-12-28: "Approve, build it": closing stock built on feat/closing-stock (page, items, Wobble report, Bot alerts switch, page access for staff). App tests 1,259 pass; new database tests 36 pass; the same 5 older database tests fail from leftover local data. Not pushed.
+- 2026-12-28: Damian: no "ဟဲ့…" in the closing stock message; removed from both wordings (Wobble's other messages unchanged). Staff menu: shared items now have their own section. 1,260 app tests pass. Not pushed.
+- 2026-12-28: "Merge to develop": closing stock, the plainer Wobble opening and the staff menu Shared items section merged to develop. Not released.

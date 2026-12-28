@@ -43,8 +43,8 @@ const Fold = ({ name, rows, children }) => {
 	);
 };
 
-// The Menu page as staff see it (approved mockup 2026-12-27-staff-menu.png, A): what is sold out, what to count, and the
-// rest folded. Names, prices, photos and stock settings are the admins' page (RegularMenu).
+// The Menu page as staff see it (approved mockup 2026-12-27-staff-menu.png, A): what is sold out, what to count, the
+// shared items, and the rest folded. Names, prices, photos and stock settings are the admins' page (RegularMenu).
 const StaffMenu = () => {
 	const { items, shared, isPending, isError, refetch } = useMenuItems();
 	const toggleDish = useToggleMenuActive();
@@ -114,6 +114,12 @@ const StaffMenu = () => {
 						<>
 							<Title>How many left</Title>
 							<Card>{list(menu.counts)}</Card>
+						</>
+					)}
+					{menu.shared.length > 0 && (
+						<>
+							<Title>Shared items</Title>
+							<Card>{list(menu.shared)}</Card>
 						</>
 					)}
 					{menu.folds.length > 0 && (

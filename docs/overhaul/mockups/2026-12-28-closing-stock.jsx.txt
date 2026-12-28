@@ -1,0 +1,107 @@
+import { createRoot } from "react-dom/client";
+import { ChevronLeft, ChevronRight, GripVertical, Plus, Menu, ShoppingBasket, Inbox, Home, UserCheck, Settings2, ClipboardList, Banknote, TrendingDown, FileText, Users, Settings, LogOut } from "lucide-react";
+import { Sheet } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/ui/Sheet.jsx";
+import { Button } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/ui/Button.jsx";
+import { Field } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/ui/Field.jsx";
+import { Segmented } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/ui/Segmented.jsx";
+import { BotFace, Group, Row, Switch, Tag, TelegramPreview } from "/Users/damianaung/Code/shal-phyoke-admin/src/components/settings/parts.jsx";
+const no = () => {};
+const OUT = "ကုန်", LEFT = "ကျန်";
+// name, unit, app's number (null: not linked), linked stock item
+const ITEMS = [
+	["မုန့်ဟင်းခါးအရည် (၁)", "", null], ["ကော်ရည်ခေါက်ဆွဲ", "", null], ["မုန့်ဟင်းခါးအရည် (၂)", "", null], ["ပဲဟူးနွေး", "", 0, "တို့ဖူးနွေး"],
+	["အီကြာကွေး", "", 0, "အီကြာကွေး"], ["ကြက်ပေါင်း", "", null], ["ကြက်ရင်ပုံ", "", null], ["ဖက်ထုပ်ကြက်", "", null], ["Fried Beef", "", null],
+	["ကြက်ပေါင်လုံးကြော်", "", 0, "Giant ကြက်ကြော်"], ["ကြက်ပေါင်ကြော်", "", 3, "ကြက်ပေါင်ကြော်"], ["လပ်ကီးခေါက်ဆွဲ", "", null], ["ကြက်သွန်နှစ်", "kg", null], ["အာလူးနှပ်", "kg", null],
+];
+const TODAY = [["o", "1"], ["n"], ["o", "1"], ["o"], ["o"], ["l"], ["l", "1"], ["l"], ["o"], ["o"], ["l", "11"], ["l", "1/3"], ["l", "3"], ["l", "1"]];
+const TopBar = ({ title, action }) => (
+	<header className="sticky top-0 z-30 border-b border-base-300 bg-base-100"><div className="flex h-14 items-center justify-between pl-4 pr-2"><span className="text-[17px] font-semibold">{title}</span><span className="ml-auto">{action}</span><span className="btn btn-ghost btn-square"><Menu className="size-6" /></span></div></header>
+);
+const FillRow = ({ item: [name, unit, app], v }) => (
+	<li className="border-b border-base-200 px-4 py-3 last:border-0">
+		<div className="mb-2 flex items-baseline justify-between gap-3">
+			<span className="min-w-0 truncate text-base font-semibold" style={{ lineHeight: 1.7 }}>{name}</span>
+			{app != null && <span className="flex-none text-[13px] text-muted">App: <b className="font-semibold tabular-nums text-base-content">{app}</b> left</span>}
+		</div>
+		<div className="flex items-center gap-2">
+			<Segmented className="flex-1" value={v?.[0]} onChange={no} options={[{ value: "o", label: OUT }, { value: "l", label: LEFT }, { value: "n", label: "–" }]} />
+			<label className={`flex h-12 items-center rounded-field border border-base-300 bg-base-100 px-3 ${v?.[0] === "n" ? "opacity-40" : ""}`} style={{ width: 104 }}>
+				<input readOnly value={v?.[1] ?? ""} placeholder="Amount" className="w-full min-w-0 flex-1 bg-transparent text-base font-semibold tabular-nums outline-none placeholder:text-[13px] placeholder:font-normal placeholder:text-muted" />
+				{unit && <span className="text-[13px] text-muted">{unit}</span>}
+			</label>
+		</div>
+	</li>
+);
+const Fill = ({ upto, saved }) => (
+	<>
+		<TopBar title="Closing stock" />
+		<main className="p-4">
+			<div className="mx-1 mb-3 flex items-baseline justify-between"><span className="text-lg font-semibold">Mon 28 Dec</span><span className="text-sm text-muted">{saved ? "Saved by Su Su, 21:42" : `${upto} of 14 filled in`}</span></div>
+			<ul className="overflow-hidden rounded-box bg-base-100 shadow-card">{ITEMS.map((it, i) => <FillRow key={i} item={it} v={i < upto ? TODAY[i] : null} />)}</ul>
+		</main>
+		<div className="sticky bottom-0 border-t border-base-300 bg-base-100 px-4 pb-6 pt-3"><Button block disabled={saved}>{saved ? "Saved" : "Save"}</Button></div>
+	</>
+);
+// ---- admin: days
+const DAYS = [
+	["Mon 28", TODAY, [, , , 0, 0, , , , , 0, 3]],
+	["Sat 26", [["o", "2"], ["o"], ["o", "1"], ["l", "2"], ["l", "4"], ["o"], ["l", "2"], ["o"], ["l"], ["l", "1"], ["l", "6"], ["l", "1/2"], ["l", "2"], ["l", "1"]], [, , , 2, 3, , , , , 1, 6]],
+	["Fri 25", null, []],
+	["Thu 24", [["o", "1"], ["n"], ["l", "1"], ["o"], ["o"], ["l"], ["l", "1"], ["l"], ["o"], ["o"], ["l", "8"], ["o"], ["l", "4"], ["l", "2"]], [, , , 0, 0, , , , , 0, 9]],
+	["Wed 23", [["o", "2"], ["o"], ["o", "1"], ["l", "1"], ["l", "6"], ["o"], ["o"], ["l"], ["o"], ["l", "2"], ["l", "3"], ["l", "1/3"], ["l", "3"], ["o"]], [, , , 1, 6, , , , , 2, 3]],
+	["Tue 22", [["o", "1"], ["n"], ["o", "1"], ["o"], ["l", "3"], ["l"], ["l", "2"], ["o"], ["l"], ["o"], ["o"], ["l", "1/2"], ["l", "1"], ["l", "2"]], [, , , 0, 3, , , , , 0, 0]],
+];
+const Cell = ({ v, unit, app }) => (
+	<>
+		{!v ? <span className="block text-muted">&nbsp;</span> : v[0] === "n" ? <span className="block text-muted">–</span> : (
+			<span className="block whitespace-nowrap" style={{ lineHeight: 1.7 }}>{v[1] && <b className="font-semibold tabular-nums">{v[1]}{unit && <span> {unit}</span>} </b>}<span className={v[0] === "l" ? "font-semibold" : "text-muted"}>{v[0] === "l" ? LEFT : OUT}</span></span>
+		)}
+		{app != null && <span className="block text-xs text-muted tabular-nums">App {app}</span>}
+	</>
+);
+const Table = ({ days, first, colW, rowH = 56 }) => (
+	<div className="overflow-hidden rounded-box bg-base-100 shadow-card">
+		<table className="w-full border-collapse text-[15px]" style={{ tableLayout: "fixed", width: colW ? first + colW * days.length : "100%" }}>
+			<colgroup><col style={{ width: first }} />{days.map((d) => <col key={d[0]} style={colW ? { width: colW } : undefined} />)}</colgroup>
+			<thead><tr className="border-b border-base-300"><th className="px-4 text-left text-[13px] font-semibold text-muted">Item</th>{days.map(([d, v], i) => <th key={d} className="border-l border-base-200 px-3 py-2 text-left align-top font-normal"><span className="block text-sm font-semibold">{d}</span><span className={`block text-xs ${v ? "text-muted" : "font-semibold text-error-content"}`}>{v ? (i % 2 ? "Ko Min" : "Su Su") : "Not filled in"}</span></th>)}</tr></thead>
+			<tbody>{ITEMS.map(([name, unit], r) => <tr key={r} className="border-b border-base-200 last:border-0"><th className="px-4 text-left font-semibold" style={{ height: rowH }}><span className="block" style={{ lineHeight: 1.6 }}>{name}</span></th>{days.map(([d, v, app]) => <td key={d} className={`border-l border-base-200 px-3 py-1 align-middle ${v ? "" : "bg-base-200/60"}`}><Cell v={v?.[r]} unit={unit} app={app[r]} /></td>)}</tr>)}</tbody>
+		</table>
+	</div>
+);
+const Tabs = ({ v, className }) => <Segmented className={className} value={v} onChange={no} options={[{ value: "d", label: "Days" }, { value: "i", label: "Items" }]} />;
+const Week = () => <div className="flex items-center gap-1"><Button variant="ghost" size="sm"><ChevronLeft className="size-5" /></Button><span className="min-w-32 text-center text-sm font-semibold">22–28 Dec</span><Button variant="ghost" size="sm" disabled><ChevronRight className="size-5" /></Button></div>;
+// phone: one day at a time, one row per item
+const DayNav = ({ day, last }) => <div className="mb-3 flex items-center justify-between"><Button variant="ghost" className="!w-12 !px-0"><ChevronLeft className="size-6 shrink-0" /></Button><span className="text-lg font-semibold">{day}</span><Button variant="ghost" className="!w-12 !px-0" disabled={last}><ChevronRight className="size-6 shrink-0" /></Button></div>;
+const Result = ({ v, unit, app }) => (
+	<span className="flex-none text-right"><span className={`block text-base ${v[0] === "l" ? "font-semibold" : "text-muted"}`} style={{ lineHeight: 1.7 }}>{v[0] === "n" ? "–" : <>{v[1] && <b className="font-semibold tabular-nums text-base-content">{v[1]}{unit && ` ${unit}`} </b>}{v[0] === "l" ? LEFT : OUT}</>}</span>{app != null && <span className="block text-[13px] tabular-nums text-muted">App {app}</span>}</span>
+);
+const PhoneDays = () => <><TopBar title="Closing stock" /><main className="p-4"><Tabs v="d" className="mb-3" /><DayNav day="Mon 28 Dec" last /><div className="mx-1 mb-2 flex items-center justify-between text-sm text-muted"><span>Saved by Su Su, 21:42</span><Button variant="secondary" size="sm">Edit</Button></div><ul className="overflow-hidden rounded-box bg-base-100 shadow-card">{ITEMS.map(([name, unit, app], i) => <li key={i} className="flex items-center gap-3 border-b border-base-200 px-4 py-1.5 last:border-0" style={{ minHeight: 58 }}><span className="min-w-0 flex-1 text-base font-semibold" style={{ lineHeight: 1.7 }}>{name}</span><Result v={TODAY[i]} unit={unit} app={app} /></li>)}</ul></main></>;
+const Missed = () => <><TopBar title="Closing stock" /><main className="p-4"><Tabs v="d" className="mb-3" /><DayNav day="Fri 25 Dec" /><div className="rounded-box bg-base-100 px-4 py-8 text-center shadow-card"><p className="text-base font-semibold">Not filled in</p><p className="mb-4 mt-1 text-sm text-muted">Nobody saved a report that day.</p><Button variant="secondary">Fill it in</Button></div></main></>;
+// ---- Wobble
+const say = (k) => ITEMS.map(([name, unit, app], i) => [name, unit, app, TODAY[i]]).filter(([, , , v]) => v[0] === k).map(([name, unit, app, v]) => `${name}${v[1] ? ` - ${v[1]}${unit ? ` ${unit}` : ""}` : ""}${app != null && String(app) !== (v[1] ?? (k === "o" ? "0" : "")) ? ` (App ${app})` : ""}`);
+const block = (title, k) => `*${title} · ${say(k).length} ခု*\n${say(k).join("\n")}`;
+const TEXT = `*📦 ပိတ်ချိန် လက်ကျန်စာရင်း · 28 Dec*\n\nဟဲ့… ဒီနေ့ ဒါတွေ ကျန်သေးတယ်\n\n${block(LEFT, "l")}\n\n${block(OUT, "o")}\n\n${block("မလုပ်", "n")}\n\nစစ်ဆေးသူ - Su Su`;
+const Wobble = () => <div className="grid min-h-dvh items-end bg-[oklch(94%_0.03_160)] p-2"><TelegramPreview bot="wobble" text={TEXT} time="21:42" /></div>;
+const Alerts = () => <><header className="flex h-14 items-center border-b border-base-300 bg-base-100 px-2"><ChevronLeft className="size-6" /><span className="ml-1 text-[17px] font-semibold">Bot alerts</span></header><main className="p-4"><Group title="Wobble · worries">{[["Printer down · back", "Both groups"], ["Delivery late · nudge", "Both groups"], ["Closing stock report", "Staff", true]].map(([t, w, isNew]) => <Row key={t} lead={<BotFace bot="wobble" />} title={t} sub={<>{isNew && <Tag isNew>New</Tag>}<Tag>{w}</Tag>{isNew && "when saved"}</>} onClick={no} end={<Switch label={t} on onChange={no} />} />)}</Group></main></>;
+const ItemList = () => (
+	<div className="overflow-hidden rounded-box bg-base-100 shadow-card">{ITEMS.map(([name, unit, , link], i) => (
+		<div key={i} className="flex items-center border-b border-base-200 last:border-0" style={{ minHeight: 58 }}><span className="grid h-12 w-11 flex-none place-items-center text-muted"><GripVertical className="size-5" /></span><span className="min-w-0 flex-1 py-1.5"><span className="block truncate text-base font-semibold" style={{ lineHeight: 1.7 }}>{name}</span>{link && <span className="block truncate text-[13px] text-muted">App number from {link}</span>}</span>{unit && <span className="px-2 text-sm text-muted">{unit}</span>}<ChevronRight className="mr-3 size-5 text-muted" /></div>
+	))}</div>
+);
+const Items = () => <><TopBar title="Closing stock" action={<span className="grid size-11 place-items-center rounded-field bg-primary text-primary-content"><Plus className="size-6" /></span>} /><main className="p-4"><Tabs v="i" className="mb-4" /><ItemList /></main></>;
+const ItemSheet = () => (
+	<Sheet open onOpenChange={no} title="Edit item" footer={<><Button variant="danger">Remove</Button><Button>Save</Button></>}>
+		<Field label="Name" readOnly value="ကြက်ပေါင်ကြော်" />
+		<Field label="Unit (optional)" readOnly value="" placeholder="kg, pot, pack" />
+		<Field label="App number from" hint="Only items counted in stock check can show a number."><div className="flex h-12 items-center justify-between rounded-field border border-base-300 px-3 text-base"><span>ကြက်ပေါင်ကြော်</span><ChevronRight className="size-5 text-muted" /></div></Field>
+	</Sheet>
+);
+const NAV = [[null, [["Orders", ShoppingBasket], ["Order requests", Inbox], ["Dashboard", Home]]], ["Service", [["Customers", UserCheck]]], ["Menu", [["Menu", Menu], ["Quick notes", Settings2], ["Closing stock", ClipboardList]]], ["Money", [["Cash", Banknote], ["Daily expenses", TrendingDown], ["Monthly overheads", FileText]]], ["Team", [["Employees", Users]]]];
+const Nav = ({ n, I }) => <span className={`flex h-11 w-full items-center gap-3 rounded-field px-3 text-[15px] ${n === "Closing stock" ? "bg-primary font-semibold text-primary-content" : ""}`}><I className="size-5" />{n}</span>;
+const Desktop = () => (
+	<div className="flex min-h-dvh"><aside className="flex w-64 shrink-0 flex-col border-r border-base-300 bg-base-100"><div className="flex items-center gap-3 border-b border-base-300 px-4 py-4"><span className="grid size-11 place-items-center rounded-full bg-base-200 font-bold text-secondary">SP</span><div><p className="text-lg font-bold leading-tight text-secondary">Shal Phyoke</p><p className="text-xs text-muted">Admin</p></div></div><nav className="flex-1 px-3 py-3">{NAV.map(([t, xs], i) => <div key={i} className={i ? "mt-2" : ""}>{t && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">{t}</p>}{xs.map(([n, I]) => <Nav key={n} n={n} I={I} />)}</div>)}</nav><div className="border-t border-base-300 px-3 py-3"><Nav n="Settings" I={Settings} /><Nav n="Sign out" I={LogOut} /></div></aside>
+	<main className="min-w-0 flex-1 p-4"><div className="mb-4 flex items-center justify-between"><Tabs v="d" className="w-64" /><Week /></div><Table days={DAYS} first={220} rowH={52} /></main></div>
+);
+const v = location.hash.slice(1);
+document.body.style.background = "#f7f7f7";
+createRoot(document.getElementById("r")).render({ fill: <Fill upto={5} />, saved: <Fill upto={14} saved />, days: <PhoneDays />, missed: <Missed />, wobble: <Wobble />, alerts: <Alerts />, items: <Items />, sheet: <><Items /><ItemSheet /></>, desk: <Desktop /> }[v]);

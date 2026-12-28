@@ -62,7 +62,7 @@ describe("Help check-in", () => {
 		const send = await shoot();
 		expect(getUserMedia.mock.calls[0][0].video).toMatchObject({ facingMode: "user" });
 		expect(document.querySelector("input")).toBeNull();
-		expect(stop).toHaveBeenCalled();
+		await waitFor(() => expect(stop).toHaveBeenCalled()); // React turns the camera off just after the screen changes
 		expect(api.uploadCheckInPhoto).toHaveBeenCalledTimes(1); // straight away: that is the time that counts
 		expect(api.helpCheckIn).not.toHaveBeenCalled();
 		fireEvent.click(send);

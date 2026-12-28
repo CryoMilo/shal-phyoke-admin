@@ -1581,3 +1581,47 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-27, stock check diagram.** Damian asked for the full stock check workflow with staff and admin jobs highlighted. I drew it from the live code: blue for admins, yellow for staff, grey for what happens by itself. The staff Menu page choice (A or B) is still open.
 
 **2026-12-27, staff Menu page built.** Damian picked A. Built as drawn: sold out, how many left, the rest folded, count-only pop-up. Admins keep their page. Committed locally on `feat/staff-menu`; waiting for a try on a phone and a go to merge.
+
+**2026-12-27, staff Menu page on develop.** Merged with PR #149 on his word. The live sites are unchanged. I offered to lock menu editing to admins in the database as well; no answer yet, so not built.
+
+**2026-12-27, staff Menu page released.** Damian said release it; the shop was closed (Sunday night). Only this page went out, and I checked the live admin site has it. Still to try with a staff login on a phone.
+
+**2026-12-27, camera test fixed.** The Help check-in test looked a split second too early; it now waits. Test only, the app is unchanged. Committed locally with the release notes.
+
+**2026-12-27, camera test fix on develop.** Merged with PR #151 on his word. It goes to main with the next release.
+
+**2026-12-28, why refresh failed.** Damian reported two customers whose refresh did not work. The logs show the database timing out on the menu read at lunch, driven mostly by our own 3-second checks piling up. Netlify was fine. I suggested fixes; waiting for his answer.
+
+**2026-12-28, the POS too.** Explained the three fixes and why zustand does not solve the database part. Measured the POS in the same minutes: saving an order took about 9.5 s instead of 0.3 s. Suggested four POS changes; no go yet.
+
+**2026-12-28, Realtime for customers.** Damian suggested Realtime instead of asking every 3 seconds. Agreed, it is the better fix 1; the refresh and POS fixes are still needed. Waiting for his go.
+
+**2026-12-28, egress.** Damian asked what Realtime does to egress. It goes down and was never near the limit. Found on the way: the payment QR is downloaded again every few seconds.
+
+**2026-12-28, live orders built.** Damian went through the list, checked whether Supabase needs a Realtime button turned on (it doesn't), and said build it. The Order App now hears about its own order instead of asking every 3 seconds, and a refresh shows the last menu while the fresh one loads. The POS got its two small fixes. It waits on a branch for a phone test, then merge and a release after 22:00.
+
+**2026-12-28, repeat customers.** Damian asked for a lifetime value CSV. Made one from completed, paid orders; it stays in the ignored exports folder.
+
+**2026-12-28, staff discount error.** Damian sent the POS error and the refund notice for order 104. The rule meant for already paid orders also blocks a new order when payment is picked with a discount. Workaround given; fix waits for his go.
+
+**2026-12-28, both on develop.** Damian wanted live orders merged first, then the discount fix built and merged. Both are on develop, waiting for a release.
+
+**2026-12-28, the 10x win.** A friend of Damian said one was hiding in the runtime. It is the stock count function in the database. Measured, not built.
+
+**2026-12-28, faster stock count built.** Damian said build it. One database function, same answers, on its own branch until he wants it merged.
+
+**2026-12-28, faster stock count merged.** Damian asked for it on develop. The release is still waiting for the go.
+
+**2026-12-28, staff page switches.** Damian asked what staff logins load. Checked, improvement proposed.
+
+**2026-12-28, closing stock page.** Damian shared the sheet staff fill at the end of the shift and wants it in the app, with predicted numbers beside what staff enter, for the record only. Design proposed, mockup next if approved.
+
+**2026-12-28, closing stock mockup.** Damian agreed to the design; the mockup is sent and waiting for approval.
+
+**2026-12-28, closing stock mockup round 2.** Damian asked for Wobble to report the closing stock and for rows instead of a table on phones. Redrawn: one day at a time in rows, Wobble posts to the Staff group on the first Save, corrections edit the same message. Staff group is Claude's call, following the rule that stock messages go to Staff. Waiting for approval.
+
+**2026-12-28, closing stock built.** Damian approved the mockup. Built as drawn. Claude's calls: Save needs every item answered, admins get Cancel beside Save when correcting, a second Wobble wording for a day with nothing left, a report saved after midnight counts as that night until 07:00, and nobody can overwrite a report they have not seen. Waiting for his check and go to merge.
+
+**2026-12-28, two follow-ups.** Damian does not want "ဟဲ့…" in the closing stock report, so both wordings start with "ဒီနေ့". Damian also asked to separate shared items on the staff Menu page: they now have their own section, with sold-out ones still at the top under Sold out now.
+
+**2026-12-28, merged to develop.** Damian asked to merge the closing stock page and the staff menu change. Not released. Claude shortened the staff access note first, because the repo is public.

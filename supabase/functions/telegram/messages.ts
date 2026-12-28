@@ -29,6 +29,13 @@ const str = (v: unknown) => (v == null ? "" : String(v));
 const who = (o: Row) => str(o.customer_name) || no(o);
 const SESSIONS: Record<string, string> = { Morning: "မနက်ပိုင်း", Evening: "ညနေပိုင်း" };
 
+// "Drumsticks - 11 (App 3)": the app's number only when it doesn't match what staff wrote (ran out or not made = 0).
+type Line = { name: string; state: "out" | "left" | "none"; amount: string | null; unit: string; app: number | null };
+const closingLine = (l: Line) => {
+	const same = l.app == null || (l.state === "left" ? l.amount != null && Number(l.amount) === l.app : l.app === 0);
+	return `${l.name}${l.amount ? ` - ${l.amount}${l.unit ? ` ${l.unit}` : ""}` : ""}${same ? "" : ` (App ${l.app})`}`;
+};
+
 // Which template an event uses, and its blanks. Values are raw: the whole message is escaped once filled.
 const pick = (kind: string, o: Row, x: Row): { key: string; values: Record<string, string> } | null => {
 	const bolt = Boolean(o.ride_link);
@@ -122,6 +129,14 @@ const pick = (kind: string, o: Row, x: Row): { key: string; values: Record<strin
 					top_dishes: top.map((t, i) => `${i + 1}. ${str(t.name)} ×${Number(t.qty)}`).join("\n"),
 				},
 			};
+		}
+		case "closing_stock": {
+			const part = (state: Line["state"]) => {
+				const names = ((x.lines ?? []) as Line[]).filter((l) => l.state === state).map(closingLine);
+				return { [state]: names.join("\n"), [`${state}_count`]: names.length ? str(names.length) : "" };
+			};
+			const left = part("left");
+			return { key: left.left ? "closing_stock" : "closing_stock_none", values: { day: dayName(x.day), by: str(x.by), ...left, ...part("out"), ...part("none") } };
 		}
 		default:
 			return null;

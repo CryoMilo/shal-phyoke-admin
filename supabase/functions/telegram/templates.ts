@@ -148,6 +148,26 @@ export const TEMPLATES: Tpl[] = [
 		text: "ဟဲ့ ဟဲ့… {customer} ရဲ့ order ({order_no}) မိနစ် {minutes} ရှိပြီ\n\nအခုထိ မထွက်ရသေးဘူး… တစ်ယောက်ယောက် အမြန်ကြည့်ပေးကြပါဦး",
 		sample: { customer: "Ko Zaw", order_no: "#003", minutes: "60" },
 	},
+	{
+		key: "closing_stock",
+		label: "Something left",
+		blanks: ["day", "left_count", "left", "out_count", "out", "none_count", "none", "by"],
+		text:
+			"*📦 ပိတ်ချိန် လက်ကျန်စာရင်း · {day}*\n\nဒီနေ့ ဒါတွေ ကျန်သေးတယ်\n\n*ကျန် · {left_count} ခု*\n{left}\n\n*ကုန် · {out_count} ခု*\n{out}\n\n" +
+			"*မလုပ် · {none_count} ခု*\n{none}\n\nစစ်ဆေးသူ - {by}",
+		sample: {
+			day: "28 Dec", left_count: "2", left: "ကြက်ပေါင်ကြော် - 11 (App 3)\nကြက်သွန်နှစ် - 3 kg", out_count: "2", out: "အီကြာကွေး\nပဲဟူးနွေး",
+			none_count: "1", none: "ကော်ရည်ခေါက်ဆွဲ", by: "Su Su",
+		},
+	},
+	{
+		key: "closing_stock_none",
+		label: "Nothing left",
+		blanks: ["day", "out_count", "out", "none_count", "none", "by"],
+		text:
+			"*📦 ပိတ်ချိန် လက်ကျန်စာရင်း · {day}*\n\nဒီနေ့ ဘာမှ မကျန်တော့ဘူး\n\n*ကုန် · {out_count} ခု*\n{out}\n\n*မလုပ် · {none_count} ခု*\n{none}\n\nစစ်ဆေးသူ - {by}",
+		sample: { day: "28 Dec", out_count: "2", out: "အီကြာကွေး\nပဲဟူးနွေး", none_count: "1", none: "ကော်ရည်ခေါက်ဆွဲ", by: "Su Su" },
+	},
 ];
 
 // The switch rows on Settings › Bot alerts, in the mockup's order.
@@ -161,6 +181,7 @@ export const GROUPS: Group[] = [
 	{ key: "bag_low", label: "Change bag running low", sub: "", bot: "mint", chats: ["admin"], isNew: true, offByDefault: true, keys: ["bag_low"] },
 	{ key: "printer", label: "Printer down · back", sub: "", bot: "wobble", chats: ["admin", "staff"], keys: ["printer_down", "printer_back"] },
 	{ key: "late", label: "Delivery late · nudge", sub: "", bot: "wobble", chats: ["admin", "staff"], keys: ["late", "late_nudge"] },
+	{ key: "closing_stock", label: "Closing stock report", sub: "when saved", bot: "wobble", chats: ["staff"], isNew: true, keys: ["closing_stock", "closing_stock_none"] },
 ];
 
 export const BOT_NAMES: Record<Bot, string> = { latte: "Latte", cocoa: "Cocoa", mint: "Mint", wobble: "Wobble" };

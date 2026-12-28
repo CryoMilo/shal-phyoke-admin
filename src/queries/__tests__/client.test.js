@@ -20,7 +20,9 @@ describe("queryClient", () => {
 	it("uses the agreed defaults", () => {
 		const d = queryClient.getDefaultOptions();
 		expect(d.queries.staleTime).toBe(60_000);
-		expect(d.queries.retry).toBe(2);
+		expect([0, 1, 2].map((n) => d.queries.retry(n, new Error("Failed to fetch")))).toEqual([true, true, false]);
+		// The database gave up on it: asking again at once only adds to the queue.
+		for (const code of ["57014", "PGRST003"]) expect(d.queries.retry(0, new ApiError("slow", { code }))).toBe(false);
 		expect(d.mutations.retry).toBe(0);
 		expect(d.queries.refetchInterval).toBeFalsy();
 	});

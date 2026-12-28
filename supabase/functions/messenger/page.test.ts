@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sentName, keepsMatches, customerName, nearbyAddress, pausedNow, approvable, batchShort, cartBlock, clockActions, editingOrder, sourceNeeds, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
+import { sentName, keepsMatches, customerName, nearbyAddress, pausedNow, approvable, batchShort, cartBlock, clockActions, keptLinks, editingOrder, sourceNeeds, takingOrders, remindDue, slipType, asks, buttonPlan, customerPlan, requestPing, matchOpen, samePlace, newToken, notesText, overCount, pageStatus, toItems, type MenuItem, type Source } from "./page.ts";
 
 const menu: MenuItem[] = [
 	{ id: "mohinga", name_burmese: "မုန့်ဟင်းခါး", name_english: "Mohinga", price: 59, is_active: true, extras: [{ id: "egg", name_burmese: "ကြက်ဥ", price: 10 }, { id: "topping", name_burmese: "အီကြာကွေး", price: 10 }], steps: [] },
@@ -367,4 +367,21 @@ describe("samePlace: sent again after a stock check (2026-12-24)", () => {
 	it("fee not set yet", () => expect(samePlace({ ...d, fee_done: null }, "delivery", "Rich Park, Building B")).toBe(false));
 	it("pickup again", () => expect(samePlace({ fulfilment: "pickup", address: null, fee_done: true }, "pickup", null)).toBe(true));
 	it("pickup to delivery", () => expect(samePlace({ fulfilment: "pickup", address: null, fee_done: true }, "delivery", "Rich Park")).toBe(false));
+});
+
+describe("the links to the payment QR pictures", () => {
+	it("are made once and kept, so the phone doesn't load the same picture again", async () => {
+		let now = 0;
+		let made = 0;
+		const link = keptLinks(60_000, () => now);
+		const sign = async () => `url${++made}`;
+		expect([await link("a", sign), await link("a", sign), await link("b", sign)]).toEqual(["url1", "url1", "url2"]);
+		now = 60_000;
+		expect(await link("a", sign)).toBe("url3");
+	});
+	it("a failed link is not kept", async () => {
+		const link = keptLinks(60_000, () => 0);
+		expect(await link("a", async () => null)).toBe(null);
+		expect(await link("a", async () => "url")).toBe("url");
+	});
 });

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const dish = { id: "m", category: "Noodles", name_burmese: "Mohinga", name_english: "Mohinga", price: 59, tags: [], is_active: true, left: null, held: false, extras: [], steps: [] };
 const server = vi.hoisted(() => ({ mark: "a", picks: [], given: [], readMenu: 0, fail: false }));
 vi.mock("../../api/orderPage", () => ({
+	listenOrder: () => () => {},
 	readMark: async () => {
 		if (server.fail) throw new Error("offline");
 		return server.mark;
@@ -46,10 +47,10 @@ afterEach(async () => {
 	vi.useRealTimers();
 });
 
-it("a merge shows Your Picks and the coupons on an open Home within 10 s, and keeps the cart", async () => {
+it("a merge shows Your Picks and the coupons on an open Home within 30 s, and keeps the cart", async () => {
 	expect([picksCard(), couponBadge()]).toEqual([false, undefined]);
 	merged();
-	await wait(10_000);
+	await wait(30_000);
 	expect([picksCard(), couponBadge()]).toEqual([true, "1"]);
 	expect(JSON.parse(sessionStorage.getItem("order:tok"))).toMatchObject({ screen: "home", cart });
 });
@@ -65,13 +66,13 @@ it("off the screen it does not ask; coming back asks at once", async () => {
 	await show("visible");
 	expect(picksCard()).toBe(true);
 });
-it("a failed check is tried again", async () => {
+it("a failed check is tried again soon", async () => {
 	server.fail = true;
 	merged();
-	await wait(10_000);
+	await wait(30_500);
 	expect(picksCard()).toBe(false);
 	server.fail = false;
-	await wait(10_000);
+	await wait(3_000);
 	expect(picksCard()).toBe(true);
 });
 it("the top bar gets its shadow only once the page has moved", async () => {
