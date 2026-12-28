@@ -1659,3 +1659,5 @@ Damian sent a photo of the Makro paper. It shows about two trips a week, flagged
 Damian confirmed Wednesday and Saturday. Claude mocked up the staff check and the buying list with the real items from the paper and guessed targets. Waiting for their yes.
 
 Damian laid out the whole system: thin lists for every staff member, alarms, vendor schedules, sharing the list, checking arrivals, and payments going into Overheads. Claude read the Myanmar Zayy and Veg papers, agreed with the flow, and flagged absences, phone alarms, double-counted noodles and items on two papers. Next: full mockup, if Damian agrees.
+
+Damian sent the meat paper, so Claude mocked up the whole system in 12 phone screens. Meat counted in two states is added together. Waiting for approval.

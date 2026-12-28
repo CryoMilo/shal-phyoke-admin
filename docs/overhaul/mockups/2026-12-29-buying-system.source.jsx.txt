@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { Check, Minus, Plus } from "lucide-react";
+export const OUT = "ကုန်", LOW = "နည်း", HAVE = "ရှိ";
+export const card = "overflow-hidden rounded-box bg-base-100 shadow-card";
+export const Bar = ({ children }) => <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] [&>*]:flex-1">{children}</div>;
+export const Head = ({ title, sub, right }) => (
+	<div className="mx-1 mb-3 flex items-baseline justify-between gap-3">
+		<div className="min-w-0"><h2 className="text-lg font-semibold">{title}</h2>{sub && <p className="text-sm text-muted">{sub}</p>}</div>
+		{right && <span className="flex-none text-sm tabular-nums text-muted">{right}</span>}
+	</div>
+);
+export const H3 = ({ children }) => <h3 className="mx-1 mb-2 text-[15px] font-semibold">{children}</h3>;
+export const plural = (n, u) => `${n} ${u}${n === 1 || u === "kg" ? "" : u === "box" ? "es" : "s"}`;
+export const Chip = ({ on, children, className = "", ...p }) => <button type="button" aria-pressed={on} className={`press h-12 min-w-0 rounded-field px-1 text-base font-semibold tabular-nums transition-colors ${on ? "bg-primary text-primary-content" : "bg-base-200 text-base-content"} ${className}`} {...p}>{children}</button>;
+const Num = ({ label, unit, value, onChange }) => (
+	<label className="flex h-12 min-w-0 flex-1 items-center gap-1 rounded-field border border-base-300 bg-base-100 px-3 focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/25">
+		<input value={value ?? ""} onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, "").slice(0, 5) || undefined)} inputMode="decimal" placeholder="Left" aria-label={label} autoComplete="off" className="w-full min-w-0 bg-transparent text-base font-semibold tabular-nums outline-none placeholder:text-[15px] placeholder:font-normal placeholder:text-muted" />
+		<span className="flex-none text-[13px] text-muted">{unit}</span>
+	</label>
+);
+// kind: words (ရှိ / နည်း / ကုန်), steps (small packs), num (kg or pieces); parts: the same thing in two states, bought as one.
+export const answered = (i, v) => (i.parts ? i.parts.every((_, n) => v?.[n] != null) : v != null);
+export const CountRow = ({ item, value, onChange, rowRef }) => {
+	const steps = item.kind === "steps" ? ["0", "1/2", ...Array.from({ length: item.target }, (_, i) => String(i + 1))] : null;
+	return (
+		<li ref={rowRef} className="scroll-mt-20 border-b border-base-200 px-4 py-3 last:border-0">
+			<div className="mb-2 flex items-baseline justify-between gap-3"><span className="min-w-0 text-base font-semibold leading-[1.7]">{item.name}</span>{steps && <span className="flex-none text-[13px] text-muted">{item.unit}</span>}</div>
+			{item.parts ? (
+				<div className="space-y-2">{item.parts.map((p, n) => { const set = (x) => onChange({ ...value, [n]: x }); return (
+					<div key={p} role="group" aria-label={`${item.name} ${p}`} className="flex items-center gap-2"><span className="w-[72px] flex-none text-[15px] leading-[1.7]">{p}</span><Chip on={value?.[n] === "0"} onClick={() => set("0")} className="w-16 flex-none">{OUT}</Chip><Num label={`${item.name} ${p} left`} unit={item.unit} value={value?.[n] === "0" ? "" : value?.[n]} onChange={set} /></div>); })}</div>
+			) : (
+				<div role="group" aria-label={item.name} className="flex gap-2">
+					{item.kind === "words" ? [OUT, LOW, HAVE].map((w) => <Chip key={w} on={value === w} onClick={() => onChange(w)} className="flex-1">{w}</Chip>)
+					: steps ? steps.map((v, i) => <Chip key={v} on={value === v} onClick={() => onChange(v)} className="flex-1">{i === 0 ? OUT : i === steps.length - 1 ? `${v}+` : v}</Chip>)
+					: <><Chip on={value === "0"} onClick={() => onChange("0")} className="w-16 flex-none">{OUT}</Chip><Num label={`${item.name} left`} unit={item.unit} value={value === "0" ? "" : value} onChange={onChange} /></>}
+				</div>
+			)}
+		</li>
+	);
+};
+export const TickRow = ({ name, sub, label, qty, unit, done, onTick, onQty, tick = true }) => {
+	const [edit, setEdit] = useState(false);
+	return (
+		<li className="border-b border-base-200 last:border-0">
+			<div className={`flex items-center gap-1 py-2 pr-4 ${tick ? "pl-2" : "pl-4"}`}>
+				{tick && <button type="button" role="checkbox" aria-checked={done} aria-label={`${label} ${name}`} onClick={() => { setEdit(false); onTick(); }} className="press grid size-12 flex-none place-items-center"><span className={`grid size-7 place-items-center rounded-full border-2 transition-colors ${done ? "border-primary bg-primary text-primary-content" : "border-base-300"}`}>{done && <Check className="size-4" strokeWidth={3} />}</span></button>}
+				<div className="min-w-0 flex-1"><p className="text-base font-semibold leading-[1.7]">{name}</p>{sub && <p className="text-[13px] text-muted">{sub}</p>}</div>
+				<button type="button" onClick={() => setEdit(!edit)} aria-expanded={edit} aria-label={`Change amount of ${name}`} className="press h-12 flex-none rounded-field bg-base-200 px-3 text-base font-semibold tabular-nums">{plural(qty, unit)}</button>
+			</div>
+			{edit && <div className="flex items-center justify-end gap-2 px-4 pb-3 animate-fade-in"><button type="button" aria-label="Less" onClick={() => onQty(Math.max(0, qty - 1))} className="press grid size-12 place-items-center rounded-field bg-base-200"><Minus className="size-5" /></button><span className="w-12 text-center text-lg font-semibold tabular-nums">{qty}</span><button type="button" aria-label="More" onClick={() => onQty(qty + 1)} className="press grid size-12 place-items-center rounded-field bg-base-200"><Plus className="size-5" /></button></div>}
+		</li>
+	);
+};
+import { useRef, useState } from "react";
+import { ChevronRight, ClipboardList, Truck } from "lucide-react";
+import { Button } from "@/components/ui/Button"; import { Sheet } from "@/components/ui/Sheet";
+import { Bar, CountRow, H3, Head, TickRow, answered, card } from "./parts.jsx"; import { MINE, VEG } from "./data.js";
+// Under the navbar on every page until the list is done.
+export const TaskCard = ({ icon: I, title, sub, onClick }) => (
+	<button type="button" onClick={onClick} className="press flex w-full items-center gap-3 border-b border-base-300 bg-primary px-4 py-3 text-left text-primary-content"><I className="size-6 flex-none" /><span className="min-w-0 flex-1"><b className="block text-base font-semibold">{title}</b><span className="block text-sm">{sub}</span></span><ChevronRight className="size-5 flex-none" /></button>
+);
+export const TaskCards = ({ left, go, arrived }) => { const open = MINE.filter((i) => !answered(i, left[i.id])).length; return <>
+	{open > 0 && <TaskCard icon={ClipboardList} title="Count your items" sub={`${open} left to count, before 22:00`} onClick={() => go("count")} />}
+	{!arrived && <TaskCard icon={Truck} title="Veg arrived?" sub="Due today 14:00. Check what came" onClick={() => go("arrive")} />}</>; };
+export const StaffPage = ({ gate, setGate, go }) => (
+	<div>
+		<div className="space-y-3" aria-hidden>{[0, 1, 2].map((n) => <div key={n} className={`${card} h-24 p-4`}><div className="mb-3 h-4 w-1/3 rounded bg-base-200" /><div className="h-4 w-2/3 rounded bg-base-200" /></div>)}</div>
+		<Button variant="secondary" className="mt-5 w-full" onClick={() => setGate(true)}>Check out</Button>
+		<Sheet open={gate} onOpenChange={setGate} title="Count your items first" description="Then you can check out" footer={<Button onClick={() => { setGate(false); go("count"); }}>Count now</Button>}>
+			<button type="button" onClick={() => setGate(false)} className="press h-12 w-full text-[15px] text-muted">Can't count now</button>
+		</Sheet>
+	</div>
+);
+export const CountPage = ({ left, setLeft, onSave }) => {
+	const rows = useRef({}); const open = MINE.filter((i) => !answered(i, left[i.id]));
+	return <div className="mx-auto max-w-xl pb-24"><Head title="What is left?" sub="Your items, before 22:00" right={`${MINE.length - open.length} of ${MINE.length}`} />
+		{[...new Set(MINE.map((i) => i.place))].map((p) => <section key={p} className="mb-5"><H3>{p}</H3><ul className={card}>{MINE.filter((i) => i.place === p).map((i) => <CountRow key={i.id} item={i} value={left[i.id]} onChange={(v) => setLeft(i.id, v)} rowRef={(el) => { rows.current[i.id] = el; }} />)}</ul></section>)}
+		<Bar><Button onClick={() => (open.length ? rows.current[open[0].id].scrollIntoView({ behavior: "smooth", block: "center" }) : onSave())}>{open.length ? `Next: ${open[0].name}` : "Save"}</Button></Bar></div>;
+};
+export const ArrivePage = ({ came, setCame, onSave }) => { const n = VEG.filter((i) => !came[i.id]?.done).length; return <div className="mx-auto max-w-xl pb-24"><Head title="Veg, today" sub="Tick what came. Change the amount if it's short" right={`${VEG.length - n} of ${VEG.length}`} />
+	<ul className={card}>{VEG.map((i) => <TickRow key={i.id} name={i.name} label="Came:" qty={came[i.id]?.qty ?? i.buy} unit={i.unit} sub={came[i.id]?.qty != null && came[i.id].qty !== i.buy ? `Ordered ${i.buy}` : ""} done={Boolean(came[i.id]?.done)} onTick={() => setCame({ ...came, [i.id]: { ...came[i.id], done: !came[i.id]?.done } })} onQty={(qty) => setCame({ ...came, [i.id]: { ...came[i.id], qty } })} />)}</ul>
+	<Bar><Button onClick={onSave} disabled={n === VEG.length}>{n && n < VEG.length ? `Save, ${n} didn't come` : "Save"}</Button></Bar></div>; };
+import { useState } from "react";
+import { ChevronRight, Share2 } from "lucide-react";
+import { Button } from "@/components/ui/Button"; import { Sheet } from "@/components/ui/Sheet"; import { Segmented } from "@/components/ui/Segmented";
+import { Bar, Chip, H3, Head, TickRow, card, plural } from "./parts.jsx"; import { MAKRO, VEG, NOODLE, VENDORS, PEOPLE, ITEMS } from "./data.js";
+const Row = ({ title, sub, right, onClick, strong }) => <li className="border-b border-base-200 last:border-0"><button type="button" onClick={onClick} className="press flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left"><span className="min-w-0 flex-1"><b className="block text-base font-semibold leading-[1.7]">{title}</b><span className="block text-sm text-muted">{sub}</span></span>{right && <span className={`flex-none text-[15px] ${strong ? "rounded-field bg-primary px-3 py-2 font-semibold text-primary-content" : "text-muted"}`}>{right}</span>}{!strong && <ChevronRight className="size-5 flex-none text-muted" />}</button></li>;
+export const Tabs = ({ v, go }) => <Segmented className="mb-4" value={v} onChange={go} options={[{ value: "buying", label: "Buying" }, { value: "items", label: "Items" }, { value: "vendors", label: "Vendors" }, { value: "people", label: "Staff" }]} />;
+export const Overview = ({ go, paid, ordered }) => <div className="mx-auto max-w-xl"><Tabs v="buying" go={go} />
+	<H3>To do</H3><ul className={`${card} mb-6`}>
+		{!ordered && <Row title="Rice noodles" sub="နန်းကြီးဖတ် is low" right="Order" strong onClick={() => go("noodle")} />}
+		{!paid && <Row title="Veg" sub="Arrived 14:10, 1 item missing" right="Pay" strong onClick={() => go("pay")} />}
+		<Row title="Makro" sub="Order tomorrow 09:00. 5 of 7 staff counted" right="List" strong onClick={() => go("makro")} /></ul>
+	<H3>Coming up</H3><ul className={card}><Row title="Myanmar Zayy" sub="Arrives Thu 10:00" right="12 items" onClick={() => go("vendors")} /><Row title="Veg" sub="Count Wed, order Thu 08:00" onClick={() => go("vendors")} /><Row title="Packaging" sub="Count Sun, order Mon 10:00" onClick={() => go("vendors")} /></ul></div>;
+export const MakroList = ({ got, setGot, go }) => { const rest = MAKRO.filter((i) => !got[i.id]?.done), sec = [["Missed on the last trip", rest.filter((i) => i.missed)], ["Meat", rest.filter((i) => !i.missed && i.meat)], ["Dry goods", rest.filter((i) => !i.missed && !i.meat)], ["Bought", MAKRO.filter((i) => got[i.id]?.done)]]; const put = (i, v) => setGot({ ...got, [i.id]: { ...got[i.id], ...v } });
+	return <div className="mx-auto max-w-xl pb-24"><Head title="Makro, Wed 30 Dec" sub="Not counted yet: Zaw Zaw, Nilar" right={`${MAKRO.length - rest.length} of ${MAKRO.length}`} />
+		{sec.map(([t, r]) => r.length > 0 && <section key={t} className="mb-5"><H3>{t}</H3><ul className={card}>{r.map((i) => <TickRow key={i.id} name={i.name} sub={i.sub} label="Bought" qty={got[i.id]?.qty ?? i.buy} unit={i.unit} done={Boolean(got[i.id]?.done)} onTick={() => put(i, { done: !got[i.id]?.done })} onQty={(qty) => put(i, { qty })} />)}</ul></section>)}
+		<Bar><Button disabled={rest.length === MAKRO.length} onClick={() => go("buying")}>{rest.length && rest.length < MAKRO.length ? `Finish, keep ${rest.length} for next trip` : "Finish"}</Button></Bar></div>; };
+export const VendorOrder = ({ vendor, list, start, onOrdered }) => { const [qty, setQty] = useState({}); const [step, setStep] = useState(start ?? null); const [day, setDay] = useState("tomorrow"); const rows = list.filter((i) => (qty[i.id] ?? i.buy) > 0);
+	const text = rows.map((i) => `${i.name} - ${plural(qty[i.id] ?? i.buy, i.unit)}`).join("\n");
+	return <div className="mx-auto max-w-xl pb-24"><Head title={vendor} sub="Order now" right={`${rows.length} items`} /><ul className={card}>{list.map((i) => <TickRow key={i.id} tick={false} name={i.name} sub={i.sub} qty={qty[i.id] ?? i.buy} unit={i.unit} onQty={(q) => setQty({ ...qty, [i.id]: q })} />)}</ul>
+		<Bar><Button onClick={() => setStep("share")}><Share2 className="size-5" />Share list</Button></Bar>
+		<Sheet open={step === "share"} onOpenChange={(o) => !o && setStep(null)} title={`Send to ${vendor}`} footer={<><Button variant="secondary" onClick={() => setStep("when")}>I sent it</Button><Button onClick={() => (navigator.share ? navigator.share({ text }).catch(() => {}) : navigator.clipboard?.writeText(text))}>Share</Button></>}><pre className="whitespace-pre-wrap rounded-field bg-base-200 p-4 font-sans text-base leading-[1.9]">{text}</pre></Sheet>
+		<Sheet open={step === "when"} onOpenChange={(o) => !o && setStep(null)} title="When does it arrive?" description="Staff are asked to check it then" footer={<Button onClick={onOrdered}>Save</Button>}><Segmented value={day} onChange={setDay} options={[{ value: "today", label: "Today" }, { value: "tomorrow", label: "Tomorrow" }, { value: "other", label: "Other day" }]} /><label className="mt-4 flex h-12 items-center justify-between rounded-field border border-base-300 px-4"><span className="text-[15px]">Time</span><input type="time" defaultValue="10:00" className="bg-transparent text-base font-semibold outline-none" /></label></Sheet></div>; };
+export const PaySheet = ({ onClose, onSave }) => { const [amt, setAmt] = useState(""); const [how, setHow] = useState("paid"); return <Sheet open onOpenChange={(o) => !o && onClose()} title="Pay Veg" description="Arrived today, 1 item missing" footer={<Button disabled={!Number(amt)} onClick={onSave}>Save</Button>}>
+	<label className="mb-3 flex h-16 items-center gap-2 rounded-field border border-base-300 px-4 focus-within:border-primary"><span className="text-2xl font-semibold text-muted">฿</span><input value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, ""))} inputMode="numeric" aria-label="Amount" placeholder="0" className="w-full bg-transparent text-2xl font-semibold tabular-nums outline-none" /></label>
+	<Segmented value={how} onChange={setHow} options={[{ value: "paid", label: "Paid" }, { value: "later", label: "Pay later" }, { value: "drawer", label: "From drawer" }]} />
+	<p className="mt-3 text-sm text-muted">{how === "drawer" ? "Already in Daily expenses, so it isn't added to Overheads." : how === "later" ? "Goes to Overheads, Groceries, Vegetables as not paid yet." : "Goes to Overheads, Groceries, Vegetables."}</p></Sheet>; };
+export const ItemsPage = ({ go }) => { const [f, setF] = useState("all"); return <div className="mx-auto max-w-xl"><Tabs v="items" go={go} /><div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{[["all", "All"], ...VENDORS.map((v) => [v.id, v.name])].map(([k, t]) => <Chip key={k} on={f === k} onClick={() => setF(k)} className="!h-11 flex-none px-4 !text-[15px]">{t}</Chip>)}</div><ul className={card}>{ITEMS.filter((i) => f === "all" || i.vendor === f).map((i) => <Row key={i.id} title={i.name} sub={`${VENDORS.find((v) => v.id === i.vendor).name}, ${i.who}`} right={i.keep} />)}</ul></div>; };
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const VendorsPage = ({ go, edit, setEdit }) => { const v = VENDORS.find((x) => x.id === edit); const [days, setDays] = useState(["Wed", "Sat"]); return <div className="mx-auto max-w-xl"><Tabs v="vendors" go={go} /><ul className={card}>{VENDORS.map((x) => <Row key={x.id} title={x.name} sub={x.when} onClick={() => { setDays(x.days); setEdit(x.id); }} />)}</ul>
+	<Sheet open={Boolean(v)} onOpenChange={(o) => !o && setEdit(null)} title={v?.name ?? ""} footer={<Button onClick={() => setEdit(null)}>Save</Button>}><p className="mb-2 text-[15px] font-semibold">Order days</p><div className="mb-1 grid grid-cols-7 gap-1.5">{DAYS.map((d) => <Chip key={d} on={days.includes(d)} onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d])} className="!text-[13px]">{d}</Chip>)}</div><p className="mb-4 text-sm text-muted">{days.length ? "" : "No order day: counted daily, you're told when something is low."}</p>
+	{[["Order time", v?.order ?? "09:00"], ["Staff count from", "20:00"], ["Finish by", "22:00"], ["Usually arrives", v?.arrive ?? "10:00"]].map(([t, d]) => <label key={t} className="flex h-13 min-h-13 items-center justify-between border-b border-base-200 last:border-0"><span className="text-[15px]">{t}{t === "Staff count from" && <span className="block text-[13px] text-muted">The evening before</span>}</span><input type="time" defaultValue={d} className="bg-transparent text-base font-semibold outline-none" /></label>)}</Sheet></div>; };
+export const PeoplePage = ({ go }) => { const [p, setP] = useState(PEOPLE); const total = p.reduce((n, x) => n + x.n, 0), on = p.filter((x) => x.on).length; const even = () => { let k = 0; const extra = total % on; setP(p.map((x) => (x.on ? { ...x, n: Math.floor(total / on) + (k++ < extra ? 1 : 0) } : { ...x, n: 0 }))); }; return <div className="mx-auto max-w-xl pb-24"><Tabs v="people" go={go} /><p className="mx-1 mb-3 text-sm text-muted">If someone is off, their items go to whoever is checked in.</p><ul className={card}>{p.map((x) => <li key={x.name} className="flex min-h-16 items-center gap-3 border-b border-base-200 px-4 py-2 last:border-0"><span className="min-w-0 flex-1"><b className="block text-base font-semibold">{x.name}</b><span className="block text-sm text-muted">{x.n ? x.place : "Not counting"}</span></span><span className="flex-none text-[15px] font-semibold tabular-nums">{plural(x.n, "item")}</span><input type="checkbox" checked={x.on} onChange={() => setP(p.map((y) => (y === x ? { ...y, on: !y.on } : y)))} aria-label={`${x.name} counts stock`} className="toggle toggle-primary" /></li>)}</ul><Bar><Button disabled={!on} onClick={even}>Share {total} items evenly</Button></Bar></div>; };
+let n=0;const I=(o)=>({id:"x"+n++,...o});
+const num=(name,unit,target)=>({name,unit,target,kind:"num"}),st=(name,unit,target)=>({name,unit,target,kind:"steps"});
+export const MINE=[
+ {...num("Bone In Leg","kg",15),parts:["နှပ်ပြီး","ရိုးရိုး"],place:"Freezer"},{...num("ကြက်ပေါင်","kg",24),parts:["နှပ်ပြီး","ရိုးရိုး"],place:"Freezer"},
+ {...num("Chicken breast","kg",10),place:"Freezer"},{...num("Chicken bone","kg",2),place:"Freezer"},{...num("Chicken minced","kg",3),place:"Freezer"},
+ {...num("Beef","kg",6),parts:["ပြုတ်ပြီး","အစိမ်း"],place:"Freezer"},{...num("ဝက်အူ","kg",4),place:"Freezer"},{...num("Fish","kg",6),parts:["ပြုတ်ပြီး","အစိမ်း"],place:"Freezer"},{...num("ငါးဖယ်","kg",3),parts:["ကြော်","အစိမ်း"],place:"Freezer"},
+ {...num("ကြက်ဥ","piece",150),place:"Fridge"},{...st("ဖက်ထုပ်ရွက်","pack",2),place:"Fridge"},{...num("နို့စိမ်း","bottle",10),place:"Fridge"},
+ {name:"နံနံပင်",kind:"words",place:"Fridge"},{name:"ကြက်သွန်မြိတ်",kind:"words",place:"Fridge"},{name:"ဂျင်း",kind:"words",place:"Fridge"},{...num("ခရမ်းချဉ်သီး","kg",18),place:"Fridge"},{...st("သံပုရာသီး","pack",3),place:"Fridge"}].map(I);
+export const VEG=[["ခရမ်းချဉ်သီး",16,"kg","2 left"],["အာလူး",16,"kg","2 left"],["သခွားသီး",5,"kg","ကုန်"],["ဂေါ်ဖီထုပ်",8,"piece","6 left"],["နံနံပင်",1,"kg","ကုန်"],["ကြက်သွန်မြိတ်",1,"kg","ကုန်"],["စပါးလင်",1,"kg","နည်း"]].map(([name,buy,unit,sub])=>I({name,buy,unit,sub}));
+export const NOODLE=[["နန်းကြီးဖတ်",10,"pack","နည်း"],["ရှမ်းဖတ်",6,"pack","6 left"],["မုန့်ဖတ်",10,"pack","ကုန်"]].map(([name,buy,unit,sub])=>I({name,buy,unit,sub}));
+export const MAKRO=[["ပဲငံပြာရည်",3,"bottle","ကုန်",{missed:1}],["ဆား",3,"pack","ကုန်",{missed:1}],["Bone In Leg",10,"kg","5 left (5 နှပ်ပြီး)",{meat:1}],["ကြက်ပေါင်",12,"kg","12 left (12 နှပ်ပြီး)",{meat:1}],["Chicken breast",6,"kg","4 left",{meat:1}],["Chicken bone",2,"kg","ကုန်",{meat:1}],["Chicken minced",3,"kg","ကုန်",{meat:1}],["နို့စိမ်း",9,"bottle","1 left"],["ကြက်သွန်နီ",2,"pack","ကုန်"],["ဆီ",2,"box","1 left"],["ဆန်",2,"pack","1/2 left"],["ကြက်ဥ",5,"tray","ကုန်"],["Energy drink",11,"bottle","25 left"]].map(([name,buy,unit,sub,x])=>I({name,buy,unit,sub,...x}));
+export const VENDORS=[{id:"m",name:"Makro",when:"Wed, Sat at 09:00",days:["Wed","Sat"]},{id:"z",name:"Myanmar Zayy",when:"Tue at 09:00",days:["Tue"]},{id:"v",name:"Veg",when:"Thu at 08:00",days:["Thu"],order:"08:00",arrive:"14:00"},{id:"p",name:"Packaging",when:"Mon at 10:00",days:["Mon"],order:"10:00"},{id:"r",name:"Rice noodles",when:"No order day, when low",days:[]}];
+export const PEOPLE=[["Su Su",17,"Freezer, fridge"],["Ko Min",31,"Dry goods"],["Aye Aye",24,"Sauces, spices"],["Zaw Zaw",28,"Packaging, cleaning"],["Hla Hla",30,"Myanmar dry goods"],["Nilar",0,"Drinks, front"],["Min Thu",0,"Vegetables, noodles"]].map(([name,n,place])=>({name,n,place,on:true}));
+export const ITEMS=[["Bone In Leg","m","Su Su","Keep 15 kg"],["ကြက်ပေါင်","m","Su Su","Keep 24 kg"],["ငါးဖယ်","z","Su Su","Keep 3 kg"],["ပုစွန်ခြောက်","z","Hla Hla","Keep 2 packs"],["နှမ်း","z","Hla Hla","Keep 3 packs"],["နံနံပင်","v","Su Su","Buy 1 kg"],["အာလူး","v","Min Thu","Keep 18 kg"],["Parcel ဘူး (650 ml)","p","Zaw Zaw","Keep 2 packs"],["နန်းကြီးဖတ်","r","Min Thu","Keep 14 packs"],["ပဲငံပြာရည်","m","Aye Aye","Keep 3 bottles"]].map(([name,vendor,who,keep])=>I({name,vendor,who,keep}));
