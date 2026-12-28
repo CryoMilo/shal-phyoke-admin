@@ -1259,3 +1259,6 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-28: Damian asked for a CSV of repeat customers for lifetime value: 418 customers (orders on 2+ days), read-only from production, saved in exports/ (git-ignored). No phone or address.
 - 2026-12-28: checked "only admins change the discount of a paid order" (order 104, table 20): our bug in the 2026-12-23 discount rule, 3 failed tries 17:37-17:40. Re-entered as 107 at full price. Fix proposed, not built.
 - 2026-12-28: on Damian's word: live orders merged to develop (PR #152); staff discount fix built (migration 20261229101000) and merged to develop after it. Neither released.
+- 2026-12-28: looked for a 10x runtime win (tip from Damian's friend): found it in stock_sold(), about 36x faster as one query, same answers. Read-only, not built.
+- 2026-12-28: "Build it": stock_sold as one query, branch perf/stock-sold, local only. 9 new tests pass on the old and the new function.
+- 2026-12-28: "Merge to develop": perf/stock-sold goes to develop by PR. Not released.
