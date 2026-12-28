@@ -1625,3 +1625,21 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-28, two follow-ups.** Damian does not want "ဟဲ့…" in the closing stock report, so both wordings start with "ဒီနေ့". Damian also asked to separate shared items on the staff Menu page: they now have their own section, with sold-out ones still at the top under Sold out now.
 
 **2026-12-28, merged to develop.** Damian asked to merge the closing stock page and the staff menu change. Not released. Claude shortened the staff access note first, because the repo is public.
+
+**2026-12-28, release.** Damian asked to release everything and check in detail so nothing fails tomorrow. All of it is live: closing stock, live orders, the discount fix, the faster stock count and the staff menu section. Claude tried the new parts on production with trials that were rolled back, and fixed one thing first: an admin saving a closing report now shows as "Admin", not an email.
+
+**2026-12-29, slip checker brainstorm.** Damian pasted a brief for a Rust payment slip checker and asked how efficient it would be and whether photos taken by other phones work. They will not use SlipOK. Claude tested QR reading on made-up photos, compared the other ways to confirm money, and advised starting with app orders in the existing Pillow function instead of Rust. Nothing built.
+
+Damian then decided: no outside checker, just read the amount, date and time off the picture and compare. Claude tested it on made-up slips (good when the photo is close and sharp), warned that an edited picture passes, and suggested also refusing reused slip QRs.
+
+Damian dropped the slip checker: payments stay checked by hand. They asked to replace the ugly startup screen with a spinner. The gray box came from the shared loader's own background, so Claude fixed it there.
+
+Damian said merge: the startup spinner is on develop, not live yet.
+
+Damian asked to drop the "–" button from Closing stock and, for items counted in pots, to open a sheet with a pot and a slider that lowers the liquid. Claude made a mockup you can drag. Not built yet.
+
+Damian said more than one pot is never left, and to build it. Built exactly as the mockup; not merged yet.
+
+Damian asked how fractions are typed in the other boxes. By hand with a slash, which is awkward on a phone, so Claude mocked up a row of fraction buttons. Waiting for their yes.
+
+Damian approved the fraction buttons; built the same as the mockup, on the same branch as the pot slider. Not merged yet.
