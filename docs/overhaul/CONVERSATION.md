@@ -1667,3 +1667,7 @@ Damian reworked the flow: counts per vendor only, no check-out block, random han
 Damian asked for three item languages, a preset text per vendor, Copy, passing on emergency orders for yourself or others, and three Mint messages to admins. Claude redrew the mockup. Waiting for approval.
 
 Damian approved the third mockup. Claude wrote the design and a 12-task build plan and listed the calls it made. Waiting for his go to build; the item list with three names comes during the build for him to correct.
+
+## 2026-12-29: the buying system gets built
+
+Damian noticed the item form had no unit field and asked for it in the build, then said to build and merge to develop. Everything from the approved third mockup is in: staff count only the coming vendor's items, hand arrivals to each other, and settle emergency orders from one phone; admins get orders, items, vendors and drag-and-drop assigning. Items now have a unit, picked from a list or typed, and can be bought in a different one (eggs counted in pieces, bought in trays). The paper lists became 115 items with three names, amounts to keep being my guesses. Nobody is assigned yet, so nothing starts until Damian shares the items out. Not released.

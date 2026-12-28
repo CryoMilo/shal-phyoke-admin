@@ -49,6 +49,12 @@ describe("Overview", () => {
 		expect(screen.getByText("Order Mon 6 Jan 10:00")).toBeTruthy();
 		expect(screen.getAllByText("Makro")).toHaveLength(1);
 	});
+	it("says why a vendor's count can't start", () => {
+		h.board = { vendors: [{ id: "v1", name: "Makro", next_order: null }], rounds: [] };
+		h.items = [item({ id: "egg", employee_id: null }), item({ id: "milk", employee_id: "p3" }), item({ id: "oil" })];
+		render(<Buying />);
+		expect(screen.getByText("1 item needs someone to count it")).toBeTruthy();
+	});
 	const pay = () => {
 		h.board = { vendors: [], rounds: [round({ state: "arrived", vendor: "Veg", category: "Vegetables", arrived_at: new Date().toISOString() })] };
 		render(<Buying />);

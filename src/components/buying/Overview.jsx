@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { arrivedText, nextText, whenText } from "./buyingLogic";
+import { useBuyItems } from "../../queries/buying";
+import { arrivedText, nextText, plural, whenText } from "./buyingLogic";
 import { H3, card } from "./parts";
 import { PaySheet } from "./PaySheet";
 import { TapRow } from "./TapRow";
@@ -9,12 +10,18 @@ const OPEN = ["counting", "ready", "arrived"];
 
 export const Overview = ({ board }) => {
 	const go = useNavigate();
+	const items = useBuyItems().data ?? [];
 	const [payId, setPayId] = useState(null);
 	const open = (id) => go({ to: "/buying/$id", params: { id } });
 	const todo = board.rounds.filter((r) => OPEN.includes(r.state));
 	const ordered = board.rounds.filter((r) => r.state === "ordered");
 	const busy = new Set(board.rounds.map((r) => r.vendor_id));
 	const idle = board.vendors.filter((v) => !busy.has(v.id));
+	// A count only opens by itself once every item of the vendor has a person.
+	const idleText = (v) => {
+		const nobody = items.filter((i) => i.vendor_id === v.id && !i.employee_id).length;
+		return nobody ? `${plural(nobody)} ${nobody === 1 ? "needs someone to count it" : "need someone to count them"}` : nextText(v);
+	};
 	const paying = todo.find((r) => r.id === payId);
 
 	const row = (r) => {
@@ -50,7 +57,7 @@ export const Overview = ({ board }) => {
 							<TapRow key={r.id} title={r.vendor} sub={`Arrives ${whenText(r.arrives_at)}`} onClick={() => open(r.id)} />
 						))}
 						{idle.map((v) => (
-							<TapRow key={v.id} title={v.name} sub={nextText(v)} onClick={() => open(v.id)} />
+							<TapRow key={v.id} title={v.name} sub={idleText(v)} onClick={() => open(v.id)} />
 						))}
 					</ul>
 				</>

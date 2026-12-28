@@ -32,7 +32,7 @@ create table public.buy_items (
   kind text not null default 'num' check (kind in ('words', 'steps', 'num')),
   target numeric(8,2) not null default 0 check (target >= 0),
   usual_qty int not null default 1 check (usual_qty between 0 and 999), -- for words: how much to buy when low or out
-  parts text[] check (cardinality(parts) between 2 and 4 and kind = 'num'), -- kept in two states (raw, cooked): counted apart, bought as one
+  parts text[] check (parts is null or (cardinality(parts) between 2 and 4 and kind = 'num')), -- kept in two states (raw, cooked): counted apart, bought as one
   emergency boolean not null default false,
   position int not null default 0,
   removed_at timestamptz
