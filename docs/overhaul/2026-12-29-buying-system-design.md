@@ -17,7 +17,7 @@ Recipes, stock value, price history, linking to Makro's app, sending to vendors 
 
 ## Approaches considered
 1. **Bring back the old inventory tables.** They were dropped, never used, and have no rounds or people. No.
-2. **Keep the logic in the app, tables open to staff.** Less SQL, but the minute job, handover and "ordering is locked" could be got round or run twice. No.
+2. **Keep the logic in the app, tables open to staff.** Less SQL, but the minute job, volunteering and "ordering is locked" could be got round or run twice. No.
 3. **Rounds in the database, the app only draws them (chosen).** Same shape as Closing stock and the stock check: SQL functions decide, one minute job opens rounds, the telegram function speaks.
 
 ## Words
@@ -41,13 +41,19 @@ Recipes, stock value, price history, linking to Makro's app, sending to vendors 
 - The shop speaker plays the stock check sound 2 hours before the finish time and again 30 minutes before, only while someone has not counted.
 - Nobody has items for that vendor yet: no round opens. This keeps the system silent until it is set up.
 - Admins can start a vendor's count at any time. One round per vendor can be counting or ready.
-- After the last count the round is `ready` and Mint tells admins. Until then ordering is locked, also after the deadline. The way out is a count or a handover.
+- After the last count the round is `ready` and Mint tells admins. Until then ordering is locked, also after the deadline. The way out is a count, by a volunteer or an admin.
 - Counts can be corrected until the order is placed.
 
-### Handover
-- Off today: that person's uncounted items go to people who are here, at random, spread as evenly as possible. It happens when the round opens, and within a minute when an absence is filed later. The same for their arrival checks.
-- Admins can hand over anyone's uncounted items at random. Whoever gets them sees their own notice; someone who had already counted counts only the new ones.
-- Handover changes that round only, never the assignment. Nobody else is here: the items stay where they are.
+### Volunteering (replaces handover, 2026-12-29)
+- Nothing moves by itself. Each line keeps its person; a volunteer is only for this order, never the assignment.
+- Staff can take someone's uncounted items, or unchecked ones on the arrival day, and give back what they have not done yet. Nobody can take them from a volunteer, unless that volunteer is off or has left.
+- Someone off, someone who left, or items nobody has: every staff phone shows a card asking for a volunteer.
+- Nobody volunteers: an admin counts it (Count it) or checks the arrival.
+- After the order, the arrival check goes back to the item's own person.
+
+### Buy and Low
+- Buy while counting: at least one is on the order, with the name of who asked.
+- Low: counted below "Always keep" (or ကုန် / နည်း). It is compared with today's amount to keep, and ends when more of it arrives. Shown on Buying, the waiting page, the order list and Items.
 
 ### Ordering
 - Vendors you message: see the message, Copy, "I sent it". The message is the vendor's preset text, a blank line, then `name - amount` in the vendor's language, units included.
@@ -55,7 +61,7 @@ Recipes, stock value, price history, linking to Makro's app, sending to vendors 
 - Then the arrival day and time.
 
 ### Arrivals
-- On the arrival day each person sees their own items. They tick what came, correct short amounts, or send their list to someone else.
+- On the arrival day each person sees their own items. They tick what came, correct short amounts, or volunteer for someone else's.
 - When every item is checked the round is `arrived`. If anything is missing or short, Mint sends one report. Nothing missing: silent.
 
 ### Paying
@@ -87,5 +93,5 @@ All are templates with their own switch in Settings › Bot alerts. A phone cann
 ## Differences from the mockup (needed to work)
 1. **Pay later** shows a due date, because Overheads needs one.
 2. **Share evenly** first asks who counts, with everyone who already counts ticked, because it replaces every assignment shown.
-3. **An ordered vendor's page** lists who has not checked the arrival yet, with the same Hand over button.
+3. **An ordered vendor's page** lists who has not checked the arrival yet.
 4. The notices stay out of the page they open.

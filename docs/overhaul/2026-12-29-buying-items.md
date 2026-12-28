@@ -1,4 +1,4 @@
-# Buying: the first item list (115 items)
+# Buying: the first item list (107 items)
 
 From the shop's paper lists. Damian checks it before release; after that everything is edited in Buying, Items.
 
@@ -16,8 +16,6 @@ From the shop's paper lists. Damian checks it before release; after that everyth
 |  | ကြက်ရင်ပုံသား | Chicken breast | อกไก่ | Freezer | kg | Number | 10 |  |
 |  | ကြက်ရိုး | Chicken bone | กระดูกไก่ | Freezer | kg | Number | 2 |  |
 |  | ကြက်သားစဉ်းကော | Minced chicken | ไก่สับ | Freezer | kg | Number | 3 |  |
-| ? | အမဲသား | Beef | เนื้อวัว | Freezer | kg | Number (ပြုတ်ပြီးသား, အစိမ်း) | 5 |  |
-| ? | ဝက်အူချောင်း | Sausage | ไส้กรอก | Freezer | kg | Number | 2 |  |
 | ? | ငါး | Fish | ปลา | Freezer | kg | Number (ပြုတ်ပြီးသား, အစိမ်း) | 5 |  |
 |  | ကြက်ဥ | Eggs | ไข่ไก่ | Fridge | piece | Number | 150, bought by tray of 30 | yes |
 |  | ဆေးဘဲဥ | Century egg | ไข่เยี่ยวม้า | Fridge | piece | Number | 30 |  |
@@ -72,16 +70,12 @@ From the shop's paper lists. Damian checks it before release; after that everyth
 | ? | ငရုတ်သီးအကြပ်မှုန့် | Coarse-ground chilli powder | พริกป่น | Spices | pack | Buttons | 2 |  |
 |  | ငရုတ်သီးခြောက်ကြော် | Fried dried chilli | พริกแห้งทอด | Spices | pack | Buttons | 1 |  |
 |  | ငရုတ်သီးကြော် (ရှမ်း) | Fried chilli (Shan) | พริกทอดแบบฉาน | Spices | pack | Buttons | 2 |  |
-|  | မာလာထုပ် | Mala pack | ผงหม่าล่า | Spices | pack | Number | 8 |  |
 |  | နနွင်းမှုန့် | Turmeric powder | ผงขมิ้น | Spices | pack | Buttons | 1 |  |
 |  | ဖာလာ | Cardamom | กระวาน | Spices | pack | ကုန် / နည်း / ရှိ | buy 1 |  |
 |  | နာနတ်ပွင့် | Star anise | โป๊ยกั๊ก | Spices | pack | ကုန် / နည်း / ရှိ | buy 1 |  |
-|  | ကရဝေးရွက် | Bay leaf | ใบกระวาน | Spices | pack | ကုန် / နည်း / ရှိ | buy 1 |  |
-|  | သစ်ကြံပိုးခေါက် | Cinnamon | อบเชย | Spices | pack | ကုန် / နည်း / ရှိ | buy 1 |  |
 |  | ပုစွန်ခြောက် | Dried shrimp | กุ้งแห้ง | Dry shelf | pack | ကုန် / နည်း / ရှိ | buy 2 |  |
 |  | ငပိ (ဘူးနီ) | Shrimp paste (red jar) | กะปิ (กระปุกแดง) | Dry shelf | bottle | Buttons | 2 |  |
 |  | ကြူကြူမွှေး ငါးပိ | Kyu Kyu Hmway fish paste | กะปิจูจูมวย | Dry shelf | pack | Buttons | 1 |  |
-|  | တုံတုံ ငပိတွဲ | Tone Tone shrimp paste set | กะปิต่งต่ง | Dry shelf | pack | Buttons | 1 |  |
 |  | လက်ဖက် | Pickled tea leaves | ใบเมี่ยง | Dry shelf | pack | Buttons | 2 |  |
 |  | ရေနွေးကြမ်းလက်ဖက် | Green tea leaves | ใบชา | Dry shelf | pack | Buttons | 3 |  |
 |  | ထန်းညက် | Palm sugar | น้ำตาลโตนด | Dry shelf | pack | Number | 6 |  |
@@ -98,7 +92,6 @@ From the shop's paper lists. Damian checks it before release; after that everyth
 |  | ဇီး | Jujube | พุทรา | Dry shelf | bottle | Buttons | 4 |  |
 | ? | သစ်ခွ | Orchid | กล้วยไม้ | Dry shelf | pack | Buttons | 4 |  |
 | ? | ကျောက်ပွင့် | Rock moss | สาหร่ายหิน | Dry shelf | pack | Buttons | 1 |  |
-|  | ဒိန်ချဉ် | Yogurt | โยเกิร์ต | Fridge | bottle | Buttons | 1 |  |
 |  | ငါးဖယ် | Featherback fish | ปลากราย | Freezer | kg | Number (ကြော်, အစိမ်း) | 3 |  |
 
 ## Veg
@@ -120,7 +113,6 @@ From the shop's paper lists. Damian checks it before release; after that everyth
 | ? | စမူဆာ | Samosa | ซาโมซ่า | Freezer | pack | ကုန် / နည်း / ရှိ | buy 1 |  |
 | ? | ပဲပြုတ် | Boiled peas | ถั่วต้ม | Fridge | pack | ကုန် / နည်း / ရှိ | buy 1 |  |
 | ? | အိမ်ချက်မုန့်ဟင်းခါး | Homemade mohinga | โมฮิงก่าทำเอง | Fridge | box | ကုန် / နည်း / ရှိ | buy 1 |  |
-| ? | ကုလားပဲ ပြုတ်ပြီးသား | Boiled chickpeas | ถั่วลูกไก่ต้ม | Fridge | pack | ကုန် / နည်း / ရှိ | buy 1 |  |
 
 ## Packaging
 

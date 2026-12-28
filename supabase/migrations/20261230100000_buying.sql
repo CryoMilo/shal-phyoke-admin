@@ -62,16 +62,16 @@ create index buy_rounds_record on public.buy_rounds (record_id);
 create table public.buy_lines (
   round_id uuid not null references public.buy_rounds (id) on delete cascade,
   item_id uuid not null references public.buy_items (id) on delete restrict,
-  counter uuid references public.employees (id) on delete set null,
-  from_name text, -- whose item it was before it was handed over
-  from_reason text check (from_reason in ('off', 'handed', 'sent')),
+  person uuid references public.employees (id) on delete set null, -- whose item it is: they count it and check it when it comes
+  helper uuid references public.employees (id) on delete set null, -- who volunteered to do it this time
   left_parts jsonb,
+  left_qty numeric, -- null for items counted in words
+  buy_name text, -- who said it must be bought for sure
   counted_at timestamptz,
   counted_name text,
   need int not null default 0,
   order_qty int not null default 0,
   bought boolean, -- null: not wanted
-  checker uuid references public.employees (id) on delete set null,
   came_qty int,
   came_at timestamptz,
   came_name text,
@@ -79,8 +79,8 @@ create table public.buy_lines (
   primary key (round_id, item_id)
 );
 create index buy_lines_item on public.buy_lines (item_id);
-create index buy_lines_counter on public.buy_lines (counter);
-create index buy_lines_checker on public.buy_lines (checker);
+create index buy_lines_person on public.buy_lines (person);
+create index buy_lines_helper on public.buy_lines (helper);
 
 -- Emergency orders: everyone here adds something or passes.
 create table public.buy_answers (
@@ -124,6 +124,8 @@ revoke execute on function public.buy_broadcast() from public, anon, authenticat
 create trigger buy_broadcast after insert or update or delete on public.buy_rounds for each statement execute function public.buy_broadcast();
 create trigger buy_broadcast after insert or update or delete on public.buy_lines for each statement execute function public.buy_broadcast();
 create trigger buy_broadcast after insert or update or delete on public.buy_answers for each statement execute function public.buy_broadcast();
+-- Someone is off: their items ask for a volunteer at once.
+create trigger buy_broadcast after insert or update or delete on public.employee_absences for each statement execute function public.buy_broadcast();
 create policy "shop buying: staff receive" on realtime.messages for select to authenticated
   using (realtime.topic() = 'shop:buying' and (select public.is_staff()));
 

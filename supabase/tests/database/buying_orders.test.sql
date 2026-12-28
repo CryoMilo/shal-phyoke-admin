@@ -1,7 +1,7 @@
 -- Buying system: counts, what to buy, orders, arrivals, payments, emergency orders and what Telegram is told.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(86);
+select plan(95);
 
 insert into auth.users (id, email) select ('bd000000-0000-0000-0000-00000000000' || n)::uuid, 'b' || n || '@local.test' from unnest(array[1,2,3,9]) n;
 insert into public.employees (id, name, phone, salary, is_active) select ('be000000-0000-0000-0000-00000000000' || n)::uuid, 'Zz ' || n, n::text, 1, true from generate_series(1, 4) n;
@@ -82,6 +82,21 @@ select pg_temp.who(1);
 select lives_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('egg', '90'))$$, 'a count can be corrected');
 select is((pg_temp.ln('Veg', 'egg')).need, 2, 'and changes what to buy');
 select is(pg_temp.told('buy_ready'), 1, 'without telling again');
+create function pg_temp.bl(p text, k text) returns text language sql as $$ select l ->> k from jsonb_array_elements(public.buy_board() -> 'rounds') r, jsonb_array_elements(r -> 'lines') l where r ->> 'vendor' = 'Veg' and l ->> 'en' = p $$;
+create function pg_temp.lows() returns text language sql as $$ select string_agg(i.name_en, ',' order by i.position) from jsonb_array_elements(public.buy_board() -> 'low') x join public.buy_items i on i.id::text = x ->> 'item' $$;
+select pg_temp.who(2);
+select lives_ok($$select public.buy_save_count(pg_temp.r('Veg'), jsonb_set(pg_temp.c('oil', '2+'), '{0,buy}', 'true'))$$, 'enough left, but buy it for sure');
+select is((pg_temp.ln('Veg', 'oil')).need, 1, 'at least one');
+select is(public.buy_mine() #>> '{rounds,0,lines,0,buy}', 'true', 'my list remembers it');
+select is(public.buy_mine() #>> '{items,0,left_parts,0}', '2+', 'my items show the last count');
+select pg_temp.who(9, 'admin');
+select is(concat(pg_temp.bl('oil', 'buy_name'), pg_temp.bl('oil', 'low')), 'Zz 2false', 'the admin sees who said so, and that it is not low');
+select is(concat(pg_temp.bl('leg', 'low'), pg_temp.bl('egg', 'low'), pg_temp.bl('salt', 'low')), 'truetruetrue', 'below what is kept, or out: low');
+select is(pg_temp.lows(), 'leg,egg,salt', 'and in the item list');
+select pg_temp.who(2);
+select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('oil', '2+'));
+select is(concat((pg_temp.ln('Veg', 'oil')).need, (pg_temp.ln('Veg', 'oil')).buy_name), '0', 'taken off again');
+select pg_temp.who(1);
 
 -- ── Ordering ──
 select throws_ok($$select public.buy_order(pg_temp.r('Veg'), pg_temp.bought('Veg'), now())$$, '42501', null, 'staff cannot order');
@@ -104,9 +119,13 @@ select pg_temp.who(1);
 select is(jsonb_array_length(public.buy_mine() -> 'arrivals'), 0, 'nothing to check before the arrival day');
 select pg_temp.back('Veg', 0);
 select is((select string_agg(l ->> 'my' || (l ->> 'ordered'), ',') from jsonb_array_elements(public.buy_mine() #> '{arrivals,0,lines}') l), 'က10,ခ2', 'on the day: my items and amounts');
-select throws_ok($$select public.buy_send_arrival(pg_temp.r('Veg'), pg_temp.e(4))$$, 'P0001', 'Choose someone who is here', 'not to someone outside the team');
 select lives_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('leg'), 'came', 8)))$$, 'I check one');
-select lives_ok($$select public.buy_send_arrival(pg_temp.r('Veg'), pg_temp.e(2))$$, 'and send the rest on');
+select pg_temp.who(9, 'admin');
+select is(pg_temp.lows(), 'egg,salt', 'what arrived is not low any more');
+select pg_temp.who(2);
+select is(public.buy_mine() #>> '{help,0,people,0,free}', '1', 'one is left to check');
+select lives_ok($$select public.buy_volunteer(pg_temp.r('Veg'), pg_temp.e(1))$$, 'someone volunteers for it');
+select pg_temp.who(1);
 select is(jsonb_array_length(public.buy_mine() -> 'arrivals'), 0, 'mine is empty');
 select throws_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('egg'), 'came', 2)))$$, '42501', null, 'it is no longer mine');
 select pg_temp.who(9, 'admin');

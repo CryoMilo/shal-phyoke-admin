@@ -13,7 +13,7 @@ const PAGES = [
 	["Employees", "/employees", "admin"],
 	["Quick notes", "/quick-note-settings"],
 	["Closing stock", "/closing-stock"],
-	["Stock (counts and arrivals)", "/stock", "staff"],
+	["My items (counts and arrivals)", "/stock", "staff"],
 	["Buying", "/buying", "admin"],
 ];
 

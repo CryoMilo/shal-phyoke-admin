@@ -1,7 +1,7 @@
--- Buying system: when a count opens, who gets handed what, and the speaker.
+-- Buying system: when a count opens, who can volunteer, and the speaker.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(45);
 
 insert into auth.users (id, email) values ('bd000000-0000-0000-0000-000000000001', 'b1@local.test'), ('bd000000-0000-0000-0000-000000000009', 'bboss@local.test');
 insert into public.employees (id, name, phone, salary, is_active)
@@ -50,14 +50,10 @@ select is(pg_temp.rounds('Zz Nobody'), 0, 'nobody has its items: no count');
 select is(pg_temp.rounds('Zz Half'), 0, 'still being shared out: no count yet');
 select is(pg_temp.sounds(), 0, 'no sound in the morning');
 
--- One counted, then an absence filed: only the other four of their five move.
-update public.buy_lines set counted_at = now() where round_id = pg_temp.r('Zz Shop') and item_id = (select id from public.buy_items where name_en = 'zz1');
+-- An absence moves nothing by itself.
 insert into public.employee_absences (employee_id, absence_date, points, status) values (pg_temp.e(1), '2027-01-05', 1, 'approved');
 select public.buy_tick(pg_temp.bkk('2027-01-05 10:00'));
-select is((select count(*)::int from public.buy_lines where round_id = pg_temp.r('Zz Shop') and counter = pg_temp.e(1)), 1, 'the counted item stays theirs');
-select is((select count(*)::int from public.buy_lines where round_id = pg_temp.r('Zz Shop') and from_name = 'Zz 1' and from_reason = 'off'), 4, 'the other four moved, with the reason');
-select ok((select max(n) - min(n) <= 1 from (select count(*) n from public.buy_lines where round_id = pg_temp.r('Zz Shop') and from_reason = 'off' group by counter) x), 'spread evenly');
-select is((select count(*)::int from public.buy_items where employee_id = pg_temp.e(1)), 5, 'the assignment itself does not change');
+select is((select count(*)::int from public.buy_lines where round_id = pg_temp.r('Zz Shop') and person = pg_temp.e(1) and helper is null), 5, 'someone off keeps their items until a volunteer takes them');
 
 select public.buy_tick(pg_temp.bkk('2027-01-05 20:00'));
 select is(pg_temp.sounds(), 1, 'the speaker two hours before');
@@ -71,7 +67,7 @@ select is(pg_temp.sounds(), 2, 'never a third time');
 -- Everyone off: nothing breaks and nothing is lost.
 insert into public.employee_absences (employee_id, absence_date, points, status) select pg_temp.e(n), '2027-01-05', 1, 'approved' from generate_series(2, 4) n;
 select lives_ok($$select public.buy_tick(pg_temp.bkk('2027-01-05 21:59'))$$, 'everyone off is fine');
-select is((select count(*)::int from public.buy_lines where round_id = pg_temp.r('Zz Shop') and counter is not null), 8, 'every item keeps a person');
+select is((select count(*)::int from public.buy_lines where round_id = pg_temp.r('Zz Shop') and person is not null), 8, 'every item keeps a person');
 
 -- Never ordered: the next week's count takes its place.
 select public.buy_tick(pg_temp.bkk('2027-01-12 07:00'));
@@ -92,19 +88,55 @@ delete from public.employee_absences;
 set local role authenticated;
 select pg_temp.who(1);
 select throws_ok($$select public.buy_start((select gen_random_uuid()))$$, '42501', null, 'staff cannot start a count');
-select throws_ok(format('select public.buy_hand_over(%L, %L)', gen_random_uuid(), pg_temp.e(1)), '42501', null, 'nor hand over');
 select pg_temp.who(9, 'admin');
 select lives_ok($$select public.buy_start((select id from public.buy_vendors where name = 'Zz Shop'))$$, 'an admin starts one');
 select throws_ok($$select public.buy_start((select id from public.buy_vendors where name = 'Zz Shop'))$$, 'P0001', 'Already counting', 'not twice');
 select throws_ok($$select public.buy_start((select id from public.buy_vendors where name = 'Zz Nobody'))$$, 'P0001', 'Give its items to someone first', 'not without people');
-select is((public.buy_hand_over(pg_temp.r('Zz Shop'), pg_temp.e(1)) ->> 'moved')::int, 5, 'hands over all five');
-select is((select count(*)::int from public.buy_lines where round_id = pg_temp.r('Zz Shop') and counter = pg_temp.e(1)), 0, 'never back to the same person');
-select is((select count(*)::int from public.buy_lines where round_id = pg_temp.r('Zz Shop') and from_reason = 'handed'), 5, 'with the reason');
-select is((public.buy_hand_over(pg_temp.r('Zz Shop'), pg_temp.e(1)) ->> 'moved')::int, 0, 'nothing left to hand over');
 reset role;
 select is(pg_temp.sounds(), 4, 'the early count and one started by hand ring too');
+
+-- Volunteering. Person 2 has zz6, 1 has zz1 to zz5.
+insert into auth.users (id, email) values ('bd000000-0000-0000-0000-000000000002', 'b2@local.test'), ('bd000000-0000-0000-0000-000000000003', 'b3@local.test');
+insert into public.shop_accounts (id, username, kind, employee_id) values ('bd000000-0000-0000-0000-000000000002', 'bytwo', 'staff', pg_temp.e(2)), ('bd000000-0000-0000-0000-000000000003', 'bythree', 'staff', pg_temp.e(3));
+create function pg_temp.one(p int, k text) returns text language sql security definer as $$
+  select x ->> k from jsonb_array_elements(public.buy_mine() -> 'help') r, jsonb_array_elements(r -> 'people') x where r ->> 'vendor' = 'Zz Shop' and x ->> 'id' = pg_temp.e(p)::text $$;
+create function pg_temp.cnt(n int, v text) returns jsonb language sql security definer as $$ select jsonb_build_array(jsonb_build_object('item', (select id from public.buy_items where name_en = 'zz' || n), 'parts', jsonb_build_array(v))) $$;
+grant execute on all functions in schema pg_temp to authenticated;
+insert into public.employee_absences (employee_id, absence_date, points, status) values (pg_temp.e(1), (now() at time zone 'Asia/Bangkok')::date, 1, 'approved');
+set local role authenticated;
+select pg_temp.who(1);
+select public.buy_save_count(pg_temp.r('Zz Shop'), pg_temp.cnt(1, '5'));
+select pg_temp.who(2);
+select is(pg_temp.one(1, 'free') || pg_temp.one(1, 'off'), '4true', 'four are left, and they are off today');
+select is(pg_temp.one(2, 'free'), null, 'my own items are not in the list');
+select throws_ok($$select public.buy_save_count(pg_temp.r('Zz Shop'), pg_temp.cnt(2, '1'))$$, '42501', null, 'not mine to count before I volunteer');
+select throws_ok($$select public.buy_volunteer(pg_temp.r('Zz Shop'), pg_temp.e(2))$$, 'P0001', 'Bad request', 'not for myself');
+select lives_ok($$select public.buy_volunteer(pg_temp.r('Zz Shop'), pg_temp.e(1))$$, 'I volunteer');
+select is((select count(*)::int from jsonb_array_elements(public.buy_mine() #> '{rounds,0,lines}') l where (l ->> 'helping')::boolean and l ->> 'from_name' = 'Zz 1'), 4, 'their four are on my list');
+select is(pg_temp.one(1, 'free') || pg_temp.one(1, 'mine'), '0true', 'and marked as mine');
+select lives_ok($$select public.buy_save_count(pg_temp.r('Zz Shop'), pg_temp.cnt(2, '1'))$$, 'I count one');
+select pg_temp.who(3);
+select throws_ok($$select public.buy_volunteer(pg_temp.r('Zz Shop'), pg_temp.e(1))$$, 'P0001', 'Someone already did these', 'not taken away from a volunteer');
+select lives_ok($$select public.buy_give_back(pg_temp.r('Zz Shop'), pg_temp.e(1))$$, 'giving back what is not mine');
+select is(pg_temp.one(1, 'helpers'), '["Zz 2"]', 'changes nothing');
+select pg_temp.who(2);
+select public.buy_give_back(pg_temp.r('Zz Shop'), pg_temp.e(1));
+select is(pg_temp.one(1, 'free'), '3', 'given back, except the one I counted');
+select public.buy_volunteer(pg_temp.r('Zz Shop'), pg_temp.e(1));
+reset role;
+insert into public.employee_absences (employee_id, absence_date, points, status) values (pg_temp.e(2), (now() at time zone 'Asia/Bangkok')::date, 1, 'approved');
+set local role authenticated;
+select pg_temp.who(3);
+select is(pg_temp.one(1, 'free'), '3', 'a volunteer who goes off leaves them free again');
+select lives_ok($$select public.buy_volunteer(pg_temp.r('Zz Shop'), pg_temp.e(1))$$, 'so someone else can take them');
+reset role;
+select is((select count(*)::int from public.buy_items where employee_id = pg_temp.e(1)), 5, 'the assignment itself does not change');
 update public.employees set is_active = false where id = pg_temp.e(4);
-select public.buy_tick(now());
-select is((select count(*)::int from public.buy_lines where round_id = pg_temp.r('Zz Shop') and counter = pg_temp.e(4) and counted_at is null), 0, 'someone who left keeps nothing');
+set local role authenticated;
+select is(pg_temp.one(4, 'gone'), 'true', 'someone who left needs a volunteer too');
+select pg_temp.who(9, 'admin');
+select throws_ok($$select public.buy_volunteer(pg_temp.r('Zz Shop'), pg_temp.e(4))$$, 'P0001', 'Bad request', 'an admin counts it instead of volunteering');
+select lives_ok($$select public.buy_save_count(pg_temp.r('Zz Shop'), pg_temp.cnt(8, '5'))$$, 'which works');
+reset role;
 select * from finish();
 rollback;

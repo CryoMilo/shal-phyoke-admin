@@ -8,8 +8,8 @@ const { h, write } = vi.hoisted(() => {
 });
 vi.mock("../../queries/buying", () => ({
 	useBoard: () => ({ data: h.board, refetch: vi.fn() }), useBuyItems: () => ({ data: h.items, refetch: vi.fn() }), useBuyVendors: () => ({ data: h.vendors, refetch: vi.fn() }),
-	useEmergency: () => ({ data: undefined }), useAddEmergency: write("x"), usePassEmergency: write("x"), useEmergencyQty: write("x"), useMine: () => ({}), useSendArrival: write("x"),
-	useStartCount: write("start"), useHandOver: write("hand"), useOrderRound: write("order"), useCloseRound: write("close"), usePayRound: write("pay"), useSaveArrival: write("arrive"),
+	useEmergency: () => ({ data: undefined }), useAddEmergency: write("x"), usePassEmergency: write("x"), useEmergencyQty: write("x"), useMine: () => ({}), useGiveBack: write("x"), useSaveCount: write("count"),
+	useStartCount: write("start"), useOrderRound: write("order"), useCloseRound: write("close"), usePayRound: write("pay"), useSaveArrival: write("arrive"),
 	useSaveItem: write("saveItem"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"),
 }));
 vi.mock("../../queries/employees", () => ({ useStaffDirectory: () => ({ data: [{ id: "p1", name: "Su Su", is_active: true }, { id: "p2", name: "Ko Min", is_active: true }, { id: "p3", name: "Gone", is_active: false }] }) }));
@@ -19,8 +19,9 @@ import Buying from "../Buying";
 import { VendorPage } from "../../components/buying/VendorPage";
 
 const button = (name) => screen.getByRole("button", { name });
-const line = (x) => ({ item: x.en, my: x.en, th: `th-${x.en}`, unit: "kg", buy_unit: "kg", kind: "num", parts: null, left_parts: ["1"], need: 2, order_qty: 0, bought: null, came_qty: null, added_name: null, missed: false, ...x });
-const round = (x) => ({ id: "r1", vendor_id: "v1", vendor: "Makro", emergency: false, by_message: false, lang: "th", intro: "Hello", category: "Makro", state: "ready", order_on: "2027-01-06", order_at: "09:00", arrives_at: null, arrived_at: null, missing: 0, people: [], off: [], lines: [line({ en: "Oil" }), line({ en: "Salt", missed: true }), line({ en: "Rice", need: 0 })], ...x });
+const line = (x) => ({ item: x.en, my: x.en, th: `th-${x.en}`, unit: "kg", buy_unit: "kg", kind: "num", parts: null, left_parts: ["1"], need: 2, order_qty: 0, bought: null, came_qty: null, added_name: null, missed: false, target: 3, place: "Fridge", person: "p1", counted: true, buy_name: null, low: true, ...x });
+const round = (x) => ({ id: "r1", vendor_id: "v1", vendor: "Makro", emergency: false, by_message: false, lang: "th", intro: "Hello", category: "Makro", state: "ready", order_on: "2027-01-06", order_at: "09:00", arrives_at: null, arrived_at: null, missing: 0, people: [], lines: [line({ en: "Oil" }), line({ en: "Salt", missed: true }), line({ en: "Rice", need: 0, low: false })], ...x });
+const who = (x) => ({ items: 1, open: x.done ? 0 : 1, free: x.done ? 0 : 1, done: false, off: false, gone: false, helpers: [], ...x });
 const show = (r) => { h.board = { vendors: [{ id: "v1", name: "Makro", next_order: "2027-01-06", order_at: "09:00" }], rounds: r ? [r] : [] }; h.id = r?.id ?? "v1"; return render(<VendorPage />); };
 const item = (x) => ({ name_my: x.id, name_en: x.id, name_th: x.id, vendor_id: "v1", employee_id: "p1", place: "Fridge", unit: "kg", buy_unit: null, pack_size: 1, kind: "num", target: 5, usual_qty: 1, parts: null, emergency: false, position: 1, ...x });
 const vendor = (x) => ({ id: "v1", name: "Makro", days: [3, 6], order_at: "09:00:00", count_by: "22:00:00", days_before: 1, by_message: false, lang: "my", intro: "", emergency: false, position: 1, ...x });
@@ -29,7 +30,7 @@ beforeEach(() => {
 	localStorage.clear();
 	window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
 	window.confirm = vi.fn(() => true);
-	for (const k of ["x", "start", "hand", "order", "close", "pay", "arrive", "saveItem", "saveVendor", "deleteVendor", "assign", "copy"]) h[k] = vi.fn(async () => {});
+	for (const k of ["x", "start", "count", "order", "close", "pay", "arrive", "saveItem", "saveVendor", "deleteVendor", "assign", "copy"]) h[k] = vi.fn(async () => {});
 	h.go = vi.fn();
 	h.items = [item({ id: "egg" }), item({ id: "milk", employee_id: "p2" }), item({ id: "herb", vendor_id: null })];
 	h.vendors = [vendor({}), vendor({ id: "v2", name: "Veg", by_message: true, days: [], position: 2 }), vendor({ id: "ve", name: "Emergency", emergency: true, position: 9 })];
@@ -45,6 +46,7 @@ describe("Overview", () => {
 		};
 		render(<Buying />);
 		expect(screen.getByText("Waiting for 1 of 2 staff")).toBeTruthy();
+		expect(screen.getByText(/2 items so far/)).toBeTruthy();
 		expect(screen.getByText(/^Arrived \d\d:\d\d, 1 item missing$/)).toBeTruthy();
 		expect(screen.getByText("Order Mon 6 Jan 10:00")).toBeTruthy();
 		expect(screen.getAllByText("Makro")).toHaveLength(1);
@@ -83,14 +85,26 @@ describe("Overview", () => {
 });
 
 describe("One vendor", () => {
-	it("no order until everyone counted; hand over says who got them", async () => {
-		h.hand = vi.fn(async () => ({ moved: 4, to: ["Aye", "Hla"] }));
-		show(round({ state: "counting", people: [{ id: "p1", name: "Su Su", items: 4, done: false }, { id: "p2", name: "Ko Min", items: 1, done: true }], off: [{ name: "Nilar", to: ["Su Su"] }] }));
-		expect(button("Waiting for Su Su").disabled).toBe(true);
-		expect(screen.getByText("Nilar is off today. Items went to Su Su.")).toBeTruthy();
-		fireEvent.click(button("Hand over Su Su's items"));
-		expect(await screen.findByText("Su Su's 4 items went to Aye and Hla.")).toBeTruthy();
-		expect(h.hand).toHaveBeenCalledWith({ round: "r1", employee: "p1" });
+	it("no order until everyone counted; an admin can count for someone", async () => {
+		show(round({
+			state: "counting",
+			people: [who({ id: "p1", name: "Su Su", off: true }), who({ id: "p2", name: "Ko Min", done: true }), who({ id: "p3", name: "Nilar", off: true, free: 0, helpers: ["Ko Min"] })],
+			lines: [line({ en: "Oil", counted: false, left_parts: null, low: false }), line({ en: "Salt", person: "p2" })],
+		}));
+		expect(button("Waiting for 2 staff").disabled).toBe(true);
+		expect(screen.getByText("Off today, 1 item left to count")).toBeTruthy();
+		expect(screen.getByText("Off today, Ko Min volunteered")).toBeTruthy();
+		expect(within(screen.getByText("Low so far").parentElement).getByText("1 left, keep 3 kg")).toBeTruthy();
+		fireEvent.click(button("Count Su Su's items"));
+		fireEvent.change(screen.getByLabelText("Oil left"), { target: { value: "2" } });
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(h.count).toHaveBeenCalledWith({ round: "r1", counts: [{ item: "Oil", parts: ["2"], buy: false }] }));
+	});
+	it("what staff say to buy comes before what is low", () => {
+		show(round({ lines: [line({ en: "Oil" }), line({ en: "Tissue", low: false, buy_name: "Aye", left_parts: ["2+"] }), line({ en: "Egg", buy_name: "Su Su" })] }));
+		expect(screen.getAllByRole("heading", { level: 3 }).map((x) => x.textContent)).toEqual(["Staff say buy", "Low, below what you keep"]);
+		expect(screen.getByText("Aye says buy, 2+ left")).toBeTruthy();
+		expect(screen.getByText("Su Su says buy")).toBeTruthy();
 	});
 	it("tick list: missed first, unticked are kept for next time", async () => {
 		show(round());
@@ -126,8 +140,8 @@ describe("One vendor", () => {
 		expect(h.close).toHaveBeenCalledWith("r1");
 	});
 	it("ordered: who hasn't checked, and the admin can check it", () => {
-		show(round({ state: "ordered", arrives_at: "2027-01-07T03:00:00Z", people: [{ id: "p1", name: "Su Su", items: 1, done: false }], lines: [line({ en: "Oil", order_qty: 2 })] }));
-		expect(button("Hand over Su Su's items")).toBeTruthy();
+		show(round({ state: "ordered", arrives_at: "2027-01-07T03:00:00Z", people: [who({ id: "p1", name: "Su Su" })], lines: [line({ en: "Oil", order_qty: 2 })] }));
+		expect(screen.getByText("1 item left to check")).toBeTruthy();
 		fireEvent.click(button("Check it yourself"));
 		fireEvent.click(screen.getByRole("checkbox", { name: "Came: Oil" }));
 		fireEvent.click(button("Save"));
@@ -144,6 +158,14 @@ describe("One vendor", () => {
 
 const tab = (name) => { render(<Buying />); fireEvent.click(screen.getByRole("radio", { name })); };
 describe("Items", () => {
+	it("low ones first, with their own filter", () => {
+		h.board.low = [{ item: "milk", left_parts: ["2"] }];
+		tab("Items");
+		expect(screen.getAllByRole("listitem").map((x) => x.querySelector("b").textContent)).toEqual(["milk", "egg", "herb"]);
+		expect(screen.getByText("2 left, keep 5 kg")).toBeTruthy();
+		fireEvent.click(button("Low, 1"));
+		expect(screen.getAllByRole("listitem")).toHaveLength(1);
+	});
 	it("a new item needs three names, a unit and a person", async () => {
 		tab("Items");
 		fireEvent.click(button("Add item"));

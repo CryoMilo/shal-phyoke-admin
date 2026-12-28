@@ -4,11 +4,12 @@ import { run } from "./client";
 // The buying system (docs/overhaul/2026-12-29-buying-system-design.md). Staff only go through the functions.
 const call = (name, args) => run(supabase.rpc(name, args));
 
-// { me, rounds, arrivals, emergency, coming, people }: what this person has to do.
+// { me, rounds, arrivals, emergency, coming, items, help }: what this person has to do, has, and can volunteer for.
 export const getMine = () => call("buy_mine");
 export const saveCount = ({ round, counts }) => call("buy_save_count", { p_round: round, p_counts: counts });
 export const saveArrival = ({ round, lines }) => call("buy_save_arrival", { p_round: round, p_lines: lines });
-export const sendArrival = ({ round, to }) => call("buy_send_arrival", { p_round: round, p_to: to });
+export const volunteer = ({ round, person }) => call("buy_volunteer", { p_round: round, p_person: person });
+export const giveBack = ({ round, person }) => call("buy_give_back", { p_round: round, p_person: person });
 
 // { id, state, me, items, people, choices }; id is null when none is open.
 export const getEmergency = () => call("buy_emergency");
@@ -19,7 +20,6 @@ export const passEmergency = (people) => call("buy_emergency_pass", { p_people: 
 // Admins only from here.
 export const getBoard = () => call("buy_board");
 export const startCount = (vendor) => call("buy_start", { p_vendor: vendor });
-export const handOver = ({ round, employee }) => call("buy_hand_over", { p_round: round, p_employee: employee });
 export const orderRound = ({ round, lines, arrives }) => call("buy_order", { p_round: round, p_lines: lines, p_arrives: arrives });
 export const closeRound = (round) => call("buy_close", { p_round: round });
 export const payRound = ({ round, amount, how, due }) => call("buy_pay", { p_round: round, p_amount: amount, p_how: how, p_due: due ?? null });

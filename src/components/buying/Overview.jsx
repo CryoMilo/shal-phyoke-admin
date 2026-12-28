@@ -2,9 +2,28 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useBuyItems } from "../../queries/buying";
 import { arrivedText, nextText, plural, whenText } from "./buyingLogic";
-import { H3, card } from "./parts";
+import { H3, Low, card } from "./parts";
 import { PaySheet } from "./PaySheet";
 import { TapRow } from "./TapRow";
+
+// Under a count or an order: what is below the amount kept, and what staff want anyway.
+const Flags = ({ round }) => {
+	const low = round.lines.filter((l) => l.low).length;
+	const want = round.state === "ready" ? round.lines.filter((l) => l.buy_name && !l.low).length : 0;
+	if (!low && !want) return null;
+	return (
+		<span className="flex flex-wrap items-center gap-x-1.5">
+			{low > 0 && (
+				<>
+					<Low />
+					{plural(low)}
+					{round.state === "counting" ? " so far" : want ? ", " : ""}
+				</>
+			)}
+			{want > 0 && (low ? `staff want ${want} more` : `Staff want ${plural(want)}`)}
+		</span>
+	);
+};
 
 const OPEN = ["counting", "ready", "arrived"];
 
@@ -33,7 +52,12 @@ export const Overview = ({ board }) => {
 			<TapRow
 				key={r.id}
 				title={r.vendor}
-				sub={ready ? `Everyone ${r.emergency ? "answered" : "counted"}. Ready to order` : `Waiting for ${waiting} of ${people.length} staff`}
+				sub={
+					<>
+						{ready ? `Everyone ${r.emergency ? "answered" : "counted"}. Ready to order` : `Waiting for ${waiting} of ${people.length} staff`}
+						<Flags round={r} />
+					</>
+				}
 				right={ready ? "Order" : ""}
 				strong={ready}
 				onClick={() => open(r.id)}

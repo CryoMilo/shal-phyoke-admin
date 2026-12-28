@@ -1675,3 +1675,7 @@ Damian noticed the item form had no unit field and asked for it in the build, th
 ## 2026-12-29: volunteering instead of handing over
 
 Damian finds volunteering makes more sense than handing items over, for both counting and arrivals, and wants hand-over gone. Staff should be able to mark an item as a sure buy while counting, admins should see what is below the amount to keep, and staff should find their own items in the sidebar and start emergency orders there. I drew it first; nothing is built yet. The open point I raised: with hand-over gone, an absent person's items wait for a volunteer or an admin.
+
+## 2026-12-29: volunteering built
+
+Damian approved the mockup and took eight unused items off the list. I built it as drawn: staff volunteer for counts and arrivals, mark sure buys, and start emergency orders from My items; admins see what is low and can count for someone. My own calls: an arrival goes back to the item's own person, a saved count can be reopened from My items, and a volunteer who goes off frees the items again. Not merged or released yet.

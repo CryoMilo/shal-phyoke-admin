@@ -1,18 +1,19 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Check, Shuffle } from "lucide-react";
-import { useBoard, useBuyItems, useCloseRound, useHandOver, useOrderRound, useStartCount } from "../../queries/buying";
+import { Check } from "lucide-react";
+import { useBoard, useBuyItems, useCloseRound, useOrderRound, useStartCount } from "../../queries/buying";
 import { useStaffDirectory } from "../../queries/employees";
 import { Button } from "../ui/Button";
 import { ErrorState } from "../ui/ErrorState";
 import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
 import { ArrivalForm } from "./ArrivalPage";
+import { CountForm } from "./CountPage";
 import { EmergencyPage } from "./EmergencyPage";
 import { ArrivesSheet, MessageSheet } from "./OrderSheets";
 import { PaySheet } from "./PaySheet";
-import { amount, arrivedText, leftText, messageFor, names, nextText, plural, whenText } from "./buyingLogic";
-import { Bar, Empty, H3, Head, TickRow, card, listRow } from "./parts";
+import { amount, arrivedText, leftText, messageFor, nextText, personText, plural, whenText } from "./buyingLogic";
+import { Bar, Empty, H3, Head, LowLine, TickRow, card, listRow } from "./parts";
 import { useDraft } from "./useDraft";
 
 const ItemList = ({ rows }) => (
@@ -45,67 +46,81 @@ const Idle = ({ vendor }) => {
 	);
 };
 
-// Who has counted (or checked what arrived), with a random handover for anyone who hasn't.
-const People = ({ round, word }) => {
-	const hand = useHandOver();
-	const [said, setSaid] = useState("");
-	const handOver = (p) =>
-		hand.mutate(
-			{ round: round.id, employee: p.id },
-			{ onSuccess: ({ moved, to }) => setSaid(moved ? `${p.name}'s ${plural(moved)} went to ${names(to)}.` : "Nobody else is here to take them.") },
-		);
-	return (
-		<>
-			{said && (
-				<p className="mx-1 mb-3 text-sm text-muted" role="status">
-					{said}
-				</p>
-			)}
-			<ul className={card}>
-				{round.people.map((p) => (
-					<li key={p.id ?? "none"} className={`flex min-h-16 items-center gap-3 px-4 py-2 ${listRow}`}>
-						<span className="min-w-0 flex-1">
-							<b className="block text-base font-semibold">{p.name}</b>
-							<span className="block text-sm text-muted">
-								{plural(p.items)}
-								{p.done ? "" : `, not ${word} yet`}
-							</span>
-						</span>
-						{p.done ? (
-							<Check className="size-6 flex-none text-success" aria-label={word === "counted" ? "Counted" : "Checked"} />
-						) : (
-							<button
-								type="button"
-								aria-label={`Hand over ${p.name}'s items`}
-								disabled={hand.isPending}
-								onClick={() => handOver(p)}
-								className="press flex h-11 flex-none items-center gap-2 rounded-field bg-base-200 px-3 text-[15px] font-semibold">
-								<Shuffle className="size-4" aria-hidden />
-								Hand over
-							</button>
-						)}
-					</li>
-				))}
-			</ul>
-			{round.off.map((o) => (
-				<p key={o.name} className="mx-1 mt-3 text-sm text-muted">
-					{o.name} is off today. Items went to {names(o.to)}.
-				</p>
-			))}
-		</>
-	);
-};
+// Who has counted (or checked what arrived), and who volunteered. onCount: an admin counts it for them.
+const People = ({ round, word, onCount }) => (
+	<ul className={card}>
+		{round.people.map((p) => (
+			<li key={p.id ?? "none"} className={`flex min-h-16 items-center gap-3 px-4 py-2 ${listRow}`}>
+				<span className="min-w-0 flex-1">
+					<b className="block text-base font-semibold">{p.name}</b>
+					<span className="block text-sm text-muted">{personText(p, word)}</span>
+				</span>
+				{p.done ? (
+					<Check className="size-6 flex-none text-success" aria-label={word === "count" ? "Counted" : "Checked"} />
+				) : (
+					onCount && (
+						<button type="button" aria-label={`Count ${p.name}'s items`} onClick={() => onCount(p)} className="press h-11 flex-none rounded-field bg-base-200 px-3 text-[15px] font-semibold">
+							Count it
+						</button>
+					)
+				)}
+			</li>
+		))}
+	</ul>
+);
 
 const Counting = ({ round }) => {
+	const [person, setPerson] = useState(null); // whose items the admin is counting
 	const waiting = round.people.filter((p) => !p.done);
+	const low = round.lines.filter((l) => l.low);
+	const theirs = person ? round.lines.filter((l) => l.person === person.id && !l.counted) : [];
+	if (theirs.length)
+		return (
+			<>
+				<p className="mx-auto mb-3 max-w-xl px-1 text-sm text-muted">
+					{person.name}&apos;s items.{" "}
+					<button type="button" onClick={() => setPerson(null)} className="press -my-3 py-3 underline underline-offset-4">
+						Go back
+					</button>
+				</p>
+				<CountForm round={round.id} lines={theirs.map((l) => ({ ...l, buy: Boolean(l.buy_name) }))} onDone={() => setPerson(null)} />
+			</>
+		);
 	return (
 		<div className="mx-auto max-w-xl pb-24">
 			<Head title={round.vendor} sub={`Order ${whenText(`${round.order_on}T${round.order_at}:00+07:00`)}`} right={`${round.people.length - waiting.length} of ${round.people.length} counted`} />
-			<People round={round} word="counted" />
+			<People round={round} word="count" onCount={setPerson} />
+			{low.length > 0 && (
+				<section className="mt-5">
+					<H3>Low so far</H3>
+					<ul className={card}>
+						{low.map((l) => (
+							<li key={l.item} className={`px-4 py-2 ${listRow}`}>
+								<b className="block text-base font-semibold leading-[1.7]">{l.my}</b>
+								<span className="text-sm text-muted">
+									<LowLine line={l} />
+								</span>
+							</li>
+						))}
+					</ul>
+				</section>
+			)}
 			<Bar>
 				<Button disabled>Waiting for {waiting.length === 1 ? waiting[0].name : `${waiting.length} staff`}</Button>
 			</Bar>
 		</div>
+	);
+};
+
+// Why it is on the list: who asked for it, and what is left.
+const Why = ({ line, mark }) => {
+	if (!line.buy_name) return line.low ? <LowLine line={line} mark={mark} /> : leftText(line);
+	if (!line.low) return [`${line.buy_name} says buy`, leftText(line)].join(", ");
+	return (
+		<>
+			{line.buy_name} says buy
+			<LowLine line={line} />
+		</>
 	);
 };
 
@@ -126,13 +141,17 @@ const Ready = ({ round, onDone }) => {
 	const save = (arrives) =>
 		order.mutate({ round: round.id, arrives, lines: list.map((l) => ({ item: l.item, qty: l.qty, bought: own ? l.done : l.qty > 0 })) }, finish);
 	const closeRound = () => close.mutate(round.id, finish);
+	// Emergency items are added by name, never counted. Everything else is here because staff said so or it is low.
+	const reasons = (some) =>
+		round.emergency
+			? [["To buy", some]]
+			: [
+					["Staff say buy", some.filter((l) => l.buy_name)],
+					["Low, below what you keep", some.filter((l) => !l.buy_name)],
+				];
 	const sections = own
-		? [
-				["Missed on the last trip", rest.filter((l) => l.missed)],
-				["To buy", rest.filter((l) => !l.missed)],
-				["Bought", list.filter((l) => l.done)],
-			]
-		: [["To order", list]];
+		? [["Missed on the last trip", rest.filter((l) => l.missed)], ...reasons(rest.filter((l) => !l.missed)), ["Bought", list.filter((l) => l.done)]]
+		: reasons(list);
 
 	return (
 		<div className="mx-auto max-w-xl pb-24">
@@ -153,7 +172,7 @@ const Ready = ({ round, onDone }) => {
 										key={l.item}
 										tick={own}
 										name={l.my}
-										sub={round.emergency ? `Added by ${l.added_name}` : leftText(l)}
+										sub={round.emergency ? `Added by ${l.added_name}` : <Why line={l} mark={!title.startsWith("Low")} />}
 										label="Bought"
 										qty={l.qty}
 										unit={l.buy_unit}
@@ -208,7 +227,7 @@ const OnTheWay = ({ round, onDone }) => {
 			<Head title={round.vendor} sub={arrived ? arrivedText(round) : `Arrives ${whenText(round.arrives_at)}`} right={plural(lines.length)} />
 			{!arrived && (
 				<section className="mb-5">
-					<People round={round} word="checked" />
+					<People round={round} word="check" />
 				</section>
 			)}
 			<H3>Ordered</H3>

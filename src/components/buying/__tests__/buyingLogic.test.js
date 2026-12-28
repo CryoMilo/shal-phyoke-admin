@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answered, arrivalLines, cleanNumber, countDiff, dayText, dueText, kindOf, leftText, matches, messageFor, shareEvenly, staffCards, stepsFor } from "../buyingLogic";
+import { answered, arrivalLines, cleanNumber, countDiff, dayText, dueText, kindOf, lastText, leftText, lowText, matches, messageFor, personText, shareEvenly, staffCards, stepsFor } from "../buyingLogic";
 
 const NOW = new Date("2027-01-05T03:00:00Z"); // Tuesday 10:00 in Bangkok
 
@@ -36,7 +36,29 @@ describe("counting", () => {
 			{ item: "b", counted: true, left_parts: ["5"] },
 			{ item: "c", counted: false, left_parts: null },
 		];
-		expect(countDiff(lines, { b: ["6."], c: ["1/2"] })).toEqual([{ item: "b", parts: ["6"] }, { item: "c", parts: ["1/2"] }]);
+		expect(countDiff(lines, { b: ["6."], c: ["1/2"] })).toEqual([{ item: "b", parts: ["6"], buy: false }, { item: "c", parts: ["1/2"], buy: false }]);
+	});
+	it("Buy switched on or off is a change by itself", () => {
+		const lines = [{ item: "a", counted: true, left_parts: ["5"], buy: false }, { item: "b", counted: true, left_parts: ["5"], buy: true }, { item: "c", counted: true, left_parts: ["5"], buy: true }];
+		expect(countDiff(lines, { "buy a": { on: true }, "buy b": { on: false } })).toEqual([{ item: "a", parts: ["5"], buy: true }, { item: "b", parts: ["5"], buy: false }]);
+	});
+	it("the last count, and what is low", () => {
+		const l = { kind: "num", unit: "pack", target: 3, parts: null };
+		expect(lastText({ ...l, left_parts: null })).toBe("Not counted yet");
+		expect(lastText({ ...l, left_parts: ["1/2"] })).toBe("1/2 pack at the last count");
+		expect(lastText({ ...l, left_parts: ["2+"] })).toBe("2+ packs at the last count");
+		expect(lastText({ ...l, left_parts: ["5", "7"], parts: ["a", "b"] })).toBe("12 packs at the last count");
+		expect(lastText({ ...l, left_parts: ["0"] })).toBe("ကုန် at the last count");
+		expect(lowText({ ...l, left_parts: ["1"] })).toBe("1 left, keep 3 packs");
+		expect(lowText({ ...l, kind: "words", left_parts: ["low"] })).toBe("နည်း");
+	});
+	it("one person's part", () => {
+		const p = { id: "p", items: 3, open: 2, free: 2, helpers: [], off: false, gone: false };
+		expect(personText(p, "count")).toBe("2 items left to count");
+		expect(personText({ ...p, off: true, free: 0, helpers: ["Su Su"] }, "count")).toBe("Off today, Su Su volunteered");
+		expect(personText({ ...p, gone: true }, "check")).toBe("No longer here, 2 items left to check");
+		expect(personText({ ...p, id: null, gone: true }, "count")).toBe("2 items left to count");
+		expect(personText({ ...p, open: 0, free: 0, off: true }, "count")).toBe("3 items");
 	});
 	it("says what is left", () => {
 		expect(leftText({ kind: "num", left_parts: ["5", "0"], parts: ["နှပ်ပြီး", "ရိုးရိုး"] })).toBe("5 left (5 နှပ်ပြီး)");
@@ -95,30 +117,36 @@ describe("shareEvenly", () => {
 });
 
 describe("staffCards", () => {
-	const line = (x) => ({ item: Math.random(), counted: false, from_name: null, from_reason: null, ...x });
+	const line = (x) => ({ item: Math.random(), counted: false, ...x });
+	const who = (x) => ({ id: x.name, off: false, gone: false, free: 2, ...x });
 	const mine = {
 		emergency: { names: ["ဆီ"], open: true },
-		rounds: [{ id: "r1", vendor: "Makro", count_by: "2027-01-05T15:00:00Z", lines: [line(), line(), line({ counted: true }), line({ from_name: "Nilar", from_reason: "off" })] }],
+		rounds: [{ id: "r1", vendor: "Makro", count_by: "2027-01-05T15:00:00Z", lines: [line(), line(), line({ counted: true })] }],
 		arrivals: [{ round: "r2", vendor: "Veg", arrives_at: "2027-01-05T07:00:00Z", lines: [{}, {}] }],
+		help: [{ people: [who({ name: "Nilar", off: true }), who({ name: "Ko Min" })] }],
 	};
-	it("emergency, count, handed over, arrival, in that order", () => {
+	it("emergency, count, volunteer, arrival, in that order", () => {
 		expect(staffCards(mine, "/orders", NOW).map((c) => [c.kind, c.title, c.sub, c.to])).toEqual([
 			["emergency", "ဆီ ran out", "Add what you need too, or pass", "/stock/emergency"],
 			["count", "Count for Makro", "2 items, today before 22:00", "/stock/count/r1"],
-			["handed", "1 more item for you", "Nilar is off today", "/stock/count/r1"],
+			["help", "Nilar is off today", "2 items need a volunteer", "/stock/volunteer"],
 			["arrival", "Veg arrives today, 14:00", "Check your 2 items when it comes", "/stock/arrival/r2"],
 		]);
 	});
-	it("not on the page it opens", () => {
-		expect(staffCards(mine, "/stock/count/r1", NOW).map((c) => c.kind)).toEqual(["emergency", "arrival"]);
-		expect(staffCards(mine, "/stock/emergency", NOW).map((c) => c.kind)).not.toContain("emergency");
+	it("not on the page it opens, and no arrival while counting or volunteering", () => {
+		expect(staffCards(mine, "/stock/count/r1", NOW).map((c) => c.kind)).toEqual(["emergency", "help"]);
+		expect(staffCards(mine, "/stock/volunteer", NOW).map((c) => c.kind)).toEqual(["emergency", "count"]);
+		expect(staffCards(mine, "/stock/arrival/r2", NOW).map((c) => c.kind)).toEqual(["emergency", "count", "help"]);
 	});
-	it("says who sent it when it wasn't an absence", () => {
-		const handed = { ...mine, rounds: [{ ...mine.rounds[0], lines: [line({ from_name: "Nilar", from_reason: "handed" }), line({ from_name: "Su", from_reason: "off" })] }] };
-		expect(staffCards(handed, "/", NOW).filter((c) => c.kind === "handed").map((c) => c.sub)).toEqual(["From Nilar and Su"]);
+	const help = (...people) => staffCards({ ...mine, help: [{ people }] }, "/", NOW).filter((c) => c.kind === "help").map((c) => [c.title, c.sub]);
+	it("asks for a volunteer only for people who are away, until someone has taken it", () => {
+		expect(help(who({ name: "Ko Min" }), who({ name: "Nilar", off: true, free: 0 }))).toEqual([]);
+		expect(help(who({ name: "Nilar", off: true, free: 1 }))).toEqual([["Nilar is off today", "1 item needs a volunteer"]]);
+		expect(help(who({ name: "Nilar", off: true }), who({ name: "Su", off: true }))).toEqual([["Nilar and Su are off today", "4 items need a volunteer"]]);
+		expect(help(who({ name: "Nobody", gone: true }))).toEqual([["Some items have nobody", "2 items need a volunteer"]]);
 	});
 	it("nothing once counted, answered and checked", () => {
-		expect(staffCards({ emergency: { names: [], open: false }, rounds: [{ ...mine.rounds[0], lines: [line({ counted: true })] }], arrivals: [] }, "/", NOW)).toEqual([]);
+		expect(staffCards({ emergency: { names: [], open: false }, rounds: [{ ...mine.rounds[0], lines: [line({ counted: true })] }], arrivals: [], help: [] }, "/", NOW)).toEqual([]);
 		expect(staffCards(undefined, "/", NOW)).toEqual([]);
 	});
 });

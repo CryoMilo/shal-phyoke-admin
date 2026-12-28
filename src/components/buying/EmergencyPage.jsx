@@ -94,6 +94,6 @@ export const EmergencyPage = ({ home }) => {
 };
 
 export const StaffEmergencyPage = () => {
-	useShellHeader({ backTo: "/stock", backLabel: "Stock", title: "Emergency" });
+	useShellHeader({ backTo: "/stock", backLabel: "My items", title: "Emergency" });
 	return <EmergencyPage home="/stock" />;
 };
