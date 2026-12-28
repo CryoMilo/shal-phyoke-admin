@@ -1,11 +1,13 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useSaveClosing } from "../../queries/closing";
 import { showToast } from "../../utils/toastUtils";
 import { Button } from "../ui/Button";
 import { Segmented } from "../ui/Segmented";
-import { STATES, amountOf, dayLabel, draftOf, isPot, linesOf, missing, savedLine } from "./closingLogic";
+import { STATES, amountOf, dayLabel, draftOf, fractionOf, isPot, linesOf, missing, savedLine, withFraction } from "./closingLogic";
 import { PotSheet } from "./PotSheet";
+
+const FRACTIONS = ["1/4", "1/3", "1/2", "2/3", "3/4"];
 
 const CHOICES = [
 	{ value: "out", label: STATES.out },
@@ -13,11 +15,20 @@ const CHOICES = [
 ];
 
 // onPot: opens the pot, for items counted in pots.
-const FillRow = ({ item, line, onChange, onPot, rowRef }) => {
+const FillRow = ({ item, line, onChange, onPot, typing, onType, rowRef }) => {
 	const pick = (state) => {
 		if (!isPot(item)) return onChange({ ...line, state });
 		return state === "left" ? onPot() : onChange({ state });
 	};
+	const fractions = useRef(null);
+	// The keypad opens after the row does: bring the row above it.
+	useEffect(() => {
+		const vv = window.visualViewport;
+		if (!typing || !vv) return;
+		const show = () => fractions.current?.scrollIntoView?.({ block: "nearest" });
+		vv.addEventListener("resize", show);
+		return () => vv.removeEventListener("resize", show);
+	}, [typing]);
 	return (
 		<li ref={rowRef} className="scroll-mt-20 border-b border-base-200 px-4 py-3 last:border-0">
 			<div className="mb-2 flex items-baseline justify-between gap-3">
@@ -46,6 +57,8 @@ const FillRow = ({ item, line, onChange, onPot, rowRef }) => {
 							value={line?.state === "none" ? "" : (line?.amount ?? "")}
 							onChange={(e) => onChange({ ...line, amount: e.target.value })}
 							disabled={line?.state === "none"}
+							onFocus={onType}
+							inputMode="decimal"
 							placeholder="Amount"
 							aria-label={`Amount of ${item.name}`}
 							autoComplete="off"
@@ -56,6 +69,24 @@ const FillRow = ({ item, line, onChange, onPot, rowRef }) => {
 					</label>
 				)}
 			</div>
+			{typing && !isPot(item) && line?.state !== "none" && (
+				<div ref={fractions} role="group" aria-label={`Fraction of ${item.name}`} className="mt-2 scroll-mb-3 grid grid-cols-5 gap-2 animate-fade-in">
+					{FRACTIONS.map((f) => {
+						const on = fractionOf(line?.amount) === f;
+						return (
+							<button
+								key={f}
+								type="button"
+								aria-pressed={on}
+								onPointerDown={(e) => e.preventDefault()} // the box keeps the keyboard
+								onClick={() => onChange({ ...line, amount: withFraction(line?.amount, f) })}
+								className={`press h-11 rounded-field text-[15px] font-semibold tabular-nums transition-colors ${on ? "bg-primary text-primary-content" : "bg-base-200 text-base-content"}`}>
+								{f}
+							</button>
+						);
+					})}
+				</div>
+			)}
 		</li>
 	);
 };
@@ -67,6 +98,7 @@ const ClosingForm = ({ sheet, queryDay, refetch, onDone }) => {
 	const [base, setBase] = useState(report); // the saved report these answers started from
 	const [draft, setDraft] = useState(() => draftOf(report));
 	const rows = useRef({});
+	const [typing, setTyping] = useState(null); // the item whose fractions show; stays until another box, so the list never jumps under a tap
 	const [pot, setPot] = useState(null); // { item, open, times }; times: a fresh pot each time it opens
 	const setLine = (id, line) => setDraft((d) => ({ ...d, [id]: { state: line.state, amount: line.amount ?? "" } }));
 	const closePot = () => setPot((p) => ({ ...p, open: false }));
@@ -120,6 +152,8 @@ const ClosingForm = ({ sheet, queryDay, refetch, onDone }) => {
 						item={item}
 						line={draft[item.id]}
 						onChange={(line) => setLine(item.id, line)}
+						typing={typing === item.id}
+						onType={() => setTyping(item.id)}
 						onPot={() => setPot((p) => ({ item, open: true, times: (p?.times ?? 0) + 1 }))}
 						rowRef={(el) => {
 							rows.current[item.id] = el;

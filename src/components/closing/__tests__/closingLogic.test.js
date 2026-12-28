@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shopDay, amountOf, draftOf, missing, linesOf, stepDay, weekDays, savedLine, rangeLabel, stockChoices } from "../closingLogic";
+import { shopDay, amountOf, draftOf, missing, linesOf, stepDay, weekDays, savedLine, rangeLabel, stockChoices, fractionOf, withFraction } from "../closingLogic";
 
 const items = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
 const WEEK = [1, 2, 3, 4, 5, 6];
@@ -59,4 +59,22 @@ describe("closing stock", () => {
 		];
 		expect(stockChoices({ shared, active })).toEqual([{ kind: "shared", id: "s1", name: "Drum" }, { kind: "dish", id: "d1", name: "Tofu" }]);
 	});
+});
+
+describe("fraction buttons", () => {
+	it.each([
+		["", "1/3", "1/3"],
+		["1/3", "1/2", "1/2"],
+		["1/2", "1/2", ""],
+		["2", "3/4", "2 3/4"],
+		["2 3/4", "1/4", "2 1/4"],
+		["2 1/4", "1/4", "2"],
+		["1.5", "1/2", "1 1/2"],
+		["0", "1/2", "1/2"],
+		["၃", "1/2", "3 1/2"],
+		["abc", "1/2", "1/2"],
+		[undefined, "1/2", "1/2"],
+	])("%s and %s make %s", (typed, tapped, result) => expect(withFraction(typed, tapped)).toBe(result));
+
+	it("knows which button is on", () => expect(["2 1/2", "1/3", "2", "1.5", undefined].map(fractionOf)).toEqual(["1/2", "1/3", "", "", ""]));
 });

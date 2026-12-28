@@ -97,6 +97,27 @@ describe("Closing stock: items counted in pots", () => {
 });
 
 describe("Closing stock for staff", () => {
+	it("tapping an amount box offers fractions for that item only, and they stay until another box", async () => {
+		render(<ClosingStock />);
+		const row = (name) => screen.queryByRole("group", { name: `Fraction of ${name}` });
+		expect(row("Drum")).toBeNull();
+		expect(screen.getByLabelText("Amount of Drum").getAttribute("inputmode")).toBe("decimal");
+		fireEvent.focus(screen.getByLabelText("Amount of Drum"));
+		fireEvent.click(within(row("Drum")).getByRole("button", { name: "1/3" }));
+		expect(screen.getByLabelText("Amount of Drum").value).toBe("1/3");
+		expect(within(row("Drum")).getByRole("button", { name: "1/3" }).getAttribute("aria-pressed")).toBe("true");
+		fireEvent.blur(screen.getByLabelText("Amount of Drum"));
+		pick("Drum", "ကျန်");
+		expect(row("Drum")).toBeTruthy();
+		fireEvent.focus(screen.getByLabelText("Amount of Onion"));
+		expect(row("Drum")).toBeNull();
+		fireEvent.change(screen.getByLabelText("Amount of Onion"), { target: { value: "2" } });
+		fireEvent.click(within(row("Onion")).getByRole("button", { name: "1/2" }));
+		pick("Onion", "ကျန်");
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(h.save.mock.calls[0][0].lines).toEqual([{ id: "a", state: "left", amount: "1/3" }, { id: "b", state: "left", amount: "2 1/2" }]));
+	});
+
 	it("offers only ကုန် and ကျန်; an old report's – is kept until someone changes it", async () => {
 		h.sheet = { ...h.sheet, report: { ...report, lines: [{ ...lines[0], state: "none", amount: null }, lines[1]] } };
 		render(<ClosingStock />);

@@ -49,6 +49,17 @@ export const amountOf = (text) => {
 	return t === "" || AMOUNT.test(t) ? t : null;
 };
 
+// Fraction buttons: "2" + 1/2 -> "2 1/2"; another fraction replaces it, the same one again takes it off.
+const partsOf = (text) => {
+	const [, whole = "", fraction = ""] = (amountOf(text) ?? "").match(/^(?:(\d+)(?:\.\d+)?(?=$| ))? ?(\d+\/\d+)?$/) ?? [];
+	return { whole: whole === "0" ? "" : whole, fraction };
+};
+export const fractionOf = (text) => partsOf(text).fraction;
+export const withFraction = (text, f) => {
+	const { whole, fraction } = partsOf(text);
+	return [whole, fraction === f ? "" : f].filter(Boolean).join(" ");
+};
+
 // { [item id]: { state, amount } } while filling in.
 export const draftOf = (report) => Object.fromEntries((report?.lines ?? []).map((l) => [l.id, { state: l.state, amount: l.amount ?? "" }]));
 export const missing = (items, draft) => items.filter((i) => !draft[i.id]?.state);
