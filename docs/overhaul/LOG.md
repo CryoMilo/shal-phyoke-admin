@@ -1278,3 +1278,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29: "Never, build it": pot sheet built on feat/closing-pot (`PotSheet.jsx`, `ClosingForm.jsx`), identical to the mockup (0 pixels different). One pot at most. Not merged.
 - 2026-12-29: Damian asked for a mockup of fraction buttons in Closing stock: 1/4 1/3 1/2 2/3 3/4 under an amount box when tapped, number keypad. `mockups/2026-12-29-closing-fractions.html/.png`, on feat/closing-pot, waiting for approval.
 - 2026-12-29: fraction buttons approved and built on feat/closing-pot, same as the mockup. Not merged.
+- 2026-12-29: pot slider and fraction buttons merged to develop (PR #159, a811cfb) on Damian's word. Not released.
