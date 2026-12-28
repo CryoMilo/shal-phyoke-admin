@@ -1698,3 +1698,5 @@ Damian said to merge it to develop. Claude merged it as PR 164; main is unchange
 **2026-12-29, whole-repo audit.** Damian asked for a ponytail audit of the whole repo. Claude read the order, money, customer, trip, Pillow and Telegram code, tried each suspect on the local database (rolled back) and gave the ranked findings in chat only. Nothing was changed; waiting for Damian to pick what to fix.
 
 **2026-12-29, audit fixes 1 to 3.** Damian: "Fix 1 2 and 3". Built as one database migration, tests first. Claude's calls: an approved order keeps its price and is made even with a dish switched off or archived; a name shared by several customers with none at that address makes a new customer; a shared phone goes to the one with that name; two different Thai names at one address no longer stop an order (the second has no saved customer). No screens or edge functions changed. Not merged, not released.
+
+Damian said to merge the three fixes to develop. Claude merged them as PR 165 and offered one follow-up: Approve should refuse a request whose dish was switched off while it waited.
