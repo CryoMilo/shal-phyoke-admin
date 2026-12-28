@@ -1599,3 +1599,9 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-28, egress.** Damian asked what Realtime does to egress. It goes down and was never near the limit. Found on the way: the payment QR is downloaded again every few seconds.
 
 **2026-12-28, live orders built.** Damian went through the list, checked whether Supabase needs a Realtime button turned on (it doesn't), and said build it. The Order App now hears about its own order instead of asking every 3 seconds, and a refresh shows the last menu while the fresh one loads. The POS got its two small fixes. It waits on a branch for a phone test, then merge and a release after 22:00.
+
+**2026-12-28, repeat customers.** Damian asked for a lifetime value CSV. Made one from completed, paid orders; it stays in the ignored exports folder.
+
+**2026-12-28, staff discount error.** Damian sent the POS error and the refund notice for order 104. The rule meant for already paid orders also blocks a new order when payment is picked with a discount. Workaround given; fix waits for his go.
+
+**2026-12-28, both on develop.** Damian wanted live orders merged first, then the discount fix built and merged. Both are on develop, waiting for a release.
