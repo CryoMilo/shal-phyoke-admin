@@ -1687,3 +1687,5 @@ After the merge the automatic review found that a login without an employee coul
 ## 2026-12-29: simpler staff screens
 
 Damian asked if the staff screens are too complicated and said the Ran out buttons are too big and alarming. The review agreed: too many banners, buttons and other people's answers on each page. I drew a calmer version and am waiting for his approval.
+
+He said yes to Burmese and asked for it to sound natural. I put it into the mockup and wrote a word list for him to correct.

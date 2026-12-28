@@ -4,23 +4,23 @@ import { Button } from "src/components/ui/Button.jsx";
 import { Sheet } from "src/components/ui/Sheet.jsx";
 import { Bar, Chip, Empty, H3, Head, Tick, card, listRow } from "src/components/buying/parts.jsx";
 import { WORDS, cleanNumber } from "src/components/buying/buyingLogic.js";
-const items = n => `${n} item${n === 1 ? "" : "s"}`;
-const LEG = { id: "leg", my: "ကြက်ပေါင်", unit: "kg", keep: 10, parts: ["နှပ်ပြီး", "ရိုးရိုး"], place: "Freezer", last: "12 kg" };
+const PLACE = { Freezer: "အခဲခန်း", Fridge: "ရေခဲသေတ္တာ", "Dry shelf": "ကုန်ခြောက်စင်" };
+const LEG = { id: "leg", my: "ကြက်ပေါင်", unit: "ကီလို", keep: 10, parts: ["နှပ်ပြီး", "ရိုးရိုး"], place: "Freezer", last: "12 ကီလို" };
 const MINE = [LEG,
-  { id: "egg", my: "ကြက်ဥ", unit: "pieces", keep: 60, place: "Fridge", last: "160 pieces", em: 1 },
-  { id: "oil", my: "ဆီ", unit: "boxes", keep: 3, steps: ["0", "1/2", "1", "2", "3+"], place: "Dry shelf", last: "1/2 box", em: 1 },
+  { id: "egg", my: "ကြက်ဥ", unit: "လုံး", keep: 60, place: "Fridge", last: "160 လုံး", em: 1 },
+  { id: "oil", my: "ဆီ", unit: "ပုံး", keep: 3, steps: ["0", "1/2", "1", "2", "3+"], place: "Dry shelf", last: "1/2 ပုံး", em: 1 },
   { id: "herb", my: "နံနံပင်", unit: "", words: 1, place: "Fridge", last: "ကုန်", em: 1 }];
-const VEG = [{ id: "pot", my: "အာလူး", last: "9 kg", em: 1 }, { id: "tom", my: "ခရမ်းချဉ်သီး", last: "6 kg", em: 1 }];
-const NIL = [{ id: "gar", my: "ကြက်သွန်ဖြူ", unit: "kg", keep: 3, place: "Dry shelf", help: 1 }, { id: "salt", my: "ဆား", unit: "bags", keep: 2, steps: ["0", "1/2", "1", "2+"], place: "Dry shelf", help: 1 }];
+const VEG = [{ id: "pot", my: "အာလူး", last: "9 ကီလို", em: 1 }, { id: "tom", my: "ခရမ်းချဉ်သီး", last: "6 ကီလို", em: 1 }];
+const NIL = [{ id: "gar", my: "ကြက်သွန်ဖြူ", unit: "ကီလို", keep: 3, place: "Dry shelf", help: 1 }, { id: "salt", my: "ဆား", unit: "အိတ်", keep: 2, steps: ["0", "1/2", "1", "2+"], place: "Dry shelf", help: 1 }];
 const num = v => v === "1/2" ? .5 : parseFloat(v);
 const vals = (i, v) => i.parts ? i.parts.map((_, n) => v?.[n]) : [v?.[0]];
 const counted = (i, v) => vals(i, v).every(x => x != null && x !== "");
 const low = (i, v) => i.words ? v[0] !== "have" : vals(i, v).reduce((s, x) => s + num(x), 0) < i.keep;
 
-const Row = ({ icon: I, title, sub, onClick, end }) => <li className={listRow}><button type="button" onClick={onClick} className="press flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left"><I className="size-6 flex-none" aria-hidden /><span className="min-w-0 flex-1"><b className="block text-base font-semibold">{title}</b><span className="block text-sm text-muted">{sub}</span></span>{end ?? <ChevronRight className="size-5 flex-none text-muted" aria-hidden />}</button></li>;
+const Row = ({ icon: I, title, sub, onClick, end }) => <li className={listRow}><button type="button" onClick={onClick} className="press flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-left"><I className="size-6 flex-none" aria-hidden /><span className="min-w-0 flex-1"><b className="block text-base font-semibold leading-[1.7]">{title}</b><span className="block leading-[1.7] text-sm text-muted">{sub}</span></span>{end ?? <ChevronRight className="size-5 flex-none text-muted" aria-hidden />}</button></li>;
 const Quiet = ({ children, ...p }) => <button type="button" className="press mx-auto flex h-12 items-center gap-2 px-3 text-[15px] text-muted underline underline-offset-4" {...p}>{children}</button>;
 
-const Top = ({ go }) => <button type="button" onClick={() => go("mine")} className="press flex w-full items-center gap-3 bg-primary px-4 py-2.5 text-left text-primary-content"><ClipboardList className="size-6 flex-none" aria-hidden /><span className="min-w-0 flex-1"><b className="block text-base font-semibold">4 things to do</b><span className="block text-sm">First, count for Makro before 22:00</span></span><ChevronRight className="size-5 flex-none" aria-hidden /></button>;
+const Top = ({ go }) => <button type="button" onClick={() => go("mine")} className="press flex w-full items-center gap-3 bg-primary px-4 py-2.5 text-left text-primary-content"><ClipboardList className="size-6 flex-none" aria-hidden /><span className="min-w-0 flex-1"><b className="block text-base font-semibold leading-[1.7]">လုပ်စရာ 4 ခုရှိတယ်</b><span className="block leading-[1.7] text-sm">Makro လက်ကျန်၊ 22:00 မတိုင်ခင်</span></span><ChevronRight className="size-5 flex-none" aria-hidden /></button>;
 const Home = () => <div className="space-y-3">{[1, 2, 3, 4].map(n => <div key={n} className="rounded-box bg-base-100 p-4 shadow-card"><div className="h-4 w-1/3 rounded bg-base-200" /><div className="mt-3 h-3 w-2/3 rounded bg-base-200" /></div>)}</div>;
 
 const Mine = ({ go, ask }) => {
@@ -28,18 +28,18 @@ const Mine = ({ go, ask }) => {
   const list = l => <ul className={card}>{l.map(i => <li key={i.id} className={`flex min-h-12 items-center justify-between gap-3 px-4 py-1.5 ${listRow}`}><b className="text-base font-semibold leading-[1.7]">{i.my}</b><span className="flex-none text-[15px] text-muted">{i.last}</span></li>)}</ul>;
   const tick = (l) => <ul>{l.map(i => { const on = pick.includes(i.id); return <li key={i.id} className={listRow}><button type="button" role="checkbox" aria-checked={on} aria-label={i.my} onClick={() => setPick(on ? pick.filter(x => x !== i.id) : [...pick, i.id])} className="press flex min-h-14 w-full items-center gap-3 text-left"><Tick on={on} /><b className="text-base font-semibold leading-[1.7]">{i.my}</b></button></li>; })}</ul>;
   return <div className="mx-auto max-w-xl">
-    <section className="mb-6"><H3>To do</H3><ul className={card}>
-      <Row icon={ClipboardList} title="Count for Makro" sub="Today before 22:00" onClick={() => go("count")} />
-      <Row icon={Siren} title="Emergency order" sub="ဆီ ran out. Do you need anything?" onClick={() => go("em")} />
-      <Row icon={Truck} title="Check Veg" sub="Arrives today, 14:00" onClick={() => go("arrival")} />
-      <Row icon={HandHelping} title="Nilar is off today" sub="4 items need a volunteer" onClick={() => go("help")} />
+    <section className="mb-6"><H3>လုပ်စရာ</H3><ul className={card}>
+      <Row icon={ClipboardList} title="Makro လက်ကျန်စစ်ရန်" sub="ဒီနေ့ 22:00 မတိုင်ခင်" onClick={() => go("count")} />
+      <Row icon={Siren} title="အရေးပေါ်ဝယ်စရာ" sub="ဆီ ကုန်နေပြီ၊ တခြားလိုတာရှိလား" onClick={() => go("em")} />
+      <Row icon={Truck} title="Veg ပစ္စည်းရောက်ရင် စစ်ရန်" sub="ဒီနေ့ 14:00 ရောက်မယ်" onClick={() => go("arrival")} />
+      <Row icon={HandHelping} title="Nilar ဒီနေ့နားတယ်" sub="ပစ္စည်း 4 မျိုး ကူစစ်ပေးမယ့်သူ လိုတယ်" onClick={() => go("help")} />
     </ul></section>
-    <div className="mx-1 mb-3 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">My items</h2><button type="button" onClick={() => setOpen(true)} className="press h-11 flex-none rounded-field bg-base-300 px-3 text-[15px] font-semibold">Something ran out</button></div>
-    <section className="mb-5"><div className="flex items-baseline justify-between"><H3>Makro</H3><span className="mr-1 text-sm text-muted">Last count</span></div>{list(MINE)}</section>
-    <section className="mb-5"><div className="flex items-baseline justify-between"><H3>Veg</H3><span className="mr-1 text-sm text-muted">Last count</span></div>{list(VEG)}</section>
-    <Quiet onClick={() => go("help")}>Volunteer for others</Quiet>
-    <Sheet open={open} onOpenChange={setOpen} title="What ran out?" footer={<><Button variant="danger" onClick={() => setOpen(false)}>Cancel</Button><Button disabled={!pick.length} onClick={() => go("em")}>{pick.length ? `Send ${items(pick.length)}` : "Tick items"}</Button></>}>
-      {tick([...MINE.filter(i => i.em), ...VEG])}<Quiet>Show everyone&apos;s items</Quiet>
+    <div className="mx-1 mb-3 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">ကိုယ့်ပစ္စည်းတွေ</h2><button type="button" onClick={() => setOpen(true)} className="press h-11 flex-none rounded-field bg-base-300 px-3 text-[15px] font-semibold">ကုန်နေတာရှိတယ်</button></div>
+    <section className="mb-5"><div className="flex items-baseline justify-between"><H3>Makro</H3><span className="mr-1 text-sm text-muted">နောက်ဆုံးလက်ကျန်</span></div>{list(MINE)}</section>
+    <section className="mb-5"><div className="flex items-baseline justify-between"><H3>Veg</H3><span className="mr-1 text-sm text-muted">နောက်ဆုံးလက်ကျန်</span></div>{list(VEG)}</section>
+    <Quiet onClick={() => go("help")}>တခြားသူကို ကူစစ်ပေးမယ်</Quiet>
+    <Sheet open={open} onOpenChange={setOpen} title="ဘာကုန်နေလဲ" footer={<><Button variant="danger" onClick={() => setOpen(false)}>Cancel</Button><Button disabled={!pick.length} onClick={() => go("em")}>{pick.length ? `${pick.length} မျိုး ပို့မယ်` : "ကုန်တာကို ရွေးပါ"}</Button></>}>
+      {tick([...MINE.filter(i => i.em), ...VEG])}<Quiet>အားလုံးရဲ့ပစ္စည်းတွေ ပြပါ</Quiet>
     </Sheet></div>;
 };
 
@@ -50,7 +50,7 @@ const Item = ({ i, v, set, buy, setBuy }) => {
   const ok = counted(i, v), will = ok && low(i, v);
   return <li className={`px-4 py-3 ${listRow}`}>
     <div className="mb-1.5 flex min-h-11 items-center justify-between gap-3"><b className="text-base font-semibold leading-[1.7]">{i.my}{i.steps && <span className="ml-2 text-[15px] font-normal text-muted">{i.unit}</span>}</b>
-      {will ? <span className="flex-none text-sm text-muted">Will be bought</span> : ok && <button type="button" aria-pressed={Boolean(buy)} aria-label={`Buy ${i.my} anyway`} onClick={() => setBuy(!buy)} className={`press flex h-11 flex-none items-center gap-1.5 rounded-field px-3 text-[15px] font-semibold ${buy ? "bg-primary text-primary-content" : "-mr-3 text-base-content underline underline-offset-4"}`}>{buy && <Check className="size-5" aria-hidden />}{buy ? "Buy" : "Buy anyway"}</button>}</div>
+      {will ? <span className="flex-none text-sm text-muted">ဝယ်မှာပါ</span> : ok && <button type="button" aria-pressed={Boolean(buy)} aria-label={`Buy ${i.my} anyway`} onClick={() => setBuy(!buy)} className={`press flex h-11 flex-none items-center gap-1.5 rounded-field px-3 text-[15px] font-semibold ${buy ? "bg-primary text-primary-content" : "-mr-3 text-base-content underline underline-offset-4"}`}>{buy && <Check className="size-5" aria-hidden />}ဝယ်ပေးပါ</button>}</div>
     {i.parts ? <div className="space-y-2">{i.parts.map((p, n) => <div key={p} className="flex items-center gap-2"><span className="w-[72px] flex-none text-[15px] leading-[1.7]">{p}</span>{line(n, `${i.my} ${p}`)}</div>)}</div>
       : <div className="flex gap-2">{i.steps ? i.steps.map(x => <Chip key={x} on={v?.[0] === x} onClick={() => put(0, x)} className="flex-1">{x === "0" ? WORDS.out : x}</Chip>) : i.words ? Object.entries(WORDS).map(([k, t]) => <Chip key={k} on={v?.[0] === k} onClick={() => put(0, k)} className="flex-1">{t}</Chip>) : line(0, i.my)}</div>}
   </li>;
@@ -59,41 +59,41 @@ const Count = ({ go, start = {}, startBuy = {}, extra }) => {
   const [v, setV] = useState(start), [buy, setBuy] = useState(startBuy);
   const all = extra ? [...MINE, ...NIL] : MINE, left = all.filter(i => !counted(i, v[i.id])).length;
   const list = l => <ul className={card}>{l.map(i => <Item key={i.id} i={i} v={v[i.id]} set={x => setV({ ...v, [i.id]: x })} buy={buy[i.id]} setBuy={x => setBuy({ ...buy, [i.id]: x })} />)}</ul>;
-  return <div className="mx-auto max-w-xl pb-24"><Head title="What is left?" />
-    {["Freezer", "Fridge", "Dry shelf"].map(p => <section key={p} className="mb-5"><H3>{p}</H3>{list(MINE.filter(i => i.place === p))}</section>)}
+  return <div className="mx-auto max-w-xl pb-24"><Head title="ဘယ်လောက်ကျန်လဲ" />
+    {["Freezer", "Fridge", "Dry shelf"].map(p => <section key={p} className="mb-5"><H3>{PLACE[p]}</H3>{list(MINE.filter(i => i.place === p))}</section>)}
     {extra && <section className="mb-5"><Mate go={go} />{list(NIL)}</section>}
-    <Bar><Button onClick={() => left || go("mine")}>{left ? `${left} left to count` : "Save"}</Button></Bar></div>;
+    <Bar><Button onClick={() => left || go("mine")}>{left ? `စစ်စရာ ${left} မျိုးကျန်သေးတယ်` : "သိမ်းမယ်"}</Button></Bar></div>;
 };
-const Mate = ({ go }) => <div className="mx-1 mb-1 flex items-center justify-between gap-3"><h3 className="text-[15px] font-semibold">Nilar&apos;s items</h3><button type="button" onClick={() => go("help")} className="press flex h-11 items-center gap-1.5 px-1 text-[15px] text-muted"><Undo2 className="size-4" aria-hidden />Give back</button></div>;
+const Mate = ({ go }) => <div className="mx-1 mb-1 flex items-center justify-between gap-3"><h3 className="text-[15px] font-semibold">Nilar ရဲ့ပစ္စည်းတွေ</h3><button type="button" onClick={() => go("help")} className="press flex h-11 items-center gap-1.5 px-1 text-[15px] text-muted"><Undo2 className="size-4" aria-hidden />ပြန်ပေးမယ်</button></div>;
 
 const Help = ({ go }) => {
-  const P = ({ n, sub, main, to }) => <li className={`flex min-h-16 items-center gap-3 px-4 py-2 ${listRow}`}><span className="min-w-0 flex-1"><b className="block text-base font-semibold">{n}</b><span className="block text-sm text-muted">{sub}</span></span><button type="button" aria-label={`Volunteer for ${n}, ${sub}`} onClick={() => go(to)} className={`press h-11 flex-none rounded-field px-4 text-[15px] font-semibold ${main ? "bg-primary text-primary-content" : "bg-base-200"}`}>Volunteer</button></li>;
-  return <div className="mx-auto max-w-xl"><section className="mb-5"><H3>Off today</H3><ul className={card}><P main n="Nilar" sub="Count 2 for Makro" to="counted" /><P main n="Nilar" sub="Check 2 from Veg" to="arrival" /></ul></section>
-    <section><H3>Working today</H3><ul className={card}><P n="Ko Min" sub="Check 1 from Veg" to="arrival" /></ul></section></div>;
+  const P = ({ n, sub, main, to }) => <li className={`flex min-h-16 items-center gap-3 px-4 py-2 ${listRow}`}><span className="min-w-0 flex-1"><b className="block text-base font-semibold leading-[1.7]">{n}</b><span className="block leading-[1.7] text-sm text-muted">{sub}</span></span><button type="button" aria-label={`Volunteer for ${n}, ${sub}`} onClick={() => go(to)} className={`press h-11 flex-none rounded-field px-4 text-[15px] font-semibold ${main ? "bg-primary text-primary-content" : "bg-base-200"}`}>ကူစစ်မယ်</button></li>;
+  return <div className="mx-auto max-w-xl"><section className="mb-5"><H3>ဒီနေ့နားတဲ့သူ</H3><ul className={card}><P main n="Nilar" sub="Makro လက်ကျန် 2 မျိုး" to="counted" /><P main n="Nilar" sub="Veg ကလာမယ့် 2 မျိုး" to="arrival" /></ul></section>
+    <section><H3>ဒီနေ့ဆင်းတဲ့သူ</H3><ul className={card}><P n="Ko Min" sub="Veg ကလာမယ့် 1 မျိုး" to="arrival" /></ul></section></div>;
 };
 
 const Arrival = ({ go }) => {
   const [t, setT] = useState({}), [q, setQ] = useState({ pot: 16, cab: 8, chi: 2 }), [edit, setEdit] = useState(null);
-  const L = [{ id: "pot", my: "အာလူး", unit: "kg", n: 16 }, { id: "chi", my: "ငရုတ်သီး", unit: "kg", n: 2 }], N = [{ id: "cab", my: "ဂေါ်ဖီထုပ်", unit: "pieces", n: 8 }];
+  const L = [{ id: "pot", my: "အာလူး", unit: "ကီလို", n: 16 }, { id: "chi", my: "ငရုတ်သီး", unit: "ကီလို", n: 2 }], N = [{ id: "cab", my: "ဂေါ်ဖီထုပ်", unit: "လုံး", n: 8 }];
   const n = Object.values(t).filter(Boolean).length, step = "press grid size-12 place-items-center rounded-field bg-base-200";
-  const list = l => <ul className={`${card} mb-5`}>{l.map(i => <li key={i.id} className={listRow}><div className="flex items-center"><button type="button" role="checkbox" aria-checked={Boolean(t[i.id])} aria-label={`Came: ${i.my}`} onClick={() => setT({ ...t, [i.id]: !t[i.id] })} className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 pl-4 text-left"><Tick on={t[i.id]} /><span><b className="block text-base font-semibold leading-[1.7]">{i.my}</b>{q[i.id] !== i.n && <span className="block text-sm text-muted">Ordered {i.n}</span>}</span></button><button type="button" aria-label={`Change amount of ${i.my}`} aria-expanded={edit === i.id} onClick={() => setEdit(edit === i.id ? null : i.id)} className="press h-16 flex-none px-4 text-base tabular-nums underline decoration-base-300 underline-offset-4">{q[i.id]} {i.unit}</button></div>
+  const list = l => <ul className={`${card} mb-5`}>{l.map(i => <li key={i.id} className={listRow}><div className="flex items-center"><button type="button" role="checkbox" aria-checked={Boolean(t[i.id])} aria-label={`Came: ${i.my}`} onClick={() => setT({ ...t, [i.id]: !t[i.id] })} className="press flex min-h-16 min-w-0 flex-1 items-center gap-3 pl-4 text-left"><Tick on={t[i.id]} /><span><b className="block text-base font-semibold leading-[1.7]">{i.my}</b>{q[i.id] !== i.n && <span className="block leading-[1.7] text-sm text-muted">မှာထားတာ {i.n}</span>}</span></button><button type="button" aria-label={`Change amount of ${i.my}`} aria-expanded={edit === i.id} onClick={() => setEdit(edit === i.id ? null : i.id)} className="press h-16 flex-none px-4 text-base tabular-nums underline decoration-base-300 underline-offset-4">{q[i.id]} {i.unit}</button></div>
     {edit === i.id && <div className="flex items-center justify-end gap-2 px-4 pb-3"><button type="button" aria-label="Less" className={step} onClick={() => setQ({ ...q, [i.id]: Math.max(0, q[i.id] - 1) })}><Minus className="size-5" /></button><span className="w-12 text-center text-lg font-semibold tabular-nums">{q[i.id]}</span><button type="button" aria-label="More" className={step} onClick={() => setQ({ ...q, [i.id]: q[i.id] + 1 })}><Plus className="size-5" /></button></div>}</li>)}</ul>;
-  return <div className="mx-auto max-w-xl pb-24"><Head title="Tick what came" />{list(L)}<Mate go={go} />{list(N)}{!n && <Quiet>Nothing came</Quiet>}<Bar><Button disabled={!n} onClick={() => go("mine")}>{!n ? "Save" : n < 3 ? `Save, ${3 - n} didn't come` : "Save"}</Button></Bar></div>;
+  return <div className="mx-auto max-w-xl pb-24"><Head title="ရောက်တာကို အမှန်ခြစ်ပါ" />{list(L)}<Mate go={go} />{list(N)}{!n && <Quiet>ဘာမှမရောက်ဘူး</Quiet>}<Bar><Button disabled={!n} onClick={() => go("mine")}>{n && n < 3 ? `သိမ်းမယ်၊ ${3 - n} မျိုး မရောက်ဘူး` : "သိမ်းမယ်"}</Button></Bar></div>;
 };
 
 const Em = ({ go, done0, all0 }) => {
   const [done, setDone] = useState(Boolean(done0)), [all, setAll] = useState(Boolean(all0)), [wait, setWait] = useState(["Zaw Zaw", "Min Thu"]);
   const left = [...(done ? [] : ["You"]), ...wait];
-  return <div className="mx-auto max-w-xl pb-24"><Head title="Emergency order" />
-    <ul className={card}><li className="flex min-h-16 items-center justify-between gap-3 px-4 py-2"><span><b className="block text-base font-semibold leading-[1.7]">ဆီ</b><span className="block text-sm text-muted">Ko Min</span></span><button type="button" aria-label="Change amount of ဆီ" className="press h-12 text-base tabular-nums underline decoration-base-300 underline-offset-4">2 boxes</button></li></ul>
-    {done && <Button variant="secondary" className="mt-3 w-full">Add item</Button>}
-    <section className="mt-6">{all ? <><H3>Not answered yet</H3><ul className={card}>{wait.map(n => <li key={n} className={`flex min-h-14 items-center justify-between px-4 py-1.5 ${listRow}`}><b className="text-base font-semibold">{n}</b><button type="button" aria-label={`Nothing for ${n}`} onClick={() => setWait(wait.filter(x => x !== n))} className="press h-11 rounded-field bg-base-200 px-4 text-[15px] font-semibold">Nothing</button></li>)}</ul>{wait.length > 1 && <Quiet onClick={() => setWait([])}>Nothing for all of them</Quiet>}</>
-      : wait.length > 0 && <div className="text-center"><p className="text-sm text-muted">Waiting for {wait.join(" and ")}</p><Quiet onClick={() => setAll(true)}>Answer for them</Quiet></div>}</section>
-    <Bar>{done ? <Button onClick={() => go("mine")}>{left.length ? "Back to My items" : "Done"}</Button> : <><Button variant="secondary" onClick={() => setDone(true)}>Nothing for me</Button><Button onClick={() => setDone(true)}>Add item</Button></>}</Bar></div>;
+  return <div className="mx-auto max-w-xl pb-24"><Head title="အရေးပေါ်ဝယ်စရာ" />
+    <ul className={card}><li className="flex min-h-16 items-center justify-between gap-3 px-4 py-2"><span><b className="block text-base font-semibold leading-[1.7]">ဆီ</b><span className="block leading-[1.7] text-sm text-muted">Ko Min</span></span><button type="button" aria-label="Change amount of ဆီ" className="press h-12 text-base tabular-nums underline decoration-base-300 underline-offset-4">2 ပုံး</button></li></ul>
+    {done && <Button variant="secondary" className="mt-3 w-full">ပစ္စည်းထည့်မယ်</Button>}
+    <section className="mt-6">{all ? <><H3>မဖြေရသေးတဲ့သူ</H3><ul className={card}>{wait.map(n => <li key={n} className={`flex min-h-14 items-center justify-between px-4 py-1.5 ${listRow}`}><b className="text-base font-semibold">{n}</b><button type="button" aria-label={`Nothing for ${n}`} onClick={() => setWait(wait.filter(x => x !== n))} className="press h-11 rounded-field bg-base-200 px-4 text-[15px] font-semibold">မလိုဘူး</button></li>)}</ul>{wait.length > 1 && <Quiet onClick={() => setWait([])}>သူတို့အားလုံး မလိုဘူး</Quiet>}</>
+      : wait.length > 0 && <div className="text-center"><p className="text-sm text-muted">{wait.join(" နဲ့ ")} မဖြေရသေးဘူး</p><Quiet onClick={() => setAll(true)}>သူတို့အစား ဖြေပေးမယ်</Quiet></div>}</section>
+    <Bar>{done ? <Button onClick={() => go("mine")}>{left.length ? "ပြန်မယ်" : "ပြီးပြီ"}</Button> : <><Button variant="secondary" onClick={() => setDone(true)}>ဘာမှမလိုဘူး</Button><Button onClick={() => setDone(true)}>လိုတာရှိတယ်</Button></>}</Bar></div>;
 };
 
 const half = { leg: ["8", "7"], egg: ["20"], oil: ["3+"], herb: ["have"] };
-const V = { home: [Home, "Orders", 1], mine: [Mine, "My items"], ranout: [p => <Mine {...p} ask />, "My items"], count: [Count, "Makro"], half: [p => <Count {...p} start={half} startBuy={{ oil: 1 }} />, "Makro"], counted: [p => <Count {...p} extra start={half} />, "Makro"], help: [Help, "Volunteer"], arrival: [Arrival, "Veg"], em: [Em, "Emergency"], emall: [p => <Em {...p} done0 all0 />, "Emergency"] };
+const V = { home: [Home, "Orders", 1], mine: [Mine, "ကိုယ့်ပစ္စည်းတွေ"], ranout: [p => <Mine {...p} ask />, "ကိုယ့်ပစ္စည်းတွေ"], count: [Count, "Makro"], half: [p => <Count {...p} start={half} startBuy={{ oil: 1 }} />, "Makro"], counted: [p => <Count {...p} extra start={half} />, "Makro"], help: [Help, "ကူစစ်ပေးရန်"], arrival: [Arrival, "Veg"], em: [Em, "အရေးပေါ်"], emall: [p => <Em {...p} done0 all0 />, "အရေးပေါ်"] };
 const App = () => { const [at, go] = useState(location.hash.slice(1) || "home"); const [C, title, top] = V[at];
-  return <div className="min-h-dvh bg-base-200"><header className="flex h-14 items-center gap-2 border-b border-base-300 bg-base-100 px-4">{!["home", "mine", "ranout"].includes(at) && <button type="button" aria-label="Back" onClick={() => go("mine")} className="press -ml-3 grid size-11 place-items-center"><ChevronRight className="size-5 rotate-180" /></button>}<b className="text-base font-semibold">{title}</b></header>{top && <Top go={go} />}<main className="p-4"><C key={at} go={go} /></main></div>; };
+  return <div lang="my" className="min-h-dvh bg-base-200 [&_h2]:leading-[1.7] [&_h3]:leading-[1.7]"><header className="flex h-14 items-center gap-2 border-b border-base-300 bg-base-100 px-4">{!["home", "mine", "ranout"].includes(at) && <button type="button" aria-label="Back" onClick={() => go("mine")} className="press -ml-3 grid size-11 place-items-center"><ChevronRight className="size-5 rotate-180" /></button>}<b className="text-base font-semibold">{title}</b></header>{top && <Top go={go} />}<main className="p-4"><C key={at} go={go} /></main></div>; };
 createRoot(document.getElementById("r")).render(<App />);
