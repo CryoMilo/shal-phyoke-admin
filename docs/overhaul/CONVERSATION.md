@@ -1609,3 +1609,5 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-28, the 10x win.** A friend of Damian said one was hiding in the runtime. It is the stock count function in the database. Measured, not built.
 
 **2026-12-28, faster stock count built.** Damian said build it. One database function, same answers, on its own branch until he wants it merged.
+
+**2026-12-28, faster stock count merged.** Damian asked for it on develop. The release is still waiting for the go.
