@@ -200,5 +200,5 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
   - A vendor's automatic count opens only when every one of its items has a person, so after release nothing happens until Damian assigns items and sets vendor days (only Makro has days: Wed, Sat).
   - Release order: migrations `20261230100000`, `20261230101000`, `20261230105000` → `telegram` function → site.
   - Waiting for Damian: check the item list (names, units, how much to keep, emergency ticks), vendor days, Thai/Burmese texts, Mint's and Wobble's messages; hand check on a phone.
-  - **Volunteering, Buy, Low and My items (approved mockup `mockups/2026-12-29-buying-volunteer.*`): built on `feat/buying-volunteer`, NOT merged to develop, NOT released.** Hand-over is gone; the three buying migrations were edited in place (never in production). Eight unused items removed: 107 left.
+  - **Volunteering, Buy, Low and My items (approved mockup `mockups/2026-12-29-buying-volunteer.*`): built and merged to develop, NOT released.** Hand-over is gone; the three buying migrations were edited in place (never in production). Eight unused items removed: 107 left.
   - Local database: `combine_orders`, `dashboard` and `telegram_alerts` tests fail only because of leftover hand-testing rows; they pass with those rows hidden.

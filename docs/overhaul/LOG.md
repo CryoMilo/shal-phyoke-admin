@@ -1301,3 +1301,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-29 Mockup drawn: `mockups/2026-12-29-buying-volunteer.html`. Nothing built.
 - 2026-12-29 Damian approved the volunteer mockup and removed eight items the shop no longer uses (beef, sausage, mala pack, bay leaf, cinnamon, Tone Tone set, yogurt, boiled chickpeas): 107 left.
 - 2026-12-29 Built on feat/buying-volunteer: volunteering and giving back, Buy flag, Low flags, My items, Count it for admins; hand-over and Send to someone removed. Not merged, not released.
+- 2026-12-29 Damian: "Merge to develop". Volunteering, Buy, Low and My items merged. Not released.
