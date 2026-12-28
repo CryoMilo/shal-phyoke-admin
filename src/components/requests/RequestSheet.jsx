@@ -119,7 +119,7 @@ const Order = ({ r }) => {
 	);
 };
 
-// Approve found too few left: the request is back with the customer (approved mockup, 2026-12-25).
+// Approve found too few left, or a dish switched off: the request is back with the customer (approved mockup, 2026-12-25).
 export const ShortSheet = ({ r, items, onClose }) => (
 	<Sheet
 		open
@@ -136,10 +136,10 @@ export const ShortSheet = ({ r, items, onClose }) => (
 				<AlertCircle className="size-4" aria-hidden />
 			</span>
 			<div className="min-w-0 flex-1">
-				<b>Not enough left</b>
+				<b>{items.some((s) => s.off) ? "Not available" : "Not enough left"}</b>
 				{items.map((s) => (
 					<p key={s.name} className="text-[13px] text-base-content/70">
-						{s.name}: needs {s.need}, <b className="text-base-content">{s.left} left</b>.
+						{s.name}: {s.off ? <b className="text-base-content">switched off</b> : <>needs {s.need}, <b className="text-base-content">{s.left} left</b></>}.
 					</p>
 				))}
 			</div>

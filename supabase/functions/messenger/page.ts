@@ -233,6 +233,25 @@ export function overCount(items: PageItem[], sources: Record<string, Source[]>, 
 	return out;
 }
 
+// Dishes of this order switched off since it was sent (the rule of order_page_menu): the lines using them, and what Approve says.
+export type DishRow = { id: string; name_burmese: string; is_active: boolean | null; archived_at: string | null; menu_item_shared_items: { shared_items: { in_stock: boolean } | null }[] };
+export function switchedOff(items: PageItem[], rows: DishRow[]): { lines: number[]; dishes: { name: string; need: number; left: number; off: true }[] } {
+	const on = new Set(rows.filter((r) => r.is_active && !r.archived_at && r.menu_item_shared_items.every((l) => l.shared_items?.in_stock !== false)).map((r) => r.id));
+	const names = new Map(rows.map((r) => [r.id, r.name_burmese]));
+	const lines = new Set<number>();
+	const need = new Map<string, { name: string; need: number; left: number; off: true }>();
+	items.forEach((it, i) => {
+		for (const u of uses(it)) {
+			if (on.has(u.id)) continue;
+			lines.add(i);
+			const d = need.get(u.id) ?? { name: names.get(u.id) ?? it.name, need: 0, left: 0, off: true as const };
+			d.need += u.qty;
+			need.set(u.id, d);
+		}
+	});
+	return { lines: [...lines], dishes: [...need.values()] };
+}
+
 // The new batch is smaller than what was ordered from it: approved orders with no slip go back to the cart, newest
 // approval first, until the rest fits. A slip, a paid order or a POS order is never touched, so some may stay missing.
 export function batchShort(missing: number, drafts: { id: string; status: string; stage_at: string | null; need: number }[]): { back: string[]; missing: number } {

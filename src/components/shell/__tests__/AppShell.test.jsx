@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useLanguage } from "../../../i18n/language";
 import AppShell from "../AppShell";
 
 let pathname = "/orders";
@@ -32,6 +33,8 @@ let cashStep = { next: "done", closes: 2 };
 vi.mock("../../../queries/cash", () => ({ useCashNextStep: () => ({ data: cashStep }) }));
 vi.mock("../../../queries/overheads", () => ({ useUnpaidOverheads: () => ({ data: unpaidOverheads }) }));
 vi.mock("../../../queries/requests", () => ({ useOrderRequests: () => ({ data: [] }) }));
+let mine;
+vi.mock("../../../queries/buying", () => ({ useMine: ({ enabled }) => ({ data: enabled ? mine : undefined }) }));
 vi.mock("../../accounts/ChangePinModal", () => ({
 	default: ({ forced }) => <div>change pin forced={String(forced)}</div>,
 }));
@@ -101,6 +104,33 @@ describe("AppShell", () => {
 		expect(screen.queryByText("Change PIN")).toBeNull();
 		expect(screen.queryByText("Sign out")).toBeNull();
 		expect(screen.queryByText("Settings")).toBeNull();
+	});
+
+	it("a stock task sits under the phone top bar for staff, not for admins", () => {
+		mine = { emergency: { open: true, names: ["Oil"] }, rounds: [], arrivals: [], help: [] };
+		setWide(false);
+		auth = authFor("staff");
+		render(<AppShell />);
+		expect(within(screen.getByRole("banner")).getByRole("link", { name: /Oil ကုန်နေပြီ/ }).getAttribute("href")).toBe("/stock/emergency");
+		cleanup();
+		auth = authFor("admin");
+		render(<AppShell />);
+		expect(screen.queryByRole("link", { name: /Oil/ })).toBeNull();
+		mine = undefined;
+	});
+
+	it("the language switch is in the phone top bar, and beside the logo on computers", () => {
+		setWide(false);
+		auth = authFor("staff");
+		render(<AppShell />);
+		fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Switch to English" }));
+		expect(JSON.parse(localStorage.getItem("language")).state.chosen).toBe("en");
+		cleanup();
+		setWide(true);
+		render(<AppShell />);
+		fireEvent.click(screen.getByRole("button", { name: "မြန်မာလို ပြောင်းမယ်" }));
+		expect(screen.getByRole("button", { name: "Switch to English" })).toBeTruthy();
+		act(() => useLanguage.setState({ chosen: null }));
 	});
 
 	it("admins see a red dot on Employees when a document is expired or due", () => {

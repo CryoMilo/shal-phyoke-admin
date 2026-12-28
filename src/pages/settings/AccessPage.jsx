@@ -10,9 +10,11 @@ const PAGES = [
 	["Menu (dishes and combos)", "/regular-menu"],
 	["Daily expenses", "/daily-expenses"],
 	["Monthly overheads", "/monthly-overheads"],
-	["Employees", "/employees", true],
+	["Employees", "/employees", "admin"],
 	["Quick notes", "/quick-note-settings"],
 	["Closing stock", "/closing-stock"],
+	["My items (counts and arrivals)", "/stock", "staff"],
+	["Buying", "/buying", "admin"],
 ];
 
 // Settings › Pages each role sees: one switch per page, saved straight away.
@@ -35,7 +37,7 @@ const AccessPage = () => {
 				["Staff", "staff"],
 			].map(([title, role]) => (
 				<Group key={role} title={title}>
-					{PAGES.filter(([, , adminOnly]) => role === "admin" || !adminOnly).map(([name, path]) => (
+					{PAGES.filter(([, , only]) => !only || role === only).map(([name, path]) => (
 						<Row
 							key={path}
 							title={name}

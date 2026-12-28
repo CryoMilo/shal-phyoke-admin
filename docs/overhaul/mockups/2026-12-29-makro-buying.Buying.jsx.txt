@@ -1,0 +1,171 @@
+import { useRef, useState } from "react";
+import { Check, Minus, Plus, Search } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
+
+export const OUT = "ကုန်";
+// Small targets: one tap. Bigger ones: a number.
+const stepsOf = (target) => (target <= 4 ? ["0", "1/2", ...Array.from({ length: target - 1 }, (_, i) => String(i + 1)), String(target)] : null);
+const num = (v) => (v === "1/2" ? 0.5 : Number(v));
+export const toBuy = (item, left) => Math.max(0, Math.ceil((item.target - num(left)) / (item.pack?.size ?? 1)));
+const plural = (n, u) => `${n} ${u}${n === 1 || /[^a-z]$/i.test(u) ? "" : u === "box" ? "es" : "s"}`;
+
+const CheckRow = ({ item, value, onChange, rowRef }) => {
+	const steps = stepsOf(item.target);
+	const chip = (v, label, cls = "") => (
+		<button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
+			className={`press h-12 rounded-field text-base font-semibold tabular-nums transition-colors ${value === v ? "bg-primary text-primary-content" : "bg-base-200 text-base-content"} ${cls}`}>
+			{label}
+		</button>
+	);
+	return (
+		<li ref={rowRef} className="scroll-mt-20 border-b border-base-200 px-4 py-3 last:border-0">
+			<div className="mb-2 flex items-baseline justify-between gap-3">
+				<span className="min-w-0 text-base font-semibold leading-[1.7]">{item.name}</span>
+				<span className="flex-none text-[13px] text-muted">{item.unit}</span>
+			</div>
+			<div role="group" aria-label={item.name} className="flex gap-2">
+				{chip("0", OUT, "min-w-[64px] flex-1")}
+				{steps ? (
+					steps.slice(1).map((v, i, a) => chip(v, i === a.length - 1 ? `${v}+` : v, "min-w-0 flex-1"))
+				) : (
+					<label className="flex h-12 flex-[2] items-center rounded-field border border-base-300 bg-base-100 px-3 focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/25">
+						<input value={value === "0" ? "" : (value ?? "")} onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 4) || undefined)} inputMode="numeric" placeholder="How many left" aria-label={`Amount of ${item.name}`} autoComplete="off"
+							className="w-full min-w-0 bg-transparent text-base font-semibold tabular-nums outline-none placeholder:text-[15px] placeholder:font-normal placeholder:text-muted" />
+					</label>
+				)}
+			</div>
+		</li>
+	);
+};
+
+const Bar = ({ children }) => (
+	<div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:sticky lg:mt-4 lg:rounded-box lg:border lg:pb-3 [&>*]:flex-1">{children}</div>
+);
+
+export const StaffCheck = ({ items, left, setLeft, onSave }) => {
+	const rows = useRef({});
+	const open = items.filter((i) => left[i.id] == null);
+	return (
+		<div className="mx-auto max-w-xl pb-24 lg:pb-0">
+			<div className="mx-1 mb-3 flex items-baseline justify-between gap-3">
+				<div>
+					<h2 className="text-lg font-semibold">What is left?</h2>
+					<p className="text-sm text-muted">For tomorrow's Makro trip</p>
+				</div>
+				<span className="flex-none text-sm tabular-nums text-muted">{items.length - open.length} of {items.length}</span>
+			</div>
+			<ul className="overflow-hidden rounded-box bg-base-100 shadow-card">
+				{items.map((i) => <CheckRow key={i.id} item={i} value={left[i.id]} onChange={(v) => setLeft(i.id, v)} rowRef={(el) => { rows.current[i.id] = el; }} />)}
+			</ul>
+			<Bar>
+				<Button onClick={() => (open.length ? rows.current[open[0].id].scrollIntoView({ behavior: "smooth", block: "center" }) : onSave())}>
+					{open.length ? `Next: ${open[0].name}` : "Save"}
+				</Button>
+			</Bar>
+		</div>
+	);
+};
+
+export const StaffIdle = ({ items, out, setOut, startOpen }) => {
+	const [open, setOpen] = useState(Boolean(startOpen));
+	const [q, setQ] = useState("");
+	const found = items.filter((i) => !out.includes(i.id) && `${i.name} ${i.en}`.toLowerCase().includes(q.trim().toLowerCase()));
+	return (
+		<div className="mx-auto max-w-xl">
+			<div className="mx-1 mb-3">
+				<h2 className="text-lg font-semibold">Nothing to check today</h2>
+				<p className="text-sm text-muted">Next Makro check: Friday evening</p>
+			</div>
+			<Button className="w-full" onClick={() => setOpen(true)}>Something ran out</Button>
+			{out.length > 0 && (
+				<>
+					<h3 className="mx-1 mb-2 mt-6 text-[15px] font-semibold">Ran out</h3>
+					<ul className="overflow-hidden rounded-box bg-base-100 shadow-card">
+						{out.map((id) => (
+							<li key={id} className="flex min-h-14 items-center justify-between gap-3 border-b border-base-200 px-4 py-2 last:border-0">
+								<span className="text-base font-semibold leading-[1.7]">{items.find((i) => i.id === id).name}</span>
+								<button type="button" className="press h-11 flex-none px-2 text-[15px] text-muted" onClick={() => setOut(out.filter((x) => x !== id))}>Undo</button>
+							</li>
+						))}
+					</ul>
+				</>
+			)}
+			<Sheet open={open} onOpenChange={setOpen} title="What ran out?">
+				<label className="mb-2 flex h-12 items-center gap-2 rounded-field border border-base-300 px-3 focus-within:border-primary">
+					<Search className="size-5 text-muted" />
+					<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search items" className="w-full bg-transparent text-base outline-none placeholder:text-muted" />
+				</label>
+				<ul className="h-[46dvh] overflow-y-auto">
+					{found.map((i) => (
+						<li key={i.id} className="border-b border-base-200 last:border-0">
+							<button type="button" className="press flex min-h-14 w-full items-center text-left text-base font-semibold leading-[1.7]" onClick={() => { setOut([...out, i.id]); setOpen(false); setQ(""); }}>{i.name}</button>
+						</li>
+					))}
+				</ul>
+			</Sheet>
+		</div>
+	);
+};
+
+const leftText = (item, v) => (v === "0" ? OUT : `${num(v) >= item.target ? `${item.target}+` : v} left`);
+
+const BuyRow = ({ item, left, bought, onTick, onQty }) => {
+	const [edit, setEdit] = useState(false);
+	const unit = item.pack?.name ?? item.unit;
+	const qty = bought?.qty ?? toBuy(item, left);
+	const done = Boolean(bought?.done);
+	return (
+		<li className="border-b border-base-200 last:border-0">
+			<div className="flex items-center gap-1 py-2 pl-2 pr-4">
+				<button type="button" role="checkbox" aria-checked={done} aria-label={`Bought ${item.en}`} onClick={() => { setEdit(false); onTick(); }} className="press grid size-12 flex-none place-items-center">
+					<span className={`grid size-7 place-items-center rounded-full border-2 transition-colors ${done ? "border-primary bg-primary text-primary-content" : "border-base-300"}`}>{done && <Check className="size-4" strokeWidth={3} />}</span>
+				</button>
+				<div className={`min-w-0 flex-1 ${done ? "opacity-55" : ""}`}>
+					<p className="text-base font-semibold leading-[1.7]">{item.name}</p>
+					<p className="text-[13px] text-muted">{leftText(item, left)}</p>
+				</div>
+				<button type="button" onClick={() => setEdit(!edit)} aria-expanded={edit} aria-label={`Change amount of ${item.en}`} className={`press h-12 flex-none rounded-field px-3 text-base font-semibold tabular-nums ${done ? "text-muted" : "bg-base-200"}`}>{plural(qty, unit)}</button>
+			</div>
+			{edit && (
+				<div className="flex items-center justify-end gap-2 px-4 pb-3 animate-fade-in">
+					<button type="button" aria-label="Less" onClick={() => onQty(Math.max(1, qty - 1))} className="press grid size-12 place-items-center rounded-field bg-base-200"><Minus className="size-5" /></button>
+					<span className="w-12 text-center text-lg font-semibold tabular-nums">{qty}</span>
+					<button type="button" aria-label="More" onClick={() => onQty(qty + 1)} className="press grid size-12 place-items-center rounded-field bg-base-200"><Plus className="size-5" /></button>
+				</div>
+			)}
+		</li>
+	);
+};
+
+export const BuyingList = ({ items, left, missed, bought, setBought, onFinish }) => {
+	const list = items.filter((i) => left[i.id] != null && toBuy(i, left[i.id]) > 0);
+	const isDone = (i) => bought[i.id]?.done;
+	const groups = [
+		["Missed on the last trip", list.filter((i) => missed.includes(i.id) && !isDone(i))],
+		["To buy", list.filter((i) => !missed.includes(i.id) && !isDone(i))],
+		["Bought", list.filter(isDone)],
+	];
+	const rest = list.filter((i) => !isDone(i)).length;
+	const put = (i, v) => setBought({ ...bought, [i.id]: { ...bought[i.id], ...v } });
+	return (
+		<div className="mx-auto max-w-xl pb-24 lg:pb-0">
+			<div className="mx-1 mb-3 flex items-baseline justify-between gap-3">
+				<div>
+					<h2 className="text-lg font-semibold">Makro, Sat 26 Dec</h2>
+					<p className="text-sm text-muted">Checked by Su Su, Fri 21:40</p>
+				</div>
+				<span className="flex-none text-sm tabular-nums text-muted">{list.length - rest} of {list.length} bought</span>
+			</div>
+			{groups.map(([title, rows]) => rows.length > 0 && (
+				<section key={title} className="mb-5">
+					<h3 className="mx-1 mb-2 text-[15px] font-semibold">{title}</h3>
+					<ul className="overflow-hidden rounded-box bg-base-100 shadow-card">
+						{rows.map((i) => <BuyRow key={i.id} item={i} left={left[i.id]} bought={bought[i.id]} onTick={() => put(i, { done: !isDone(i) })} onQty={(qty) => put(i, { qty })} />)}
+					</ul>
+				</section>
+			))}
+			<Bar><Button onClick={onFinish} disabled={rest === list.length && rest > 0}>{rest && rest < list.length ? `Finish, keep ${rest} for next trip` : "Finish"}</Button></Bar>
+		</div>
+	);
+};

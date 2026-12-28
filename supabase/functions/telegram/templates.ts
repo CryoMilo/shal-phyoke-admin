@@ -168,6 +168,43 @@ export const TEMPLATES: Tpl[] = [
 			"*📦 ပိတ်ချိန် လက်ကျန်စာရင်း · {day}*\n\nဒီနေ့ ဘာမှ မကျန်တော့ဘူး\n\n*ကုန် · {out_count} ခု*\n{out}\n\n*မလုပ် · {none_count} ခု*\n{none}\n\nစစ်ဆေးသူ - {by}",
 		sample: { day: "28 Dec", out_count: "2", out: "အီကြာကွေး\nပဲဟူးနွေး", none_count: "1", none: "ကော်ရည်ခေါက်ဆွဲ", by: "Su Su" },
 	},
+	{
+		key: "buy_emergency",
+		label: "Emergency list settled",
+		blanks: ["items", "by"],
+		text: "*🚨 အရေးပေါ် ဝယ်ရမယ့်စာရင်း ပြည့်ပြီ ဘော့စ်*\n\n{items}\n\nထည့်သူ - {by}",
+		sample: { items: "ဆီ - 2 ပုံး\nကြက်ဥ - 5 ဗန်း", by: "Ko Min, Su Su" },
+	},
+	{
+		key: "buy_ready",
+		label: "Everyone has counted",
+		blanks: ["vendor", "people", "items"],
+		text: "*📋 {vendor} အတွက် အကုန်စစ်ပြီးပြီ ဘော့စ်*\n\nစစ်ပြီးသူ - {people} ယောက်လုံး\nဝယ်ရမှာ - {items} မျိုး\n\nမှာလို့ရပါပြီ ဘော့စ်",
+		sample: { vendor: "Makro", people: "6", items: "17" },
+	},
+	{
+		key: "buy_missing",
+		label: "Missing on arrival",
+		blanks: ["vendor", "missing", "short", "by"],
+		text: "*⚠️ {vendor} ပစ္စည်း မစုံဘူး ဘော့စ်*\n\n{missing}\n\n{short}\n\nစစ်သူ - {by}",
+		sample: {
+			vendor: "Veg", missing: "မရောက်တာ\nနံနံပင် - 1 ကီလို", short: "လျော့နေတာ\nအာလူး - 16 ကီလို မှာထား၊ 12 ကီလိုပဲ ရောက်", by: "Min Thu, Su Su",
+		},
+	},
+	{
+		key: "buy_count",
+		label: "Count due",
+		blanks: ["vendor", "when"],
+		text: "*📋 {vendor} အတွက် ပစ္စည်းစစ်ရမယ်*\n\n{when} ကိုယ့်စာရင်း စစ်ပေးကြပါဦး",
+		sample: { vendor: "Makro", when: "22:00 မတိုင်ခင်" },
+	},
+	{
+		key: "buy_emergency_open",
+		label: "Something ran out",
+		blanks: ["items"],
+		text: "*🚨 {items} ကုန်သွားပြီ*\n\nလိုတာရှိရင် app ထဲမှာ ထည့်ပါ၊ မလိုရင် Pass နှိပ်ပါ",
+		sample: { items: "ဆီ" },
+	},
 ];
 
 // The switch rows on Settings › Bot alerts, in the mockup's order.
@@ -182,6 +219,8 @@ export const GROUPS: Group[] = [
 	{ key: "printer", label: "Printer down · back", sub: "", bot: "wobble", chats: ["admin", "staff"], keys: ["printer_down", "printer_back"] },
 	{ key: "late", label: "Delivery late · nudge", sub: "", bot: "wobble", chats: ["admin", "staff"], keys: ["late", "late_nudge"] },
 	{ key: "closing_stock", label: "Closing stock report", sub: "when saved", bot: "wobble", chats: ["staff"], isNew: true, keys: ["closing_stock", "closing_stock_none"] },
+	{ key: "buying", label: "Buying: ready · emergency · missing", sub: "3 messages", bot: "mint", chats: ["admin"], isNew: true, keys: ["buy_ready", "buy_emergency", "buy_missing"] },
+	{ key: "buying_staff", label: "Buying: count due · something ran out", sub: "2 messages", bot: "wobble", chats: ["staff"], isNew: true, keys: ["buy_count", "buy_emergency_open"] },
 ];
 
 export const BOT_NAMES: Record<Bot, string> = { latte: "Latte", cocoa: "Cocoa", mint: "Mint", wobble: "Wobble" };
