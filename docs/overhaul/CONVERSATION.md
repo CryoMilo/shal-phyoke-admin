@@ -1671,3 +1671,7 @@ Damian approved the third mockup. Claude wrote the design and a 12-task build pl
 ## 2026-12-29: the buying system gets built
 
 Damian noticed the item form had no unit field and asked for it in the build, then said to build and merge to develop. Everything from the approved third mockup is in: staff count only the coming vendor's items, hand arrivals to each other, and settle emergency orders from one phone; admins get orders, items, vendors and drag-and-drop assigning. Items now have a unit, picked from a list or typed, and can be bought in a different one (eggs counted in pieces, bought in trays). The paper lists became 115 items with three names, amounts to keep being my guesses. Nobody is assigned yet, so nothing starts until Damian shares the items out. Not released.
+
+## 2026-12-29: volunteering instead of handing over
+
+Damian finds volunteering makes more sense than handing items over, for both counting and arrivals, and wants hand-over gone. Staff should be able to mark an item as a sure buy while counting, admins should see what is below the amount to keep, and staff should find their own items in the sidebar and start emergency orders there. I drew it first; nothing is built yet. The open point I raised: with hand-over gone, an absent person's items wait for a volunteer or an admin.
