@@ -1,0 +1,195 @@
+-- Buying system: counts, what to buy, orders, arrivals, payments, emergency orders and what Telegram is told.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(86);
+
+insert into auth.users (id, email) select ('bd000000-0000-0000-0000-00000000000' || n)::uuid, 'b' || n || '@local.test' from unnest(array[1,2,3,9]) n;
+insert into public.employees (id, name, phone, salary, is_active) select ('be000000-0000-0000-0000-00000000000' || n)::uuid, 'Zz ' || n, n::text, 1, true from generate_series(1, 4) n;
+insert into public.shop_accounts (id, username, kind, employee_id) select ('bd000000-0000-0000-0000-00000000000' || n)::uuid, 'by' || n, 'staff', ('be000000-0000-0000-0000-00000000000' || n)::uuid from generate_series(1, 3) n;
+create function pg_temp.who(n int, role text default 'staff') returns void language sql as $$
+  select set_config('request.jwt.claims', jsonb_build_object('sub', 'bd000000-0000-0000-0000-00000000000' || n, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', role))::text, true) $$;
+create function pg_temp.e(n int) returns uuid language sql as $$ select ('be000000-0000-0000-0000-00000000000' || n)::uuid $$;
+create function pg_temp.i(p text) returns uuid language sql security definer as $$ select id from public.buy_items where name_en = p $$;
+create function pg_temp.v(p text) returns uuid language sql security definer as $$ select id from public.buy_vendors where name = p and removed_at is null $$;
+create function pg_temp.r(p text) returns uuid language sql security definer as $$ select r.id from public.buy_rounds r join public.buy_vendors v on v.id = r.vendor_id where v.name = p order by r.created_at desc limit 1 $$;
+create function pg_temp.st(p text) returns text language sql security definer as $$ select state from public.buy_rounds where id = pg_temp.r(p) $$;
+create function pg_temp.ln(p_round text, p_item text) returns public.buy_lines language sql security definer as $$ select l from public.buy_lines l where round_id = pg_temp.r(p_round) and item_id = pg_temp.i(p_item) $$;
+create function pg_temp.told(p text) returns int language sql security definer as $$
+  select count(*)::int from net.http_request_queue where convert_from(body, 'UTF8')::jsonb ->> 'kind' = p $$;
+create function pg_temp.said(p text) returns jsonb language sql security definer as $$
+  select convert_from(body, 'UTF8')::jsonb -> 'extra' from net.http_request_queue where convert_from(body, 'UTF8')::jsonb ->> 'kind' = p order by id desc limit 1 $$;
+create function pg_temp.c(p text, variadic parts text[]) returns jsonb language sql as $$ select jsonb_build_array(jsonb_build_object('item', pg_temp.i(p), 'parts', to_jsonb(parts))) $$;
+create function pg_temp.bought(p_round text) returns jsonb language sql security definer as $$
+  select jsonb_agg(jsonb_build_object('item', item_id, 'qty', need, 'bought', true)) from public.buy_lines where round_id = pg_temp.r(p_round) $$;
+create function pg_temp.sounds() returns int language sql security definer as $$ select count(*)::int from realtime.messages where topic = 'shop-sound-alerts' and payload ->> 'sound' = 'stock_check' $$;
+create function pg_temp.today() returns date language sql as $$ select (now() at time zone 'Asia/Bangkok')::date $$;
+create function pg_temp.back(p text, h int) returns void language sql security definer as $$ update public.buy_rounds set arrives_at = now() - make_interval(hours => h) where id = pg_temp.r(p) $$;
+grant execute on all functions in schema pg_temp to authenticated;
+
+delete from vault.secrets where name in ('project_url', 'telegram_secret');
+select vault.create_secret('http://functions.test', 'project_url'), vault.create_secret('x', 'telegram_secret');
+delete from net.http_request_queue;
+delete from public.buy_rounds;
+delete from public.buy_items;
+delete from public.employee_absences where absence_date >= pg_temp.today();
+delete from realtime.messages where topic = 'shop-sound-alerts';
+update public.buy_vendors set days = '{}';
+insert into public.buy_items (name_my, name_en, name_th, unit, buy_unit, pack_size, kind, target, usual_qty, parts, emergency, employee_id, vendor_id, position) values
+  ('က', 'leg', 'th', 'ကီလို', null, 1, 'num', 15, 1, '{raw,done}', false, pg_temp.e(1), pg_temp.v('Veg'), 1),
+  ('ခ', 'egg', 'th', 'လုံး', 'ကတ်', 30, 'num', 150, 1, null, true, pg_temp.e(1), pg_temp.v('Veg'), 2),
+  ('ဂ', 'oil', 'th', 'ဘူး', null, 1, 'steps', 2, 1, null, true, pg_temp.e(2), pg_temp.v('Veg'), 3),
+  ('ဃ', 'salt', 'th', 'ထုပ်', null, 1, 'words', 0, 3, null, true, pg_temp.e(3), pg_temp.v('Veg'), 4),
+  ('င', 'noodle', 'th', 'ထုပ်', null, 1, 'num', 10, 1, null, false, pg_temp.e(1), pg_temp.v('Rice noodles'), 5);
+
+-- ── What to buy ──
+select is(public.buy_need(pg_temp.i('leg'), 5, '5'), 10, 'kept 15, 5 left: 10');
+select is(public.buy_need(pg_temp.i('egg'), 0, '0'), 5, 'whole packs: 150 eggs are 5 trays');
+select is(public.buy_need(pg_temp.i('egg'), 121, '121'), 1, 'one egg short of a tray is still a tray');
+select is(public.buy_need(pg_temp.i('oil'), 0.5, '1/2'), 2, 'a half counts as a half');
+select is(public.buy_need(pg_temp.i('leg'), 99, '99'), 0, 'more than enough: nothing');
+select is(public.buy_need(pg_temp.i('salt'), 0, 'low'), 3, 'low: the usual amount');
+select is(public.buy_need(pg_temp.i('salt'), 0, 'have'), 0, 'still some: nothing');
+
+-- ── Counting ──
+set local role authenticated;
+select pg_temp.who(9, 'admin');
+select lives_ok($$select public.buy_start(pg_temp.v('Veg'))$$, 'the Veg count starts');
+select is(pg_temp.told('buy_count'), 1, 'the staff group is told');
+select throws_ok($$select public.buy_order(pg_temp.r('Veg'), pg_temp.bought('Veg'), now())$$, 'P0001', 'Not everyone has counted', 'no order before everyone counted');
+select pg_temp.who(1);
+select is((select string_agg(l ->> 'en', ',') from jsonb_array_elements(public.buy_mine() #> '{rounds,0,lines}') l), 'leg,egg', 'I see only my own items');
+select throws_ok($$select public.buy_board()$$, '42501', null, 'the board is for admins');
+select throws_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('oil', '1'))$$, '42501', null, 'not someone else''s item');
+select throws_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('leg', '5'))$$, 'P0001', 'Bad request', 'both parts are needed');
+select throws_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('egg', 'abc'))$$, 'P0001', 'Bad request', 'letters are refused');
+select throws_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('egg', '-1'))$$, 'P0001', 'Bad request', 'below zero is refused');
+select throws_ok($$select public.buy_save_count(pg_temp.r('Veg'), '[]')$$, 'P0001', 'Bad request', 'an empty count is refused');
+select throws_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('egg', '0') || pg_temp.c('oil', '1'))$$, '42501', null, 'one wrong item refuses all');
+select is((pg_temp.ln('Veg', 'egg')).counted_at, null, 'and saves none');
+select lives_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('leg', '4', '1') || pg_temp.c('egg', '0'))$$, 'I save mine');
+select is((pg_temp.ln('Veg', 'leg')).need, 10, 'raw and prepared are added up');
+select is(pg_temp.st('Veg'), 'counting', 'still waiting for the others');
+select pg_temp.who(2);
+select lives_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('oil', '2+'))$$, 'two or more');
+select is((pg_temp.ln('Veg', 'oil')).need, 0, 'is enough');
+select is(pg_temp.told('buy_ready'), 0, 'Mint waits');
+select pg_temp.who(9, 'admin');
+select lives_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('salt', 'out'))$$, 'an admin may count for someone');
+select is(pg_temp.st('Veg'), 'ready', 'the last count makes it ready');
+select is(pg_temp.told('buy_ready'), 1, 'Mint says so once');
+select is((pg_temp.said('buy_ready') ->> 'items')::int, 3, 'with how many to buy');
+select pg_temp.who(1);
+select lives_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('egg', '90'))$$, 'a count can be corrected');
+select is((pg_temp.ln('Veg', 'egg')).need, 2, 'and changes what to buy');
+select is(pg_temp.told('buy_ready'), 1, 'without telling again');
+
+-- ── Ordering ──
+select throws_ok($$select public.buy_order(pg_temp.r('Veg'), pg_temp.bought('Veg'), now())$$, '42501', null, 'staff cannot order');
+select pg_temp.who(9, 'admin');
+select throws_ok($$select public.buy_order(pg_temp.r('Veg'), pg_temp.bought('Veg'), null)$$, 'P0001', 'Bad request', 'an arrival time is needed');
+select throws_ok($$select public.buy_order(pg_temp.r('Veg'), '[]', now())$$, 'P0001', 'Nothing to order', 'an empty order is refused');
+select lives_ok($$select public.buy_order(pg_temp.r('Veg'), (select jsonb_agg(case when x ->> 'item' = pg_temp.i('salt')::text then x || '{"bought":false}' else x end) from jsonb_array_elements(pg_temp.bought('Veg')) x), now() + interval '2 days')$$, 'ordered, but no salt to be had');
+select throws_ok($$select public.buy_order(pg_temp.r('Veg'), pg_temp.bought('Veg'), now())$$, 'P0001', 'Already ordered', 'not twice');
+select pg_temp.who(1);
+select throws_ok($$select public.buy_save_count(pg_temp.r('Veg'), pg_temp.c('egg', '1'))$$, 'P0001', 'Already ordered', 'no counting after the order');
+reset role;
+select is(public.buy_need(pg_temp.i('leg'), 0, '0'), 5, 'what is on the way is taken off');
+select pg_temp.back('Veg', 25);
+select is(public.buy_need(pg_temp.i('leg'), 0, '0'), 15, 'but not a day after it was due');
+
+-- ── Arrivals ──
+update public.buy_rounds set arrives_at = now() + interval '2 days' where id = pg_temp.r('Veg');
+set local role authenticated;
+select pg_temp.who(1);
+select is(jsonb_array_length(public.buy_mine() -> 'arrivals'), 0, 'nothing to check before the arrival day');
+select pg_temp.back('Veg', 0);
+select is((select string_agg(l ->> 'my' || (l ->> 'ordered'), ',') from jsonb_array_elements(public.buy_mine() #> '{arrivals,0,lines}') l), 'က10,ခ2', 'on the day: my items and amounts');
+select throws_ok($$select public.buy_send_arrival(pg_temp.r('Veg'), pg_temp.e(4))$$, 'P0001', 'Choose someone who is here', 'not to someone outside the team');
+select lives_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('leg'), 'came', 8)))$$, 'I check one');
+select lives_ok($$select public.buy_send_arrival(pg_temp.r('Veg'), pg_temp.e(2))$$, 'and send the rest on');
+select is(jsonb_array_length(public.buy_mine() -> 'arrivals'), 0, 'mine is empty');
+select throws_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('egg'), 'came', 2)))$$, '42501', null, 'it is no longer mine');
+select pg_temp.who(9, 'admin');
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 100, 'paid')$$, 'P0001', 'Check what arrived first', 'no paying before the check');
+select pg_temp.who(2);
+select is(public.buy_mine() #>> '{arrivals,0,lines,0,my}', 'ခ', 'the other person has it');
+select lives_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('egg'), 'came', 0)))$$, 'it did not come');
+select is(pg_temp.st('Veg'), 'arrived', 'everything is checked');
+select is(pg_temp.told('buy_missing'), 1, 'Mint reports once');
+select is((select string_agg(concat(l ->> 'name', l ->> 'ordered', '>', l ->> 'came'), ',') from jsonb_array_elements(pg_temp.said('buy_missing') -> 'lines') l), 'က10>8,ခ2>0', 'both the short and the missing one');
+
+-- ── Paying ──
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 100, 'paid')$$, '42501', null, 'staff cannot pay');
+select pg_temp.who(9, 'admin');
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 0, 'paid')$$, 'P0001', 'Type the amount', 'an amount is needed');
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 100, 'later')$$, 'P0001', 'Choose a due date', 'later needs a date');
+select lives_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid')$$, 'paid');
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid')$$, 'P0001', 'Already paid', 'not twice');
+reset role;
+select results_eq($$select l.name, l.sector, l.month, r.amount::numeric, r.paid_date, r.due_date from public.overhead_records r join public.overhead_lines l on l.id = r.line_id where r.id = (select record_id from public.buy_rounds where id = pg_temp.r('Veg'))$$,
+  $$select 'Vegetables', 'groceries', date_trunc('month', pg_temp.today())::date, 123.5, pg_temp.today(), null::date$$, 'one record under Groceries, Vegetables, today');
+
+-- Missed last time, and a due date in another month, with a category that month does not have.
+set local role authenticated;
+select pg_temp.who(9, 'admin');
+select public.buy_start(pg_temp.v('Veg'));
+select is((select string_agg(l ->> 'en', ',') from jsonb_array_elements(public.buy_board() -> 'rounds') r, jsonb_array_elements(r -> 'lines') l where (l ->> 'missed')::boolean), 'leg,egg,salt', 'missed last time: short, missing and not bought');
+select throws_ok($$select public.buy_delete_vendor(pg_temp.v('Veg'))$$, 'P0001', 'Finish its open order first', 'a vendor with an open order stays');
+select public.buy_start(pg_temp.v('Rice noodles'));
+select public.buy_save_count(pg_temp.r('Rice noodles'), pg_temp.c('noodle', '4'));
+select public.buy_order(pg_temp.r('Rice noodles'), pg_temp.bought('Rice noodles'), now());
+select public.buy_save_arrival(pg_temp.r('Rice noodles'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('noodle'), 'came', 6)));
+select is(pg_temp.told('buy_missing'), 1, 'everything came: Mint says nothing');
+select lives_ok($$select public.buy_pay(pg_temp.r('Rice noodles'), 50, 'later', '2031-02-03')$$, 'pay later');
+reset role;
+select results_eq($$select l.name, l.month, r.paid_date, r.due_date from public.overhead_records r join public.overhead_lines l on l.id = r.line_id where r.id = (select record_id from public.buy_rounds where id = pg_temp.r('Rice noodles'))$$,
+  $$values ('Rice noodles', '2031-02-01'::date, null::date, '2031-02-03'::date)$$, 'unpaid, in the month it is due, in a new category');
+set local role authenticated;
+select pg_temp.who(9, 'admin');
+select is(public.buy_delete_vendor(pg_temp.v('Rice noodles')), 1, 'deleting says how many items need a new vendor');
+select is((select vendor_id from public.buy_items where name_en = 'noodle'), null, 'the item stays');
+select throws_ok($$select public.buy_delete_vendor(pg_temp.v('Emergency'))$$, 'P0001', 'Bad request', 'Emergency stays');
+
+-- ── Emergency ──
+reset role;
+delete from net.http_request_queue;
+delete from realtime.messages where topic = 'shop-sound-alerts';
+set local role authenticated;
+select pg_temp.who(1);
+select throws_ok($$select public.buy_emergency_add(array[pg_temp.i('leg')])$$, 'P0001', 'Bad request', 'only items marked for it');
+select lives_ok($$select public.buy_emergency_add(array[pg_temp.i('oil')])$$, 'oil ran out');
+select is(pg_temp.told('buy_emergency_open'), 1, 'the staff group is told');
+select is(pg_temp.sounds(), 1, 'and the speaker plays');
+select is((select string_agg(concat(p ->> 'name', '=', p ->> 'answer', '/', p ->> 'by_name'), ',') from jsonb_array_elements(public.buy_emergency() -> 'people') p), 'Zz 1=added/Zz 1,Zz 2=added/Zz 1,Zz 3=/', 'answers for me and for whoever counts oil');
+reset role;
+insert into public.buy_items (name_my, name_en, name_th, unit, employee_id) values ('စ', 'bag', 'th', 'pack', pg_temp.e(4));
+set local role authenticated;
+select is(jsonb_array_length(public.buy_emergency() -> 'people'), 3, 'someone with no emergency item is not asked');
+select pg_temp.who(3);
+select is((public.buy_mine() #>> '{emergency,open}')::boolean, true, 'the third is still asked');
+select pg_temp.who(2);
+select lives_ok($$select public.buy_emergency_pass(array[pg_temp.e(3)])$$, 'someone passes for them');
+select is(pg_temp.st('Emergency'), 'ready', 'everyone answered');
+select is(pg_temp.told('buy_emergency'), 1, 'Mint sends the list');
+select pg_temp.who(3);
+select lives_ok($$select public.buy_emergency_add(array[pg_temp.i('salt')])$$, 'one more after all');
+select is(jsonb_array_length(pg_temp.said('buy_emergency') -> 'lines'), 2, 'Mint sends the new list');
+select is(pg_temp.told('buy_emergency'), 2, 'once');
+select lives_ok($$select public.buy_emergency_qty(pg_temp.i('salt'), 0)$$, 'zero takes it off');
+select throws_ok($$select public.buy_emergency_qty(pg_temp.i('oil'), 0)$$, 'P0001', 'Keep at least one item', 'the last one stays');
+select pg_temp.who(9, 'admin');
+select public.buy_order(pg_temp.r('Emergency'), pg_temp.bought('Emergency'), now());
+select lives_ok($$select public.buy_emergency_add(array[pg_temp.i('egg')])$$, 'after the order a new one starts');
+reset role;
+select is((select count(*)::int from public.buy_rounds r join public.buy_vendors v on v.id = r.vendor_id where v.emergency), 2, 'as its own order');
+-- The admin added egg, which is person 1's. 2 passes; 3 is off from now on: the minute job settles it.
+set local role authenticated;
+select pg_temp.who(2);
+select public.buy_emergency_pass(array[pg_temp.e(2)]);
+reset role;
+select is(pg_temp.st('Emergency'), 'counting', 'waiting for the third');
+insert into public.employee_absences (employee_id, absence_date, points, status) values (pg_temp.e(3), pg_temp.today(), 1, 'approved');
+select public.buy_tick(now());
+select is(pg_temp.st('Emergency'), 'ready', 'nobody waits for someone who is off');
+select * from finish();
+rollback;
