@@ -1,7 +1,9 @@
 import { formatBangkokTime, toBangkokDateString } from "../../utils/dateUtils";
 import { countedShared } from "../../utils/menuAvailabilityUtils";
 
+// none: "not made", no longer offered (Damian, 2026-12-29); older reports still show it.
 export const STATES = { out: "ကုန်", left: "ကျန်", none: "–" };
+export const isPot = (item) => /^pots?$/i.test((item.unit ?? "").trim());
 
 // Days are "2026-12-28" keys. The shop's day turns at 07:00 with the stock counts (closing_day() in the database).
 export const shopDay = (now = new Date()) => toBangkokDateString(new Date(now.getTime() - 7 * 3_600_000));
@@ -45,6 +47,17 @@ const AMOUNT = /^(\d{1,4}(\.\d{1,2})?|(\d{1,3} )?\d{1,2}\/[1-9]\d?)$/;
 export const amountOf = (text) => {
 	const t = String(text ?? "").replace(/[၀-၉]/g, (d) => d.charCodeAt(0) - 0x1040).trim();
 	return t === "" || AMOUNT.test(t) ? t : null;
+};
+
+// Fraction buttons: "2" + 1/2 -> "2 1/2"; another fraction replaces it, the same one again takes it off.
+const partsOf = (text) => {
+	const [, whole = "", fraction = ""] = (amountOf(text) ?? "").match(/^(?:(\d+)(?:\.\d+)?(?=$| ))? ?(\d+\/\d+)?$/) ?? [];
+	return { whole: whole === "0" ? "" : whole, fraction };
+};
+export const fractionOf = (text) => partsOf(text).fraction;
+export const withFraction = (text, f) => {
+	const { whole, fraction } = partsOf(text);
+	return [whole, fraction === f ? "" : f].filter(Boolean).join(" ");
 };
 
 // { [item id]: { state, amount } } while filling in.

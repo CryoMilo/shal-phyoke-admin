@@ -1633,3 +1633,13 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 Damian then decided: no outside checker, just read the amount, date and time off the picture and compare. Claude tested it on made-up slips (good when the photo is close and sharp), warned that an edited picture passes, and suggested also refusing reused slip QRs.
 
 Damian dropped the slip checker: payments stay checked by hand. They asked to replace the ugly startup screen with a spinner. The gray box came from the shared loader's own background, so Claude fixed it there.
+
+Damian said merge: the startup spinner is on develop, not live yet.
+
+Damian asked to drop the "–" button from Closing stock and, for items counted in pots, to open a sheet with a pot and a slider that lowers the liquid. Claude made a mockup you can drag. Not built yet.
+
+Damian said more than one pot is never left, and to build it. Built exactly as the mockup; not merged yet.
+
+Damian asked how fractions are typed in the other boxes. By hand with a slash, which is awkward on a phone, so Claude mocked up a row of fraction buttons. Waiting for their yes.
+
+Damian approved the fraction buttons; built the same as the mockup, on the same branch as the pot slider. Not merged yet.
