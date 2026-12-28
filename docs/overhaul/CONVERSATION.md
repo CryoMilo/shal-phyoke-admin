@@ -1663,3 +1663,5 @@ Damian laid out the whole system: thin lists for every staff member, alarms, ven
 Damian sent the meat paper, so Claude mocked up the whole system in 12 phone screens. Meat counted in two states is added together. Waiting for approval.
 
 Damian reworked the flow: counts per vendor only, no check-out block, random handover on absence, admin waits for every count, editable vendors, drag and drop assigning, and an Emergency vendor. Claude redrew the mockup to match. Waiting for approval.
+
+Damian asked for three item languages, a preset text per vendor, Copy, passing on emergency orders for yourself or others, and three Mint messages to admins. Claude redrew the mockup. Waiting for approval.
