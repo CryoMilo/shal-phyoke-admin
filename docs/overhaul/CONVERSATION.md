@@ -1625,3 +1625,5 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-28, two follow-ups.** Damian does not want "ဟဲ့…" in the closing stock report, so both wordings start with "ဒီနေ့". Damian also asked to separate shared items on the staff Menu page: they now have their own section, with sold-out ones still at the top under Sold out now.
 
 **2026-12-28, merged to develop.** Damian asked to merge the closing stock page and the staff menu change. Not released. Claude shortened the staff access note first, because the repo is public.
+
+**2026-12-28, release.** Damian asked to release everything and check in detail so nothing fails tomorrow. All of it is live: closing stock, live orders, the discount fix, the faster stock count and the staff menu section. Claude tried the new parts on production with trials that were rolled back, and fixed one thing first: an admin saving a closing report now shows as "Admin", not an email.
