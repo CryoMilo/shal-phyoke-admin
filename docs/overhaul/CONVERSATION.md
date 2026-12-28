@@ -1635,3 +1635,5 @@ Damian then decided: no outside checker, just read the amount, date and time off
 Damian dropped the slip checker: payments stay checked by hand. They asked to replace the ugly startup screen with a spinner. The gray box came from the shared loader's own background, so Claude fixed it there.
 
 Damian said merge: the startup spinner is on develop, not live yet.
+
+Damian asked to drop the "–" button from Closing stock and, for items counted in pots, to open a sheet with a pot and a slider that lowers the liquid. Claude made a mockup you can drag. Not built yet.
