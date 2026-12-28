@@ -1633,3 +1633,5 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 Damian then decided: no outside checker, just read the amount, date and time off the picture and compare. Claude tested it on made-up slips (good when the photo is close and sharp), warned that an edited picture passes, and suggested also refusing reused slip QRs.
 
 Damian dropped the slip checker: payments stay checked by hand. They asked to replace the ugly startup screen with a spinner. The gray box came from the shared loader's own background, so Claude fixed it there.
+
+Damian said merge: the startup spinner is on develop, not live yet.
