@@ -1702,3 +1702,5 @@ Damian said to merge it to develop. Claude merged it as PR 164; main is unchange
 Damian said to merge the three fixes to develop. Claude merged them as PR 165 and offered one follow-up: Approve should refuse a request whose dish was switched off while it waited.
 
 **2026-12-29, Approve and switched-off dishes.** Damian: "Yes, build it". Approve now refuses such a request; the customer sees the dish marked sold out in the cart and sends it again, the admin sees "Not available" with the name. Claude's calls: a shared item switched off counts too, as on the menu; the customer sees the existing sold-out line, no new Burmese text. Not merged, not released.
+
+Damian said to merge the Approve check to develop. Claude merged it as PR 166; nothing is released.
