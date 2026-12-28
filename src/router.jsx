@@ -36,6 +36,12 @@ import Employees from "./pages/Employees";
 import EmployeeProfile from "./pages/EmployeeProfile";
 import MyProfile from "./pages/MyProfile";
 import ClosingStock from "./pages/ClosingStock";
+import Stock from "./pages/Stock";
+import Buying from "./pages/Buying";
+import { CountPage } from "./components/buying/CountPage";
+import { StaffArrivalPage } from "./components/buying/ArrivalPage";
+import { StaffEmergencyPage } from "./components/buying/EmergencyPage";
+import { VendorPage } from "./components/buying/VendorPage";
 import Customers from "./pages/Customers";
 import ProtectedRoute from "./components/ProtectedRoute";
 import UiPreview from "./pages/UiPreview";
@@ -155,6 +161,34 @@ const quickNoteSettingsRoute = createRoute({
 	),
 });
 
+// Stock (staff): what to count next, with a count, an arrival check and the emergency order nested under it.
+const stockRoute = createRoute({
+	path: "/stock",
+	getParentRoute: () => rootRoute,
+	component: () => (
+		<ProtectedRoute>
+			<Outlet />
+		</ProtectedRoute>
+	),
+});
+const stockIndexRoute = createRoute({ path: "/", getParentRoute: () => stockRoute, component: Stock });
+const stockCountRoute = createRoute({ path: "count/$roundId", getParentRoute: () => stockRoute, component: CountPage });
+const stockArrivalRoute = createRoute({ path: "arrival/$roundId", getParentRoute: () => stockRoute, component: StaffArrivalPage });
+const stockEmergencyRoute = createRoute({ path: "emergency", getParentRoute: () => stockRoute, component: StaffEmergencyPage });
+
+// Buying (admins): orders, items, vendors and who counts what. $id is a round, or a vendor with none open.
+const buyingRoute = createRoute({
+	path: "/buying",
+	getParentRoute: () => rootRoute,
+	component: () => (
+		<ProtectedRoute requiredRole="admin">
+			<Outlet />
+		</ProtectedRoute>
+	),
+});
+const buyingIndexRoute = createRoute({ path: "/", getParentRoute: () => buyingRoute, component: Buying });
+const buyingVendorRoute = createRoute({ path: "$id", getParentRoute: () => buyingRoute, component: VendorPage });
+
 const closingStockRoute = createRoute({
 	path: "/closing-stock",
 	getParentRoute: () => rootRoute,
@@ -251,6 +285,8 @@ const routeTree = rootRoute.addChildren([
 	customersRoute,
 	quickNoteSettingsRoute,
 	closingStockRoute,
+	stockRoute.addChildren([stockIndexRoute, stockCountRoute, stockArrivalRoute, stockEmergencyRoute]),
+	buyingRoute.addChildren([buyingIndexRoute, buyingVendorRoute]),
 	dailyExpensesRoute,
 	monthlyOverheadsRoute,
 	employeesRoute,

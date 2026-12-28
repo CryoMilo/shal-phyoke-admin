@@ -1,0 +1,33 @@
+import { supabase } from "../services/supabase";
+import { run } from "./client";
+
+// The buying system (docs/overhaul/2026-12-29-buying-system-design.md). Staff only go through the functions.
+const call = (name, args) => run(supabase.rpc(name, args));
+
+// { me, rounds, arrivals, emergency, coming, people }: what this person has to do.
+export const getMine = () => call("buy_mine");
+export const saveCount = ({ round, counts }) => call("buy_save_count", { p_round: round, p_counts: counts });
+export const saveArrival = ({ round, lines }) => call("buy_save_arrival", { p_round: round, p_lines: lines });
+export const sendArrival = ({ round, to }) => call("buy_send_arrival", { p_round: round, p_to: to });
+
+// { id, state, me, items, people, choices }; id is null when none is open.
+export const getEmergency = () => call("buy_emergency");
+export const addEmergency = (items) => call("buy_emergency_add", { p_items: items });
+export const setEmergencyQty = ({ item, qty }) => call("buy_emergency_qty", { p_item: item, p_qty: qty });
+export const passEmergency = (people) => call("buy_emergency_pass", { p_people: people });
+
+// Admins only from here.
+export const getBoard = () => call("buy_board");
+export const startCount = (vendor) => call("buy_start", { p_vendor: vendor });
+export const handOver = ({ round, employee }) => call("buy_hand_over", { p_round: round, p_employee: employee });
+export const orderRound = ({ round, lines, arrives }) => call("buy_order", { p_round: round, p_lines: lines, p_arrives: arrives });
+export const closeRound = (round) => call("buy_close", { p_round: round });
+export const payRound = ({ round, amount, how, due }) => call("buy_pay", { p_round: round, p_amount: amount, p_how: how, p_due: due ?? null });
+export const assignItems = (map) => call("buy_assign", { p: map });
+export const deleteVendor = (vendor) => call("buy_delete_vendor", { p_vendor: vendor });
+
+export const listItems = () => run(supabase.from("buy_items").select("*").is("removed_at", null).order("position").order("name_my"));
+export const listVendors = () => run(supabase.from("buy_vendors").select("*").is("removed_at", null).order("position"));
+const save = (table) => ({ id, ...row }) => run(id ? supabase.from(table).update(row).eq("id", id) : supabase.from(table).insert(row));
+export const saveItem = save("buy_items");
+export const saveVendor = save("buy_vendors");

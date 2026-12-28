@@ -1643,3 +1643,31 @@ Damian said more than one pot is never left, and to build it. Built exactly as t
 Damian asked how fractions are typed in the other boxes. By hand with a slash, which is awkward on a phone, so Claude mocked up a row of fraction buttons. Waiting for their yes.
 
 Damian approved the fraction buttons; built the same as the mockup, on the same branch as the pot slider. Not merged yet.
+
+Damian said merge: the pot slider and fraction buttons are on develop, not live yet.
+
+Damian said release: pot slider, fraction buttons and spinner are live. Claude noticed that two long units crowd the amount box and proposed a wider box.
+
+Damian wants to replace the daily paper checks (Meat, Dry goods, Vegs, Makro) because they take long, are hard to read, and lead to missed and double buying. Claude looked at the old inventory feature, found it was barely used, and proposed asking staff only about items that are due. Waiting for how buying days work.
+
+Damian confirmed the old inventory was never used, and that recipes per dish are too big because of waste and spills. So: no recipes, only what is left and what was bought.
+
+Damian asked for research on how other restaurants do it. Claude found the target-amount method is the common one, that dry goods are checked far less often than meat, and recommended targets plus a minimum mark on the shelf. Still waiting for the buying routine.
+
+Damian sent a photo of the Makro paper. It shows about two trips a week, flagged items that were missed on a trip, and ten items that never changed all week. Claude suggested counting only the evening before a trip and asked to confirm the buying days.
+
+Damian confirmed Wednesday and Saturday. Claude mocked up the staff check and the buying list with the real items from the paper and guessed targets. Waiting for their yes.
+
+Damian laid out the whole system: thin lists for every staff member, alarms, vendor schedules, sharing the list, checking arrivals, and payments going into Overheads. Claude read the Myanmar Zayy and Veg papers, agreed with the flow, and flagged absences, phone alarms, double-counted noodles and items on two papers. Next: full mockup, if Damian agrees.
+
+Damian sent the meat paper, so Claude mocked up the whole system in 12 phone screens. Meat counted in two states is added together. Waiting for approval.
+
+Damian reworked the flow: counts per vendor only, no check-out block, random handover on absence, admin waits for every count, editable vendors, drag and drop assigning, and an Emergency vendor. Claude redrew the mockup to match. Waiting for approval.
+
+Damian asked for three item languages, a preset text per vendor, Copy, passing on emergency orders for yourself or others, and three Mint messages to admins. Claude redrew the mockup. Waiting for approval.
+
+Damian approved the third mockup. Claude wrote the design and a 12-task build plan and listed the calls it made. Waiting for his go to build; the item list with three names comes during the build for him to correct.
+
+## 2026-12-29: the buying system gets built
+
+Damian noticed the item form had no unit field and asked for it in the build, then said to build and merge to develop. Everything from the approved third mockup is in: staff count only the coming vendor's items, hand arrivals to each other, and settle emergency orders from one phone; admins get orders, items, vendors and drag-and-drop assigning. Items now have a unit, picked from a list or typed, and can be bought in a different one (eggs counted in pieces, bought in trays). The paper lists became 115 items with three names, amounts to keep being my guesses. Nobody is assigned yet, so nothing starts until Damian shares the items out. Not released.

@@ -2,6 +2,7 @@
 // Latte = Bolt (a delivery with a ride link), Cocoa = in-house delivery, Mint = money, Wobble = trouble.
 // The wording lives in templates.ts (editable in Settings); this file picks the message and fills its blanks.
 import { BOLD_LINE, type Bot, type Chat, type TelegramSettings, groupOf, isOn, render, template, textFor, unknownBlanks } from "./templates.ts";
+import { amountIn } from "./units.ts";
 
 export type { Bot };
 export type Outgoing = { bot: Bot; chat: Chat; text: string; photo?: string; button?: { text: string; url: string } };
@@ -23,6 +24,7 @@ const signed = (v: unknown) => {
 const date = (d: unknown, opts: Intl.DateTimeFormatOptions) =>
 	new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...opts }).format(new Date(`${d}T00:00:00Z`));
 const dayName = (d: unknown) => date(d, { day: "numeric", month: "short" });
+const clock = (t: unknown) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" }).format(new Date(str(t)));
 const method = (m: unknown) => (m === "qr" ? "QR" : "Cash");
 const str = (v: unknown) => (v == null ? "" : String(v));
 // Who the order is for: the customer's name, or the order number when there isn't one.
@@ -138,6 +140,31 @@ const pick = (kind: string, o: Row, x: Row): { key: string; values: Record<strin
 			const left = part("left");
 			return { key: left.left ? "closing_stock" : "closing_stock_none", values: { day: dayName(x.day), by: str(x.by), ...left, ...part("out"), ...part("none") } };
 		}
+		case "buy_emergency":
+			return { key: kind, values: { items: ((x.lines ?? []) as Row[]).map((l) => `${str(l.name)} - ${amountIn(Number(l.qty), str(l.unit), "my")}`).join("\n"), by: str(x.by) } };
+		case "buy_ready":
+			return { key: kind, values: { vendor: str(x.vendor), people: str(x.people), items: str(x.items) } };
+		case "buy_missing": {
+			// The heading travels with its list, so a part with nothing in it leaves no heading behind.
+			const part = (head: string, on: (l: Row) => boolean, line: (l: Row) => string) => {
+				const rows = ((x.lines ?? []) as Row[]).filter(on).map(line);
+				return rows.length ? [head, ...rows].join("\n") : "";
+			};
+			const amount = (l: Row, n: unknown) => amountIn(Number(n), str(l.unit), "my");
+			return {
+				key: kind,
+				values: {
+					vendor: str(x.vendor),
+					missing: part("မရောက်တာ", (l) => Number(l.came) === 0, (l) => `${str(l.name)} - ${amount(l, l.ordered)}`),
+					short: part("လျော့နေတာ", (l) => Number(l.came) > 0, (l) => `${str(l.name)} - ${amount(l, l.ordered)} မှာထား၊ ${amount(l, l.came)}ပဲ ရောက်`),
+					by: str(x.by),
+				},
+			};
+		}
+		case "buy_count":
+			return { key: kind, values: { vendor: str(x.vendor), when: x.count_by ? `${clock(x.count_by)} မတိုင်ခင်` : "အခု" } };
+		case "buy_emergency_open":
+			return { key: kind, values: { items: str(x.items) } };
 		default:
 			return null;
 	}

@@ -209,3 +209,41 @@ describe("closing stock", () => {
 		expect(buildMessages({ kind: "closing_stock", extra: report }, null, null, { off: ["closing_stock"] })).toEqual([]);
 	});
 });
+
+describe("buying", () => {
+	const lines = [
+		{ name: "ဆီ", qty: 2, unit: "box" },
+		{ name: "ကြက်ဥ", qty: 5, unit: "tray" },
+	];
+	it("Mint sends the settled emergency list to admins, in the mockup's words", () => {
+		const out = buildMessages({ kind: "buy_emergency", extra: { lines, by: "Ko Min, Su Su" } }, null);
+		expect(out.map((m) => [m.bot, m.chat])).toEqual([["mint", "admin"]]);
+		expect(out[0].text).toBe("<b>🚨 အရေးပေါ် ဝယ်ရမယ့်စာရင်း ပြည့်ပြီ ဘော့စ်</b>\n\nဆီ - 2 ပုံး\nကြက်ဥ - 5 ဗန်း\n\nထည့်သူ - Ko Min, Su Su");
+	});
+	it("Mint says when everyone has counted", () => {
+		expect(text("buy_ready", null, { vendor: "Makro", people: 6, items: 17 })).toBe(
+			"<b>📋 Makro အတွက် အကုန်စစ်ပြီးပြီ ဘော့စ်</b>\n\nစစ်ပြီးသူ - 6 ယောက်လုံး\nဝယ်ရမှာ - 17 မျိုး\n\nမှာလို့ရပါပြီ ဘော့စ်",
+		);
+	});
+	it("Mint reports what is missing and what is short, and leaves out an empty part", () => {
+		const missing = { name: "နံနံပင်", ordered: 1, came: 0, unit: "kg" };
+		const short = { name: "အာလူး", ordered: 16, came: 12, unit: "kg" };
+		const x = { vendor: "Veg", by: "Min Thu, Su Su" };
+		expect(text("buy_missing", null, { ...x, lines: [missing, short] })).toBe(
+			"<b>⚠️ Veg ပစ္စည်း မစုံဘူး ဘော့စ်</b>\n\nမရောက်တာ\nနံနံပင် - 1 ကီလို\n\nလျော့နေတာ\nအာလူး - 16 ကီလို မှာထား၊ 12 ကီလိုပဲ ရောက်\n\nစစ်သူ - Min Thu, Su Su",
+		);
+		expect(text("buy_missing", null, { ...x, lines: [missing] })).not.toContain("လျော့နေတာ");
+		expect(text("buy_missing", null, { ...x, lines: [short] })).not.toContain("မရောက်တာ");
+	});
+	it("Wobble tells only the staff group, with the Bangkok finish time", () => {
+		const out = buildMessages({ kind: "buy_count", extra: { vendor: "Makro", count_by: "2027-01-05T15:00:00+00:00" } }, null);
+		expect(out.map((m) => [m.bot, m.chat])).toEqual([["wobble", "staff"]]);
+		expect(out[0].text).toContain("22:00 မတိုင်ခင်");
+		expect(text("buy_count", null, { vendor: "Makro", count_by: null })).toContain("အခု ကိုယ့်စာရင်း");
+		expect(buildMessages({ kind: "buy_emergency_open", extra: { items: "ဆီ" } }, null)[0]).toMatchObject({ bot: "wobble", chat: "staff" });
+	});
+	it("each switch turns its messages off", () => {
+		expect(buildMessages({ kind: "buy_ready", extra: {} }, null, null, { off: ["buying"] })).toEqual([]);
+		expect(buildMessages({ kind: "buy_count", extra: {} }, null, null, { off: ["buying_staff"] })).toEqual([]);
+	});
+});
