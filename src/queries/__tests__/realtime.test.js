@@ -65,6 +65,17 @@ describe("useShopRealtime", () => {
 		expect(spy.mock.calls.some(([f]) => f?.stale)).toBe(false);
 	});
 
+	it("waking up reads the stock once, not once per topic", () => {
+		const spy = setup();
+		for (const topic of ["shop:orders", "shop:menu", "shop:requests"]) {
+			handlers[topic]({ op: "RESYNC" });
+			vi.advanceTimersByTime(200);
+		}
+		vi.advanceTimersByTime(1000);
+		expect(calls(spy, ["stock"])).toBe(1);
+		for (const key of [["orders"], ["menu"], ["requests"]]) expect(calls(spy, key)).toBe(1);
+	});
+
 	it("orders, the menu and app orders each refresh what is left", () => {
 		for (const topic of ["shop:orders", "shop:menu", "shop:requests"]) expect(REFRESH[topic]).toContainEqual(["stock"]);
 	});

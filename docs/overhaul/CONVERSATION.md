@@ -1587,3 +1587,15 @@ Damian asked whether the speed fixes change what users see, and whether fix 1 dr
 **2026-12-27, staff Menu page released.** Damian said release it; the shop was closed (Sunday night). Only this page went out, and I checked the live admin site has it. Still to try with a staff login on a phone.
 
 **2026-12-27, camera test fixed.** The Help check-in test looked a split second too early; it now waits. Test only, the app is unchanged. Committed locally with the release notes.
+
+**2026-12-27, camera test fix on develop.** Merged with PR #151 on his word. It goes to main with the next release.
+
+**2026-12-28, why refresh failed.** Damian reported two customers whose refresh did not work. The logs show the database timing out on the menu read at lunch, driven mostly by our own 3-second checks piling up. Netlify was fine. I suggested fixes; waiting for his answer.
+
+**2026-12-28, the POS too.** Explained the three fixes and why zustand does not solve the database part. Measured the POS in the same minutes: saving an order took about 9.5 s instead of 0.3 s. Suggested four POS changes; no go yet.
+
+**2026-12-28, Realtime for customers.** Damian suggested Realtime instead of asking every 3 seconds. Agreed, it is the better fix 1; the refresh and POS fixes are still needed. Waiting for his go.
+
+**2026-12-28, egress.** Damian asked what Realtime does to egress. It goes down and was never near the limit. Found on the way: the payment QR is downloaded again every few seconds.
+
+**2026-12-28, live orders built.** Damian went through the list, checked whether Supabase needs a Realtime button turned on (it doesn't), and said build it. The Order App now hears about its own order instead of asking every 3 seconds, and a refresh shows the last menu while the fresh one loads. The POS got its two small fixes. It waits on a branch for a phone test, then merge and a release after 22:00.
