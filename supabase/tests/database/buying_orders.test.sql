@@ -1,7 +1,7 @@
 -- Buying system: counts, what to buy, orders, arrivals, payments, emergency orders and what Telegram is told.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(110);
+select plan(123);
 
 insert into auth.users (id, email) select ('bd000000-0000-0000-0000-00000000000' || n)::uuid, 'b' || n || '@local.test' from unnest(array[1,2,3,9]) n;
 insert into public.employees (id, name, phone, salary, is_active) select ('be000000-0000-0000-0000-00000000000' || n)::uuid, 'Zz ' || n, n::text, 1, true from generate_series(1, 4) n;
@@ -22,6 +22,7 @@ create function pg_temp.c(p text, variadic parts text[]) returns jsonb language 
 create function pg_temp.bought(p_round text) returns jsonb language sql security definer as $$
   select jsonb_agg(jsonb_build_object('item', item_id, 'qty', need, 'bought', true)) from public.buy_lines where round_id = pg_temp.r(p_round) $$;
 create function pg_temp.sounds() returns int language sql security definer as $$ select count(*)::int from realtime.messages where topic = 'shop-sound-alerts' and payload ->> 'sound' = 'stock_check' $$;
+create function pg_temp.vendor_sounds() returns text language sql security definer as $$ select string_agg(payload ->> 'sound', ',') from realtime.messages where topic = 'shop-sound-alerts' and payload ->> 'sound' <> 'stock_check' $$;
 create function pg_temp.today() returns date language sql as $$ select (now() at time zone 'Asia/Bangkok')::date $$;
 create function pg_temp.back(p text, h int) returns void language sql security definer as $$ update public.buy_rounds set arrives_at = now() - make_interval(hours => h) where id = pg_temp.r(p) $$;
 create function pg_temp.checker(p text) returns text language sql security definer as $$ select e.name from public.buy_rounds r join public.employees e on e.id = r.checker where r.id = pg_temp.r(p) $$;
@@ -37,7 +38,7 @@ begin
   insert into public.buy_vendors (name) values (p_name) returning id into v;
   insert into public.buy_rounds (vendor_id, order_on, state, ordered_at, arrives_at) values (v, pg_temp.today(), 'ordered', now(), now()) returning id into r;
   insert into public.buy_lines (round_id, item_id, person, order_qty) values (r, pg_temp.i('oil'), pg_temp.e(2), 1);
-  perform public.buy_tick(now());
+  perform public.buy_here(r);
   return pg_temp.checker(p_name);
 end $$;
 grant execute on all functions in schema pg_temp to authenticated;
@@ -136,15 +137,30 @@ select throws_ok($$select public.buy_set_checkers(array[pg_temp.e(1)])$$, '42501
 select pg_temp.who(9, 'admin');
 select lives_ok($$select public.buy_set_checkers(array[pg_temp.e(2), pg_temp.e(3)])$$, 'the admin chooses who takes turns');
 select is(pg_temp.turns(), 'Zz 2,Zz 3', 'the first one chosen starts');
-select is(pg_temp.checker('Veg'), null, 'nobody is picked before the arrival day');
-select pg_temp.back('Veg', 0);
+select pg_temp.back('Veg', 3);
 select pg_temp.tick();
-select is(pg_temp.checker('Veg'), 'Zz 2', 'on the day one person has it');
+select is(pg_temp.checker('Veg'), null, 'due, or even late: nobody is picked by itself');
+select is(pg_temp.vendor_sounds(), null, 'and nothing plays');
+select is(public.buy_board() ->> 'next_checker', 'Zz 2', 'the admin sees who it would be');
+select pg_temp.who(1);
+select is(jsonb_array_length(public.buy_mine() -> 'arrivals'), 0, 'nobody has it to check');
+select is((select concat(x ->> 'vendor', x ->> 'round' = pg_temp.r('Veg')::text, x ->> 'arrives_at' is not null) from jsonb_array_elements(public.buy_mine() -> 'on_way') x), 'Vegtt', 'every staff member sees it is on the way');
+select is((select string_agg(concat(l ->> 'my', l ->> 'ordered', l ->> 'unit'), ',') from jsonb_array_elements(public.buy_mine() #> '{on_way,0,lines}') l), 'က10ကီလို,ခ2ကတ်', 'and what was ordered, not what could not be had');
+select throws_ok($$select public.buy_here(pg_temp.r('Veg'))$$, '42501', null, 'staff cannot say it is here');
+select pg_temp.who(9, 'admin');
+select lives_ok($$update public.buy_vendors set sound = 'veg' where id = pg_temp.v('Veg')$$, 'an admin chooses the vendor''s sound');
+select throws_ok($$update public.buy_vendors set sound = 'Not a key!' where id = pg_temp.v('Veg')$$, '23514', null, 'only a sound name');
+select lives_ok($$select public.buy_here(pg_temp.r('Veg'))$$, 'the admin says it is here');
+select is(pg_temp.vendor_sounds(), 'veg', 'its own sound plays');
+select is(pg_temp.checker('Veg'), 'Zz 2', 'and one person has it');
+select throws_ok($$select public.buy_here(pg_temp.r('Veg'))$$, 'P0001', 'Already here', 'two admins tapping: once');
+select is(pg_temp.vendor_sounds(), 'veg', 'and one sound');
+select is((select concat(r ->> 'here_at' is not null, r ->> 'sound') from jsonb_array_elements(public.buy_board() -> 'rounds') r where r ->> 'vendor' = 'Veg'), 'tveg', 'the board has when, and what to play again');
 select is(pg_temp.turns(), 'Zz 3,Zz 2', 'the other one is next');
 select pg_temp.tick();
 select is(pg_temp.checker('Veg'), 'Zz 2', 'and it stays with them');
 select pg_temp.who(1);
-select is(jsonb_array_length(public.buy_mine() -> 'arrivals') + jsonb_array_length(public.buy_mine() -> 'help'), 0, 'the others have nothing to check, also not their own items');
+select is(jsonb_array_length(public.buy_mine() -> 'arrivals') + jsonb_array_length(public.buy_mine() -> 'help') + jsonb_array_length(public.buy_mine() -> 'on_way'), 0, 'the others have nothing to check, also not their own items');
 select throws_ok($$select public.buy_save_arrival(pg_temp.r('Veg'), jsonb_build_array(jsonb_build_object('item', pg_temp.i('egg'), 'came', 2)))$$, '42501', null, 'nor can they');
 select throws_ok($$select public.buy_volunteer(pg_temp.r('Veg'), pg_temp.e(2))$$, 'P0001', 'Someone already did these', 'no volunteering for an arrival');
 select pg_temp.who(2);

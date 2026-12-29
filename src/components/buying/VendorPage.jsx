@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "@tanstack/react-router";
-import { Check } from "lucide-react";
-import { useBoard, useBuyItems, useCloseRound, useOrderRound, useStartCount } from "../../queries/buying";
+import { useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { Check, Volume2 } from "lucide-react";
+import { useBoard, useBuyItems, useCloseRound, useIsHere, useOrderRound, useStartCount } from "../../queries/buying";
 import { useStaffDirectory } from "../../queries/employees";
 import { Button } from "../ui/Button";
 import { ErrorState } from "../ui/ErrorState";
+import { Sheet } from "../ui/Sheet";
 import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
 import { ArrivalForm } from "./ArrivalPage";
@@ -12,20 +13,10 @@ import { CountForm } from "./CountPage";
 import { EmergencyPage } from "./EmergencyPage";
 import { ArrivesSheet, MessageSheet } from "./OrderSheets";
 import { PaySheet } from "./PaySheet";
-import { amount, arrivedText, checkerText, leftText, messageFor, nextText, personText, plural, whenText } from "./buyingLogic";
-import { Bar, Empty, H3, Head, LowLine, TickRow, card, listRow } from "./parts";
+import { amount, arrivedText, checkerText, hereText, leftText, messageFor, nextText, personText, plural, whenText } from "./buyingLogic";
+import { Bar, Empty, H3, Head, ItemList, LowLine, TickRow, card, listRow } from "./parts";
 import { useDraft } from "./useDraft";
-
-const ItemList = ({ rows }) => (
-	<ul className={card}>
-		{rows.map(({ id, name, right }) => (
-			<li key={id} className={`flex min-h-14 items-center justify-between gap-3 px-4 py-2 ${listRow}`}>
-				<span className="text-base font-semibold leading-[1.7]">{name}</span>
-				<span className="flex-none text-[15px] text-muted">{right}</span>
-			</li>
-		))}
-	</ul>
-);
+import { usePlay } from "./usePlay";
 
 // No round open: what would be counted, and a count started by hand.
 const Idle = ({ vendor }) => {
@@ -213,25 +204,74 @@ const Ready = ({ round, onDone }) => {
 	);
 };
 
-// Ordered or arrived: who checks it, and the way to finish it without them.
-const OnTheWay = ({ round, onDone }) => {
-	const [step, setStep] = useState(null);
+// Starts the check: a person is picked and the shop hears it.
+const HereSheet = ({ round, checker, open, onClose }) => {
+	const here = useIsHere();
+	return (
+		<Sheet
+			open={open}
+			onOpenChange={(o) => !o && onClose()}
+			title={`Is ${round.vendor} here?`}
+			footer={
+				<>
+					<Button variant="danger" onClick={onClose}>
+						Cancel
+					</Button>
+					<Button loading={here.isPending} onClick={() => here.mutate(round.id, { onSuccess: onClose })}>
+						It&apos;s here
+					</Button>
+				</>
+			}>
+			<p className="pb-2 text-base leading-[1.7]">
+				{checker ? (
+					<>
+						<b className="font-semibold">{checker}</b> will be asked to check it, and the shop speaker plays the {round.vendor} sound.
+					</>
+				) : (
+					`Nobody can check it now, so check it yourself. The shop speaker plays the ${round.vendor} sound.`
+				)}
+			</p>
+		</Sheet>
+	);
+};
+
+// Ordered, here or arrived: It's here, who checks it, and the way to finish it without them.
+const OnTheWay = ({ round, checker, onDone }) => {
+	const { state } = useLocation();
+	const [step, setStep] = useState(state?.here ? "here" : null); // Buying asks at once for one that is due
+	const [play, playing] = usePlay();
+	const here = Boolean(round.here_at);
 	const arrived = round.state === "arrived";
 	const lines = round.lines.filter((l) => l.order_qty > 0);
 	const open = lines.filter((l) => l.came_qty == null).map((l) => ({ item: l.item, my: l.my, unit: l.buy_unit, ordered: l.order_qty, person: l.person, from_name: l.from_name }));
 	if (step === "check" && open.length) return <ArrivalForm round={round.id} lines={open} onDone={onDone} />;
 	return (
 		<div className="mx-auto max-w-xl pb-24">
-			<Head title={round.vendor} sub={arrived ? arrivedText(round) : `Arrives ${whenText(round.arrives_at)}`} right={plural(lines.length)} />
-			{!arrived && (
+			<Head title={round.vendor} sub={arrived ? arrivedText(round) : here ? hereText(round) : `Arrives ${whenText(round.arrives_at)}`} right={plural(lines.length)} />
+			{!arrived && here && (
 				<section className="mb-5">
-					<H3>Who checks it</H3>
-					<p className={`${card} px-4 py-3 text-base font-semibold`}>{checkerText(round)}</p>
+					<H3>Checking now</H3>
+					<div className={`${card} flex min-h-16 items-center justify-between gap-3 px-4`}>
+						<b className="min-w-0 text-base font-semibold">{checkerText(round)}</b>
+						<button type="button" disabled={playing} onClick={() => play(round.sound, round.vendor)} className="press flex h-11 flex-none items-center gap-2 rounded-field bg-base-200 px-3 text-[15px] font-semibold">
+							<Volume2 className="size-5" aria-hidden />
+							Play again
+						</button>
+					</div>
 				</section>
 			)}
 			<H3>Ordered</H3>
 			<ItemList rows={lines.map((l) => ({ id: l.item, name: l.my, right: l.came_qty != null && l.came_qty < l.order_qty ? `${l.came_qty} of ${amount(l.order_qty, l.buy_unit)}` : amount(l.order_qty, l.buy_unit) }))} />
-			<Bar>{arrived ? <Button onClick={() => setStep("pay")}>Pay</Button> : <Button variant="secondary" onClick={() => setStep("check")}>Check it yourself</Button>}</Bar>
+			<Bar>
+				{arrived ? (
+					<Button onClick={() => setStep("pay")}>Pay</Button>
+				) : here ? (
+					<Button variant="secondary" onClick={() => setStep("check")}>Check it yourself</Button>
+				) : (
+					<Button onClick={() => setStep("here")}>It&apos;s here</Button>
+				)}
+			</Bar>
+			<HereSheet round={round} checker={checker} open={step === "here" && !here && !arrived} onClose={() => setStep(null)} />
 			{step === "pay" && <PaySheet round={round} onClose={() => setStep(null)} />}
 		</div>
 	);
@@ -259,5 +299,5 @@ export const VendorPage = () => {
 		);
 	if (round.state === "counting") return round.emergency ? <EmergencyPage home="/buying" /> : <Counting round={round} />;
 	if (round.state === "ready") return <Ready key={round.id} round={round} onDone={home} />;
-	return <OnTheWay round={round} onDone={home} />;
+	return <OnTheWay key={round.id} round={round} checker={data.next_checker} onDone={home} />;
 };

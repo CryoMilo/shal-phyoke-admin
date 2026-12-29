@@ -4,7 +4,7 @@ import { useAddEmergency, useEmergency, useMine } from "../queries/buying";
 import { useT } from "../i18n/language";
 import { ErrorState } from "../components/ui/ErrorState";
 import { SkeletonRows } from "../components/ui/Skeleton";
-import { lastText, staffTasks } from "../components/buying/buyingLogic";
+import { arrivesText, lastText, staffTasks } from "../components/buying/buyingLogic";
 import { PickSheet } from "../components/buying/PickSheet";
 import { TaskList } from "../components/buying/TaskCards";
 import { H3, Quiet, card, listRow } from "../components/buying/parts";
@@ -31,6 +31,12 @@ const Stock = () => {
 				<section className="mb-6">
 					<H3>{t("toDo")}</H3>
 					<TaskList tasks={tasks} />
+				</section>
+			)}
+			{data.on_way.length > 0 && (
+				<section className="mb-6">
+					<H3>{t("comingDeliveries")}</H3>
+					<TaskList tasks={data.on_way.map((r) => ({ kind: "arrival", title: r.vendor, sub: t("arrivesWith", { when: arrivesText(r, t), n: r.lines.length }), to: `/stock/coming/${r.round}` }))} />
 				</section>
 			)}
 			<div className="mx-1 mb-3 flex items-center justify-between gap-3">

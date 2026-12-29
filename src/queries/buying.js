@@ -50,6 +50,7 @@ export const useEmergencyQty = () =>
 
 export const useStartCount = () => useWrite(api.startCount);
 export const useOrderRound = () => useWrite(api.orderRound, "Saved");
+export const useIsHere = () => useWrite(api.isHere);
 export const useCloseRound = () => useWrite(api.closeRound, "Closed");
 export const usePayRound = () =>
 	useWrite(api.payRound, "Saved", (client) => ({

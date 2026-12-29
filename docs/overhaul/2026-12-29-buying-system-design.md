@@ -61,8 +61,10 @@ Recipes, stock value, price history, linking to Makro's app, sending to vendors 
 
 ### Arrivals
 - One person checks a whole delivery (Damian, 2026-12-29; replaces everyone checking their own items). Admins choose who takes turns: Buying > Vendors > Who checks arrivals. Nobody else is asked.
-- Picked on the arrival day, one for each delivery: whoever's last turn was longest ago (`buy_pick_checkers`, every minute and right after an order for today). Someone off is passed over, so they come first next time.
-- Off, gone or taken off the list after being picked: the delivery moves to the next person, and that turn was not used.
+- The arrival time only tells staff what is due and what was ordered (My items > Coming deliveries, read only). Nothing starts by itself (Damian, 2026-12-29).
+- An admin taps "It's here" on the vendor (`buy_here`). That picks the checker, whoever's last turn was longest ago, and plays the vendor's sound on the shop speaker. A delivery past its time shows as "Due, not here yet" on Buying.
+- Each vendor has a sound (Buying > Vendors): a recording in print-bridge, `sounds/<key>_voiceline.mp3`. The keys are `SOUNDS` in `buyingLogic.js` and the list in `delivery-pager-bridge.js`.
+- Someone off is passed over, so they come first next time. Off, gone or taken off the list after being picked: the delivery moves to the next person, and that turn was not used.
 - Nobody chosen, or none of them here: an admin checks it. Admins always can.
 - The checker sees every item in one list, in sections by whose item it is. They tick what came and correct short amounts.
 - When every item is checked the round is `arrived`. If anything is missing or short, Mint sends one report. Nothing missing: silent.

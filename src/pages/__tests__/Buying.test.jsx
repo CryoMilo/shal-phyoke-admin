@@ -10,11 +10,12 @@ vi.mock("../../queries/buying", () => ({
 	useBoard: () => ({ data: h.board, refetch: vi.fn() }), useBuyItems: () => ({ data: h.items, refetch: vi.fn() }), useBuyVendors: () => ({ data: h.vendors, refetch: vi.fn() }),
 	useEmergency: () => ({ data: undefined }), useAddEmergency: write("x"), usePassEmergency: write("x"), useEmergencyQty: write("x"), useMine: () => ({}), useGiveBack: write("x"), useSaveCount: write("count"),
 	useStartCount: write("start"), useOrderRound: write("order"), useCloseRound: write("close"), usePayRound: write("pay"), useSaveArrival: write("arrive"),
-	useSaveItem: write("saveItem"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"), useSetCheckers: write("checkers"),
+	useSaveItem: write("saveItem"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"), useIsHere: write("here"), useSetCheckers: write("checkers"),
 }));
 vi.mock("../../queries/employees", () => ({ useStaffDirectory: () => ({ data: [{ id: "p1", name: "Su Su", is_active: true }, { id: "p2", name: "Ko Min", is_active: true }, { id: "p3", name: "Gone", is_active: false }] }) }));
+vi.mock("../../services/soundAlertService", () => ({ triggerSoundAlert: (...a) => h.play(...a) }));
 vi.mock("../../utils/clipboard", () => ({ copyText: (t) => h.copy(t) }));
-vi.mock("@tanstack/react-router", () => ({ Link: ({ to, params, children, ...p }) => <a href={to.replace("$id", params?.id)} {...p}>{children}</a>, useNavigate: () => h.go, useParams: () => ({ id: h.id }) }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ to, params, children, ...p }) => <a href={to.replace("$id", params?.id)} {...p}>{children}</a>, useNavigate: () => h.go, useParams: () => ({ id: h.id }), useLocation: () => ({ state: h.state }) }));
 import Buying from "../Buying";
 import { VendorPage } from "../../components/buying/VendorPage";
 
@@ -22,16 +23,18 @@ const button = (name) => screen.getByRole("button", { name });
 const line = (x) => ({ item: x.en, my: x.en, th: `th-${x.en}`, unit: "kg", buy_unit: "kg", kind: "num", parts: null, left_parts: ["1"], need: 2, order_qty: 0, bought: null, came_qty: null, added_name: null, missed: false, target: 3, place: "Fridge", person: "p1", counted: true, buy_name: null, low: true, ...x });
 const round = (x) => ({ id: "r1", vendor_id: "v1", vendor: "Makro", emergency: false, by_message: false, lang: "th", intro: "Hello", category: "Makro", state: "ready", order_on: "2027-01-06", order_at: "09:00", arrives_at: null, arrived_at: null, missing: 0, people: [], lines: [line({ en: "Oil" }), line({ en: "Salt", missed: true }), line({ en: "Rice", need: 0, low: false })], ...x });
 const who = (x) => ({ items: 1, open: x.done ? 0 : 1, free: x.done ? 0 : 1, done: false, off: false, gone: false, helpers: [], ...x });
-const show = (r) => { h.board = { vendors: [{ id: "v1", name: "Makro", next_order: "2027-01-06", order_at: "09:00" }], rounds: r ? [r] : [] }; h.id = r?.id ?? "v1"; return render(<VendorPage />); };
+const show = (r) => { h.board = { next_checker: "Ko Min", vendors: [{ id: "v1", name: "Makro", next_order: "2027-01-06", order_at: "09:00" }], rounds: r ? [r] : [] }; h.id = r?.id ?? "v1"; return render(<VendorPage />); };
 const item = (x) => ({ name_my: x.id, name_en: x.id, name_th: x.id, vendor_id: "v1", employee_id: "p1", place: "Fridge", unit: "kg", buy_unit: null, pack_size: 1, kind: "num", target: 5, usual_qty: 1, parts: null, emergency: false, position: 1, ...x });
-const vendor = (x) => ({ id: "v1", name: "Makro", days: [3, 6], order_at: "09:00:00", count_by: "22:00:00", days_before: 1, by_message: false, lang: "my", intro: "", emergency: false, position: 1, ...x });
+const vendor = (x) => ({ id: "v1", name: "Makro", days: [3, 6], order_at: "09:00:00", count_by: "22:00:00", days_before: 1, by_message: false, lang: "my", intro: "", sound: "any_delivery", emergency: false, position: 1, ...x });
 
 beforeEach(() => {
 	localStorage.clear();
 	window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
 	window.confirm = vi.fn(() => true);
-	for (const k of ["x", "start", "count", "order", "close", "pay", "arrive", "saveItem", "saveVendor", "deleteVendor", "assign", "copy", "checkers"]) h[k] = vi.fn(async () => {});
+	for (const k of ["x", "start", "count", "order", "close", "pay", "arrive", "saveItem", "saveVendor", "deleteVendor", "assign", "copy", "checkers", "here"]) h[k] = vi.fn(async () => {});
 	h.go = vi.fn();
+	h.play = vi.fn(async () => ({ success: true }));
+	h.state = {};
 	h.items = [item({ id: "egg" }), item({ id: "milk", employee_id: "p2" }), item({ id: "herb", vendor_id: null })];
 	h.vendors = [vendor({}), vendor({ id: "v2", name: "Veg", by_message: true, days: [], position: 2 }), vendor({ id: "ve", name: "Emergency", emergency: true, position: 9 })];
 	h.board = { vendors: [], rounds: [], checkers: [] };
@@ -50,6 +53,17 @@ describe("Overview", () => {
 		expect(screen.getByText(/^Arrived \d\d:\d\d, 1 item missing$/)).toBeTruthy();
 		expect(screen.getByText("Order Mon 6 Jan 10:00")).toBeTruthy();
 		expect(screen.getAllByText("Makro")).toHaveLength(1);
+	});
+	it("an order on the way, late, and being checked", () => {
+		const on = (x) => round({ state: "ordered", here_at: null, checker: null, arrives_at: "2099-01-07T03:00:00Z", ...x });
+		h.board = { vendors: [], checkers: [], rounds: [on({}), on({ id: "r2", vendor: "Veg", arrives_at: "2026-01-05T07:00:00Z" }), on({ id: "r3", vendor: "Packaging", arrives_at: "2026-01-05T07:00:00Z", here_at: new Date().toISOString(), checker: "Ko Min" })] };
+		render(<Buying />);
+		expect(screen.getByText(/^Arrives Wed 7 Jan 10:00$/)).toBeTruthy();
+		expect(screen.getByText(/^Due .*14:00, not here yet$/)).toBeTruthy();
+		expect(screen.getAllByText("It's here")).toHaveLength(1);
+		expect(screen.getByText("Check: Ko Min")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: /^Veg/ }));
+		expect(h.go).toHaveBeenCalledWith({ to: "/buying/$id", params: { id: "r2" }, state: { here: true } });
 	});
 	it("says why a vendor's count can't start", () => {
 		h.board = { vendors: [{ id: "v1", name: "Makro", next_order: null }], rounds: [] };
@@ -139,15 +153,41 @@ describe("One vendor", () => {
 		fireEvent.click(button("Close"));
 		expect(h.close).toHaveBeenCalledWith("r1");
 	});
-	it("ordered: who checks it, and the admin can do it instead", () => {
-		const ordered = (x) => show(round({ state: "ordered", arrives_at: new Date().toISOString(), people: null, lines: [line({ en: "Oil", order_qty: 2, from_name: "Su Su" })], ...x }));
-		ordered({ checker: "Ko Min" });
+	const ordered = (x) => round({ state: "ordered", vendor: "Veg", sound: "veg", here_at: null, arrives_at: new Date().toISOString(), people: null, lines: [line({ en: "Oil", order_qty: 2, from_name: "Su Su" })], ...x });
+	it("on the way: only an admin's It's here starts the check and the sound", async () => {
+		show(ordered());
+		expect(screen.queryByText("Checking now")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Check it yourself" })).toBeNull();
+		fireEvent.click(button("It's here"));
+		expect(h.here).not.toHaveBeenCalled();
+		const sheet = within(screen.getByRole("dialog"));
+		expect(sheet.getByText("Is Veg here?")).toBeTruthy();
+		expect(sheet.getByText(/will be asked to check it, and the shop speaker plays the Veg sound/)).toBeTruthy();
+		expect(sheet.getByText("Ko Min")).toBeTruthy();
+		fireEvent.click(sheet.getByRole("button", { name: "It's here" }));
+		await waitFor(() => expect(h.here).toHaveBeenCalledWith("r1"));
+	});
+	it("nobody to check it: It's here says so", () => {
+		show(ordered());
+		cleanup();
+		h.board.next_checker = null;
+		render(<VendorPage />);
+		fireEvent.click(button("It's here"));
+		expect(screen.getByText(/Nobody can check it now, so check it yourself/)).toBeTruthy();
+	});
+	it("Buying opens the question at once for a delivery that is due", () => {
+		h.state = { here: true };
+		show(ordered());
+		expect(screen.getByText("Is Veg here?")).toBeTruthy();
+	});
+	it("here: who checks it, the sound again, and the admin can do it instead", async () => {
+		show(ordered({ here_at: new Date().toISOString(), checker: "Ko Min" }));
+		expect(screen.getByText(/^Here since \d\d:\d\d$/)).toBeTruthy();
 		expect(screen.getByText("Ko Min")).toBeTruthy();
+		fireEvent.click(button("Play again"));
+		await waitFor(() => expect(h.play).toHaveBeenCalledWith("veg", "Veg"));
 		cleanup();
-		ordered({ checker: null, arrives_at: "2099-01-07T03:00:00Z" });
-		expect(screen.getByText("Picked on the day it arrives")).toBeTruthy();
-		cleanup();
-		ordered({ checker: null });
+		show(ordered({ here_at: new Date().toISOString(), checker: null }));
 		expect(screen.getByText("Nobody. Check it yourself")).toBeTruthy();
 		fireEvent.click(button("Check it yourself"));
 		expect(screen.getByRole("heading", { name: "Su Su" })).toBeTruthy();
@@ -239,6 +279,16 @@ describe("Vendors", () => {
 		fireEvent.click(button("Mon"));
 		fireEvent.click(button("Save"));
 		expect(h.saveVendor.mock.calls[0][0]).toMatchObject({ id: "v1", by_message: true, intro: "Hi", days: [1, 3, 6] });
+	});
+	it("each vendor has its sound, which can be tried on the shop speaker", async () => {
+		tab("Vendors");
+		fireEvent.click(screen.getByRole("button", { name: /^Veg/ }));
+		fireEvent.change(screen.getByLabelText("Sound when it's here"), { target: { value: "veg" } });
+		h.play = vi.fn(async () => ({ success: false }));
+		fireEvent.click(button("Play in shop"));
+		await waitFor(() => expect(h.play).toHaveBeenCalledWith("veg", "Veg"));
+		fireEvent.click(button("Save"));
+		expect(h.saveVendor.mock.calls[0][0]).toMatchObject({ id: "v2", sound: "veg" });
 	});
 	it("deleting asks first; Emergency can't be opened", () => {
 		tab("Vendors");

@@ -39,7 +39,7 @@ import ClosingStock from "./pages/ClosingStock";
 import Stock from "./pages/Stock";
 import Buying from "./pages/Buying";
 import { CountPage } from "./components/buying/CountPage";
-import { StaffArrivalPage } from "./components/buying/ArrivalPage";
+import { ComingPage, StaffArrivalPage } from "./components/buying/ArrivalPage";
 import { StaffEmergencyPage } from "./components/buying/EmergencyPage";
 import { VolunteerPage } from "./components/buying/VolunteerPage";
 import { VendorPage } from "./components/buying/VendorPage";
@@ -175,6 +175,7 @@ const stockRoute = createRoute({
 const stockIndexRoute = createRoute({ path: "/", getParentRoute: () => stockRoute, component: Stock });
 const stockCountRoute = createRoute({ path: "count/$roundId", getParentRoute: () => stockRoute, component: CountPage });
 const stockArrivalRoute = createRoute({ path: "arrival/$roundId", getParentRoute: () => stockRoute, component: StaffArrivalPage });
+const stockComingRoute = createRoute({ path: "coming/$roundId", getParentRoute: () => stockRoute, component: ComingPage });
 const stockVolunteerRoute = createRoute({ path: "volunteer", getParentRoute: () => stockRoute, component: VolunteerPage });
 const stockEmergencyRoute = createRoute({ path: "emergency", getParentRoute: () => stockRoute, component: StaffEmergencyPage });
 
@@ -287,7 +288,7 @@ const routeTree = rootRoute.addChildren([
 	customersRoute,
 	quickNoteSettingsRoute,
 	closingStockRoute,
-	stockRoute.addChildren([stockIndexRoute, stockCountRoute, stockArrivalRoute, stockVolunteerRoute, stockEmergencyRoute]),
+	stockRoute.addChildren([stockIndexRoute, stockCountRoute, stockArrivalRoute, stockComingRoute, stockVolunteerRoute, stockEmergencyRoute]),
 	buyingRoute.addChildren([buyingIndexRoute, buyingVendorRoute]),
 	dailyExpensesRoute,
 	monthlyOverheadsRoute,

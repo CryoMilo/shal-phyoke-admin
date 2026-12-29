@@ -25,7 +25,8 @@ export const WORDS = {
 	now: ["Now", "အခု"],
 	emergencyOrder: ["Emergency order", "အရေးပေါ်ဝယ်စရာ"],
 	needAnything: [({ names }) => `${names.join(", ")} ran out. Do you need anything?`, ({ names }) => `${names.join("၊ ")} ကုန်နေပြီ၊ တခြားလိုတာရှိလား`],
-	checkVendor: [({ vendor }) => `Check ${vendor}`, ({ vendor }) => `${vendor} ပစ္စည်းရောက်ရင် စစ်ရန်`],
+	checkVendor: [({ vendor }) => `Check ${vendor}`, ({ vendor }) => `${vendor} ပစ္စည်း စစ်ရန်`],
+	itIsHere: ["It's here now", "အခု ရောက်နေပြီ"],
 	arrives: [({ day, time }) => `Arrives ${day}, ${time}`, ({ day, time }) => `${day} ${time} ရောက်မယ်`],
 	offToday: [({ names }) => `${all(names)} ${names.length > 1 ? "are" : "is"} off today`, ({ names }) => `${allMy(names)} ဒီနေ့နားတယ်`],
 	someHaveNobody: ["Some items have nobody", "တာဝန်ယူမယ့်သူ မရှိတဲ့ ပစ္စည်းတွေရှိတယ်"],
@@ -70,6 +71,11 @@ export const WORDS = {
 	nobodyNeedsHelp: ["Nobody needs help now", "အခု ကူစရာမရှိဘူး"],
 
 	// Arrivals
+	comingDeliveries: ["Coming deliveries", "ရောက်လာမယ့်ပစ္စည်း"],
+	arrivesWith: [({ when, n }) => `${when}. ${items(n)}`, ({ when, n }) => `${when}၊ ${n} မျိုး`],
+	whatOrdered: ["Ordered", "မှာထားတာ"],
+	nItems: [({ n }) => items(n), ({ n }) => `${n} မျိုး`],
+	notOnTheWay: ["Not on the way any more", "ရောက်လာမယ့်ထဲမှာ မရှိတော့ဘူး"],
 	tickWhatCame: ["Tick what came", "ရောက်တာကို အမှန်ခြစ်ပါ"],
 	ordered: [({ n }) => `Ordered ${n}`, ({ n }) => `မှာထားတာ ${n}`],
 	came: [({ name }) => `Came: ${name}`, ({ name }) => `${name} ရောက်တယ်`],

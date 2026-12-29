@@ -109,9 +109,14 @@ export const arrivedText = (r) => {
 	const day = dayText(r.arrived_at);
 	return `Arrived ${day === "today" ? "" : `${day} `}${formatBangkokTime(r.arrived_at)}, ${r.missing ? `${plural(r.missing)} missing` : "nothing missing"}`;
 };
-// Who checks a delivery: picked on the day it arrives, or nobody chosen for it is here.
-export const checkerText = (r, now = new Date()) => r.checker ?? (inDays(r.arrives_at, now) > 0 ? "Picked on the day it arrives" : "Nobody. Check it yourself");
+export const hereText = (r) => `Here since ${whenText(r.here_at).replace(/^today /, "")}`;
+// Who checks a delivery that is here, or nobody chosen for it is working today.
+export const checkerText = (r) => r.checker ?? "Nobody. Check it yourself";
+// What print-bridge can play when a delivery is here (VENDOR_SOUNDS there). A new recording needs a line in both.
+export const SOUNDS = [["makro", "Makro"], ["myanmar_zayy", "Myanmar Zayy"], ["veg", "Veg"], ["packaging", "Packaging"], ["rice_noodles", "Rice noodles"], ["any_delivery", "Any delivery"]];
 export const nextText = (v) => (v.next_order ? `Order ${dayText(v.next_order)} ${v.order_at}` : "No order day");
+
+export const arrivesText = (a, t, now = new Date()) => t("arrives", { day: dayText(a.arrives_at, now, t.lang), time: formatBangkokTime(a.arrives_at) });
 
 // What this person is asked to do, most urgent first. short: how the line under the top bar names it.
 export const staffTasks = (mine, t, now = new Date()) => {
@@ -131,8 +136,7 @@ export const staffTasks = (mine, t, now = new Date()) => {
 		});
 	}
 	if (mine.emergency?.open) tasks.push({ kind: "emergency", title: t("emergencyOrder"), sub: t("needAnything", mine.emergency), to: "/stock/emergency" });
-	for (const a of mine.arrivals)
-		tasks.push({ kind: "arrival", title: t("checkVendor", a), sub: t("arrives", { day: dayText(a.arrives_at, now, t.lang), time: formatBangkokTime(a.arrives_at) }), to: `/stock/arrival/${a.round}` });
+	for (const a of mine.arrivals) tasks.push({ kind: "arrival", title: t("checkVendor", a), sub: t("itIsHere"), to: `/stock/arrival/${a.round}` });
 	const away = mine.help.flatMap((h) => h.people).filter((p) => p.free && (p.off || p.gone));
 	if (away.length) {
 		const off = [...new Set(away.filter((p) => p.off).map((p) => p.name))];

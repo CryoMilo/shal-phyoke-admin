@@ -14,8 +14,12 @@ Everyday spoken Burmese. Change anything in the Burmese column. Numbers stay 1, 
 | To do | Today before 22:00 | ဒီနေ့ 22:00 မတိုင်ခင် |
 | To do | Emergency order | အရေးပေါ်ဝယ်စရာ |
 | To do | ဆီ ran out. Do you need anything? | ဆီ ကုန်နေပြီ၊ တခြားလိုတာရှိလား |
-| To do | Check Veg | Veg ပစ္စည်းရောက်ရင် စစ်ရန် |
-| To do | Arrives today, 14:00 | ဒီနေ့ 14:00 ရောက်မယ် |
+| To do | Check Veg | Veg ပစ္စည်း စစ်ရန် |
+| To do | It's here now | အခု ရောက်နေပြီ |
+| My items | Coming deliveries | ရောက်လာမယ့်ပစ္စည်း |
+| Coming deliveries | Arrives today, 14:00. 5 items | ဒီနေ့ 14:00 ရောက်မယ်၊ 5 မျိုး |
+| Coming deliveries | Ordered | မှာထားတာ |
+| Coming deliveries | Not on the way any more | ရောက်လာမယ့်ထဲမှာ မရှိတော့ဘူး |
 | To do | Nilar is off today | Nilar ဒီနေ့နားတယ် |
 | To do | 4 items need a volunteer | ပစ္စည်း 4 မျိုး ကူစစ်ပေးမယ့်သူ လိုတယ် |
 | My items | Something ran out | ကုန်နေတာရှိတယ် |
