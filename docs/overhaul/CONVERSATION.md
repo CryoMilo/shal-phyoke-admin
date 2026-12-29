@@ -1706,3 +1706,7 @@ Damian said to merge the three fixes to develop. Claude merged them as PR 165 an
 Damian said to merge the Approve check to develop. Claude merged it as PR 166; nothing is released.
 
 **2026-12-29, release.** Damian: "Release everything we've built". Claude read the unreleased database code again, compared the changed functions with production, rehearsed the migrations, took a backup and released: buying system, the three customer and paid-order fixes, and the Approve check. Buying stays quiet until admins assign items and set vendor days.
+
+**2026-12-29, arrivals and the speaking speaker (brainstorm).** Damian wants admins to start the arrival check from the vendor, with a Thai line per vendor spoken by a local text to speech engine in print-bridge. Claude proposed: a coming delivery is read-only for staff, "It's here" picks the checker and speaks the vendor's line. Waiting for his OK for a mockup and a voice check on the shop laptop.
+
+**2026-12-29, recorded lines instead.** Damian chose pre-recorded voice lines over text to speech. Claude drew the arrival screens with a sound choice per vendor and asked for approval.
