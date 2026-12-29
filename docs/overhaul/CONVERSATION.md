@@ -1702,3 +1702,15 @@ Damian said to merge it to develop. Claude merged it as PR 164; main is unchange
 Damian said to merge the three fixes to develop. Claude merged them as PR 165 and offered one follow-up: Approve should refuse a request whose dish was switched off while it waited.
 
 **2026-12-29, Approve and switched-off dishes.** Damian: "Yes, build it". Approve now refuses such a request; the customer sees the dish marked sold out in the cart and sends it again, the admin sees "Not available" with the name. Claude's calls: a shared item switched off counts too, as on the menu; the customer sees the existing sold-out line, no new Burmese text. Not merged, not released.
+
+Damian said to merge the Approve check to develop. Claude merged it as PR 166; nothing is released.
+
+**2026-12-29, release.** Damian: "Release everything we've built". Claude read the unreleased database code again, compared the changed functions with production, rehearsed the migrations, took a backup and released: buying system, the three customer and paid-order fixes, and the Approve check. Buying stays quiet until admins assign items and set vendor days.
+
+**2026-12-29, arrivals and the speaking speaker (brainstorm).** Damian wants admins to start the arrival check from the vendor, with a Thai line per vendor spoken by a local text to speech engine in print-bridge. Claude proposed: a coming delivery is read-only for staff, "It's here" picks the checker and speaks the vendor's line. Waiting for his OK for a mockup and a voice check on the shop laptop.
+
+**2026-12-29, recorded lines instead.** Damian chose pre-recorded voice lines over text to speech. Claude drew the arrival screens with a sound choice per vendor and asked for approval.
+
+**2026-12-29, arrivals built.** Damian approved the mockup and Claude built it in both projects. Still needed from Damian: the vendor recordings, a check of the new Burmese lines, and his go to merge.
+
+**2026-12-29, arrivals merged to develop.** On Damian's word. Production, print-bridge and the recordings are still open.

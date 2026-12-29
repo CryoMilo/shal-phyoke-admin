@@ -1,26 +1,28 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Volume2 } from "lucide-react";
 import { useDeleteVendor, useSaveItem, useSaveVendor, useSetCheckers } from "../../queries/buying";
 import { Button } from "../ui/Button";
 import { TimeField } from "../ui/PickerFields";
 import { Sheet } from "../ui/Sheet";
-import { names, plural } from "./buyingLogic";
-import { Select } from "./fields";
+import { SOUNDS, names, plural } from "./buyingLogic";
+import { Line, Select } from "./fields";
 import { Chip, H3, card } from "./parts";
 import { PeopleTicks } from "./PeopleTicks";
 import { TapRow } from "./TapRow";
+import { usePlay } from "./usePlay";
 
 const DAYS = [["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 0]];
 const LANGS = [["my", "Burmese"], ["en", "English"], ["th", "Thai"]];
 const BEFORE = [["0", "Same day"], ["1", "1 day before"], ["2", "2 days before"], ["3", "3 days before"]];
 const HOW = [["msg", "Send a message"], ["app", "In their app or shop"]];
-const blank = (position) => ({ name: "", days: [], order_at: "09:00", count_by: "22:00", days_before: 1, by_message: true, lang: "my", intro: "", position });
+const blank = (position) => ({ name: "", days: [], order_at: "09:00", count_by: "22:00", days_before: 1, by_message: true, lang: "my", intro: "", sound: "any_delivery", position });
 const hm = (t) => t.slice(0, 5);
-const EDITED = ["id", "name", "days", "order_at", "count_by", "days_before", "by_message", "lang", "intro", "position"];
+const EDITED = ["id", "name", "days", "order_at", "count_by", "days_before", "by_message", "lang", "intro", "sound", "position"];
 
 const VendorSheet = ({ vendor, onClose }) => {
 	const [f, setF] = useState(() => Object.fromEntries(EDITED.map((k) => [k, vendor[k]])));
 	const save = useSaveVendor();
+	const [play, playing] = usePlay();
 	const remove = useDeleteVendor();
 	const set = (x) => setF((old) => ({ ...old, ...x }));
 	const toggle = (d) => set({ days: (f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d]).sort((a, b) => a - b) });
@@ -64,6 +66,13 @@ const VendorSheet = ({ vendor, onClose }) => {
 			</div>
 			<Select label="Counting is done" value={String(f.days_before)} onChange={(v) => set({ days_before: Number(v) })} options={BEFORE} />
 			<Select label="How you order" value={f.by_message ? "msg" : "app"} onChange={(v) => set({ by_message: v === "msg" })} options={HOW} />
+			<Select label="Sound when it's here" value={f.sound} onChange={(v) => set({ sound: v })} options={SOUNDS} />
+			<Line label="Try the sound">
+				<button type="button" aria-label="Play in shop" disabled={playing} onClick={() => play(f.sound, f.name)} className="press flex h-11 items-center gap-2 rounded-field bg-base-200 px-3 text-base font-semibold">
+					<Volume2 className="size-5" aria-hidden />
+					Play in shop
+				</button>
+			</Line>
 			{f.by_message && (
 				<>
 					<Select label="Item names in" value={f.lang} onChange={(v) => set({ lang: v })} options={LANGS} />

@@ -1,0 +1,46 @@
+import { useState } from "react"; import { createRoot } from "react-dom/client";
+import { ChevronRight, Truck, Volume2 } from "lucide-react";
+import { Button } from "src/components/ui/Button.jsx";
+import { Sheet } from "src/components/ui/Sheet.jsx";
+import { Bar, Chip, H3, Head, Quiet, Tick, card, listRow } from "src/components/buying/parts.jsx";
+import { TapRow } from "src/components/buying/TapRow.jsx";
+import { Line, Select } from "src/components/buying/fields.jsx";
+const VEG = [["အာလူး", "16 ကီလို", "16 kg"], ["ခရမ်းချဉ်သီး", "12 ကီလို", "12 kg"], ["မုန်လာဥနီ", "5 ကီလို", "5 kg"], ["ဂေါ်ဖီထုပ်", "10 လုံး", "10 pieces"], ["နံနံပင်", "1 ကီလို", "1 kg"]];
+const Rows = ({ en }) => <ul className={card}>{VEG.map(([my, a, b]) => <li key={my} className={`flex min-h-12 items-center justify-between gap-3 px-4 py-1.5 ${listRow}`}><b className="min-w-0 text-base font-semibold leading-[1.7]">{my}</b><span className="flex-none text-[15px] text-muted">{en ? b : a}</span></li>)}</ul>;
+
+const Buying = ({ go }) => <div className="mx-auto max-w-xl"><H3>To do</H3><ul className={`${card} mb-6`}><TapRow title="Makro" sub="17 to buy. Order by 09:00" right="Order" strong onClick={() => {}} /></ul>
+  <H3>Coming up</H3><ul className={card}>
+    <TapRow title="Veg" sub={<span className="font-semibold text-error">Due today 14:00, not here yet</span>} right="It's here" strong onClick={() => go("sheet")} />
+    <TapRow title="Rice noodles" sub="Arrives Thu 10:00" onClick={() => {}} /><TapRow title="Packaging" sub="No order day" onClick={() => {}} /></ul></div>;
+
+const Way = ({ go, ask }) => { const [open, setOpen] = useState(Boolean(ask)); return <div className="mx-auto max-w-xl pb-24">
+  <Head title="Veg" sub="Arrives today 14:00" right="5 items" /><H3>Ordered</H3><Rows en />
+  <Bar><Button onClick={() => setOpen(true)}>It's here</Button></Bar>
+  <Sheet open={open} onOpenChange={setOpen} title="Is Veg here?" footer={<><Button variant="danger" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={() => go("here")}>It's here</Button></>}>
+    <p className="pb-2 text-base leading-[1.7]"><b className="font-semibold">Su Su</b> will be asked to check it, and the shop speaker plays the Veg sound.</p></Sheet></div>; };
+
+const Here = () => <div className="mx-auto max-w-xl pb-24"><Head title="Veg" sub="Here since 14:20" right="5 items" />
+  <section className="mb-5"><H3>Checking now</H3><div className={`${card} flex min-h-16 items-center justify-between gap-3 px-4`}><b className="text-base font-semibold">Su Su</b><button type="button" className="press flex h-11 items-center gap-2 rounded-field bg-base-200 px-3 text-[15px] font-semibold"><Volume2 className="size-5" aria-hidden />Play again</button></div></section>
+  <H3>Ordered</H3><Rows en /><Bar><Button variant="secondary">Check it yourself</Button></Bar></div>;
+
+const Vendor = () => { const [s, setS] = useState("veg"); return <><div className="mx-auto max-w-xl"><ul className={card}><TapRow title="Veg" sub="Order Mon, Thu at 09:00" right="15 items" onClick={() => {}} /></ul></div>
+  <Sheet open onOpenChange={() => {}} title="Vendor" footer={<><Button variant="danger">Delete</Button><Button>Save</Button></>}>
+    <input aria-label="Vendor name" defaultValue="Veg" className="mb-4 h-12 w-full rounded-field border border-base-300 px-3 text-base font-semibold outline-none" />
+    <p className="mb-2 text-[15px] font-semibold">Order days</p><div className="mb-3 grid grid-cols-7 gap-1.5">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => <Chip key={d} on={d === "Mon" || d === "Thu"} className="!text-[13px]">{d}</Chip>)}</div>
+    <Select label="How you order" value="msg" onChange={() => {}} options={[["msg", "Send a message"]]} />
+    <Select label="Sound when it's here" value={s} onChange={setS} options={[["makro", "Makro"], ["mm", "Myanmar Zayy"], ["veg", "Veg"], ["pack", "Packaging"], ["noodle", "Rice noodles"], ["any", "Any delivery"]]} />
+    <Line label="Try the sound"><button type="button" className="press flex h-11 items-center gap-2 rounded-field bg-base-200 px-3 text-base font-semibold"><Volume2 className="size-5" aria-hidden />Play in shop</button></Line></Sheet></>; };
+
+const Row = ({ title, sub, onClick }) => <li className={listRow}><button type="button" onClick={onClick} className="press flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left"><Truck className="size-6 flex-none" aria-hidden /><span className="min-w-0 flex-1"><b className="block text-base font-semibold leading-[1.7]">{title}</b><span className="block text-sm leading-[1.7] text-muted">{sub}</span></span><ChevronRight className="size-5 flex-none opacity-60" aria-hidden /></button></li>;
+const Mine = ({ go, here }) => <div className="mx-auto max-w-xl">
+  {here && <section className="mb-6"><H3>လုပ်စရာ</H3><ul className={card}><Row title="Veg ပစ္စည်း စစ်ရန်" sub="အခု ရောက်နေပြီ" onClick={() => go("check")} /></ul></section>}
+  <section className="mb-6"><H3>ရောက်လာမယ့်ပစ္စည်း</H3><ul className={card}>{!here && <Row title="Veg" sub="ဒီနေ့ 14:00 ရောက်မယ်၊ 5 မျိုး" onClick={() => go("coming")} />}<Row title="Rice noodles" sub="ကြာသပတေး 10:00 ရောက်မယ်၊ 3 မျိုး" onClick={() => {}} /></ul></section>
+  <div className="mx-1 mb-3 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold leading-[1.7]">ကိုယ့်ပစ္စည်းတွေ</h2><button type="button" className="press h-11 flex-none rounded-field bg-base-300 px-3 text-[15px] font-semibold">ကုန်နေတာရှိတယ်</button></div>
+  <H3>Veg</H3><Rows /></div>;
+const Coming = () => <div className="mx-auto max-w-xl"><Head title="မှာထားတာ" sub="ဒီနေ့ 14:00 ရောက်မယ်" right="5 မျိုး" /><Rows /></div>;
+const Check = () => { const [on, set] = useState([0, 1]); return <div className="mx-auto max-w-xl pb-24"><Head title="ရောက်တာကို အမှန်ခြစ်ပါ" /><ul className={card}>{VEG.map(([my, a], i) => <li key={my} className={listRow}><button type="button" role="checkbox" aria-checked={on.includes(i)} onClick={() => set(on.includes(i) ? on.filter(x => x !== i) : [...on, i])} className="press flex min-h-16 w-full items-center gap-3 px-4 text-left"><Tick on={on.includes(i)} /><b className="flex-1 text-base font-semibold leading-[1.7]">{my}</b><span className="text-[15px]">{a}</span></button></li>)}</ul><Bar><Button>{on.length === 5 ? "သိမ်းမယ်" : `သိမ်းမယ်၊ ${5 - on.length} မျိုး မရောက်ဘူး`}</Button></Bar></div>; };
+
+const V = { buying: [Buying, "Buying"], way: [Way, "Veg", "buying"], sheet: [p => <Way {...p} ask />, "Veg", "buying"], here: [Here, "Veg", "buying"], vendor: [Vendor, "Vendors"], mine: [Mine, "ကိုယ့်ပစ္စည်းတွေ"], coming: [Coming, "Veg", "mine"], minehere: [p => <Mine {...p} here />, "ကိုယ့်ပစ္စည်းတွေ"], check: [Check, "Veg", "minehere"] };
+const App = () => { const [at, go] = useState(location.hash.slice(1) || "buying"); const [C, title, back] = V[at]; return <div className="min-h-dvh bg-base-200"><nav aria-label="Mockup" className="flex gap-2 bg-neutral-900 px-3 py-2 text-[13px] text-white" hidden={Boolean(location.hash)}>{[["buying", "Admin"], ["vendor", "Vendor sound"], ["mine", "Staff before"], ["minehere", "Staff after"]].map(([k, n]) => <button key={k} type="button" className="min-h-11 px-1 underline underline-offset-4" onClick={() => go(k)}>{n}</button>)}</nav>
+  <header className="flex h-14 items-center gap-2 border-b border-base-300 bg-base-100 px-4">{back && <button type="button" aria-label="Back" onClick={() => go(back)} className="press -ml-3 grid size-11 place-items-center"><ChevronRight className="size-5 rotate-180" /></button>}<b className="text-base font-semibold">{title}</b></header><main className="p-4"><C key={at} go={go} /></main></div>; };
+createRoot(document.getElementById("r")).render(<App />);

@@ -19,7 +19,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 import Stock from "../Stock";
 import { CountPage } from "../../components/buying/CountPage";
-import { StaffArrivalPage } from "../../components/buying/ArrivalPage";
+import { ComingPage, StaffArrivalPage } from "../../components/buying/ArrivalPage";
 import { StaffEmergencyPage } from "../../components/buying/EmergencyPage";
 import { VolunteerPage } from "../../components/buying/VolunteerPage";
 import { TaskCards } from "../../components/buying/TaskCards";
@@ -41,6 +41,7 @@ beforeEach(() => {
 		me: "p1",
 		rounds: [{ id: "r1", vendor: "Makro", count_by: null, lines: [line({ my: "Leg", parts: ["raw", "done"] }), line({ my: "Oil", kind: "steps", target: 2, unit: "box" }), line({ my: "Herb", kind: "words", helping: true, person: "p2", from_name: "Nilar" })] }],
 		arrivals: [{ round: "r1", vendor: "Veg", arrives_at: new Date().toISOString(), lines: [{ item: "a", my: "Potato", unit: "kg", ordered: 16 }, { item: "b", my: "Cabbage", unit: "piece", ordered: 8 }] }],
+		on_way: [{ round: "r9", vendor: "Rice noodles", arrives_at: "2099-01-07T03:00:00Z", lines: [{ item: "n", my: "Noodle", unit: "pack", ordered: 3 }] }],
 		emergency: null, coming: [{ vendor: "Packaging", count_on: "2031-01-04", count_by: "22:00" }], items: [
 			{ item: "leg", my: "Leg", unit: "kg", kind: "num", parts: ["raw", "done"], emergency: false, vendor: "Makro", left_parts: ["5", "7"] },
 			{ item: "oil", my: "Oil", unit: "box", kind: "steps", parts: null, emergency: true, vendor: "Makro", left_parts: null },
@@ -136,6 +137,23 @@ describe("Arrivals", () => {
 	});
 });
 
+describe("On the way", () => {
+	it("what was ordered, to read only", () => {
+		h.params = { roundId: "r9" };
+		render(<ComingPage />);
+		expect(screen.getByText("Arrives Wed 7 Jan, 10:00")).toBeTruthy();
+		expect(screen.getByText("Noodle")).toBeTruthy();
+		expect(screen.getByText("3 packs")).toBeTruthy();
+		expect(screen.queryAllByRole("button")).toHaveLength(0);
+		expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+	});
+	it("it is here meanwhile: a way back instead of an empty page", () => {
+		h.params = { roundId: "zz" };
+		render(<ComingPage />);
+		expect(screen.getByText("Not on the way any more")).toBeTruthy();
+	});
+});
+
 describe("Emergency order", () => {
 	it("asks me first, and answers for the others only when asked to", () => {
 		render(<StaffEmergencyPage />);
@@ -206,7 +224,9 @@ describe("My items and the line on every page", () => {
 	const links = () => screen.queryAllByRole("link").map((a) => a.getAttribute("href"));
 	it("what to do, then my items by vendor with the last count", () => {
 		render(<Stock />);
-		expect(links()).toEqual(["/stock/count/r1", "/stock/arrival/r1", "/stock/volunteer"]);
+		expect(links()).toEqual(["/stock/count/r1", "/stock/arrival/r1", "/stock/volunteer", "/stock/coming/r9"]);
+		expect(screen.getByRole("heading", { name: "Coming deliveries" })).toBeTruthy();
+		expect(screen.getByText("Arrives Wed 7 Jan, 10:00. 1 item")).toBeTruthy();
 		for (const text of ["12 kg", "Not counted yet", "1 pack", "Packaging"]) expect(screen.getByText(text)).toBeTruthy();
 		fireEvent.click(button("Volunteer for others"));
 		expect(h.go).toHaveBeenCalledWith({ to: "/stock/volunteer" });

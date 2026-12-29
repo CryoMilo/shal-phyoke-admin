@@ -61,7 +61,7 @@ export const ArrivesSheet = ({ open, onClose, onSave, busy }) => {
 			open={open}
 			onOpenChange={(o) => !o && onClose()}
 			title="When does it arrive?"
-			description="Staff check their own items then"
+			description="Staff see what is coming and when"
 			footer={
 				<Button disabled={!date} loading={busy} onClick={() => onSave(`${toBangkokDateString(date)}T${time}:00+07:00`)}>
 					Save

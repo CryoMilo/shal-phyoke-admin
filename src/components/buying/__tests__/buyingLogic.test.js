@@ -139,7 +139,7 @@ describe("staffTasks", () => {
 		expect(staffTasks(mine, en, NOW).map((c) => [c.kind, c.title, c.sub, c.to])).toEqual([
 			["count", "Count for Makro", "Today before 22:00", "/stock/count/r1"],
 			["emergency", "Emergency order", "ဆီ ran out. Do you need anything?", "/stock/emergency"],
-			["arrival", "Check Veg", "Arrives today, 14:00", "/stock/arrival/r2"],
+			["arrival", "Check Veg", "It's here now", "/stock/arrival/r2"],
 			["help", "Nilar is off today", "2 items need a volunteer", "/stock/volunteer"],
 		]);
 		expect(staffTasks(mine, en, NOW)[0].short).toBe("count for Makro before 22:00");
@@ -148,7 +148,7 @@ describe("staffTasks", () => {
 		expect(staffTasks(mine, my, NOW).map((c) => [c.title, c.sub])).toEqual([
 			["Makro လက်ကျန်စစ်ရန်", "ဒီနေ့ 22:00 မတိုင်ခင်"],
 			["အရေးပေါ်ဝယ်စရာ", "ဆီ ကုန်နေပြီ၊ တခြားလိုတာရှိလား"],
-			["Veg ပစ္စည်းရောက်ရင် စစ်ရန်", "ဒီနေ့ 14:00 ရောက်မယ်"],
+			["Veg ပစ္စည်း စစ်ရန်", "အခု ရောက်နေပြီ"],
 			["Nilar ဒီနေ့နားတယ်", "ပစ္စည်း 2 မျိုး ကူစစ်ပေးမယ့်သူ လိုတယ်"],
 		]);
 		expect(staffTasks(mine, my, NOW)[0].short).toBe("Makro လက်ကျန်၊ 22:00 မတိုင်ခင်");

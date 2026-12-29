@@ -23,6 +23,18 @@ export const Head = ({ title, sub, right }) => (
 
 export const H3 = ({ children }) => <h3 className="mx-1 mb-2 text-[15px] font-semibold leading-[1.7]">{children}</h3>;
 
+// Names with something on the right, only to read.
+export const ItemList = ({ rows }) => (
+	<ul className={card}>
+		{rows.map(({ id, name, right }) => (
+			<li key={id} className={`flex min-h-14 items-center justify-between gap-3 px-4 py-2 ${listRow}`}>
+				<span className="text-base font-semibold leading-[1.7]">{name}</span>
+				<span className="flex-none text-[15px] text-muted">{right}</span>
+			</li>
+		))}
+	</ul>
+);
+
 export const Low = () => (
 	<span className="inline-flex items-center gap-1 font-semibold text-error">
 		<TriangleAlert className="size-4" aria-hidden />

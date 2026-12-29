@@ -4,7 +4,7 @@ import { run } from "./client";
 // The buying system (docs/overhaul/2026-12-29-buying-system-design.md). Staff only go through the functions.
 const call = (name, args) => run(supabase.rpc(name, args));
 
-// { me, rounds, arrivals, emergency, coming, items, help }: what this person has to do, has, and can volunteer for.
+// { me, rounds, on_way, arrivals, emergency, coming, items, help }: what this person has to do, has, and can volunteer for.
 export const getMine = () => call("buy_mine");
 export const saveCount = ({ round, counts }) => call("buy_save_count", { p_round: round, p_counts: counts });
 export const saveArrival = ({ round, lines }) => call("buy_save_arrival", { p_round: round, p_lines: lines });
@@ -21,6 +21,8 @@ export const passEmergency = (people) => call("buy_emergency_pass", { p_people: 
 export const getBoard = () => call("buy_board");
 export const startCount = (vendor) => call("buy_start", { p_vendor: vendor });
 export const orderRound = ({ round, lines, arrives }) => call("buy_order", { p_round: round, p_lines: lines, p_arrives: arrives });
+// It arrived: picks who checks it and plays the vendor's sound.
+export const isHere = (round) => call("buy_here", { p_round: round });
 export const closeRound = (round) => call("buy_close", { p_round: round });
 export const payRound = ({ round, amount, how, due }) => call("buy_pay", { p_round: round, p_amount: amount, p_how: how, p_due: due ?? null });
 export const assignItems = (map) => call("buy_assign", { p: map });
