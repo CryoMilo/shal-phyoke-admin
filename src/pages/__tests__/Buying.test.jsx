@@ -50,6 +50,13 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+// The router changes the address a moment before it takes the old page away.
+it.each(["/buying", "/buying/items", "/buying/assign", "/buying/vendors"])("leaving %s for another page doesn't crash", (path) => {
+	const { rerender } = open(path);
+	h.path = "/closing-stock";
+	expect(() => rerender(<Buying />)).not.toThrow();
+});
+
 describe("The list", () => {
 	it("what needs an admin first, then staff, then what is next", () => {
 		h.board = {

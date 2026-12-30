@@ -1780,3 +1780,5 @@ Damian asked how updates reach the laptop. The window updates itself; the print 
 Damian agreed to a saved update for when the laptop is off, and wanted a restart button for shop hours because the print programs stop sometimes. The restart button already existed under an unclear name; it was renamed, moved and made to restart everything in pm2. Both were tried on the Mac. Why the programs stop is not known yet; the laptop's logs would tell.
 
 Damian asked whether database logs are cleaned by a cron job. Most are; the history of the cron jobs themselves wasn't. He agreed to a nightly clean-up that keeps 7 days. It waits with the Shop device work for his release go.
+
+Damian reported a crash screen on Closing stock. The fault was in Buying, the page being left, not in Closing stock. Fixed and tested; it waits for his release go with the Shop device work and the cron clean-up.
