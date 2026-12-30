@@ -7,6 +7,11 @@ export const useShopDevice = ({ every = 5000 } = {}) => useQuery({ queryKey: key
 
 export const useDeviceVolume = () => useMutation({ mutationFn: api.setDeviceVolume });
 
+export const useCancelSavedUpdate = () => {
+	const client = useQueryClient();
+	return useMutation({ mutationFn: api.cancelSavedUpdate, onSettled: () => client.invalidateQueries({ queryKey: key }) });
+};
+
 // send(command, done(view), limit): presses a button on the shop laptop and waits for its answer: { ok, note }.
 export const useDeviceCommand = () => {
 	const client = useQueryClient();

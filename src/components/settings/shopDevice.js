@@ -23,6 +23,14 @@ export const CODE_NOTES = {
 	undone: "The update didn’t work, so the old version is back",
 };
 
+// A saved update that has run while nobody looked: { bad, text }, or null.
+export const savedResult = (s, now) => {
+	if (!s || s.status === "pending" || s.status === "printing") return null;
+	const at = since(s.at, now);
+	if (s.status === "failed") return { bad: true, text: `${CODE_NOTES[s.note] ?? "The saved update didn’t finish"} (${at})` };
+	return { bad: false, text: s.note === "same" ? `Nothing new to update (${at})` : `Updated ${at}. Send a test print to check` };
+};
+
 // One line for Settings.
 export const deviceLine = (d) => {
 	if (!d) return { text: "Tickets, sounds, updates" };
