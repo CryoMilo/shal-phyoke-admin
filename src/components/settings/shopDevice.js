@@ -14,6 +14,15 @@ export const deviceProblem = (d, now) => {
 	return null;
 };
 
+// How updating the print programs went, by the laptop's note.
+export const CODE_NOTES = {
+	done: "Done. Send a test print to check",
+	same: "Already the newest version",
+	open: "Only while the shop is closed",
+	hands: "This update needs someone at the laptop",
+	undone: "The update didn’t work, so the old version is back",
+};
+
 // One line for Settings.
 export const deviceLine = (d) => {
 	if (!d) return { text: "Tickets, sounds, updates" };

@@ -1,7 +1,7 @@
 -- The shop laptop's window: tells what print-bridge does, reads nothing else; admins see it and press its buttons.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(46);
 
 delete from public.shop_sounds;
 delete from public.shop_device_commands;
@@ -14,6 +14,7 @@ create function pg_temp.sounds(s text) returns bigint language sql security defi
 create function pg_temp.tests() returns bigint language sql security definer as $$ select count(*) from public.print_jobs where order_no = 'TEST' and created_at = now() $$;
 create function pg_temp.age(s text) returns void language sql security definer as $$ update public.shop_sounds set created_at = created_at - interval '3 minutes' where title = s $$;
 create function pg_temp.vol() returns int language sql security definer as $$ select volume from public.shop_device $$;
+create function pg_temp.closed() returns boolean language sql security definer as $$ select public.shop_closed() $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 set local role authenticated;
@@ -82,5 +83,31 @@ select is(public.device_command(), null, 'and none twice');
 select public.device_command_done(current_setting('zz.cmd')::uuid, true);
 select pg_temp.who('admin');
 select is(public.shop_device_view(current_setting('zz.cmd')::uuid) -> 'command' ->> 'status', 'done', 'and says how it went');
+select is(public.shop_device_view(current_setting('zz.cmd')::uuid) -> 'command' ->> 'note', null, 'an older window sends no note');
+
+-- Updating the print programs
+select is(public.shop_device_view() ->> 'code_at', null, 'an older window says nothing about their version');
+create function pg_temp.press(c text) returns text language plpgsql as $$ begin perform public.shop_device_command(c); return 'sent'; exception when others then return sqlerrm; end $$;
+select is(pg_temp.press('update_code') || pg_temp.press('back_code'), case when pg_temp.closed() then 'sentsent' else 'The shop is openThe shop is open' end, 'only while the shop is closed');
+select pg_temp.who('staff');
+select is(pg_temp.press('update_code'), 'Not allowed', 'staff can''t update them');
+select pg_temp.who('device', '["print"]');
+select public.device_beat(true, true, '1.1', null, false, '2026-12-30 22:41+07', '2026-12-29 10:00+07');
+select pg_temp.who('admin');
+select set_config('zz.cmd', public.shop_device_command('restart')::text, true);
+select is((select (v ->> 'code_at')::timestamptz > (v ->> 'back_at')::timestamptz from public.shop_device_view() v), true, 'the page gets both versions');
+reset role;
+delete from public.shop_device_commands where id <> current_setting('zz.cmd')::uuid;
+set local role authenticated;
+select pg_temp.who('device', '["print"]');
+select public.device_command();
+select public.device_command_done(current_setting('zz.cmd')::uuid, false, 'undone');
+select pg_temp.who('admin');
+select is(public.shop_device_view(current_setting('zz.cmd')::uuid) -> 'command' ->> 'note', 'undone', 'and why it did not work');
+reset role;
+select is((select string_agg(public.shop_closed(t::timestamptz)::text, ' ' order by t) from unnest(array['2026-12-30 08:59+07', '2026-12-30 09:00+07', '2026-12-30 21:59+07', '2026-12-30 22:00+07', '2027-01-03 12:00+07']) t),
+  'true false false true true', 'closed from 22:00 to 9:00 and on Sunday');
+select ok(not has_function_privilege('anon', 'public.device_beat(boolean, boolean, text, text, boolean, timestamptz, timestamptz)', 'execute')
+  and not has_function_privilege('anon', 'public.device_command_done(uuid, boolean, text)', 'execute'), 'not without a login');
 select * from finish();
 rollback;
