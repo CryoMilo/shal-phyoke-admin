@@ -1746,3 +1746,5 @@ Damian approved the Assign mockup and I built it to match, on its own branch. No
 Damian: "Merge to develop". The Assign tab is in, PR 172. Production is unchanged and the release waits for his go.
 
 **2026-12-30, stock-check sound.** Damian: the kitchen didn't hear the stock-check sound today, and the soundbox works. Claude checked production (read only): six sounds left the database, once each, and the laptop's sound program stayed connected all day, so the sound was lost while playing on the laptop. Two suspects: a stuck player blocking all later sounds, or Windows using another output. Asked Damian for the laptop's pm2 log and offered a fix (time limit per sound, clean reconnect).
+
+**2026-12-30, replacing the laptop.** Damian asked for better hardware: no setup, plays sound, controlled from the admin panel, does everything the laptop does. Claude compared cloud printers (SUNMI, Star) with an Android POS with printer inside (iMin), and suggested the iMin with a "Shop station" page of our own app plus the current soundbox, after a print test on the exact model.
