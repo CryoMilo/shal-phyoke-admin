@@ -1,11 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, Clock, MessageSquare, QrCode, ShieldCheck, Smartphone } from "lucide-react";
+import { Bell, Clock, MessageSquare, Printer, QrCode, ShieldCheck, Smartphone } from "lucide-react";
 import { useSaveStaffAccess, useScheduled, useStaffAccess, useTelegramSettings } from "../queries/settings";
 import { useAccounts } from "../queries/accounts";
 import { usePillow, useSavePillow } from "../queries/pillow";
 import { DEFAULT_OPENING_DAYS } from "../constants";
 import { TEMPLATES, isOn } from "../../supabase/functions/telegram/templates.ts";
-import { Group, IconTile, Row, Tag } from "../components/settings/parts";
+import { Group, IconTile, Row, Switch, Tag } from "../components/settings/parts";
 import pillowFace from "../assets/bots/pillow.png";
 import { splitScheduled, when } from "../utils/scheduled";
 
@@ -37,10 +37,9 @@ const Settings = () => {
 	};
 
 	const days = access?.openingDays ?? DEFAULT_OPENING_DAYS;
-	const toggleDay = (d) =>
-		saveAccess
-			.mutateAsync({ permissions: access.permissions, openingDays: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort() })
-			.catch(() => {}); // the shared mutation error toast already told the user
+	const put = (patch) => saveAccess.mutateAsync(patch).catch(() => {}); // the shared mutation error toast already told the user
+	const toggleDay = (d) => put({ openingDays: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort() });
+	const autoPrint = access?.autoPrintKitchenTicket;
 
 	const devices = accounts.filter((a) => a.kind === "device");
 	const modules = [...new Set(devices.flatMap((a) => a.allowed_modules ?? []))].map((m) => MODULES[m] ?? m);
@@ -68,6 +67,19 @@ const Settings = () => {
 						</button>
 					))}
 				</div>
+				<Row
+					lead={<IconTile icon={Printer} />}
+					title="Auto print kitchen tickets"
+					sub={autoPrint === false ? "Off: tap Print on every order" : "New orders and paid requests"}
+					end={
+						<Switch
+							label="Auto print kitchen tickets"
+							on={autoPrint ?? false}
+							disabled={autoPrint === undefined || saveAccess.isPending}
+							onChange={(on) => put({ autoPrintKitchenTicket: on })}
+						/>
+					}
+				/>
 			</Group>
 			<Group title="Access">
 				<Row

@@ -1714,3 +1714,11 @@ Damian said to merge the Approve check to develop. Claude merged it as PR 166; n
 **2026-12-29, arrivals built.** Damian approved the mockup and Claude built it in both projects. Still needed from Damian: the vendor recordings, a check of the new Burmese lines, and his go to merge.
 
 **2026-12-29, arrivals merged to develop.** On Damian's word. Production, print-bridge and the recordings are still open.
+
+**2026-12-30, slips not printing.** Damian saw that new orders and paid order requests print nothing. Claude found the auto print switch had been wiped by a Settings save, fixed the save, and asked to put the switch back on production.
+
+**2026-12-30, auto print back on.** Damian said to switch it on during opening hours; done at 11:37. The save bug still needs a merge and a release.
+
+**2026-12-30, the switch back in Settings.** Damian asked for the bug fix and the switch in Settings (it was lost in the 19 December Settings redesign). Built on the fix branch; merge and release wait for his go.
+
+**2026-12-30, merged to develop.** The auto print switch and the save fix went to develop on his go. Release still waits for him.
