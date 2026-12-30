@@ -1744,3 +1744,5 @@ Damian sent a picture of the live Assign tab: the two bars look ugly, assigned i
 Damian approved the Assign mockup and I built it to match, on its own branch. Not merged; waiting for him to say so.
 
 Damian: "Merge to develop". The Assign tab is in, PR 172. Production is unchanged and the release waits for his go.
+
+**2026-12-30, stock-check sound.** Damian: the kitchen didn't hear the stock-check sound today, and the soundbox works. Claude checked production (read only): six sounds left the database, once each, and the laptop's sound program stayed connected all day, so the sound was lost while playing on the laptop. Two suspects: a stuck player blocking all later sounds, or Windows using another output. Asked Damian for the laptop's pm2 log and offered a fix (time limit per sound, clean reconnect).
