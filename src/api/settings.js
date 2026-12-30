@@ -45,16 +45,17 @@ export const saveSetting = async (key, value) => {
 	return value;
 };
 
-// The app_settings row holds sidebar permissions plus the opening days; missing parts fall back to defaults.
-export const getStaffAccess = async () => {
-	const v = await getSetting(KEY);
-	return {
-		permissions: v.permissions ? upgradePermissions(v.permissions) : DEFAULT_PERMISSIONS,
-		openingDays: v.openingDays ?? DEFAULT_OPENING_DAYS,
-	};
-};
+// The app_settings row: sidebar permissions, the opening days and the kitchen ticket switch (create_order reads it).
+// Missing parts fall back to defaults.
+const toStaffAccess = (v) => ({
+	permissions: v.permissions ? upgradePermissions(v.permissions) : DEFAULT_PERMISSIONS,
+	openingDays: v.openingDays ?? DEFAULT_OPENING_DAYS,
+	autoPrintKitchenTicket: v.autoPrintKitchenTicket ?? false,
+});
+export const getStaffAccess = async () => toStaffAccess(await getSetting(KEY));
 
-export const saveStaffAccess = ({ permissions, openingDays }) => saveSetting(KEY, { permissions, openingDays });
+// patch: only the parts that change; the rest of the row stays as saved.
+export const saveStaffAccess = async (patch) => toStaffAccess(await saveSetting(KEY, { ...(await getSetting(KEY)), ...patch }));
 
 // Settings › Dispatch message: { pickup, drop_phone, drop_nophone, call, pickupHeading, deliverHeading }; unset = default.
 export const getDispatchTexts = () => getSetting("dispatch_message");

@@ -6,6 +6,7 @@ import { showToast } from "../utils/toastUtils";
 const KEY = ["buying"];
 const EMERGENCY = [...KEY, "emergency"];
 const ITEMS = [...KEY, "items"];
+const ASSIGN = [...KEY, "assign"];
 
 export const useMine = ({ enabled = true } = {}) => useQuery({ queryKey: [...KEY, "mine"], queryFn: api.getMine, enabled });
 export const useEmergency = () => useQuery({ queryKey: EMERGENCY, queryFn: api.getEmergency });
@@ -50,6 +51,7 @@ export const useEmergencyQty = () =>
 
 export const useStartCount = () => useWrite(api.startCount);
 export const useOrderRound = () => useWrite(api.orderRound, "Saved");
+export const useIsHere = () => useWrite(api.isHere);
 export const useCloseRound = () => useWrite(api.closeRound, "Closed");
 export const usePayRound = () =>
 	useWrite(api.payRound, "Saved", (client) => ({
@@ -59,13 +61,19 @@ export const useSaveItem = () => useWrite(api.saveItem, "Saved");
 export const useSaveVendor = () => useWrite(api.saveVendor, "Saved");
 export const useSetCheckers = () => useWrite(api.setCheckers, "Saved");
 export const useDeleteVendor = () => useWrite(api.deleteVendor, "Vendor deleted");
+// { item: person or null }. Drags save one after another, and show at once.
 export const useAssignItems = () =>
 	useWrite(api.assignItems, null, (client) => ({
+		mutationKey: ASSIGN,
+		scope: { id: "buying-assign" },
 		onMutate: async (map) => {
 			await client.cancelQueries({ queryKey: ITEMS });
-			const before = client.getQueryData(ITEMS);
-			client.setQueryData(ITEMS, (list = []) => list.map((i) => (map[i.id] ? { ...i, employee_id: map[i.id] } : i)));
+			const before = Object.fromEntries((client.getQueryData(ITEMS) ?? []).map((i) => [i.id, i.employee_id]));
+			client.setQueryData(ITEMS, (list = []) => list.map((i) => (i.id in map ? { ...i, employee_id: map[i.id] } : i)));
 			return { before };
 		},
-		onError: (_e, _map, ctx) => client.setQueryData(ITEMS, ctx?.before),
+		// Only its own items go back, and not one moved again since.
+		onError: (_e, map, ctx) => client.setQueryData(ITEMS, (list) => list?.map((i) => (i.id in map && i.employee_id === map[i.id] ? { ...i, employee_id: ctx.before[i.id] } : i))),
+		// Reading the list while another drag is still saving would undo that one on screen.
+		onSettled: () => client.isMutating({ mutationKey: ASSIGN }) === 1 && client.invalidateQueries({ queryKey: KEY }),
 	}));

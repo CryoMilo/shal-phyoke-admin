@@ -233,3 +233,38 @@ html:root {
 @utility text-slip-content {
 	color: var(--color-slip-content);
 }
+
+/* Shop device: the volume bar. --v is the filled part. */
+.volume-range {
+	appearance: none;
+	background: none;
+	cursor: pointer;
+}
+.volume-range::-webkit-slider-runnable-track {
+	height: 6px;
+	border-radius: 3px;
+	background: linear-gradient(to right, var(--color-primary) var(--v), var(--color-base-300) var(--v));
+}
+.volume-range::-moz-range-track {
+	height: 6px;
+	border-radius: 3px;
+	background: linear-gradient(to right, var(--color-primary) var(--v), var(--color-base-300) var(--v));
+}
+.volume-range::-webkit-slider-thumb {
+	appearance: none;
+	width: 24px;
+	height: 24px;
+	margin-top: -9px;
+	border-radius: 50%;
+	background: #fff;
+	border: 1px solid var(--color-base-300);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+.volume-range::-moz-range-thumb {
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: #fff;
+	border: 1px solid var(--color-base-300);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}

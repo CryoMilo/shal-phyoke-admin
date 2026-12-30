@@ -1702,3 +1702,71 @@ Damian said to merge it to develop. Claude merged it as PR 164; main is unchange
 Damian said to merge the three fixes to develop. Claude merged them as PR 165 and offered one follow-up: Approve should refuse a request whose dish was switched off while it waited.
 
 **2026-12-29, Approve and switched-off dishes.** Damian: "Yes, build it". Approve now refuses such a request; the customer sees the dish marked sold out in the cart and sends it again, the admin sees "Not available" with the name. Claude's calls: a shared item switched off counts too, as on the menu; the customer sees the existing sold-out line, no new Burmese text. Not merged, not released.
+
+Damian said to merge the Approve check to develop. Claude merged it as PR 166; nothing is released.
+
+**2026-12-29, release.** Damian: "Release everything we've built". Claude read the unreleased database code again, compared the changed functions with production, rehearsed the migrations, took a backup and released: buying system, the three customer and paid-order fixes, and the Approve check. Buying stays quiet until admins assign items and set vendor days.
+
+**2026-12-29, arrivals and the speaking speaker (brainstorm).** Damian wants admins to start the arrival check from the vendor, with a Thai line per vendor spoken by a local text to speech engine in print-bridge. Claude proposed: a coming delivery is read-only for staff, "It's here" picks the checker and speaks the vendor's line. Waiting for his OK for a mockup and a voice check on the shop laptop.
+
+**2026-12-29, recorded lines instead.** Damian chose pre-recorded voice lines over text to speech. Claude drew the arrival screens with a sound choice per vendor and asked for approval.
+
+**2026-12-29, arrivals built.** Damian approved the mockup and Claude built it in both projects. Still needed from Damian: the vendor recordings, a check of the new Burmese lines, and his go to merge.
+
+**2026-12-29, arrivals merged to develop.** On Damian's word. Production, print-bridge and the recordings are still open.
+
+**2026-12-30, slips not printing.** Damian saw that new orders and paid order requests print nothing. Claude found the auto print switch had been wiped by a Settings save, fixed the save, and asked to put the switch back on production.
+
+**2026-12-30, auto print back on.** Damian said to switch it on during opening hours; done at 11:37. The save bug still needs a merge and a release.
+
+**2026-12-30, the switch back in Settings.** Damian asked for the bug fix and the switch in Settings (it was lost in the 19 December Settings redesign). Built on the fix branch; merge and release wait for his go.
+
+**2026-12-30, merged to develop.** The auto print switch and the save fix went to develop on his go. Release still waits for him.
+
+**2026-12-30, Buying redesign for admins.** Damian wanted the admin Buying pages beautiful, well spaced and easy, without empty sides on a computer. Claude made a clickable mockup: list, work and action side by side, and Assign merged into Items. Waiting for his approval.
+
+## 2026-12-30: Buying admin redesign, built
+
+Damian approved the mockup and asked to build it. I built it to match: orders list on the left, the order with its five steps in the middle, what to do now on the right; Items took over Assign; Vendors shows what the vendor gets. My calls: the small database addition for the step times and last counts goes into the migration that is not released yet; "Ask staff now" first asks which item ran out, because an emergency order can only open with an item; orders on the way that are not due yet have their own group; Buying pages get the mockup's light grey background, the other pages stay white. Not merged to develop; waiting for his go.
+
+Damian then said to merge the Buying redesign to develop. Done by pull request; nothing released, production unchanged.
+
+## 2026-12-30: Revise on order requests
+
+Damian wants admins to pick food that ran out before approving, send the request back to the customer and mark that food out of stock. Claude explained that Approve already sends a request back when a dish is off, and proposed Revise on the same path, plus a Messenger message, which is missing today. Shared items turn off as a whole. Damian: "Mockup first". Claude made a mockup to tap through, with the admin and the customer side by side. Waiting for his yes.
+
+Damian: "Approve, build it". Claude built Revise as in the mockup. While building, Claude found that a sent-back order opened from a fresh link did not cross out the sold-out food, and fixed it. Left for Damian: check the Burmese message, decide on the button's language, and say when to merge to develop.
+
+Damian: "Merge to develop". Done in PR 171. Nothing on production; the release still waits for his go.
+
+Damian sent a picture of the live Assign tab: the two bars look ugly, assigned items should appear inside each staff's area and be draggable out, with profile pictures. The new pages on develop had folded Assign into Items, so I proposed bringing it back as its own tab with a box per person, and made a mockup to try. Waiting for his OK.
+
+Damian approved the Assign mockup and I built it to match, on its own branch. Not merged; waiting for him to say so.
+
+Damian: "Merge to develop". The Assign tab is in, PR 172. Production is unchanged and the release waits for his go.
+
+**2026-12-30, stock-check sound.** Damian: the kitchen didn't hear the stock-check sound today, and the soundbox works. Claude checked production (read only): six sounds left the database, once each, and the laptop's sound program stayed connected all day, so the sound was lost while playing on the laptop. Two suspects: a stuck player blocking all later sounds, or Windows using another output. Asked Damian for the laptop's pm2 log and offered a fix (time limit per sound, clean reconnect).
+
+**2026-12-30, replacing the laptop.** Damian asked for better hardware: no setup, plays sound, controlled from the admin panel, does everything the laptop does. Claude compared cloud printers (SUNMI, Star) with an Android POS with printer inside (iMin), and suggested the iMin with a "Shop station" page of our own app plus the current soundbox, after a print test on the exact model.
+
+**2026-12-30, a server device.** Damian corrected: a server device, not a printer. Claude suggested an N100 mini PC that keeps the current printer and soundbox, prepared by us, and controlled from a new "Shop device" card in the admin panel; Raspberry Pi 5 as the second choice.
+
+**2026-12-30, too expensive.** Damian found the N100 mini PC too expensive. Claude suggested spending nothing: keep the laptop, fix the sound program and add admin control; a used thin client is the cheap box if still wanted.
+
+**2026-12-30, print-bridge as a desktop app.** Damian asked if it is easy. Claude: medium. Suggested an Electron tray app on the current laptop that reuses the print code, listens to a small command list through Supabase, reports its state, and updates itself when the shop is closed.
+
+**2026-12-30, Shop device mockup.** Damian said yes to a mockup. Claude drew a Shop device page in Settings and the small window on the laptop, each in five situations (all good, sound failed, printer unplugged, offline, update ready). Claude added a list of the last five sounds; speaker choice is only on the laptop.
+
+**2026-12-30, JARVIS look.** Damian sent an Iron Man helmet screen and asked to try that style for the laptop app. Claude drew it as a blue hologram window: printer and speaker as wireframes, a clock ring in the middle, orange for whatever is broken. The admin page keeps the clean look.
+
+**2026-12-30, building the Shop device.** Damian approved both mockups and said to build. Claude built the admin page, the database part and the Windows app, and tried it all on the Mac with a fake printer. Claude owned up to a mistake: the old ticket program ran on the Mac against production for about 50 seconds; no order came in then, so nothing was lost, and it can't happen the same way again. Calls made without asking: a sign-in form in the clock's place at first start; the test sound is the Bolt chime and counts in "Last sounds"; tickets wait while the printer is off; the volume works below Windows' own; updates come from a private Supabase folder; new versions install 22:00 to 9:00 and on Sunday. Nothing is live. Next: try it on the shop laptop after closing, with his go.
+
+Damian said to merge the Shop device page to develop; done (PR 173). The laptop app waits in print-bridge, not pushed, and nothing is live.
+
+An automatic review after the merge pointed out that the laptop's own login could read more than its jobs. Fixed and tested on a small local branch; Damian is asked whether to merge it to develop. Nothing was live.
+
+Damian didn't want staff to have a login step on the shop laptop. The login is only typed once at setup; he agreed to the app also signing itself back in if the saved sign-in is ever lost. Built and tried on the Mac, not pushed, nothing live.
+
+Damian set a firm rule: the running print-bridge's packages and logic stay as they are, and the new app is only a window on top. My first version had replaced the job handling, so it was taken back out; nothing had reached the shop. A new shape for the app was proposed to him.
+
+Damian wanted the laptop app full screen and to see it on this computer. It was rebuilt as a window on top of the running print programs, which stay untouched, and opened on the Mac with test data. The speaker picker went, because the old program always plays on the Windows speaker.

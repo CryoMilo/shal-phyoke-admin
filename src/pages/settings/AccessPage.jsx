@@ -1,5 +1,4 @@
 import { DEFAULT_PERMISSIONS, useSaveStaffAccess, useStaffAccess } from "../../queries/settings";
-import { DEFAULT_OPENING_DAYS } from "../../constants";
 import { Group, Row, SettingsPage, Switch } from "../../components/settings/parts";
 
 // The pages a role can be given. Employees (salaries, documents) and Cash are never staff pages.
@@ -25,7 +24,6 @@ const AccessPage = () => {
 	const toggle = (role, path, on) =>
 		save
 			.mutateAsync({
-				openingDays: data?.openingDays ?? DEFAULT_OPENING_DAYS,
 				permissions: { ...permissions, [role]: on ? [...permissions[role], path] : permissions[role].filter((p) => p !== path) },
 			})
 			.catch(() => {}); // the shared mutation error toast already told the user

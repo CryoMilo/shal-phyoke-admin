@@ -1,49 +1,75 @@
-import { useState } from "react";
+import { Outlet, useLocation, useNavigate, useParams } from "@tanstack/react-router";
 import { useBoard, useBuyItems, useBuyVendors } from "../queries/buying";
 import { useStaffDirectory } from "../queries/employees";
+import { DESKTOP, useMediaQuery } from "../hooks/useMediaQuery";
 import { ErrorState } from "../components/ui/ErrorState";
 import { Segmented } from "../components/ui/Segmented";
 import { SkeletonRows } from "../components/ui/Skeleton";
 import { AssignTab } from "../components/buying/AssignTab";
 import { ItemsTab } from "../components/buying/ItemsTab";
-import { Overview } from "../components/buying/Overview";
+import { OrdersTab } from "../components/buying/OrdersTab";
 import { VendorsTab } from "../components/buying/VendorsTab";
 
+const ASSIGN = "/buying/assign";
 const TABS = [
-	{ value: "buying", label: "Buying" },
-	{ value: "items", label: "Items" },
-	{ value: "vendors", label: "Vendors" },
-	{ value: "assign", label: "Assign" },
+	{ value: "/buying", label: "Buying" },
+	{ value: "/buying/items", label: "Items" },
+	{ value: ASSIGN, label: "Assign" },
+	{ value: "/buying/vendors", label: "Vendors" },
 ];
 
-// Shows children once every query has its data; children: (...data) => page.
-const Loaded = ({ queries, children }) => {
-	const failed = queries.find((q) => q.error && !q.data);
-	if (failed) return <ErrorState title="Couldn't load this page" onRetry={() => queries.forEach((q) => q.refetch())} />;
-	if (queries.some((q) => !q.data)) return <SkeletonRows count={6} className="rounded-box bg-base-100 px-4 shadow-card" />;
-	return children(...queries.map((q) => q.data));
+const tabOf = (pathname) => TABS.findLast((t) => pathname.startsWith(t.value)).value;
+const Tabs = ({ className = "" }) => {
+	const go = useNavigate();
+	const { pathname } = useLocation();
+	return <Segmented className={`!bg-base-300/60 lg:max-w-[520px] ${className}`} options={TABS} value={tabOf(pathname)} onChange={(to) => go({ to })} />;
 };
+const spaced = <Tabs className="mb-5 lg:mb-6" />;
 
-const Setup = ({ tab }) => {
-	const Tab = { items: ItemsTab, vendors: VendorsTab, assign: AssignTab }[tab];
-	return (
-		<Loaded queries={[useBuyItems(), useBuyVendors(), useStaffDirectory(), useBoard()]}>
-			{(items, vendors, staff, board) => <Tab items={items} vendors={vendors.filter((v) => !v.emergency)} people={staff.filter((p) => p.is_active)} low={board.low} checkers={board.checkers} />}
-		</Loaded>
-	);
-};
-
-const Orders = () => <Loaded queries={[useBoard()]}>{(board) => <Overview board={board} />}</Loaded>;
-
-// Buying (approved mockup, 2026-12-29): orders by vendor, and the items, vendors and people behind them. Admins only.
+// Buying (approved mockup, 2026-12-30-buying-admin-redesign): the tabs, over the page the address names. Admins only.
+// data-grey: the shell's background turns grey, so the white panels stand out.
 const Buying = () => {
-	const [tab, setTab] = useState("buying");
+	const { pathname } = useLocation();
+	const { id, vendorId } = useParams({ strict: false });
+	const desktop = useMediaQuery(DESKTOP);
 	return (
-		<div className={`mx-auto ${tab === "assign" ? "max-w-5xl" : "max-w-xl"}`}>
-			<Segmented className="mx-auto mb-4 max-w-xl" options={TABS} value={tab} onChange={setTab} />
-			{tab === "buying" ? <Orders /> : <Setup key={tab} tab={tab} />}
+		<div data-grey className="lg:p-2 min-[106rem]:p-4">
+			{(desktop || !(id || vendorId)) && tabOf(pathname) !== ASSIGN && spaced}
+			<Outlet />
 		</div>
 	);
 };
+
+// Every tab needs all four; they stay loaded between tabs. above: shown while they load.
+const Page = ({ tab, above }) => {
+	const Tab = tab;
+	const queries = [useBoard(), useBuyItems(), useBuyVendors(), useStaffDirectory()];
+	if (queries.some((q) => q.error && !q.data)) 
+		return (
+			<>
+				{above}
+				<ErrorState title="Couldn't load this page" onRetry={() => queries.forEach((q) => q.refetch())} />
+			</>
+		);
+	if (queries.some((q) => !q.data)) 
+		return (
+			<>
+				{above}
+				<SkeletonRows count={6} className="rounded-box bg-base-100 px-4 shadow-card" />
+			</>
+		);
+	const [board, items, vendors, staff] = queries.map((q) => q.data);
+	return <Tab board={board} items={items} vendors={vendors} people={staff.filter((p) => p.is_active)} />;
+};
+const own = (vendors) => vendors.filter((v) => !v.emergency); // Emergency is built in
+const Items = ({ board, vendors, ...rest }) => <ItemsTab {...rest} vendors={own(vendors)} low={board.low ?? []} counts={board.counts ?? {}} />;
+// Its filter shares the line with the tabs, so it places them itself.
+const Assign = ({ items, vendors, people }) => <AssignTab items={items} vendors={own(vendors)} people={people} tabs={<Tabs className="w-full lg:w-auto lg:min-w-0 lg:flex-1" />} />;
+const Vendors = ({ board, vendors, ...rest }) => <VendorsTab {...rest} vendors={own(vendors)} checkers={board.checkers ?? []} />;
+
+export const BuyingOrders = () => <Page tab={OrdersTab} />;
+export const BuyingItems = () => <Page tab={Items} />;
+export const BuyingAssign = () => <Page tab={Assign} above={spaced} />;
+export const BuyingVendors = () => <Page tab={Vendors} />;
 
 export default Buying;

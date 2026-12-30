@@ -8,7 +8,7 @@ import { useShellHeader } from "../shell/useShellHeader";
 import { useT } from "../../i18n/language";
 import { answered, buyKey, countDiff, wanted } from "./buyingLogic";
 import { CountRow } from "./CountRow";
-import { Bar, Empty, H3, Head, HelpHead, card } from "./parts";
+import { Bar, Empty, H3, Head, HelpHead, card, column } from "./parts";
 import { useDraft } from "./useDraft";
 
 // Shelf by shelf, then what I volunteered for, person by person. Also used by an admin counting for someone.
@@ -49,7 +49,7 @@ export const CountForm = ({ round, lines, onDone }) => {
 	);
 
 	return (
-		<div className="mx-auto max-w-xl pb-24">
+		<div className={column}>
 			<Head title={t("whatIsLeft")} />
 			{[...new Set(own.map((l) => l.place || "Other"))].map((place) => (
 				<section key={place} className="mb-5">

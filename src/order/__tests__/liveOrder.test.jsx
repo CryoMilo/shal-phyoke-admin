@@ -175,3 +175,14 @@ it("a saved copy older than an hour is not shown", async () => {
 	await refresh();
 	expect(document.querySelector(".pload")).toBeTruthy();
 });
+
+// Pillow's button opens a fresh link: the cart comes back with what ran out crossed out (Damian, 2026-12-30).
+it("an order sent back is crossed out on a link never opened before", async () => {
+	sessionStorage.clear();
+	server.menu = { ...menu, items: [{ ...dish, is_active: false }] };
+	server.state = draft("collecting", { stock_done: false, sold_out: [0], messenger_name: "Moe" });
+	await open();
+	expect(document.querySelectorAll(".line.gone").length).toBe(1);
+	expect(document.querySelector(".gonebox").textContent).toMatch(/Mohinga/);
+	expect(document.querySelector(".cta").disabled).toBe(true);
+});

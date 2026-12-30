@@ -1,0 +1,76 @@
+// Made-up customer; dish names from the menu.
+export const WHO = { id: "c1", name: "Moe Moe", messenger_psid: "p1", phone: "080 000 0000", delivery_address: "Place A, Building 2", default_notes: "", total_orders: 6, orders: 6, total_spent: 1480, last_order_at: "2026-12-20T05:00:00Z" };
+export const DISH = {
+	oil: { id: "oil", name_burmese: "ထမင်းဆီဆမ်း ( ဝက်ကြော် )", name_english: "Oil Rice (Fried Pork)" },
+	tea: { id: "tea", name_burmese: "လက်ဖက်သုပ်", name_english: "Tea Leaf Salad" },
+	bean: { id: "bean", name_burmese: "ပဲအီကြာ", name_english: "Chickpeas and Dough Stick" },
+	set: { id: "set", name_burmese: "Lunch Set", name_english: "Lunch Set" },
+	pork: { id: "pork", name_burmese: "ဝက်ကြော်", name_english: "Fried Pork" },
+	soup: { id: "soup", name_burmese: "ချဉ်ရည်ဟင်း", name_english: "Sour Soup" },
+};
+export const CART = [
+	{ key: "oil", menu_item_id: "oil", quantity: 2, unit: 80, note: null, extras: [], choices: [] },
+	{ key: "tea", menu_item_id: "tea", quantity: 1, unit: 70, note: null, extras: [], choices: [] },
+	{ key: "bean", menu_item_id: "bean", quantity: 1, unit: 50, note: null, extras: [], choices: [] },
+	{ key: "set", menu_item_id: "set", quantity: 1, unit: 120, note: null, extras: [], choices: [{ menu_item_id: "pork" }, { menu_item_id: "soup" }] },
+];
+// What can run out in this order: a shared item once for all its dishes, else the dish itself.
+export const FOODS = [
+	{ id: "s-pork", name: "ဝက်ကြော်", uses: [["ထမင်းဆီဆမ်း ( ဝက်ကြော် )", 2], ["Lunch Set", 1]], lines: ["oil", "set"], also: ["ဝက်ကြော် ( ပွဲကြီး )", "ဖက်တီး (ဝက်ကြော်)"] },
+	{ id: "tea", name: "လက်ဖက်သုပ်", qty: 1, lines: ["tea"], also: [] },
+	{ id: "s-pea", name: "ပဲပြုတ်", uses: [["ပဲအီကြာ", 1]], lines: ["bean"], also: ["ပဲပြုတ်ထမင်းကြော်", "ပဲပြုတ်ထမင်းဆီဆမ်း"] },
+	{ id: "s-dough", name: "အီကြာကွေး", uses: [["ပဲအီကြာ", 1]], lines: ["bean"], also: ["အီကြာကွေး"] },
+	{ id: "soup", name: "ချဉ်ရည်ဟင်း", uses: [["Lunch Set", 1]], lines: ["set"], also: [] },
+];
+const names = Object.fromEntries(Object.values(DISH).map((d) => [d.id, d.name_burmese]));
+export const REQ = { id: "r1", status: "approval_wait", messenger_name: "Moe Moe", psid: "p1", fulfilment: "delivery", address: WHO.delivery_address, phone: WHO.phone, fee: 20, fee_done: true, asks: [], cooking: [], discount: 0, coupon: false, matches: [], match_open: false, customer: WHO, notes: "", pay: "promptpay",
+	stage_at: new Date(Date.now() - 3 * 6e4).toISOString(), quote: { total: 420, discount: 0 },
+	lines: CART.map((l) => ({ quantity: l.quantity, name: names[l.menu_item_id], note: null, total: l.unit * l.quantity, extras: [], members: l.choices.map((c) => names[c.menu_item_id]) })) };
+import { useState } from "react"; import { createRoot } from "react-dom/client"; import { QueryClient, QueryClientProvider } from "@tanstack/react-query"; import { ChevronDown } from "lucide-react";
+import { RequestSheet } from "@/components/requests/RequestSheet.jsx"; import { RequestCard } from "@/components/requests/RequestCard.jsx";
+import { Sheet } from "@/components/ui/Sheet.jsx"; import { Button } from "@/components/ui/Button.jsx"; import { Tick } from "@/components/buying/parts.jsx"; import { ToastContainer } from "@/components/common/ToastContainer.jsx"; import { showToast } from "@/utils/toastUtils";
+import { FOODS, REQ } from "./data.js";
+const qc = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } }); qc.setQueryData(["pillow", "orderPage"], { fees: [20, 30, 40] });
+
+// The new step: what ran out. Ticking a food turns it off everywhere, and says which other dishes go with it.
+const Revise = ({ r, start = [], onBack, onClose, onSend }) => {
+	const [on, setOn] = useState(start);
+	const flip = (id) => setOn((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+	return <Sheet open onOpenChange={(o) => !o && onClose()} title="What ran out?" description="It turns off now, and the customer changes the cart."
+		footer={<><Button variant="secondary" onClick={onBack}>Back</Button><Button className="flex-[1.6]" disabled={!on.length} onClick={() => onSend(on)}>Send back</Button></>}>
+		<ul className="pb-1">{FOODS.map((f) => { const y = on.includes(f.id); return <li key={f.id} className="border-b border-base-200 last:border-0">
+			<button type="button" role="checkbox" aria-checked={y} onClick={() => flip(f.id)} className="press flex min-h-16 w-full items-center gap-3 py-2.5 text-left">
+				<Tick on={y} />
+				<span className="min-w-0 flex-1">
+					<b className="block text-[17px] font-semibold leading-[1.7]">{f.name}</b>
+					{f.uses && <span className="block text-sm leading-[1.7] text-muted">In {f.uses.map(([n]) => n).join(", ")}</span>}
+					{y && f.also.length > 0 && <span className="block text-sm leading-[1.7]">Also turns off {f.also.join(", ")}</span>}
+				</span>
+				<span className="flex-none self-start pt-1 text-[15px] tabular-nums text-muted">{f.qty ?? f.uses.reduce((s, [, n]) => s + n, 0)}x</span>
+			</button></li>; })}</ul>
+		<p className="py-3 text-sm leading-relaxed text-muted">Everything turned off comes back on tomorrow at 07:00. You can turn it on earlier in Menu.</p>
+	</Sheet>;
+};
+const App = () => { const h = location.hash.slice(1); const [at, setAt] = useState({ card: "list", ticked: "revise", revise: "revise", sent: "sent" }[h] ?? "sheet");
+	window.__revise = () => setAt("revise");
+	const send = (on) => { setAt("sent"); showToast.success("Sent back to Moe Moe"); parent.postMessage({ off: on }, "*"); };
+	return <QueryClientProvider client={qc}><div className="min-h-dvh bg-base-100"><header className="flex h-14 items-center border-b border-base-300 px-4"><p className="text-[17px] font-semibold">Order requests</p></header><main className="mx-auto max-w-3xl p-4">
+		{at === "sent" ? <div className="py-20 text-center"><p className="font-semibold">No requests right now</p><p className="mt-1 text-sm text-muted">Moe Moe&apos;s comes back when they send it again.</p><button type="button" className="press mt-6 text-sm text-muted underline underline-offset-4" onClick={() => { parent.postMessage({ off: null }, "*"); setAt("sheet"); }}>Start the mockup again</button></div> : <RequestCard r={REQ} now={new Date()} onOpen={() => setAt("sheet")} onShort={() => {}} />}
+	</main></div>
+	{at === "sheet" && <RequestSheet r={REQ} onClose={() => setAt("list")} />}
+	{at === "revise" && <Revise r={REQ} start={h === "ticked" ? ["s-pork"] : []} onBack={() => setAt("sheet")} onClose={() => setAt("list")} onSend={send} />}
+	<ToastContainer /></QueryClientProvider>; };
+createRoot(document.getElementById("r")).render(<App />);
+import { useEffect, useState } from "react"; import { createRoot } from "react-dom/client"; import { Cart } from "@/order/screens/Flow.jsx"; import { STRINGS } from "@/order/i18n.js"; import { CART, DISH, FOODS } from "./data.js";
+const t = (k, v = {}) => (STRINGS.my[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+document.documentElement.lang = "my";
+const Bubble = ({ children }) => <div style={{ background: "#fff", borderRadius: 18, padding: "10px 14px", fontSize: 15, lineHeight: 1.75, maxWidth: "82%", width: "fit-content" }}>{children}</div>;
+// A plain Messenger chat: Pillow's new message, then the app.
+const Chat = ({ off, open }) => <div style={{ minHeight: "100dvh", background: "#eef0f3", fontFamily: "var(--f)", color: "#1c1e21" }}><header style={{ background: "#fff", padding: "16px", fontWeight: 600, borderBottom: "1px solid #dfe2e6" }}>Shal Phyoke</header><div style={{ padding: 16, display: "grid", gap: 10 }}>
+	{off ? <><Bubble><span className="mm">{FOODS.filter((f) => off.includes(f.id)).map((f) => f.name).join("၊ ")} ကုန်သွားလို့ပါ၊ App မှာ ခြင်းတောင်းလေး ပြင်ပြီး ပြန်ပို့ပေးပါ</span></Bubble><button onClick={open} style={{ justifySelf: "start", background: "#fff", borderRadius: 18, padding: "12px 16px", fontWeight: 600, fontSize: 15 }}>See the app now</button></> : <p style={{ textAlign: "center", color: "#5b616a", fontSize: 14, marginTop: 40 }}>The customer waits for the shop</p>}</div></div>;
+const App = () => { const h = location.hash.slice(1); const [off, setOff] = useState(h ? ["s-pork"] : null), [at, setAt] = useState(h === "cart" ? "cart" : "chat"), [cart, setCart] = useState(CART);
+	useEffect(() => { const f = (e) => { if (!e.data || !("off" in e.data)) return; setOff(e.data.off); setCart(CART); setAt("chat"); }; addEventListener("message", f); return () => removeEventListener("message", f); }, []);
+	if (at === "chat") return <Chat off={off} open={() => setAt("cart")} />;
+	const gone = FOODS.filter((f) => off?.includes(f.id)).flatMap((f) => f.lines);
+	return <div className="app"><Cart t={t} lang="my" cart={cart} byId={DISH} gone={gone.filter((k) => cart.some((l) => l.key === k))} over={{}} stamps={null} coupon={false} busy={false} resend={{ fulfilment: "delivery", address: "Place A, Building 2", phone: "080 000 0000", name: "Moe Moe", fee: 20 }} sentBack={cart.length === CART.length} onRemove={(k) => setCart((c) => c.filter((l) => l.key !== k))} onSetQty={(k, n) => setCart((c) => c.map((l) => (l.key === k ? { ...l, quantity: n } : l)))} onContinue={() => {}} onResend={() => setAt("chat")} /></div>; };
+createRoot(document.getElementById("r")).render(<App />);

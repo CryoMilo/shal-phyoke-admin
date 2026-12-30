@@ -30,7 +30,7 @@ const AppShell = () => {
 					<aside className="sticky top-0 h-dvh w-64 shrink-0 border-r border-base-300 bg-base-100">
 						<SidebarNav onChangePin={openChangePin} extra={<LanguageSwitch className="ml-auto" />} />
 					</aside>
-					<main className="flex-1 min-w-0 p-4 overflow-x-clip">
+					<main className="flex-1 min-w-0 p-4 has-[[data-grey]]:bg-base-200 overflow-x-clip">
 						<TaskCards className="mb-4 overflow-hidden rounded-box shadow-card" />
 						<Outlet />
 					</main>
@@ -53,7 +53,7 @@ const AppShell = () => {
 						</div>
 						<TaskCards className="border-t border-base-300" />
 					</header>
-					<main className="flex-1 min-w-0 p-4 overflow-x-hidden">
+					<main className="flex-1 min-w-0 p-4 has-[[data-grey]]:bg-base-200 overflow-x-hidden">
 						<Outlet />
 					</main>
 					<Drawer.Root open={open} onOpenChange={setOpen} direction="right">

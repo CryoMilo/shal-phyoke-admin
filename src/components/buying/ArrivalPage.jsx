@@ -7,8 +7,8 @@ import { Sheet } from "../ui/Sheet";
 import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
 import { useT } from "../../i18n/language";
-import { arrivalLines } from "./buyingLogic";
-import { Bar, Empty, H3, Head, Quiet, StaffRow, card } from "./parts";
+import { amount, arrivalLines, arrivesText } from "./buyingLogic";
+import { Bar, Empty, H3, Head, ItemList, Quiet, StaffRow, card, column } from "./parts";
 import { useDraft } from "./useDraft";
 
 // One person checks a whole delivery, item by item, under whose items they are.
@@ -50,7 +50,7 @@ export const ArrivalForm = ({ round, lines, onDone }) => {
 	);
 
 	return (
-		<div className="mx-auto max-w-xl pb-24">
+		<div className={column}>
 			<Head title={t("tickWhatCame")} />
 			{owners.map((person) => {
 				const theirs = lines.filter((l) => l.person === person);
@@ -103,4 +103,27 @@ export const StaffArrivalPage = () => {
 			</Empty>
 		);
 	return <ArrivalForm key={roundId} round={roundId} lines={arrival.lines} onDone={() => go({ to: "/" })} />;
+};
+
+// Ordered, not here yet: only to read.
+export const ComingPage = () => {
+	const t = useT();
+	const { roundId } = useParams({ strict: false });
+	const { data, error, refetch } = useMine();
+	const order = data?.on_way.find((r) => r.round === roundId);
+	useShellHeader({ backTo: "/stock", backLabel: t("myItems"), title: order?.vendor ?? "", iconOnly: true });
+	if (error && !data) return <ErrorState title={t("couldntLoad")} message={t("checkConnection")} retryLabel={t("tryAgain")} onRetry={refetch} />;
+	if (!data) return <SkeletonRows count={6} className="mx-auto max-w-xl rounded-box bg-base-100 px-4 shadow-card" />;
+	if (!order)
+		return (
+			<Empty title={t("notOnTheWay")}>
+				<Link to="/stock" className="text-[15px] font-semibold underline underline-offset-4">{t("openMyItems")}</Link>
+			</Empty>
+		);
+	return (
+		<div className="mx-auto max-w-xl">
+			<Head title={t("whatOrdered")} sub={arrivesText(order, t)} right={t("nItems", { n: order.lines.length })} />
+			<ItemList rows={order.lines.map((l) => ({ id: l.item, name: l.my, right: amount(l.ordered, l.unit, t.lang) }))} />
+		</div>
+	);
 };
