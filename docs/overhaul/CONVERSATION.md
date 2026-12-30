@@ -1736,3 +1736,9 @@ Damian then said to merge the Buying redesign to develop. Done by pull request; 
 Damian wants admins to pick food that ran out before approving, send the request back to the customer and mark that food out of stock. Claude explained that Approve already sends a request back when a dish is off, and proposed Revise on the same path, plus a Messenger message, which is missing today. Shared items turn off as a whole. Damian: "Mockup first". Claude made a mockup to tap through, with the admin and the customer side by side. Waiting for his yes.
 
 Damian: "Approve, build it". Claude built Revise as in the mockup. While building, Claude found that a sent-back order opened from a fresh link did not cross out the sold-out food, and fixed it. Left for Damian: check the Burmese message, decide on the button's language, and say when to merge to develop.
+
+Damian: "Merge to develop". Done in PR 171. Nothing on production; the release still waits for his go.
+
+Damian sent a picture of the live Assign tab: the two bars look ugly, assigned items should appear inside each staff's area and be draggable out, with profile pictures. The new pages on develop had folded Assign into Items, so I proposed bringing it back as its own tab with a box per person, and made a mockup to try. Waiting for his OK.
+
+Damian approved the Assign mockup and I built it to match, on its own branch. Not merged; waiting for him to say so.

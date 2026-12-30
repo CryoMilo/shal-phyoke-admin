@@ -37,7 +37,7 @@ import EmployeeProfile from "./pages/EmployeeProfile";
 import MyProfile from "./pages/MyProfile";
 import ClosingStock from "./pages/ClosingStock";
 import Stock from "./pages/Stock";
-import Buying, { BuyingItems, BuyingOrders, BuyingVendors } from "./pages/Buying";
+import Buying, { BuyingAssign, BuyingItems, BuyingOrders, BuyingVendors } from "./pages/Buying";
 import { CountPage } from "./components/buying/CountPage";
 import { ComingPage, StaffArrivalPage } from "./components/buying/ArrivalPage";
 import { StaffEmergencyPage } from "./components/buying/EmergencyPage";
@@ -191,6 +191,7 @@ const buyingRoute = createRoute({
 const buyingIndexRoute = createRoute({ path: "/", getParentRoute: () => buyingRoute, component: BuyingOrders });
 const buyingOrderRoute = createRoute({ path: "$id", getParentRoute: () => buyingRoute, component: BuyingOrders });
 const buyingItemsRoute = createRoute({ path: "items", getParentRoute: () => buyingRoute, component: BuyingItems });
+const buyingAssignRoute = createRoute({ path: "assign", getParentRoute: () => buyingRoute, component: BuyingAssign });
 const buyingVendorsRoute = createRoute({ path: "vendors", getParentRoute: () => buyingRoute, component: BuyingVendors });
 const buyingVendorRoute = createRoute({ path: "vendors/$vendorId", getParentRoute: () => buyingRoute, component: BuyingVendors });
 
@@ -291,7 +292,7 @@ const routeTree = rootRoute.addChildren([
 	quickNoteSettingsRoute,
 	closingStockRoute,
 	stockRoute.addChildren([stockIndexRoute, stockCountRoute, stockArrivalRoute, stockComingRoute, stockVolunteerRoute, stockEmergencyRoute]),
-	buyingRoute.addChildren([buyingIndexRoute, buyingOrderRoute, buyingItemsRoute, buyingVendorsRoute, buyingVendorRoute]),
+	buyingRoute.addChildren([buyingIndexRoute, buyingOrderRoute, buyingItemsRoute, buyingAssignRoute, buyingVendorsRoute, buyingVendorRoute]),
 	dailyExpensesRoute,
 	monthlyOverheadsRoute,
 	employeesRoute,

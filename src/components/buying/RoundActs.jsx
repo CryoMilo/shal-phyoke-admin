@@ -217,7 +217,7 @@ export const LowAct = ({ round }) => {
 export const StartAct = ({ vendor, nobody, disabled }) => {
 	const start = useStartCount();
 	const sub = nobody
-		? "Counting can't open by itself until every item has someone to count it. Choose them in Items."
+		? "Counting can't open by itself until every item has someone to count it. Choose them in Assign."
 		: vendor.next_order
 			? "Counting opens by itself before the next order day. You can also start it now."
 			: "It has no order day, so staff only count when you start it.";
