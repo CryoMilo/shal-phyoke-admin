@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { Check, Minus, Plus, TriangleAlert, Undo2 } from "lucide-react";
 import { useT } from "../../i18n/language";
-import { amount, lowText } from "./buyingLogic";
+import { amount } from "./buyingLogic";
 
 export const card = "overflow-hidden rounded-box bg-base-100 shadow-card";
 export const listRow = "border-b border-base-200 last:border-0";
 
+// A count or a check: one column on staff's screens, the full width inside the admins' page (.buy-work).
+export const column = "mx-auto max-w-xl pb-24 lg:in-[.buy-work]:max-w-none lg:in-[.buy-work]:pb-0";
+
 // The page's main action, always in reach of the thumb. On computers it leaves the sidebar free.
 export const Bar = ({ children }) => (
-	<div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:left-64 [&>*]:flex-1 [&>*]:px-2">{children}</div>
+	<div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:left-64 lg:in-[.buy-work]:sticky lg:in-[.buy-work]:inset-x-auto lg:in-[.buy-work]:rounded-b-box [&>*]:flex-1 [&>*]:px-2">{children}</div>
 );
 
 export const Head = ({ title, sub, right }) => (
@@ -39,13 +42,6 @@ export const Low = () => (
 	<span className="inline-flex items-center gap-1 font-semibold text-error">
 		<TriangleAlert className="size-4" aria-hidden />
 		Low
-	</span>
-);
-// Below what is kept. mark={false} under a title that already says so.
-export const LowLine = ({ line, mark = true }) => (
-	<span className="flex flex-wrap items-center gap-x-2">
-		{mark && <Low />}
-		<span>{lowText(line)}</span>
 	</span>
 );
 
@@ -141,44 +137,6 @@ export const StaffRow = ({ name, sub, qty, unit, done, onTick, onQty }) => {
 				</button>
 			</div>
 			{edit && <Stepper qty={qty} onQty={onQty} less={t("less")} more={t("more")} />}
-		</li>
-	);
-};
-
-// Admins' order list. tick={false}: only the amount can be changed.
-export const TickRow = ({ name, sub, label, qty, unit, done, onTick, onQty, tick = true }) => {
-	const [edit, setEdit] = useState(false);
-	return (
-		<li className={listRow}>
-			<div className={`flex items-center gap-1 py-2 pr-4 ${tick ? "pl-2" : "pl-4"}`}>
-				{tick && (
-					<button
-						type="button"
-						role="checkbox"
-						aria-checked={done}
-						aria-label={`${label} ${name}`}
-						onClick={() => {
-							setEdit(false);
-							onTick();
-						}}
-						className="press grid size-12 flex-none place-items-center">
-						<Tick on={done} />
-					</button>
-				)}
-				<div className="min-w-0 flex-1">
-					<p className="text-base font-semibold leading-[1.7]">{name}</p>
-					{sub && <p className="text-[13px] text-muted">{sub}</p>}
-				</div>
-				<button
-					type="button"
-					onClick={() => setEdit(!edit)}
-					aria-expanded={edit}
-					aria-label={`Change amount of ${name}`}
-					className="press h-12 flex-none rounded-field bg-base-200 px-3 text-base font-semibold tabular-nums">
-					{amount(qty, unit)}
-				</button>
-			</div>
-			{edit && <Stepper qty={qty} onQty={onQty} less="Less" more="More" />}
 		</li>
 	);
 };

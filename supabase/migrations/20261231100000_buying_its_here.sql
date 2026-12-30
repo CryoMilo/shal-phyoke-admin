@@ -115,7 +115,7 @@ begin
     'vendors', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'name', v.name, 'next_order', o.d, 'order_at', to_char(v.order_at, 'HH24:MI'), 'count_on', case when o.d is not null then public.buy_count_day(o.d, v.days_before) end) order by o.d nulls last, v.position)
       from public.buy_vendors v cross join lateral (select public.buy_next_order(v.id, now()) as d) o where v.removed_at is null and not v.emergency), '[]'),
     'rounds', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'vendor_id', v.id, 'vendor', v.name, 'emergency', v.emergency, 'by_message', v.by_message, 'lang', v.lang, 'intro', v.intro, 'category', coalesce(nullif(trim(v.category), ''), v.name),
-        'state', r.state, 'order_on', r.order_on, 'order_at', to_char(v.order_at, 'HH24:MI'), 'arrives_at', r.arrives_at, 'here_at', r.here_at, 'sound', v.sound, 'arrived_at', r.arrived_at, 'checker', (select e.name from public.employees e where e.id = r.checker),
+        'state', r.state, 'order_on', r.order_on, 'order_at', to_char(v.order_at, 'HH24:MI'), 'count_by', r.count_by, 'ready_at', r.ready_at, 'ordered_at', r.ordered_at, 'arrives_at', r.arrives_at, 'here_at', r.here_at, 'sound', v.sound, 'arrived_at', r.arrived_at, 'checker', (select e.name from public.employees e where e.id = r.checker),
         'missing', (select count(*) from public.buy_lines l where l.round_id = r.id and l.came_qty < l.order_qty),
         -- An emergency order: who answered.
         'people', case when v.emergency and r.state in ('counting', 'ready') then
@@ -129,6 +129,8 @@ begin
               where q.vendor_id = r.vendor_id and q.id <> r.id and q.ordered_at is not null order by q.ordered_at desc limit 1), false)) order by i.position, i.name_my)
           from public.buy_lines l join public.buy_items i on i.id = l.item_id where l.round_id = r.id)) order by v.emergency desc, r.order_on, v.position)
       from public.buy_rounds r join public.buy_vendors v on v.id = r.vendor_id where r.state not in ('done', 'skipped')), '[]'),
+    -- What the last count of each item said.
+    'counts', coalesce((select jsonb_object_agg(c.item_id, c.left_parts) from (select distinct on (l.item_id) l.item_id, l.left_parts from public.buy_lines l where l.counted_at is not null order by l.item_id, l.counted_at desc) c), '{}'),
     -- Below what is kept at the last count, until more of it arrives.
     'low', coalesce((select jsonb_agg(jsonb_build_object('item', i.id, 'left_parts', l.left_parts)) from public.buy_items i
       cross join lateral (select c from public.buy_lines c where c.item_id = i.id and c.counted_at is not null order by c.counted_at desc limit 1) z

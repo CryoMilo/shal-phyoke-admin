@@ -34,23 +34,26 @@ const added = ({ left_parts, parts }) => {
 	const some = left_parts.map((v, n) => [v, parts?.[n]]).filter(([v]) => v !== "0");
 	return { some, total: some.length > 1 ? String(some.reduce((sum, [v]) => sum + numberOf(v), 0)) : (some[0]?.[0] ?? null) };
 };
+// total can be "1/2" or "2+".
+const withUnit = (total, unit, lang = "en") => `${total} ${unitIn(unit, lang, total === "1/2" ? 1 : parseFloat(total))}`;
 export const leftText = (l) => {
 	if (!l.left_parts) return "";
 	if (l.kind === "words") return WORDS[l.left_parts[0]];
 	const { some, total } = added(l);
-	return total ? `${total} left${l.parts ? ` (${some.map(([v, p]) => `${v} ${p}`).join(", ")})` : ""}` : WORDS.out;
+	return total ? `${withUnit(total, l.unit)} left${l.parts ? ` (${some.map(([v, p]) => `${v} ${p}`).join(", ")})` : ""}` : WORDS.out;
 };
 // What staff see beside their own item.
 export const lastText = (l, t) => {
 	if (!l.left_parts) return t("notCounted");
 	const total = l.kind === "words" ? null : added(l).total;
-	if (total) return `${total} ${unitIn(l.unit, t.lang, total === "1/2" ? 1 : parseFloat(total))}`;
+	if (total) return withUnit(total, l.unit, t.lang);
 	return t(l.kind === "words" ? l.left_parts[0] : "out");
 };
 // Below what is kept, so it is bought without asking. The database decides the same way (buy_low).
 export const isLow = (l, value) =>
 	l.kind === "words" ? value[0] !== "have" : l.target != null && value.reduce((sum, v) => sum + numberOf(v), 0) < Number(l.target);
-export const lowText = (l) => (l.kind === "words" ? leftText(l) : `${leftText(l)}, keep ${amount(l.target, l.unit)}`);
+// The admins' line on an order: what is left, and what is kept.
+export const stockText = (l) => [leftText(l), l.kind !== "words" && l.target != null && `keep ${Number(l.target)}`].filter(Boolean).join(", ");
 
 // One person's part of a count.
 export const personText = (p) => {
@@ -87,6 +90,10 @@ export const shareEvenly = (items, people) => {
 	return result;
 };
 
+export const blankItem = (vendor, position) => ({
+	name_my: "", name_en: "", name_th: "", vendor_id: vendor, employee_id: null, place: "", unit: "pack", buy_unit: null, pack_size: 1, kind: "steps", target: 1, usual_qty: 1, parts: null, emergency: false, position,
+});
+
 // ── Days, in Bangkok ──
 const key = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : toBangkokDateString(d));
 const inDays = (d, now) => Math.round((Date.parse(key(d)) - Date.parse(toBangkokDateString(now))) / 86_400_000);
@@ -114,7 +121,62 @@ export const hereText = (r) => `Here since ${whenText(r.here_at).replace(/^today
 export const checkerText = (r) => r.checker ?? "Nobody. Check it yourself";
 // What print-bridge can play when a delivery is here (VENDOR_SOUNDS there). A new recording needs a line in both.
 export const SOUNDS = [["makro", "Makro"], ["myanmar_zayy", "Myanmar Zayy"], ["veg", "Veg"], ["packaging", "Packaging"], ["rice_noodles", "Rice noodles"], ["any_delivery", "Any delivery"]];
-export const nextText = (v) => (v.next_order ? `Order ${dayText(v.next_order)} ${v.order_at}` : "No order day");
+export const nextText = (v) => (v.next_order ? `Next order ${dayText(v.next_order)} ${v.order_at}` : "No order day");
+
+
+// ── An order's five steps, for admins ──
+export const STEPS = ["count", "order", "way", "check", "pay"];
+export const stepOf = (r) => ({ counting: "count", ready: "order", arrived: "pay" })[r.state] ?? (r.here_at ? "check" : "way");
+export const isDue = (r, now = new Date()) => stepOf(r) === "way" && new Date(r.arrives_at) <= now;
+export const toBuy = (r) => r.lines.filter((l) => l.need > 0);
+const orderAt = (r) => `${r.order_on}T${r.order_at}:00+07:00`;
+// "Tue 22:00", also for days gone by: an order is only open for a few days.
+const stepTime = (at, now) => {
+	if (!at) return "";
+	const day = inDays(at, now) === 0 ? "Today" : new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", weekday: "short" }).format(new Date(at));
+	return `${day} ${formatBangkokTime(at)}`;
+};
+// Done: when. Now: what it waits for. Later: nothing, except when the order is planned.
+export const stepTimes = (r, now = new Date()) => {
+	const n = STEPS.indexOf(stepOf(r));
+	const waits = [r.count_by ? `By ${formatBangkokTime(r.count_by)}` : "Now", "Now", isDue(r, now) ? `Due ${formatBangkokTime(r.arrives_at)}` : stepTime(r.arrives_at, now), "Now", "Now"];
+	const done = [r.ready_at, r.ordered_at, r.here_at, r.arrived_at];
+	return STEPS.map((_, i) => (i < n ? stepTime(done[i], now) : i === n ? waits[i] : i === 1 && !r.emergency ? stepTime(orderAt(r), now) : ""));
+};
+const people = (r) => r.people ?? [];
+export const countedText = (r) => `${people(r).filter((p) => p.done).length} of ${people(r).length} staff ${r.emergency ? "answered" : "counted"}`;
+// The line under an order's name, in the list and on its own page.
+export const listText = (r) => {
+	const step = stepOf(r);
+	const day = dayText(r.order_on);
+	if (step === "count") return countedText(r);
+	if (step === "order") {
+		const n = toBuy(r).length;
+		return !n ? "Nothing to buy" : r.emergency ? `${n} to buy` : `${n} to buy by ${day === "today" ? "" : `${day} `}${r.order_at}`;
+	}
+	if (step === "way") return isDue(r) ? `Due ${whenText(r.arrives_at).replace(/^today /, "")}, not here yet` : `Arrives ${whenText(r.arrives_at)}`;
+	if (step === "check") return r.checker ? `${r.checker} is checking it` : checkerText(r);
+	return arrivedText(r).replace(", nothing missing", "");
+};
+export const pageText = (r) => {
+	const step = stepOf(r);
+	if (step === "count") return r.emergency ? "Lotus, Grab or any app" : `Order ${whenText(orderAt(r))}`;
+	if (step === "order") return r.emergency ? "Buy from Lotus, Grab or any app" : "Everyone counted";
+	if (step === "way") return isDue(r) ? `Due ${whenText(r.arrives_at)}, not here yet` : `Arrives ${whenText(r.arrives_at)}`;
+	return step === "check" ? hereText(r) : arrivedText(r);
+};
+// The order list, in the order to buy it.
+export const orderSections = (r, list) => {
+	const own = !r.by_message; // bought in their app or shop: a tick list
+	const open = own ? list.filter((l) => !l.done) : list;
+	const rest = open.filter((l) => !(own && l.missed));
+	return [
+		["Missed on the last trip", open.filter((l) => own && l.missed)],
+		// Emergency items are added by name, never counted.
+		...(r.emergency ? [["To buy", rest]] : [["Staff say buy", rest.filter((l) => l.buy_name)], ["Low, below what you keep", rest.filter((l) => !l.buy_name)]]),
+		["Bought", own ? list.filter((l) => l.done) : []],
+	].filter(([, rows]) => rows.length);
+};
 
 export const arrivesText = (a, t, now = new Date()) => t("arrives", { day: dayText(a.arrives_at, now, t.lang), time: formatBangkokTime(a.arrives_at) });
 

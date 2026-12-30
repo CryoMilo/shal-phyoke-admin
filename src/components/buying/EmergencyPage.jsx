@@ -7,10 +7,10 @@ import { ErrorState } from "../ui/ErrorState";
 import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
 import { PickSheet } from "./PickSheet";
-import { Bar, Empty, H3, Head, Quiet, StaffRow, card, listRow } from "./parts";
+import { Bar, Empty, H3, Head, Quiet, StaffRow, card, column, listRow } from "./parts";
 
 // One question: do you need anything? Answering for the others is one tap further, so one phone is enough.
-// home: where Done goes. mine: my item ids, offered first.
+// home: where Done goes, or null beside the list of orders on a computer. mine: my item ids, offered first.
 export const EmergencyPage = ({ home, mine }) => {
 	const t = useT();
 	const go = useNavigate();
@@ -26,9 +26,11 @@ export const EmergencyPage = ({ home, mine }) => {
 	if (!data.id)
 		return (
 			<Empty title={t("noEmergency")}>
-				<Button variant="secondary" onClick={leave}>
-					{t("back")}
-				</Button>
+				{home && (
+					<Button variant="secondary" onClick={leave}>
+						{t("back")}
+					</Button>
+				)}
 			</Empty>
 		);
 	const { items, people, me } = data;
@@ -36,7 +38,7 @@ export const EmergencyPage = ({ home, mine }) => {
 	const asked = open.some((p) => p.id === me);
 	const others = open.filter((p) => p.id !== me);
 	return (
-		<div className="mx-auto max-w-xl pb-24">
+		<div className={column}>
 			<Head title={t("emergencyOrder")} />
 			<ul className={card}>
 				{items.map((i) => (
@@ -82,18 +84,20 @@ export const EmergencyPage = ({ home, mine }) => {
 					)}
 				</section>
 			)}
-			<Bar>
-				{asked ? (
-					<>
-						<Button variant="secondary" loading={pass.isPending} onClick={() => pass.mutate([me])}>
-							{t("nothingForMe")}
-						</Button>
-						<Button onClick={() => setAdding(true)}>{t("needSomething")}</Button>
-					</>
-				) : (
-					<Button onClick={leave}>{t(others.length ? "back" : "done")}</Button>
-				)}
-			</Bar>
+			{(asked || home) && (
+				<Bar>
+					{asked ? (
+						<>
+							<Button variant="secondary" loading={pass.isPending} onClick={() => pass.mutate([me])}>
+								{t("nothingForMe")}
+							</Button>
+							<Button onClick={() => setAdding(true)}>{t("needSomething")}</Button>
+						</>
+					) : (
+						<Button onClick={leave}>{t(others.length ? "back" : "done")}</Button>
+					)}
+				</Bar>
+			)}
 			<PickSheet choices={data.choices} mine={mine} open={adding} onOpenChange={setAdding} busy={add.isPending} title={t("whatNeeded")} onPick={(ids, close) => add.mutate(ids, { onSuccess: close })} />
 		</div>
 	);
