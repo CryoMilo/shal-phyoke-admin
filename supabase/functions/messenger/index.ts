@@ -10,7 +10,7 @@ import { language } from "./shop.ts";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { parseEvents, verifySignature, type BotEvent } from "./bot.ts";
 import { statusPlan, parseCallback, tapPlan, greetingPicture, followUps, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
-import { SAY, placed, type Lang } from "./lines.ts";
+import { SAY, backLine, placed, type Lang } from "./lines.ts";
 import { adminChat, staffChat, tg, profileName, sendButton, sendCard, sendImage, sendQuickReplies, sendText } from "./services.ts";
 import { batchShort, customerName, sentName, keepsMatches, customerPlan, requestPing, matchOpen, samePlace, nearbyAddress, pausedNow, type Place, approvable, asks, buttonPlan, cartBlock, clockActions, editingOrder, keptLinks, remindDue, sourceNeeds, takingOrders, slipType, switchedOff, type DishRow, newToken, notesText, overCount, pageStatus, PageError, toItems, type MenuItem, type StoredAsk, type PageItem, type PageLine, type SafeRow, type Source, type StockRow } from "./page.ts";
 
@@ -737,7 +737,7 @@ async function clockStep(db: Db, d: PageRow, a: string, now: Date) {
 }
 
 // ---- the POS (Order requests page, staff Stock Check Request): /messenger/pos/<route> with the user's session.
-const POS_ROUTES = ["count", "stock", "fee", "discount", "approve", "remind", "paid", "cancel", "match"];
+const POS_ROUTES = ["count", "stock", "fee", "discount", "approve", "revise", "remind", "paid", "cancel", "match"];
 async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: string } | null> {
 	const jwt = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
 	if (!jwt) return null;
@@ -748,6 +748,32 @@ async function posUser(req: Request): Promise<{ role: "admin" | "staff"; by: str
 	return { role: meta.role, by: String(meta.username ?? data!.user!.email ?? meta.role).split("@")[0] };
 }
 
+// The order is back in the cart: Pillow says why, with a button to the app. A message that fails never undoes it.
+async function tellBack(db: Db, psid: string, foods: { name: string; left: number }[]) {
+	try {
+		const text = backLine(foods);
+		const mid = await sendButton(psid, text, SAY.my.openApp, await pageUrl(db, psid));
+		if (mid) await db.from("bot_messages").insert({ psid, role: "bot", mid, text });
+	} catch (e) {
+		console.error("messenger back", String((e as Error)?.message ?? e));
+	}
+}
+// Dishes of this order that are off now.
+async function offNow(db: Db, d: PageRow) {
+	const { data: rows, error } = await db.from("menu_items").select("id, name_burmese, is_active, archived_at, menu_item_shared_items(shared_items(in_stock))").in("id", lineIds(live(d)));
+	if (error) throw error;
+	return switchedOff(d.items as PageItem[], rows as unknown as DishRow[]);
+}
+// Revise: the foods an admin says ran out go off everywhere, then the order goes back to the cart (Damian, 2026-12-30).
+// Off comes first, so the customer can never send the same food again.
+async function reviseDraft(db: Db, d: PageRow, keys: string[]): Promise<boolean> {
+	const names = await rpc<string[]>(db, "foods_off", { p_draft: d.id, p_keys: keys });
+	if (!names?.length) throw new Http(422, { code: "foods" });
+	if (!(await backToCart(db, d, (await offNow(db, d)).lines))) return false;
+	await tellBack(db, d.psid, names.map((name) => ({ name, left: 0 })));
+	return true;
+}
+
 // Approve, from the POS or the Telegram button: false when the request has moved on or isn't ready, or what is short.
 // The line between tables and app orders: food is checked and kept here, never before (Damian, 2026-12-25).
 type Short = { name: string; need: number; left: number; off?: true }[];
@@ -756,13 +782,19 @@ async function approveDraft(db: Db, d: PageRow, by: string): Promise<boolean | S
 	const patch = { status: "pay_wait", stage_at: new Date().toISOString(), approved_by: by, nudged_at: null, ask_cancel: false, extended: false };
 	const items = live(d);
 	// Switched off while it waited: the customer must not be asked to pay for it (Damian, 2026-12-29).
-	const { data: rows, error } = await db.from("menu_items").select("id, name_burmese, is_active, archived_at, menu_item_shared_items(shared_items(in_stock))").in("id", lineIds(items));
-	if (error) throw error;
-	const off = switchedOff(d.items as PageItem[], rows as unknown as DishRow[]);
-	if (off.lines.length) return (await backToCart(db, d, off.lines)) ? off.dishes : false;
+	const off = await offNow(db, d);
+	if (off.lines.length) {
+		if (!(await backToCart(db, d, off.lines))) return false;
+		await tellBack(db, d.psid, off.dishes);
+		return off.dishes;
+	}
 	// 30 minutes to pay, plus slack.
 	const short = await rpc<Short>(db, "hold_stock", { p_draft: d.id, p_needs: sourceNeeds(items, await sourcesOf(db, items)), p_minutes: 35 });
-	if (short.length) return (await backToCart(db, d)) ? short.map(({ name, need, left }) => ({ name, need, left })) : false;
+	if (short.length) {
+		if (!(await backToCart(db, d))) return false;
+		await tellBack(db, d.psid, short);
+		return short.map(({ name, need, left }) => ({ name, need, left }));
+	}
 	if (!(await saveIfUnchanged(db, d as Row, patch as Partial<Row>))) {
 		// Someone else was first: approved keeps the food, cancelled gives it back.
 		const { data: now } = await db.from("bot_orders").select("status").eq("id", d.id).maybeSingle();
@@ -838,6 +870,11 @@ async function onPos(req: Request, route: string) {
 			if (Array.isArray(done)) throw new Http(409, { code: "short", short: done });
 			if (!done) throw new Http(409, { code: "no_longer" });
 		}
+		if (route === "revise") {
+			need("approval_wait");
+			const foods = Array.isArray(body.foods) ? body.foods.filter((f: unknown): f is string => typeof f === "string").slice(0, 100) : [];
+			if (!(await reviseDraft(db, d, foods))) throw new Http(409, { code: "no_longer" });
+		}
 		// Remind on a paying order's card: one message per approval (pay_wait's clock never reads nudged_at).
 		if (route === "remind") {
 			need("pay_wait");
@@ -862,15 +899,20 @@ async function onPos(req: Request, route: string) {
 	}
 }
 
+// A new Order App link for this chat, good for 12 hours.
+async function pageUrl(db: Db, psid: string) {
+	const token = newToken();
+	const { error } = await db.from("order_page_links").insert({ token, psid, expires_at: new Date(Date.now() + 12 * 3600_000).toISOString() });
+	if (error) throw error;
+	return `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/o/${token}`;
+}
+
 async function pageMode(db: Db, ev: BotEvent, picture: string | null, more: string[]) {
 	const { data: sent } = await db.from("bot_events").select("created_at").eq("psid", ev.psid).eq("kind", "page_button").gte("created_at", new Date(Date.now() - 12 * 3600_000).toISOString());
 	const plan = buttonPlan((sent ?? []).map((s) => ({ at: s.created_at })), new Date());
 	if (plan === "quiet") return;
-	const token = newToken();
-	const { error } = await db.from("order_page_links").insert({ token, psid: ev.psid, expires_at: new Date(Date.now() + 12 * 3600_000).toISOString() });
-	if (error) throw error;
+	const url = await pageUrl(db, ev.psid);
 	const text = plan === "first" ? SAY.my.pageFirst : SAY.my.pageSecond;
-	const url = `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/o/${token}`;
 	// The first greeting carries the promo picture when one is on; if the card fails, the plain greeting still goes.
 	const card = plan === "first" && picture ? await sendCard(ev.psid, `${env("SUPABASE_URL")}/storage/v1/object/public/order-page/${picture}`, text, SAY.my.pageButton, url) : null;
 	const mid = card ?? (await sendButton(ev.psid, text, SAY.my.pageButton, url));

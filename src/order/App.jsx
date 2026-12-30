@@ -270,16 +270,17 @@ export default function App({ token }) {
 	const d = state?.draft?.source === "page" ? state.draft : null;
 	const cartOf = (s) =>
 		s.draft.items.map((i, n) => ({ key: `${i.menu_item_id}:r${n}`, menu_item_id: i.menu_item_id, quantity: i.quantity, note: i.note, extras: i.extras ?? [], choices: i.choices ?? [], unit: Number(s.quote?.lines?.[n]?.unit_price ?? i.price ?? 0) }));
+	const sentOf = (x) => ({ draftId: x.id, coupon: x.given_coupon ?? (x.coupon ? "stamp" : false) });
 	useEffect(() => {
 		if (!restoresCart(d, { cart: local.cart, draftId: local.draftId })) return;
-		patch({ draftId: d.id, coupon: d.given_coupon ?? (d.coupon ? "stamp" : false), cart: cartOf(state) });
+		patch({ ...sentOf(d), cart: cartOf(state) });
 	}, [d, state, local.cart, local.draftId, patch]);
 
 	// The shop marked lines sold out: show them on the cart, struck through.
-	const marks = soldOutMarks(d, local);
+	const marks = soldOutMarks(d, local, d ? cartOf(state) : []);
 	useEffect(() => {
 		if (!marks) return;
-		patch({ screen: "cart", ...marks });
+		patch({ screen: "cart", ...(marks.cart && sentOf(d)), ...marks });
 		// The fresh menu says how many of the rest are left.
 		readMenu(token).then((m) => {
 			if (!m) return;

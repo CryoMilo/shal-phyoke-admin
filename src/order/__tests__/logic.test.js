@@ -267,11 +267,18 @@ describe("restoresCart", () => {
 
 describe("soldOutMarks", () => {
 	const d = { id: "d1", status: "collecting", stock_done: false, sold_out: [0], items: [{ menu_item_id: "a" }, { menu_item_id: "b" }] };
-	const cart = [{ key: "a:1" }, { key: "b:1" }];
+	const cart = [{ key: "a:1", menu_item_id: "a" }, { key: "b:1", menu_item_id: "b" }];
 	it("marks the sold-out lines once", () => expect(soldOutMarks(d, { cart, goneSig: null })).toEqual({ gone: ["a:1"], goneSig: expect.any(String) }));
 	it("a removal does not shift the mark to the next line", () => {
 		const { goneSig } = soldOutMarks(d, { cart, goneSig: null });
 		expect(soldOutMarks(d, { cart: [{ key: "b:1" }], goneSig })).toBeNull();
+	});
+	const sent = [{ key: "a:r0", menu_item_id: "a" }, { key: "b:r1", menu_item_id: "b" }];
+	it("a fresh visit gets the sent cart back with its marks", () =>
+		expect(soldOutMarks(d, { cart: [], goneSig: null }, sent)).toEqual({ cart: sent, gone: ["a:r0"], goneSig: expect.any(String) }));
+	it("a second cart filled meanwhile stays, after the order sent back, and is not marked", () => {
+		const second = [{ key: "c:1", menu_item_id: "c" }];
+		expect(soldOutMarks(d, { cart: second, goneSig: null }, sent)).toEqual({ cart: [...sent, ...second], gone: ["a:r0"], goneSig: expect.any(String) });
 	});
 	it("nothing while the shop has not said", () => expect(soldOutMarks({ ...d, stock_done: null }, { cart, goneSig: null })).toBeNull());
 });
