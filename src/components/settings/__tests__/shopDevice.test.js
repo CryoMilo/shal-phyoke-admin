@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceLine, deviceProblem } from "../shopDevice";
+import { deviceLine, deviceProblem, savedResult } from "../shopDevice";
 
 const ok = { online: true, seen_at: "2026-12-30T10:39:00Z", printer_ok: true, ready_version: null, sounds: [{ state: "played" }] };
 const kind = (patch) => deviceProblem({ ...ok, ...patch }, new Date("2026-12-30T11:00:00Z"))?.kind;
@@ -22,6 +22,17 @@ describe("deviceProblem", () => {
 		const title = (now) => deviceProblem({ ...ok, online: false }, new Date(now)).title;
 		expect(title("2026-12-30T11:00:00Z")).toBe("The laptop has been offline since 17:39");
 		expect(title("2026-12-31T11:00:00Z")).toMatch(/since Wed.* 17:39$/);
+	});
+});
+
+describe("savedResult", () => {
+	it("says how a saved update went, and nothing while it waits", () => {
+		const r = (status, note) => savedResult({ status, note, at: "2026-12-31T02:12:00Z" }, new Date("2026-12-31T05:00:00Z"));
+		expect([savedResult(null), r("pending"), r("printing")]).toEqual([null, null, null]);
+		expect(r("done", "done")).toEqual({ bad: false, text: "Updated 09:12. Send a test print to check" });
+		expect(r("done", "same").text).toBe("Nothing new to update (09:12)");
+		expect(r("failed", "undone")).toEqual({ bad: true, text: "The update didn’t work, so the old version is back (09:12)" });
+		expect(r("failed", null).text).toBe("The saved update didn’t finish (09:12)");
 	});
 });
 
