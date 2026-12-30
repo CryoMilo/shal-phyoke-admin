@@ -1,33 +1,23 @@
--- The shop computer: takes each job once, reads nothing else; admins see it and press its buttons.
+-- The shop laptop's window: tells what print-bridge does, reads nothing else; admins see it and press its buttons.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
-update public.print_jobs set status = 'done' where status = 'pending';
-update public.shop_sounds set status = 'done' where status = 'pending';
+delete from public.shop_sounds;
+delete from public.shop_device_commands;
+update public.shop_device set seen_at = null;
 insert into public.menu_items (name_burmese, name_english, price, category) values ('zz', 'zz dish', 1, 'Rice');
 insert into storage.objects (bucket_id, name) values ('employee-photos', 'zz.jpg');
-insert into public.print_jobs (id, order_no, items, created_at) values
-  ('de000000-0000-0000-0000-000000000001', 'zz-old', '[]', now() - interval '21 minutes'),
-  ('de000000-0000-0000-0000-000000000002', 'zz-1', '[]', now() - interval '2 minutes'),
-  ('de000000-0000-0000-0000-000000000003', 'zz-2', '[]', now() - interval '1 minute');
 create function pg_temp.who(role text, modules text default '[]') returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', role, 'allowed_modules', modules::jsonb))::text, true) $$;
-create function pg_temp.st(n int) returns text language sql security definer as $$ select status from public.print_jobs where id = ('de000000-0000-0000-0000-00000000000' || n)::uuid $$;
 create function pg_temp.sounds(s text) returns bigint language sql security definer as $$ select count(*) from public.shop_sounds where status = s and title like 'zz%' $$;
+create function pg_temp.tests() returns bigint language sql security definer as $$ select count(*) from public.print_jobs where order_no = 'TEST' and created_at = now() $$;
+create function pg_temp.age(s text) returns void language sql security definer as $$ update public.shop_sounds set created_at = created_at - interval '3 minutes' where title = s $$;
 create function pg_temp.vol() returns int language sql security definer as $$ select volume from public.shop_device $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 set local role authenticated;
 select pg_temp.who('device', '["print"]');
-select is(public.device_take('print_jobs') ->> 'order_no', 'zz-1', 'the oldest fresh ticket first');
-select is(pg_temp.st(1), 'failed', 'a ticket over 20 minutes old is not printed');
-select is(public.device_take('print_jobs') ->> 'order_no', 'zz-2', 'then the next one');
-select is(public.device_take('print_jobs'), null, 'and none twice');
-select lives_ok($$ select public.device_done('print_jobs', 'de000000-0000-0000-0000-000000000002', true) $$, 'printed');
-select lives_ok($$ select public.device_done('print_jobs', 'de000000-0000-0000-0000-000000000003', false) $$, 'or not');
-select is(pg_temp.st(2) || pg_temp.st(3), 'donefailed', 'both are kept');
-select throws_ok($$ select public.device_take('employees') $$, 'P0001', 'Unknown queue', 'only the queues');
 select is((select count(*) from public.orders), 0::bigint, 'it reads no orders');
 select is((select count(*) from public.print_jobs), 0::bigint, 'nor the tickets directly');
 select throws_ok($$ select count(*) from public.shop_sounds $$, '42501', null, 'nor the sounds');
@@ -47,27 +37,50 @@ select ok((select count(*) from public.menu_items) > 0, 'and so does one that al
 select pg_temp.who('staff');
 select lives_ok($$ select public.play_sound('bolt_arrived', 'zz1') $$, 'staff send a sound');
 select throws_ok($$ select public.play_sound('no such') $$, 'P0001', 'Unknown sound', 'but not just anything');
-select throws_ok($$ select public.device_take('print_jobs') $$, '42501', null, 'staff take no jobs');
-select public.play_sound('bolt_arrived', 'zz2');
+select throws_ok($$ select public.device_command() $$, '42501', null, 'staff take no button presses');
+select throws_ok($$ select public.device_heard('bolt', '', true) $$, '42501', null, 'nor say what played');
+select throws_ok($$ select public.device_test('print') $$, '42501', null, 'nor send tests as the laptop');
 select pg_temp.who('admin');
-select throws_ok($$ select public.device_take('print_jobs') $$, '42501', null, 'nor does an admin');
+select throws_ok($$ select public.device_beat(true, true, '1') $$, '42501', null, 'nor does an admin');
 
 select pg_temp.who('device', '["print"]');
-select isnt(public.device_take('shop_sounds'), null, 'a waiting sound is handed over');
-select is(pg_temp.sounds('failed') || '/' || pg_temp.sounds('printing'), '1/1', 'the same sound waiting twice plays once');
-select is(public.device_beat(true, '1.0.0', null, true) ->> 'volume', pg_temp.vol()::text, 'a beat answers with the volume');
+select is(public.device_beat(true, true, '1.0', null, true) ->> 'volume', pg_temp.vol()::text, 'a beat answers with the volume');
+select is(pg_temp.sounds('pending'), 0::bigint, 'sounds from before it was there are not called missed');
+select pg_temp.who('staff');
+select public.play_sound('bolt_arrived', 'zz2');
+select public.play_sound('stock_check', 'zz3');
+select public.play_sound('makro_arrived', 'zz4');
+select pg_temp.who('device', '["print"]');
+select public.device_heard('bolt_arrived', 'zz2', true);
+select is(pg_temp.sounds('done') || '/' || pg_temp.sounds('pending'), '1/2', 'played');
+select public.device_heard('bolt_arrived', '', false);
+select is(pg_temp.sounds('failed') || '/' || pg_temp.sounds('done'), '1/0', 'an error after all');
+select public.device_heard('bolt_arrived', 'zz5', true);
+select is(pg_temp.sounds('done'), 1::bigint, 'a delivery slip''s own sound is added');
+select pg_temp.age('zz3');
+select is((select string_agg(x ->> 'title' || ' ' || (x ->> 'status'), ', ' order by x ->> 'title') from jsonb_array_elements(public.device_sounds()) x where x ->> 'title' in ('zz3', 'zz4')),
+  'zz3 failed, zz4 pending', 'a sound print-bridge never played is missed after 2 minutes');
+select lives_ok($$ select public.device_test('print') $$, 'a test ticket');
+select is(pg_temp.tests(), 1::bigint, 'goes to the kitchen queue');
+select throws_ok($$ select public.device_test('payslip') $$, 'P0001', 'Unknown test', 'only the two tests');
+select public.device_test('sound');
+select public.device_heard('bolt', 'Test sound', true);
 
-select ok(public.device_beat(true, '1.0.0') -> 'work' ? 'shop_sounds' is false, 'and names no queue that is empty');
-select public.device_tested(true);
 select pg_temp.who('admin');
 select is(public.shop_device_view() -> 'sounds' -> 0 ->> 'state', 'played', 'a test is the last sound');
-select isnt(public.shop_device_command('test_print'), null, 'a press');
-select is(public.shop_device_view() ->> 'online', 'true', 'online after a beat');
+select is((public.shop_device_view() ->> 'online') || (public.shop_device_view() ->> 'running'), 'truetrue', 'online and running after a beat');
 select lives_ok($$ select public.shop_device_volume(35) $$, 'the volume is set');
 select is(pg_temp.vol(), 35, 'and kept');
 select throws_ok($$ select public.shop_device_volume(101) $$, '23514', null, 'up to 100');
 select throws_ok($$ select public.shop_device_command('format') $$, '23514', null, 'only the known buttons');
 select set_config('zz.cmd', public.shop_device_command('test_print')::text, true);
 select is(public.shop_device_view(current_setting('zz.cmd')::uuid) -> 'command' ->> 'status', 'pending', 'a press can be followed');
+select pg_temp.who('device', '["print"]');
+select is(public.device_command() ->> 'command', 'volume', 'the laptop takes the oldest press');
+select is(public.device_command() ->> 'command', 'test_print', 'then the next');
+select is(public.device_command(), null, 'and none twice');
+select public.device_command_done(current_setting('zz.cmd')::uuid, true);
+select pg_temp.who('admin');
+select is(public.shop_device_view(current_setting('zz.cmd')::uuid) -> 'command' ->> 'status', 'done', 'and says how it went');
 select * from finish();
 rollback;

@@ -1768,3 +1768,5 @@ An automatic review after the merge pointed out that the laptop's own login coul
 Damian didn't want staff to have a login step on the shop laptop. The login is only typed once at setup; he agreed to the app also signing itself back in if the saved sign-in is ever lost. Built and tried on the Mac, not pushed, nothing live.
 
 Damian set a firm rule: the running print-bridge's packages and logic stay as they are, and the new app is only a window on top. My first version had replaced the job handling, so it was taken back out; nothing had reached the shop. A new shape for the app was proposed to him.
+
+Damian wanted the laptop app full screen and to see it on this computer. It was rebuilt as a window on top of the running print programs, which stay untouched, and opened on the Mac with test data. The speaker picker went, because the old program always plays on the Windows speaker.

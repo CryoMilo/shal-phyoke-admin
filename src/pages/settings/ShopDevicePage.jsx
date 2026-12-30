@@ -118,13 +118,13 @@ const Page = ({ device: d }) => {
 								lead={<IconTile icon={Printer} />}
 								title="Printer"
 								sub={off ? "Unknown while offline" : d.printer_ok ? "Connected · 80 mm" : <Bad>Not connected</Bad>}
-								end={<Test command="test_print" label="Test print" busy="Printing" done="Printed" disabled={dead || !d.printer_ok} />}
+								end={<Test command="test_print" label="Test print" busy="Printing" done="Printed" disabled={dead || !d.running || !d.printer_ok} />}
 							/>
 							<Row
 								lead={<IconTile icon={Volume2} />}
 								title="Speaker"
 								sub={off ? "Unknown while offline" : !last ? "No sounds yet" : last.state === "failed" ? <Bad>Didn’t play at {since(last.at)}</Bad> : `Last played ${since(last.at)}`}
-								end={<Test command="test_sound" label="Test sound" busy="Playing" done="Played" disabled={dead} />}
+								end={<Test command="test_sound" label="Test sound" busy="Playing" done="Played" disabled={dead || !d.running} />}
 							/>
 							<Volume saved={d.volume} disabled={dead} />
 						</Group>
