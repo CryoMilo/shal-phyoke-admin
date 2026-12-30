@@ -1730,3 +1730,7 @@ Damian said to merge the Approve check to develop. Claude merged it as PR 166; n
 Damian approved the mockup and asked to build it. I built it to match: orders list on the left, the order with its five steps in the middle, what to do now on the right; Items took over Assign; Vendors shows what the vendor gets. My calls: the small database addition for the step times and last counts goes into the migration that is not released yet; "Ask staff now" first asks which item ran out, because an emergency order can only open with an item; orders on the way that are not due yet have their own group; Buying pages get the mockup's light grey background, the other pages stay white. Not merged to develop; waiting for his go.
 
 Damian then said to merge the Buying redesign to develop. Done by pull request; nothing released, production unchanged.
+
+## 2026-12-30: Revise on order requests
+
+Damian wants admins to pick food that ran out before approving, send the request back to the customer and mark that food out of stock. Claude explained that Approve already sends a request back when a dish is off, and proposed Revise on the same path, plus a Messenger message, which is missing today. Shared items turn off as a whole. Damian: "Mockup first". Claude made a mockup to tap through, with the admin and the customer side by side. Waiting for his yes.
