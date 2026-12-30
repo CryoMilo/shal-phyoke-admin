@@ -1722,3 +1722,5 @@ Damian said to merge the Approve check to develop. Claude merged it as PR 166; n
 **2026-12-30, the switch back in Settings.** Damian asked for the bug fix and the switch in Settings (it was lost in the 19 December Settings redesign). Built on the fix branch; merge and release wait for his go.
 
 **2026-12-30, merged to develop.** The auto print switch and the save fix went to develop on his go. Release still waits for him.
+
+**2026-12-30, Buying redesign for admins.** Damian wanted the admin Buying pages beautiful, well spaced and easy, without empty sides on a computer. Claude made a clickable mockup: list, work and action side by side, and Assign merged into Items. Waiting for his approval.
