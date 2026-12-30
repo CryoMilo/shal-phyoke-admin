@@ -1760,3 +1760,13 @@ Damian: "Merge to develop". The Assign tab is in, PR 172. Production is unchange
 **2026-12-30, JARVIS look.** Damian sent an Iron Man helmet screen and asked to try that style for the laptop app. Claude drew it as a blue hologram window: printer and speaker as wireframes, a clock ring in the middle, orange for whatever is broken. The admin page keeps the clean look.
 
 **2026-12-30, building the Shop device.** Damian approved both mockups and said to build. Claude built the admin page, the database part and the Windows app, and tried it all on the Mac with a fake printer. Claude owned up to a mistake: the old ticket program ran on the Mac against production for about 50 seconds; no order came in then, so nothing was lost, and it can't happen the same way again. Calls made without asking: a sign-in form in the clock's place at first start; the test sound is the Bolt chime and counts in "Last sounds"; tickets wait while the printer is off; the volume works below Windows' own; updates come from a private Supabase folder; new versions install 22:00 to 9:00 and on Sunday. Nothing is live. Next: try it on the shop laptop after closing, with his go.
+
+Damian said to merge the Shop device page to develop; done (PR 173). The laptop app waits in print-bridge, not pushed, and nothing is live.
+
+An automatic review after the merge pointed out that the laptop's own login could read more than its jobs. Fixed and tested on a small local branch; Damian is asked whether to merge it to develop. Nothing was live.
+
+Damian didn't want staff to have a login step on the shop laptop. The login is only typed once at setup; he agreed to the app also signing itself back in if the saved sign-in is ever lost. Built and tried on the Mac, not pushed, nothing live.
+
+Damian set a firm rule: the running print-bridge's packages and logic stay as they are, and the new app is only a window on top. My first version had replaced the job handling, so it was taken back out; nothing had reached the shop. A new shape for the app was proposed to him.
+
+Damian wanted the laptop app full screen and to see it on this computer. It was rebuilt as a window on top of the running print programs, which stay untouched, and opened on the Mac with test data. The speaker picker went, because the old program always plays on the Windows speaker.

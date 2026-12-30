@@ -9,6 +9,7 @@ describe("deviceProblem", () => {
 		expect(kind({})).toBeUndefined();
 		expect(kind({ seen_at: null, online: false })).toBe("new");
 		expect(kind({ online: false, printer_ok: false })).toBe("offline");
+		expect(kind({ running: false, printer_ok: false })).toBe("stopped");
 		expect(kind({ printer_ok: false, sounds: [{ state: "failed" }] })).toBe("printer");
 		expect(kind({ sounds: [{ state: "failed" }, { state: "played" }] })).toBe("sound");
 	});

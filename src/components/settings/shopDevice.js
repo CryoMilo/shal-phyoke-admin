@@ -8,6 +8,7 @@ export const deviceProblem = (d, now) => {
 	if (!d) return null;
 	if (!d.seen_at) return { kind: "new", title: "No laptop is connected yet", text: "Install the app on the shop laptop and sign in with a device account that has “Shop laptop”." };
 	if (!d.online) return { kind: "offline", title: `The laptop has been offline since ${since(d.seen_at, now)}`, text: "Check that it’s on and has internet. Tickets up to 20 minutes old print when it’s back." };
+	if (d.running === false) return { kind: "stopped", title: "Printing has stopped on the laptop", text: "Restart it below. Tickets up to 20 minutes old print when it’s back." };
 	if (!d.printer_ok) return { kind: "printer", title: "The printer isn’t connected", text: "Check its power and USB cable. Tickets up to 20 minutes old print when it’s back." };
 	if (d.sounds[0]?.state === "failed") return { kind: "sound", title: "The last sound didn’t play", text: "Check that the speaker is on and plugged in, then test it." };
 	return null;
