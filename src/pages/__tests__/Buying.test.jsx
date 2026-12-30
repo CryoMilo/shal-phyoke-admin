@@ -12,18 +12,18 @@ vi.mock("../../queries/buying", () => ({
 	useStartCount: write("start"), useOrderRound: write("order"), useCloseRound: write("close"), usePayRound: write("pay"), useSaveArrival: write("arrive"),
 	useSaveItem: write("saveItem"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"), useIsHere: write("here"), useSetCheckers: write("checkers"),
 }));
-vi.mock("../../queries/employees", () => ({ useStaffDirectory: () => ({ data: [{ id: "p1", name: "Su Su", is_active: true }, { id: "p2", name: "Ko Min", is_active: true }, { id: "p3", name: "Gone", is_active: false }] }) }));
+vi.mock("../../queries/employees", () => ({ usePhotoUrls: () => ({ "su.jpg": "https://x/su.jpg" }), useStaffDirectory: () => ({ data: [{ id: "p1", name: "Su Su", is_active: true, photo_path: "su.jpg" }, { id: "p2", name: "Ko Min", is_active: true }, { id: "p3", name: "Gone", is_active: false }] }) }));
 vi.mock("../../services/soundAlertService", () => ({ triggerSoundAlert: (...a) => h.play(...a) }));
 vi.mock("../../utils/clipboard", () => ({ copyText: (t) => h.copy(t) }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ to, params, children, ...p }) => <a href={to.replace("$id", params?.id)} {...p}>{children}</a>, useNavigate: () => h.go, useParams: () => h.params, useLocation: () => ({ pathname: h.path }), Outlet: () => <h.Page /> }));
-import Buying, { BuyingItems, BuyingOrders, BuyingVendors } from "../Buying";
+import Buying, { BuyingAssign, BuyingItems, BuyingOrders, BuyingVendors } from "../Buying";
 
 // Opens an address, like the router: the tabs over their page.
 const open = (path) => {
 	const [, , a, b] = path.split("/");
 	h.path = path;
-	h.params = a === "vendors" ? { vendorId: b } : a && a !== "items" ? { id: a } : {};
-	h.Page = { items: BuyingItems, vendors: BuyingVendors }[a] ?? BuyingOrders;
+	h.params = a === "vendors" ? { vendorId: b } : a && !["items", "assign"].includes(a) ? { id: a } : {};
+	h.Page = { items: BuyingItems, assign: BuyingAssign, vendors: BuyingVendors }[a] ?? BuyingOrders;
 	return render(<Buying />);
 };
 const PHONE = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
@@ -250,7 +250,7 @@ describe("One vendor", () => {
 });
 
 const tab = (name) => open(`/buying/${name.toLowerCase()}`);
-const rows = () => screen.getAllByRole("checkbox", { name: /^Choose/ }).map((x) => x.getAttribute("aria-label").slice(7));
+const rows = () => [...screen.getByRole("list", { name: "Items" }).querySelectorAll("b")].map((x) => x.textContent);
 const edit = (name) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
 describe("Items", () => {
 	it("the tabs change the address", () => {
@@ -401,34 +401,86 @@ describe("Vendors", () => {
 	});
 });
 
-describe("Who counts", () => {
-	const drop = (dragged, person) => {
-		const data = {};
-		const dataTransfer = { setData: (k, v) => (data[k] = v), getData: (k) => data[k] };
-		fireEvent.dragStart(screen.getByRole("checkbox", { name: new RegExp(dragged) }).closest("li"), { dataTransfer });
-		fireEvent.drop(document.querySelector(`[data-person=${person}]`), { dataTransfer });
+describe("Assign", () => {
+	const box = (id) => document.querySelector(`[data-drop=${id}]`);
+	const names = (id) => [...box(id).querySelectorAll("li button")].map((b) => b.textContent);
+	const tap = (name) => {
+		fireEvent.pointerDown(button(name), { button: 0 });
+		fireEvent(window, new Event("pointerup"));
+		fireEvent.click(button(name));
 	};
-	it("dragging a ticked item moves all ticked; an unticked one moves alone", () => {
-		tab("Items");
-		fireEvent.click(screen.getByRole("checkbox", { name: /egg/ }));
-		fireEvent.click(screen.getByRole("checkbox", { name: /herb/ }));
+	const drop = (name, target) => {
+		document.elementsFromPoint = () => [target && box(target)].filter(Boolean);
+		const at = (type, x) => fireEvent(window, Object.assign(new Event(type), { clientX: x, clientY: 200 }));
+		fireEvent.pointerDown(button(name), { button: 0 });
+		at("pointermove", 100);
+		at("pointerup", 100);
+	};
+	it("each person's items sit in their box with their photo; the rest are with nobody", () => {
+		h.items.push(item({ id: "old", employee_id: "p3" }), item({ id: "new", employee_id: null, vendor_id: "v2" }));
+		h.items[2].employee_id = null;
+		tab("Assign");
+		expect(names("p1")).toEqual(["egg"]);
+		expect(names("p2")).toEqual(["milk"]);
+		expect(names("nobody")).toEqual(["old", "new", "herb"]); // by vendor; someone who left counts nothing
+		expect(within(box("nobody")).getByText("No vendor")).toBeTruthy();
+		expect(box("p1").querySelector("img").src).toBe("https://x/su.jpg");
+		expect(box("p2").textContent).toContain("KM");
+	});
+	it("an item is dragged to another person, and out to nobody", () => {
+		tab("Assign");
+		drop("egg", "p2");
+		expect(h.assign).toHaveBeenLastCalledWith({ egg: "p2" });
+		drop("milk", "nobody");
+		expect(h.assign).toHaveBeenLastCalledWith({ milk: null });
+	});
+	it("dropped on its own box, or beside every box, nothing is saved", () => {
+		tab("Assign");
+		drop("egg", "p1");
+		drop("egg", null);
+		expect(h.assign).not.toHaveBeenCalled();
+	});
+	it("dragging a chosen item moves all chosen; another one moves alone", () => {
+		tab("Assign");
+		tap("egg");
+		tap("herb");
 		drop("milk", "p1");
 		expect(h.assign).toHaveBeenLastCalledWith({ milk: "p1" });
-		fireEvent.click(screen.getByRole("checkbox", { name: /egg/ }));
-		fireEvent.click(screen.getByRole("checkbox", { name: /herb/ }));
+		tap("egg");
+		tap("herb");
 		drop("egg", "p2");
 		expect(h.assign).toHaveBeenLastCalledWith({ egg: "p2", herb: "p2" });
 	});
-	it("on a phone: tick, then choose the person", () => {
+	it("without dragging: choose, then Move here", () => {
+		tab("Assign");
+		expect(screen.queryByRole("button", { name: "Move here" })).toBeNull();
+		tap("egg");
+		expect(within(box("p1")).queryByRole("button", { name: "Move here" })).toBeNull();
+		fireEvent.click(within(box("nobody")).getByRole("button", { name: "Move here" }));
+		expect(h.assign).toHaveBeenCalledWith({ egg: null });
+	});
+	it("one vendor at a time; an item it hides never moves", () => {
+		tab("Assign");
+		tap("herb");
+		tap("egg");
+		fireEvent.change(screen.getByLabelText("Vendor"), { target: { value: "v1" } });
+		expect(names("p1")).toEqual(["egg"]);
+		expect(box("p1").textContent).toContain("1 of 2");
+		fireEvent.click(within(box("p2")).getByRole("button", { name: "Move here" }));
+		expect(h.assign).toHaveBeenCalledWith({ egg: "p2" });
+	});
+	it("on a phone: open a person, choose, then choose who gets it", () => {
 		window.matchMedia = PHONE;
-		tab("Items");
-		fireEvent.click(screen.getByRole("checkbox", { name: /egg/ }));
-		fireEvent.click(button("Give 1 item to"));
+		tab("Assign");
+		expect(screen.queryByRole("button", { name: "egg" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /^Su Su/ }));
+		tap("egg");
+		fireEvent.click(button("Move 1 item"));
 		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Ko Min/ }));
 		expect(h.assign).toHaveBeenCalledWith({ egg: "p2" });
 	});
 	it("share evenly asks who counts, and Cancel changes nothing", () => {
-		tab("Items");
+		tab("Assign");
 		fireEvent.click(button("Share evenly"));
 		const sheet = within(screen.getByRole("dialog"));
 		expect(sheet.queryByText("Gone")).toBeNull();

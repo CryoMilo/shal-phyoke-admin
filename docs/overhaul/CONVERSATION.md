@@ -1740,3 +1740,5 @@ Damian: "Approve, build it". Claude built Revise as in the mockup. While buildin
 Damian: "Merge to develop". Done in PR 171. Nothing on production; the release still waits for his go.
 
 Damian sent a picture of the live Assign tab: the two bars look ugly, assigned items should appear inside each staff's area and be draggable out, with profile pictures. The new pages on develop had folded Assign into Items, so I proposed bringing it back as its own tab with a box per person, and made a mockup to try. Waiting for his OK.
+
+Damian approved the Assign mockup and I built it to match, on its own branch. Not merged; waiting for him to say so.

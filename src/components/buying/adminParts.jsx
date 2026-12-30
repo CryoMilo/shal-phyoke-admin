@@ -5,6 +5,8 @@ import { ChevronRight } from "lucide-react";
 export const THREE = "(min-width: 1280px)";
 export const GRID =
 	"lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-5 xl:grid-cols-[240px_minmax(0,1fr)_300px] min-[90rem]:grid-cols-[252px_minmax(0,1fr)_316px] min-[90rem]:gap-6 min-[106rem]:grid-cols-[320px_minmax(0,1fr)_420px] min-[106rem]:gap-8";
+// The same without the panel.
+export const GRID_TWO = "lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-5 xl:grid-cols-[240px_minmax(0,1fr)] min-[90rem]:grid-cols-[252px_minmax(0,1fr)] min-[90rem]:gap-6 min-[106rem]:grid-cols-[320px_minmax(0,1fr)] min-[106rem]:gap-8";
 export const panel = "rounded-box bg-base-100 shadow-card";
 export const field = "h-12 w-full min-w-0 rounded-field border border-base-300 bg-base-100 px-3 text-base outline-none focus:border-primary";
 
