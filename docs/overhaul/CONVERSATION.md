@@ -1750,3 +1750,9 @@ Damian: "Merge to develop". The Assign tab is in, PR 172. Production is unchange
 **2026-12-30, replacing the laptop.** Damian asked for better hardware: no setup, plays sound, controlled from the admin panel, does everything the laptop does. Claude compared cloud printers (SUNMI, Star) with an Android POS with printer inside (iMin), and suggested the iMin with a "Shop station" page of our own app plus the current soundbox, after a print test on the exact model.
 
 **2026-12-30, a server device.** Damian corrected: a server device, not a printer. Claude suggested an N100 mini PC that keeps the current printer and soundbox, prepared by us, and controlled from a new "Shop device" card in the admin panel; Raspberry Pi 5 as the second choice.
+
+**2026-12-30, too expensive.** Damian found the N100 mini PC too expensive. Claude suggested spending nothing: keep the laptop, fix the sound program and add admin control; a used thin client is the cheap box if still wanted.
+
+**2026-12-30, print-bridge as a desktop app.** Damian asked if it is easy. Claude: medium. Suggested an Electron tray app on the current laptop that reuses the print code, listens to a small command list through Supabase, reports its state, and updates itself when the shop is closed.
+
+**2026-12-30, Shop device mockup.** Damian said yes to a mockup. Claude drew a Shop device page in Settings and the small window on the laptop, each in five situations (all good, sound failed, printer unplugged, offline, update ready). Claude added a list of the last five sounds; speaker choice is only on the laptop.
