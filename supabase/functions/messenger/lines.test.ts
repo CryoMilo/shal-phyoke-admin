@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SAY, wayText } from "./lines.ts";
+import { backLine, SAY, wayText } from "./lines.ts";
 
 describe("ways to pay", () => {
 	const w = (kind: string, o: object = {}) => ({ method: "promptpay", kind, bank: "KBank", name: "Shal Phyoke", number: "123-4-56789-0", image_path: null, is_default: false, enabled: true, ...o }) as never;
@@ -21,4 +21,12 @@ describe("customer lines (Damian, 2026-12-24)", () => {
 		expect(SAY.my.feedbackAsk).toContain("Automated Order Taking Assistant Pillow");
 		expect(JSON.stringify(SAY)).not.toMatch(/\bAI\b/);
 	});
+});
+
+describe("a request sent back to the cart (approved mockup, 2026-12-30)", () => {
+	it("names what ran out", () => {
+		expect(backLine([{ name: "ဝက်ကြော်", left: 0 }])).toBe("ဝက်ကြော် ကုန်သွားလို့ပါ၊ App မှာ ခြင်းတောင်းလေး ပြင်ပြီး ပြန်ပို့ပေးပါ");
+		expect(backLine([{ name: "ဝက်ကြော်", left: 0 }, { name: "လက်ဖက်သုပ်", left: 0 }])).toMatch(/^ဝက်ကြော်၊ လက်ဖက်သုပ် ကုန်သွားလို့ပါ/);
+	});
+	it("does not say it ran out while some are left", () => expect(backLine([{ name: "ဝက်ကြော်", left: 2 }])).toBe("ဝက်ကြော် မလောက်တော့လို့ပါ၊ App မှာ ခြင်းတောင်းလေး ပြင်ပြီး ပြန်ပို့ပေးပါ"));
 });

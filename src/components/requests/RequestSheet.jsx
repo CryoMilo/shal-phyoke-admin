@@ -18,6 +18,7 @@ import { AskWho, WhoRow } from "./RequestCustomer";
 import { linkMessenger, mergeCustomers, mergeError } from "../../api/customers";
 import { stockPending, tileOf } from "./requestLogic";
 import { StageTag } from "./RequestCard";
+import { ReviseStep } from "./ReviseStep";
 
 // Quick fees, as Telegram's fee buttons were (approved mockup call), plus a number of your own.
 const STAGE = { approval_wait: "To approve", pay_wait: "Waiting for payment", slip_wait: "Slip to check" };
@@ -156,6 +157,7 @@ export function RequestSheet({ r, onClose }) {
 	const now = useSeconds(!!r);
 	const [busy, setBusy] = useState(null);
 	const [cancelling, setCancelling] = useState(false);
+	const [revising, setRevising] = useState(false);
 	const [reason, setReason] = useState("");
 	const [fee, setFee] = useState("");
 	const [changeFee, setChangeFee] = useState(false);
@@ -168,6 +170,7 @@ export function RequestSheet({ r, onClose }) {
 
 	useEffect(() => {
 		setCancelling(false);
+		setRevising(false);
 		setPicking(false);
 		setOther(null);
 		setMerged(false);
@@ -195,6 +198,7 @@ export function RequestSheet({ r, onClose }) {
 		setBusy(route);
 		try {
 			await posAct(route, { draft: r.id, ...body });
+			if (route === "revise") showToast.success(`Sent back to ${r.messenger_name ?? "the customer"}`);
 			if (route !== "fee" && route !== "match") onClose();
 		} catch (e) {
 			if (e.code === "short") setShort({ r, items: e.short });
@@ -253,6 +257,9 @@ export function RequestSheet({ r, onClose }) {
 			</Sheet>
 		);
 
+	if (revising && r.status === "approval_wait")
+		return <ReviseStep r={r} busy={busy === "revise"} onBack={() => setRevising(false)} onClose={onClose} onSend={(foods) => act("revise", { foods })} />;
+
 	if (cancelling)
 		return (
 			<Sheet
@@ -309,6 +316,9 @@ export function RequestSheet({ r, onClose }) {
 				done ? null : r.status === "approval_wait" ? (
 					<>
 						{cancelBtn}
+						<Button variant="secondary" disabled={!!busy} onClick={() => setRevising(true)}>
+							Revise
+						</Button>
 						<Button className="flex-[1.6]" disabled={!approvable || !!busy} loading={busy === "approve"} onClick={() => act("approve", {})}>
 							Approve
 						</Button>

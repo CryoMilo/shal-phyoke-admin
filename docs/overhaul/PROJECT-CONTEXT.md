@@ -209,6 +209,9 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
   - Local database: `combine_orders`, `dashboard` and `telegram_alerts` tests fail only because of leftover hand-testing rows; they pass with those rows hidden.
 - **Whole-repo audit (2026-12-29):** report given in chat only. Fixes 1 to 3 (PR 165) LIVE since 2026-12-29. Approve now refuses a request with a dish switched off while it waited and sends it back to the cart: PR 166, LIVE since 2026-12-29. Not yet tried by hand. Findings 4 to 13 stay open.
 
-- **Order requests, Revise (asked 2026-12-30): MOCKUP, waiting for Damian's yes. Nothing built.** Branch `feat/request-revise`. `mockups/2026-12-30-request-revise.html`/`.png`/`.source.jsx.txt`.
-  - Admins only, on a request in To approve, also while the count or fee is open. Revise opens "What ran out?": foods in the order (a shared item once for all its dishes, else the dish; set members and extras too). Send back switches them off (shared item `in_stock` false, else dish `is_active` false), then uses the same send-back as Approve (`backToCart`). They come back on at 07:00 by the daily job.
-  - New: Pillow messages the customer when a request goes back, from Revise and from Approve's refusal (today they get none). Burmese line is a draft.
+- **Order requests, Revise: BUILT 2026-12-30 on `feat/request-revise`, not merged, not live.** Mockup `mockups/2026-12-30-request-revise.html`/`.png` (approved).
+  - Admins only, on a request in To approve, also while the count or fee is open. Revise opens "What ran out?" (`ReviseStep.jsx`): a shared item once for all its dishes, else the dish; extras and set picks too. Send back (`/pos/revise`) switches them off, then the order goes back to the cart like Approve's refusal. The 07:00 job switches them on again.
+  - Migration `20261231101000_request_foods.sql` (`request_foods` for admins, `foods_off` for the server only). Release order: migrations, `messenger` function, then the app.
+  - Pillow now messages the customer with a "See the app now" button when Revise or Approve sends an order back (`backLine` in `lines.ts`, Burmese draft). Not when a smaller batch sends approved orders back (`settleBatch`): offered.
+  - Order App fix: a sent-back order opened on a fresh link, or while a second cart is being filled, now shows its own lines crossed out (`soldOutMarks`).
+  - Limit: a dish with shared items is listed only by those items. If something else in it ran out, switch the dish off in Menu and tap Approve.

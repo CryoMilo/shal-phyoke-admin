@@ -62,11 +62,14 @@ export const restoresCart = (d, local) =>
 	!!d && !local.cart.length && local.draftId !== d.id && ["collecting", "approval_wait", "stock_wait", "fee_wait", "pay_wait"].includes(d.status);
 
 // The shop's sold-out answer marks cart lines once per answer, so a later removal can't shift the mark onto another line.
-export function soldOutMarks(d, local) {
+// sent: that order's own lines, for a cart that is not showing them: a fresh link, or a second cart (kept after them).
+export function soldOutMarks(d, local, sent = []) {
 	if (d?.status !== "collecting" || d.stock_done !== false) return null;
 	const goneSig = JSON.stringify([d.id, d.items, d.sold_out]);
 	if (goneSig === local.goneSig) return null;
-	return { gone: d.sold_out.map((i) => local.cart[i]?.key).filter(Boolean), goneSig };
+	const shown = d.items.every((x, i) => local.cart[i]?.menu_item_id === x.menu_item_id);
+	const cart = shown ? local.cart : [...sent, ...local.cart];
+	return { ...(shown ? {} : { cart }), gone: d.sold_out.map((i) => cart[i]?.key).filter(Boolean), goneSig };
 }
 
 export const overStock = (over) => Object.values(over ?? {}).some((v) => v != null);

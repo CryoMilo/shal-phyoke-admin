@@ -8,6 +8,7 @@ const my = {
 	pageButton: "မီနူးကြည့်ပြီး မှာမယ်",
 	kpayPage: "KPay နဲ့ ဆက်လုပ်ပေးပါမယ်ရှင့် admin က ဒီမှာ ပြန်ဖြေပေးပါမယ်ရှင့်",
 	approved: "Order အတည်ပြုပြီးပါပြီ၊ App မှာ ငွေလွှဲ slip လေးတင်ပေးပါ",
+	openApp: "See the app now", // the approved mockup, 2026-12-30
 	payRemind: "Order လေး ငွေလွှဲဖို့ စောင့်နေပါတယ်၊ App မှာ slip လေးတင်ပေးပါ",
 	notServing: "အခု order လက်မခံနိုင်လို့ တောင်းပန်ပါတယ်",
 	payExpired: "မိနစ် ၃၀ အတွင်း ငွေမရောက်လို့ order ပျက်သွားပါပြီ",
@@ -26,6 +27,10 @@ const my = {
 };
 
 export const SAY = { my };
+
+// The shop sent the order back to the cart (approved mockup, 2026-12-30): what ran out, or what there is too little of. Draft.
+export const backLine = (foods: { name: string; left: number }[]) =>
+	`${foods.map((f) => f.name).join("၊ ")} ${foods.some((f) => f.left > 0) ? "မလောက်တော့လို့ပါ" : "ကုန်သွားလို့ပါ"}၊ App မှာ ခြင်းတောင်းလေး ပြင်ပြီး ပြန်ပို့ပေးပါ`;
 
 // The link goes as its own message after this one (Damian, 2026-12-23), so Messenger shows it as a link card.
 export const placed = (_lang?: Lang) =>

@@ -6,7 +6,10 @@ const URL_BASE = import.meta.env.VITE_SUPABASE_URL || "https://placeholder.supab
 // Order requests from the order page (admins).
 export const listRequests = () => run(supabase.rpc("order_requests"));
 
-// Pillow's POS routes: count, stock, fee, approve, paid, cancel. A refusal throws with the server's code (409 no_longer, short, ...); short says what is missing.
+// The foods that can run out in one request, for Revise: { key, name, qty, in, also }.
+export const requestFoods = (id) => run(supabase.rpc("request_foods", { p_draft: id }));
+
+// Pillow's POS routes: count, stock, fee, approve, revise, paid, cancel. A refusal throws with the server's code (409 no_longer, short, ...); short says what is missing.
 export const posAct = async (route, body) => {
 	const token = (await supabase.auth.getSession()).data.session?.access_token;
 	let res;
