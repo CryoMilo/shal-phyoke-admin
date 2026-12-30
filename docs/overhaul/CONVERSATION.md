@@ -1764,3 +1764,5 @@ Damian: "Merge to develop". The Assign tab is in, PR 172. Production is unchange
 Damian said to merge the Shop device page to develop; done (PR 173). The laptop app waits in print-bridge, not pushed, and nothing is live.
 
 An automatic review after the merge pointed out that the laptop's own login could read more than its jobs. Fixed and tested on a small local branch; Damian is asked whether to merge it to develop. Nothing was live.
+
+Damian didn't want staff to have a login step on the shop laptop. The login is only typed once at setup; he agreed to the app also signing itself back in if the saved sign-in is ever lost. Built and tried on the Mac, not pushed, nothing live.
