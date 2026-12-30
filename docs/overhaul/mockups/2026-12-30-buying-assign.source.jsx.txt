@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useRef, useState } from "react"; import { createRoot } from "react-dom/client"; import { ChevronDown, UserRound, X } from "lucide-react";
+import { Avatar } from "@/components/employees/Avatar.jsx"; import { Segmented } from "@/components/ui/Segmented.jsx"; import { Button } from "@/components/ui/Button.jsx"; import { Sheet } from "@/components/ui/Sheet.jsx"; import { Soft, panel } from "@/components/buying/adminParts.jsx"; import { PeopleTicks } from "@/components/buying/PeopleTicks.jsx"; import { plural, shareEvenly } from "@/components/buying/buyingLogic.js"; import { DESKTOP, useMediaQuery } from "@/hooks/useMediaQuery.js";
+import { ITEMS, PEOPLE, VENDORS } from "./data.js";
+const NOBODY = { id: "nobody", name: "Nobody yet" };
+const Empty = ({ size = "size-11" }) => <span className={`grid ${size} flex-none place-items-center rounded-full bg-base-300/70 text-base-content/70`}><UserRound className="size-5" aria-hidden /></span>;
+const Face = ({ p, size }) => (p.id === "nobody" ? <Empty size={size === "sm" ? "size-9" : undefined} /> : <Avatar person={p} url={p.url} size={size} />);
+const targetAt = (x, y) => document.elementsFromPoint(x, y).map((e) => e.closest?.("[data-drop]")?.dataset.drop).find(Boolean) ?? null;
+
+// A mouse drags at once; a finger holds for a moment first, so scrolling still works.
+const useDrag = (onDrop) => {
+	const [drag, setDrag] = useState(null); const st = useRef(null), done = useRef(onDrop), quiet = useRef(0); done.current = onDrop;
+	const end = useCallback(() => { const s = st.current; if (!s) return; clearTimeout(s.t); cancelAnimationFrame(s.raf); removeEventListener("pointermove", s.move); removeEventListener("pointerup", s.up); removeEventListener("pointercancel", end); st.current = null; setDrag(null); document.body.style.userSelect = ""; }, []);
+	useEffect(() => { const f = (e) => st.current?.on && e.cancelable && e.preventDefault(); addEventListener("touchmove", f, { passive: false }); return () => removeEventListener("touchmove", f); }, []);
+	const start = (e, ids) => {
+		if (e.button || st.current) return;
+		const s = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, touch: e.pointerType === "touch" };
+		const show = () => setDrag({ ids, x: s.x, y: s.y, over: targetAt(s.x, s.y) });
+		const edge = () => { const h = innerHeight, v = s.y < 70 ? s.y - 70 : s.y > h - 70 ? s.y - h + 70 : 0; if (v && !s.touch) { scrollBy(0, v / 5); show(); } s.raf = requestAnimationFrame(edge); };
+		const lift = () => { s.on = true; document.body.style.userSelect = "none"; navigator.vibrate?.(12); show(); s.raf = requestAnimationFrame(edge); };
+		s.move = (m) => { s.x = m.clientX; s.y = m.clientY; const far = Math.hypot(s.x - s.x0, s.y - s.y0); if (s.on) show(); else if (far > 6) s.touch ? end() : lift(); };
+		s.up = () => { if (s.on) { quiet.current = Date.now() + 300; const to = targetAt(s.x, s.y); if (to) done.current(to, ids); } end(); };
+		if (s.touch) s.t = setTimeout(lift, 350);
+		st.current = s; addEventListener("pointermove", s.move); addEventListener("pointerup", s.up); addEventListener("pointercancel", end);
+	};
+	return { drag, start, moved: () => Date.now() < quiet.current };
+};
+
+const ItemChip = ({ i, on, lifted, start, onTap }) => <li><button type="button" aria-pressed={on} onPointerDown={start} onContextMenu={(e) => e.preventDefault()} onClick={onTap} className={`press min-h-11 select-none rounded-field px-3 py-1 text-[15px] font-medium leading-[1.7] transition-colors [-webkit-touch-callout:none] lg:cursor-grab ${on ? "bg-primary text-primary-content" : "bg-base-200 hover:bg-base-300"} ${lifted ? "opacity-35" : ""}`}>{i.name_my}</button></li>;
+
+const App = () => {
+	const h = location.hash; const desktop = useMediaQuery(DESKTOP);
+	const [items, setItems] = useState(ITEMS), [vendor, setVendor] = useState("all"), [picked, setPicked] = useState(h.includes("picked") ? ["i9", "i10"] : []), [open, setOpen] = useState(h.includes("open") ? "p3" : null), [sheet, setSheet] = useState(null), [chosen, setChosen] = useState(PEOPLE.map((p) => p.id));
+	const shown = items.filter((i) => vendor === "all" || i.vendor_id === vendor), ticked = picked.filter((id) => shown.some((i) => i.id === id));
+	const of = (p, list = shown) => list.filter((i) => (i.employee_id ?? "nobody") === p.id);
+	const give = (to, ids) => { setItems((l) => l.map((i) => (ids.includes(i.id) ? { ...i, employee_id: to === "nobody" ? null : to } : i))); setPicked([]); setSheet(null); };
+	const { drag, start, moved } = useDrag(give);
+	const lifted = drag?.ids ?? [];
+	const tap = (id) => !moved() && setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+	const chips = (list) => <ul className="flex flex-wrap gap-2">{list.map((i) => <ItemChip key={i.id} i={i} on={ticked.includes(i.id)} lifted={lifted.includes(i.id)} start={(e) => start(e, ticked.includes(i.id) ? ticked : [i.id])} onTap={() => tap(i.id)} />)}</ul>;
+	const count = (p) => { const n = of(p).length, all = of(p, items).length; return n === all ? plural(all) : `${n} of ${all}`; };
+	const byVendor = (list) => vendor !== "all" ? chips(list) : <div className="space-y-5">{VENDORS.map((v) => { const l = list.filter((i) => i.vendor_id === v.id); return l.length ? <section key={v.id}><h3 className="mb-2 text-sm font-semibold text-muted">{v.name}</h3>{chips(l)}</section> : null; })}</div>;
+	const none = of(NOBODY);
+	const tint = (id) => (drag?.over === id ? "!bg-primary/25" : "");
+	const give2 = (p) => <button type="button" onClick={() => give(p.id, ticked)} className="press h-11 flex-none rounded-field bg-primary/25 px-4 text-[15px] font-semibold hover:bg-primary/40">Move here</button>;
+	const has = (p) => ticked.length > 0 && !ticked.every((id) => (items.find((i) => i.id === id).employee_id ?? "nobody") === p.id);
+	return <>
+		<div className="mb-5 flex flex-wrap items-center gap-3 lg:mb-6 lg:flex-nowrap">
+			<Segmented className="w-full !bg-base-300/60 lg:w-auto lg:min-w-0 lg:flex-1 lg:max-w-[520px]" options={["Buying", "Items", "Assign", "Vendors"].map((x) => ({ value: x, label: x }))} value="Assign" onChange={() => {}} />
+			<label className="relative flex min-w-0 flex-1 items-center lg:ml-auto lg:flex-none"><span className="sr-only">Vendor</span>
+				<select value={vendor} onChange={(e) => setVendor(e.target.value)} className="h-12 w-full appearance-none rounded-field bg-base-100 pl-4 pr-11 text-base font-semibold shadow-card outline-none focus-visible:ring-2 focus-visible:ring-primary lg:w-44 xl:w-56"><option value="all">All vendors</option>{VENDORS.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>
+				<ChevronDown className="pointer-events-none absolute right-3 size-5 text-muted" aria-hidden /></label>
+			<Soft className="!h-12 !bg-base-100 shadow-card" onClick={() => setSheet("share")}>Share evenly</Soft>
+		</div>
+		{desktop ? <div className="grid grid-cols-[300px_minmax(0,1fr)] items-start gap-5 min-[90rem]:grid-cols-[340px_minmax(0,1fr)] min-[106rem]:grid-cols-[400px_minmax(0,1fr)] min-[106rem]:gap-6">
+			<section data-drop="nobody" aria-label={NOBODY.name} className={`${panel} sticky top-4 flex max-h-[calc(100dvh-32px)] flex-col transition-colors ${tint("nobody")}`}>
+				<header className="flex min-h-[76px] items-center gap-3 px-5 pt-4 pb-3"><Empty /><span className="min-w-0 flex-1"><b className="block text-lg font-semibold leading-snug">Nobody yet</b><span className="block text-[15px] text-muted">{count(NOBODY)}</span></span>{has(NOBODY) && give2(NOBODY)}</header>
+				<div className="overflow-y-auto px-5 pb-5">{none.length ? byVendor(none) : <p className="py-6 text-[15px] text-muted">Everything has someone.</p>}</div>
+			</section>
+			<ul className="grid grid-cols-1 gap-5 xl:grid-cols-2 min-[106rem]:grid-cols-3 min-[106rem]:gap-6">{PEOPLE.map((p) => { const l = of(p); return <li key={p.id} data-drop={p.id} className={`${panel} min-h-[164px] p-5 pt-4 transition-colors ${tint(p.id)}`}>
+				<header className="mb-3 flex min-h-12 items-center gap-3"><Face p={p} /><span className="min-w-0 flex-1"><b className="block truncate text-lg font-semibold leading-snug">{p.name}</b><span className="block text-[15px] text-muted">{count(p)}</span></span>{has(p) && give2(p)}</header>
+				{l.length ? chips(l) : <p className="pt-1 text-[15px] text-muted">Drag items here</p>}</li>; })}</ul>
+		</div> : <ul className={`${panel} overflow-hidden`}>{[NOBODY, ...PEOPLE].map((p) => { const l = of(p), up = open === p.id; return <li key={p.id} data-drop={p.id} className={`border-b border-base-200 last:border-0`}>
+			<button type="button" aria-expanded={up} onClick={() => setOpen(up ? null : p.id)} className="press flex min-h-[68px] w-full items-center gap-3 px-4 py-2 text-left"><Face p={p} /><span className="min-w-0 flex-1"><b className="block truncate text-[17px] font-semibold leading-snug">{p.name}</b><span className="block text-[15px] text-muted">{count(p)}</span></span><ChevronDown className={`size-5 flex-none text-muted transition-transform ${up ? "rotate-180" : ""}`} aria-hidden /></button>
+			{up && <div className="px-4 pb-4 pt-1">{l.length ? (p.id === "nobody" ? byVendor(l) : chips(l)) : <p className="pb-2 text-[15px] text-muted">No items yet</p>}</div>}</li>; })}</ul>}
+		{!desktop && ticked.length > 0 && !drag && <><div className="h-24" /><div className="fixed inset-x-0 bottom-0 z-20 flex gap-3 border-t border-base-300 bg-base-100 px-4 pb-5 pt-3"><button type="button" aria-label="Clear" onClick={() => setPicked([])} className="press grid size-12 flex-none place-items-center rounded-field bg-base-200"><X className="size-5" aria-hidden /></button><Button className="flex-1" onClick={() => setSheet("give")}>Move {plural(ticked.length)}</Button></div></>}
+		{!desktop && drag && <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-2 rounded-t-2xl bg-base-100 px-3 pb-5 pt-3 shadow-overlay">{[NOBODY, ...PEOPLE].map((p) => <div key={p.id} data-drop={p.id} className={`flex flex-col items-center gap-1 rounded-field py-2 ${drag.over === p.id ? "bg-primary/40" : "bg-base-200"}`}><Face p={p} /><b className="max-w-full truncate px-1 text-sm font-semibold">{p.name}</b></div>)}</div>}
+		{drag && <div aria-hidden className="pointer-events-none fixed left-0 top-0 z-50 rounded-field bg-primary px-3 py-2 text-[15px] font-semibold leading-[1.7] text-primary-content shadow-overlay" style={{ transform: `translate(${drag.x - 24}px, ${drag.y - (desktop ? 20 : 64)}px)` }}>{drag.ids.length > 1 ? plural(drag.ids.length) : items.find((i) => i.id === drag.ids[0]).name_my}</div>}
+		<Sheet open={sheet === "give"} onOpenChange={(o) => !o && setSheet(null)} title={`Move ${plural(ticked.length)} to`}><ul className="pb-4">{[...PEOPLE, NOBODY].map((p) => <li key={p.id} className="border-b border-base-200 last:border-0"><button type="button" onClick={() => give(p.id, ticked)} className="press flex min-h-16 w-full items-center gap-3 text-left"><Face p={p} /><b className="min-w-0 flex-1 text-[17px] font-semibold">{p.name}</b><span className="text-[15px] text-muted">{plural(of(p, items).length)}</span></button></li>)}</ul></Sheet>
+		<Sheet open={sheet === "share"} onOpenChange={(o) => !o && setSheet(null)} title="Who counts?" description={`${plural(shown.length)} will be shared out again`} footer={<><Button variant="danger" onClick={() => setSheet(null)}>Cancel</Button><Button disabled={!chosen.length} onClick={() => { const m = shareEvenly(shown, chosen); setItems((l) => l.map((i) => (m[i.id] ? { ...i, employee_id: m[i.id] } : i))); setSheet(null); }}>Share {plural(shown.length)}</Button></>}><PeopleTicks people={PEOPLE} chosen={chosen} onChange={setChosen} /></Sheet>
+	</>;
+};
+const Frame = () => { const d = useMediaQuery(DESKTOP); return d ? <div className="flex min-h-dvh bg-base-200"><aside className="sticky top-0 h-dvh w-64 shrink-0 border-r border-base-300 bg-base-100 p-5 text-[17px] font-semibold">Shal Phyoke</aside><main className="min-w-0 flex-1 p-4"><div className="lg:p-2 min-[106rem]:p-4"><App /></div></main></div> : <div className="min-h-dvh bg-base-200"><header className="sticky top-0 z-10 flex h-14 items-center border-b border-base-300 bg-base-100 px-4 text-[17px] font-semibold">Buying</header><main className="p-4"><App /></main></div>; };
+createRoot(document.getElementById("r")).render(<Frame />);

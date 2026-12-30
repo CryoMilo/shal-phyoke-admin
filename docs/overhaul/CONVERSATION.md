@@ -1738,3 +1738,5 @@ Damian wants admins to pick food that ran out before approving, send the request
 Damian: "Approve, build it". Claude built Revise as in the mockup. While building, Claude found that a sent-back order opened from a fresh link did not cross out the sold-out food, and fixed it. Left for Damian: check the Burmese message, decide on the button's language, and say when to merge to develop.
 
 Damian: "Merge to develop". Done in PR 171. Nothing on production; the release still waits for his go.
+
+Damian sent a picture of the live Assign tab: the two bars look ugly, assigned items should appear inside each staff's area and be draggable out, with profile pictures. The new pages on develop had folded Assign into Items, so I proposed bringing it back as its own tab with a box per person, and made a mockup to try. Waiting for his OK.
