@@ -5,6 +5,11 @@ alter table public.shop_accounts drop constraint shop_accounts_device_modules;
 alter table public.shop_accounts add constraint shop_accounts_device_modules
   check (kind = 'staff' or (allowed_modules <@ array['pos', 'menu', 'print'] and cardinality(allowed_modules) > 0));
 
+-- "Any shop login" means staff, or a device with POS or menu. The laptop (print only) reads just its own jobs.
+create or replace function public.is_shop() returns boolean language sql stable set search_path to '' as $$
+  select public.can_use('pos') or public.can_use('menu')
+$$;
+
 create table public.shop_device (
   id boolean primary key default true check (id),
   seen_at timestamptz,

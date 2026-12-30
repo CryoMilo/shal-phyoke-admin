@@ -1,10 +1,12 @@
 -- The shop computer: takes each job once, reads nothing else; admins see it and press its buttons.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(36);
 
 update public.print_jobs set status = 'done' where status = 'pending';
 update public.shop_sounds set status = 'done' where status = 'pending';
+insert into public.menu_items (name_burmese, name_english, price, category) values ('zz', 'zz dish', 1, 'Rice');
+insert into storage.objects (bucket_id, name) values ('employee-photos', 'zz.jpg');
 insert into public.print_jobs (id, order_no, items, created_at) values
   ('de000000-0000-0000-0000-000000000001', 'zz-old', '[]', now() - interval '21 minutes'),
   ('de000000-0000-0000-0000-000000000002', 'zz-1', '[]', now() - interval '2 minutes'),
@@ -32,6 +34,15 @@ select throws_ok($$ select count(*) from public.shop_sounds $$, '42501', null, '
 select throws_ok($$ select public.shop_device_view() $$, '42501', null, 'nor the admin page');
 select throws_ok($$ select public.shop_device_command('restart') $$, '42501', null, 'and presses no buttons');
 select throws_ok($$ select public.play_sound('bolt_arrived') $$, '42501', null, 'nor sends sounds');
+select throws_ok($$ select * from public.staff_directory() $$, '42501', null, 'nor sees the staff');
+select is((select count(*) from public.app_settings) + (select count(*) from public.suggestion_hidden) + (select count(*) from public.quick_notes), 0::bigint, 'nor the settings and notes');
+select is((select count(*) from public.menu_items) + (select count(*) from public.shared_items), 0::bigint, 'nor the menu');
+select is((select count(*) from storage.objects where bucket_id in ('employee-photos', 'menu_items')), 0::bigint, 'nor the photos');
+
+select pg_temp.who('device', '["pos"]');
+select ok((select count(*) from public.menu_items) > 0, 'a POS device still reads the menu');
+select pg_temp.who('device', '["menu", "print"]');
+select ok((select count(*) from public.menu_items) > 0, 'and so does one that also has the menu');
 
 select pg_temp.who('staff');
 select lives_ok($$ select public.play_sound('bolt_arrived', 'zz1') $$, 'staff send a sound');
