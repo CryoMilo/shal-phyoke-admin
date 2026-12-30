@@ -19,6 +19,7 @@ describe("api/settings getStaffAccess", () => {
 		expect(await getStaffAccess()).toEqual({
 			permissions: DEFAULT_PERMISSIONS,
 			openingDays: DEFAULT_OPENING_DAYS,
+			autoPrintKitchenTicket: false,
 		});
 	});
 
@@ -31,12 +32,14 @@ describe("api/settings getStaffAccess", () => {
 });
 
 describe("api/settings saveStaffAccess", () => {
-	it("keeps the rest of the row: without autoPrintKitchenTicket no order prints", async () => {
-		const q = query({ value: { autoPrintKitchenTicket: true, openingDays: [1], permissions: {} } });
+	it("changes only what it is given: without autoPrintKitchenTicket no order prints", async () => {
+		const q = query({ value: { autoPrintKitchenTicket: true, openingDays: [1], permissions: DEFAULT_PERMISSIONS } });
 		q.upsert = (row) => ((q.saved = row), q);
 		supabase.from.mockImplementation(() => q);
-		await saveStaffAccess({ permissions: DEFAULT_PERMISSIONS, openingDays: [1, 2] });
-		expect(q.saved.value).toEqual({ autoPrintKitchenTicket: true, permissions: DEFAULT_PERMISSIONS, openingDays: [1, 2] });
+		const after = { autoPrintKitchenTicket: true, openingDays: [1, 2], permissions: DEFAULT_PERMISSIONS };
+		const cached = await saveStaffAccess({ openingDays: [1, 2] });
+		expect(q.saved.value).toEqual(after);
+		expect(cached.autoPrintKitchenTicket).toBe(true);
 	});
 });
 
