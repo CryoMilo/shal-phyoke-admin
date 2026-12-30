@@ -33,4 +33,4 @@ export const homePathFor = (role, modules = []) => {
 // PIN sign-in rules (the staff-accounts / staff-login functions enforce the same ones).
 export const USERNAME_RE = /^[a-z0-9._-]{3,20}$/;
 export const PIN_RE = /^\d{6}$/;
-export const MODULE_LABELS = { pos: "POS (orders)", menu: "Menu management" };
+export const MODULE_LABELS = { pos: "POS (orders)", menu: "Menu management", print: "Shop laptop (tickets, sounds)" };

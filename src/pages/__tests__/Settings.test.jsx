@@ -9,6 +9,7 @@ vi.mock("../../queries/settings", () => ({
 	useTelegramSettings: () => ({ data: {} }),
 	useScheduled: () => ({ data: [] }),
 }));
+vi.mock("../../queries/shopDevice", () => ({ useShopDevice: () => ({}) }));
 vi.mock("../../queries/accounts", () => ({ useAccounts: () => ({ data: [] }) }));
 vi.mock("../../queries/pillow", () => ({ usePillow: () => ({}), useSavePillow: () => ({}) }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => () => {} }));

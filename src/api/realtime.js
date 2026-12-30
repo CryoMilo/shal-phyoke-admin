@@ -52,18 +52,3 @@ export const subscribeShop = (topic, onMessage) => {
 		if (t.listeners.size === 0) leave(topic);
 	};
 };
-
-// The "play a sound" channel other shop screens listen to (not private; unchanged from before).
-let alertChannel = null;
-export const getSoundAlertChannel = () => {
-	if (!alertChannel) {
-		alertChannel = supabase.channel("shop-sound-alerts", { config: { broadcast: { ack: true } } });
-		alertChannel.subscribe((status) => {
-			if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-				console.warn("Sound alerts broadcast channel disconnected. Will recreate on next trigger.");
-				alertChannel = null;
-			}
-		});
-	}
-	return alertChannel;
-};

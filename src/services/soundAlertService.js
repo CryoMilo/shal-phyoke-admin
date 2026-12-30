@@ -1,4 +1,4 @@
-import { getSoundAlertChannel as getAlertChannel } from "../api/realtime";
+import { playSound } from "../api/shopDevice";
 
 export const AVAILABLE_SOUNDS = [
 	{
@@ -51,51 +51,11 @@ export const AVAILABLE_SOUNDS = [
 	},
 ];
 
-/**
- * Triggers a manual sound alert through Supabase Realtime broadcast channel
- * @param {string} soundId - One of bolt_arrived, makro_arrived, package_arrived, pickup_call
- * @param {string} [soundTitle] - Human readable title
- * @returns {Promise<{success: boolean, error?: any}>}
- */
+// Asks for a sound on the shop speaker. The database keeps it until the shop computer has played it.
 export const triggerSoundAlert = async (soundId, soundTitle = "") => {
 	try {
-		const channel = getAlertChannel();
-
-		// Ensure channel subscription
-		if (channel.state !== "joined" && channel.state !== "joining") {
-			await channel.subscribe();
-		}
-
-		if (channel.state === "joining") {
-			await new Promise((resolve) => {
-				const checkTimer = setInterval(() => {
-					if (channel.state === "joined" || channel.state === "error") {
-						clearInterval(checkTimer);
-						resolve();
-					}
-				}, 100);
-				setTimeout(() => {
-					clearInterval(checkTimer);
-					resolve();
-				}, 2000);
-			});
-		}
-
-		const response = await channel.send({
-			type: "broadcast",
-			event: "play_sound",
-			payload: {
-				sound: soundId,
-				title: soundTitle,
-				timestamp: new Date().toISOString(),
-			},
-		});
-
-		if (response === "ok" || response === "timed out") {
-			return { success: true, status: response };
-		} else {
-			return { success: false, error: response };
-		}
+		await playSound(soundId, soundTitle);
+		return { success: true };
 	} catch (error) {
 		console.error("Failed to trigger sound alert:", error);
 		return { success: false, error };
