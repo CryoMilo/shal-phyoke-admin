@@ -1778,3 +1778,5 @@ Damian asked for the laptop window on print-bridge's develop, to test at the sho
 Damian asked how updates reach the laptop. The window updates itself; the print programs needed git pull by hand. He wanted the window to look only at 9:30, and an update button plus Go back for the print programs. Both built and tried on the Mac, waiting for his go to merge and release.
 
 Damian agreed to a saved update for when the laptop is off, and wanted a restart button for shop hours because the print programs stop sometimes. The restart button already existed under an unclear name; it was renamed, moved and made to restart everything in pm2. Both were tried on the Mac. Why the programs stop is not known yet; the laptop's logs would tell.
+
+Damian asked whether database logs are cleaned by a cron job. Most are; the history of the cron jobs themselves wasn't. He agreed to a nightly clean-up that keeps 7 days. It waits with the Shop device work for his release go.
