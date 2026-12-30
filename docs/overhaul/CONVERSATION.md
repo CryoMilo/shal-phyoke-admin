@@ -1720,3 +1720,5 @@ Damian said to merge the Approve check to develop. Claude merged it as PR 166; n
 **2026-12-30, auto print back on.** Damian said to switch it on during opening hours; done at 11:37. The save bug still needs a merge and a release.
 
 **2026-12-30, the switch back in Settings.** Damian asked for the bug fix and the switch in Settings (it was lost in the 19 December Settings redesign). Built on the fix branch; merge and release wait for his go.
+
+**2026-12-30, merged to develop.** The auto print switch and the save fix went to develop on his go. Release still waits for him.
