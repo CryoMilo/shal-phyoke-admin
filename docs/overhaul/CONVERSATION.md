@@ -1756,3 +1756,5 @@ Damian: "Merge to develop". The Assign tab is in, PR 172. Production is unchange
 **2026-12-30, print-bridge as a desktop app.** Damian asked if it is easy. Claude: medium. Suggested an Electron tray app on the current laptop that reuses the print code, listens to a small command list through Supabase, reports its state, and updates itself when the shop is closed.
 
 **2026-12-30, Shop device mockup.** Damian said yes to a mockup. Claude drew a Shop device page in Settings and the small window on the laptop, each in five situations (all good, sound failed, printer unplugged, offline, update ready). Claude added a list of the last five sounds; speaker choice is only on the laptop.
+
+**2026-12-30, JARVIS look.** Damian sent an Iron Man helmet screen and asked to try that style for the laptop app. Claude drew it as a blue hologram window: printer and speaker as wireframes, a clock ring in the middle, orange for whatever is broken. The admin page keeps the clean look.
