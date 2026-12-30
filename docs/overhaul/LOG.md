@@ -1333,3 +1333,4 @@ Damian ran `/supabase-postgres-best-practices` "see and judge the whole database
 - 2026-12-30: Read shared items on production (read only). Mockup made from the real request sheet and cart, tried at 1280, 390 and 360; saved as mockups/2026-12-30-request-revise. Nothing built.
 
 - 2026-12-30: Damian: "Approve, build it" (Revise). Built on feat/request-revise: migration 20261231101000, POS route revise, Pillow's message with a button, ReviseStep, and the fix for a sent-back cart on a fresh link. Checks: lint, build, 1,393 app tests, 14 new database tests, the real server code against the local database with Messenger faked. Three database tests still fail from leftover local rows (combine_orders, dashboard, telegram_alerts). Not merged, nothing on production.
+- 2026-12-30: Damian: "Merge to develop". Revise merged in PR 171 (b3a4daf), same code as tested. Not live: waits for his go after 22:00 or on Sunday.

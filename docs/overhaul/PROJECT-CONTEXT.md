@@ -209,7 +209,7 @@ Compact state of the Shal Phyoke POS overhaul. Claude reads only this file at th
   - Local database: `combine_orders`, `dashboard` and `telegram_alerts` tests fail only because of leftover hand-testing rows; they pass with those rows hidden.
 - **Whole-repo audit (2026-12-29):** report given in chat only. Fixes 1 to 3 (PR 165) LIVE since 2026-12-29. Approve now refuses a request with a dish switched off while it waited and sends it back to the cart: PR 166, LIVE since 2026-12-29. Not yet tried by hand. Findings 4 to 13 stay open.
 
-- **Order requests, Revise: BUILT 2026-12-30 on `feat/request-revise`, not merged, not live.** Mockup `mockups/2026-12-30-request-revise.html`/`.png` (approved).
+- **Order requests, Revise: BUILT 2026-12-30, on develop (PR 171), not live.** Mockup `mockups/2026-12-30-request-revise.html`/`.png` (approved).
   - Admins only, on a request in To approve, also while the count or fee is open. Revise opens "What ran out?" (`ReviseStep.jsx`): a shared item once for all its dishes, else the dish; extras and set picks too. Send back (`/pos/revise`) switches them off, then the order goes back to the cart like Approve's refusal. The 07:00 job switches them on again.
   - Migration `20261231101000_request_foods.sql` (`request_foods` for admins, `foods_off` for the server only). Release order: migrations, `messenger` function, then the app.
   - Pillow now messages the customer with a "See the app now" button when Revise or Approve sends an order back (`backLine` in `lines.ts`, Burmese draft). Not when a smaller batch sends approved orders back (`settleBatch`): offered.
