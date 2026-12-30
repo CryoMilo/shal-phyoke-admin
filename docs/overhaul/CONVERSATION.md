@@ -1728,3 +1728,5 @@ Damian said to merge the Approve check to develop. Claude merged it as PR 166; n
 ## 2026-12-30: Buying admin redesign, built
 
 Damian approved the mockup and asked to build it. I built it to match: orders list on the left, the order with its five steps in the middle, what to do now on the right; Items took over Assign; Vendors shows what the vendor gets. My calls: the small database addition for the step times and last counts goes into the migration that is not released yet; "Ask staff now" first asks which item ran out, because an emergency order can only open with an item; orders on the way that are not due yet have their own group; Buying pages get the mockup's light grey background, the other pages stay white. Not merged to develop; waiting for his go.
+
+Damian then said to merge the Buying redesign to develop. Done by pull request; nothing released, production unchanged.
