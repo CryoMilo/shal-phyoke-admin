@@ -1,7 +1,7 @@
 // Shared by staff-login and staff-accounts.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-export const MODULES = ["pos", "menu"];
+export const MODULES = ["pos", "menu", "print"]; // print: the shop computer (tickets and sounds)
 export const WRONG = "Wrong username or PIN";
 
 export const isPin = (s: unknown): s is string => typeof s === "string" && /^\d{6}$/.test(s);

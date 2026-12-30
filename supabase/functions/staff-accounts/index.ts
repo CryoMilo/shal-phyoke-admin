@@ -48,11 +48,11 @@ Deno.serve(async (req) => {
 
 		switch (action) {
 			case "create_device": {
-				if (!isModuleList(body.allowed_modules)) fail(400, "Pick POS, Menu or both.");
+				if (!isModuleList(body.allowed_modules)) fail(400, "Pick at least one.");
 				return json(await createAccount(db, { kind: "device", username: body.username, pin: body.pin, allowed_modules: body.allowed_modules }));
 			}
 			case "update_device": {
-				if (!isModuleList(body.allowed_modules)) fail(400, "Pick POS, Menu or both.");
+				if (!isModuleList(body.allowed_modules)) fail(400, "Pick at least one.");
 				const account = await getAccount(db, body.id);
 				if (account.kind !== "device") fail(400, "Only device accounts have modules.");
 				const { error } = await db.from("shop_accounts").update({ allowed_modules: body.allowed_modules }).eq("id", account.id);

@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from "react"; import { createRoot } from "react-dom/client";
+import { Check, ChevronLeft, CircleAlert, Clock, Download, Laptop, Loader2, Minus, Printer, QrCode, RotateCw, ShieldCheck, Smartphone, Volume2, X } from "lucide-react";
+import { Group, IconTile, Row, Switch } from "@/components/settings/parts.jsx"; import { Button } from "@/components/ui/Button.jsx"; import { Sheet } from "@/components/ui/Sheet.jsx"; import { DESKTOP, useMediaQuery } from "@/hooks/useMediaQuery.js";
+
+// Made-up states, to show every face of the page. Tickets older than 20 minutes are skipped by print-bridge today.
+const SOUNDS = [["Stock check", "17:39"], ["Bolt arrived", "17:12"], ["Stock check", "16:53"], ["Package arrived", "15:48"], ["Stock check", "15:36"]];
+const STATES = { ok: "All good", sound: "Sound failed", printer: "Printer unplugged", offline: "Offline", update: "Update ready" };
+const PROBLEM = {
+	sound: ["The last sound didn’t play", "Check that the speaker is on and plugged in, then test it."],
+	printer: ["The printer isn’t connected", "Check its power and USB cable. Tickets up to 20 minutes old print when it’s back."],
+	offline: ["The laptop has been offline since 17:41", "Check that it’s on and has internet. Tickets up to 20 minutes old print when it’s back."],
+};
+const Spin = () => <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />;
+
+// One button that sends a command and shows the laptop's answer.
+const Test = ({ label, busy, done, disabled, fails }) => {
+	const [s, setS] = useState("idle"); const t = useRef(); useEffect(() => () => clearTimeout(t.current), []);
+	const go = () => { setS("busy"); t.current = setTimeout(() => { setS(fails ? "bad" : "done"); t.current = setTimeout(() => setS("idle"), 2500); }, 1400); };
+	return <Button size="sm" variant="secondary" disabled={disabled || s === "busy"} onClick={go} className="h-11 min-w-28 flex-none gap-1.5 text-[15px] disabled:opacity-40">
+		{s === "busy" ? <><Spin />{busy}</> : s === "done" ? <><Check className="size-4" aria-hidden />{done}</> : s === "bad" ? "Didn’t work" : label}
+	</Button>;
+};
+const Dot = ({ on }) => <span aria-hidden className={`size-2.5 flex-none rounded-full ${on ? "bg-success" : "bg-error/70"}`} />;
+const Bad = ({ children }) => <span className="text-error-content">{children}</span>;
+
+const Device = ({ state, setState }) => {
+	const [volume, setVolume] = useState(80), [ask, setAsk] = useState(null), [work, setWork] = useState(null);
+	const off = state === "offline", noPrinter = state === "printer", quiet = state === "sound", problem = PROBLEM[state];
+	const run = () => { const w = ask; setAsk(null); setWork(w); setTimeout(() => { setWork(null); setState("ok"); }, 2200); };
+	const dead = off || !!work;
+	return <>
+		{problem && <div role="status" className="mb-4 flex gap-3 rounded-xl bg-error/12 px-4 py-3.5 text-error-content"><CircleAlert className="mt-0.5 size-5 flex-none" aria-hidden /><p className="text-[15px] leading-snug"><b className="block font-semibold">{problem[0]}</b><span className="mt-0.5 block">{problem[1]}</span></p></div>}
+		<div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+			<div>
+				<section className="flex min-h-[76px] items-center gap-3.5 rounded-xl bg-base-100 px-4 py-3 shadow-card">
+					<span className="grid size-11 flex-none place-items-center rounded-field bg-base-200"><Laptop className="size-6" aria-hidden /></span>
+					<span className="min-w-0 flex-1"><b className="block text-[17px] font-semibold">Shop laptop</b><span className="flex items-center gap-2 text-[15px] text-muted">{work ? <><Spin />{work === "update" ? "Updating" : "Restarting"}</> : <><Dot on={!off} />{off ? "Offline" : "Online"}</>}</span></span>
+				</section>
+				<Group title="Check it works">
+					<Row lead={<IconTile icon={Printer} />} title="Printer" sub={off ? "Unknown while offline" : noPrinter ? <Bad>Not connected</Bad> : "Connected · 80 mm"} end={<Test label="Test print" busy="Printing" done="Printed" disabled={dead || noPrinter} />} />
+					<Row lead={<IconTile icon={Volume2} />} title="Speaker" sub={off ? "Unknown while offline" : quiet ? <Bad>Didn’t play at 17:39</Bad> : "Last played 17:39"} end={<Test label="Test sound" busy="Playing" done="Played" disabled={dead} fails={quiet} />} />
+					<div className="border-t border-base-200 px-4 pb-1 pt-3"><label htmlFor="vol" className="flex items-baseline justify-between text-[15px]">Volume<span className="tabular-nums text-muted">{volume}%</span></label>
+						<input id="vol" type="range" min="0" max="100" step="5" value={volume} disabled={dead} onChange={(e) => setVolume(+e.target.value)} style={{ "--v": `${volume}%` }} className="vol mt-1 h-11 w-full disabled:opacity-40" /></div>
+				</Group>
+				<Group title="App on the laptop">
+					{state === "update" ? <Row lead={<IconTile icon={Download} />} title="Version 1.1 is ready" sub="Installs tonight" end={<Button size="sm" disabled={dead} onClick={() => setAsk("update")} className="h-11 min-w-28 flex-none text-[15px] disabled:opacity-40">Update now</Button>} /> : <Row lead={<IconTile icon={Download} />} title="Version 1.0" sub="Up to date" />}
+					<Row lead={<IconTile icon={RotateCw} />} title="Restart the app" sub="If something is stuck" end={<Button size="sm" variant="secondary" disabled={dead} onClick={() => setAsk("restart")} className="h-11 min-w-28 flex-none text-[15px] disabled:opacity-40">Restart</Button>} />
+				</Group>
+			</div>
+			<div className="mt-4 lg:mt-0">
+				<Group title="Last sounds">{SOUNDS.map(([name, at], i) => { const bad = quiet && !i; return <Row key={at} title={name} sub={at} end={<span className={`flex items-center gap-1.5 text-[15px] ${bad ? "text-error-content" : "text-muted"}`}>{bad ? <X className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}{bad ? "Didn’t play" : "Played"}</span>} />; })}</Group>
+			</div>
+		</div>
+		<Sheet open={!!ask} onOpenChange={(o) => !o && setAsk(null)} title={ask === "update" ? "Update now?" : "Restart the app?"} footer={<><Button variant="danger" onClick={() => setAsk(null)}>Cancel</Button><Button onClick={run}>{ask === "update" ? "Update" : "Restart"}</Button></>}>
+			<p className="py-2 text-center text-[15px] leading-relaxed">Tickets and sounds wait until it’s back.</p>
+		</Sheet>
+	</>;
+};
+
+// The new row sits under Auto print, in the Shop group of Settings.
+const Settings = ({ state, open }) => <div className="mx-auto max-w-xl">
+	<Group title="Shop"><Row lead={<IconTile icon={Printer} />} title="Auto print kitchen tickets" sub="New orders and paid requests" end={<Switch label="Auto print kitchen tickets" on onChange={() => {}} />} />
+		<Row lead={<IconTile icon={Laptop} />} title="Shop device" sub={PROBLEM[state] ? <Bad>{PROBLEM[state][0]}</Bad> : state === "update" ? "Online · update ready" : "Online · printer connected"} onClick={open} /></Group>
+	<Group title="Access"><Row lead={<IconTile icon={Smartphone} />} title="Device accounts" sub="2 accounts · POS, Menu" onClick={() => {}} /><Row lead={<IconTile icon={ShieldCheck} />} title="Pages each role sees" sub="Admin 14 pages · Staff 6 pages" onClick={() => {}} /><Row lead={<IconTile icon={QrCode} />} title="Staff check-in" sub="Shop location, QR code, phones" onClick={() => {}} /></Group>
+	<Group title="Telegram"><Row lead={<IconTile icon={Clock} />} title="Scheduled messages" sub="Nothing waiting" onClick={() => {}} /></Group>
+</div>;
+
+// The app's own window on the laptop. Closing it only hides it by the clock.
+const Line = ({ icon: Icon, title, sub, bad, end }) => <div className="flex min-h-[68px] items-center gap-3 border-t border-base-200 px-5 first:border-0"><Icon className="size-5 flex-none text-muted" aria-hidden /><span className="min-w-0 flex-1"><b className="block text-[15px] font-medium">{title}</b><span className={`block text-[13px] ${bad ? "text-error-content" : "text-muted"}`}>{sub}</span></span>{end}</div>;
+const LaptopWindow = ({ state }) => { const off = state === "offline", noP = state === "printer", quiet = state === "sound"; return <div className="grid min-h-[calc(100dvh-52px)] place-items-center bg-[#cfd6dc] p-4 pb-16">
+	<div className="w-full max-w-[420px] overflow-hidden rounded-lg border border-black/15 bg-base-100 shadow-toast">
+		<div className="flex h-9 items-center bg-base-200 pl-3 text-[13px]"><span className="flex-1">Shal Phyoke</span><span className="grid h-9 w-11 place-items-center"><Minus className="size-4" aria-hidden /></span><span className="grid h-9 w-11 place-items-center"><X className="size-4" aria-hidden /></span></div>
+		<div className="flex items-center gap-3.5 px-5 py-5"><img src={__LOGO__} alt="" className="size-12 rounded-full" /><span><b className="block text-lg font-semibold">{off ? "No internet" : noP || quiet ? "Needs a look" : "Working"}</b><span className="flex items-center gap-2 text-[15px] text-muted"><Dot on={!off} />{off ? "Trying again by itself" : "Connected to the shop"}</span></span></div>
+		<div className="border-t border-base-200">
+			<Line icon={Printer} title="Printer" sub={noP ? "Not connected" : "Connected · 80 mm"} bad={noP} end={<Test label="Test print" busy="Printing" done="Printed" disabled={noP} />} />
+			<Line icon={Volume2} title="Last sound" sub={quiet ? "Stock check, 17:39 · didn’t play" : "Stock check, 17:39 · played"} bad={quiet} end={<Test label="Test sound" busy="Playing" done="Played" fails={quiet} />} />
+			<div className="border-t border-base-200 px-5 py-4"><label htmlFor="out" className="mb-1.5 block text-[15px] font-medium">Play sounds on</label><select id="out" className="select h-11 w-full text-[15px]"><option>Headphone jack (sound box)</option><option>Laptop speakers</option></select></div>
+		</div>
+		<p className="border-t border-base-200 px-5 py-3 text-[13px] text-muted">{state === "update" ? "Version 1.0 · 1.1 installs tonight after closing" : "Version 1.0 · starts with Windows"}</p>
+	</div>
+</div>; };
+
+const h0 = location.hash.slice(1).split("-");
+const All = () => {
+	const [view, setView] = useState(h0[0] || "device"), [state, setState] = useState(h0[1] || "ok"); const d = useMediaQuery(DESKTOP);
+	const title = view === "settings" ? "Settings" : "Shop device";
+	const body = view === "settings" ? <Settings state={state} open={() => setView("device")} /> : <Device key={state} state={state} setState={setState} />;
+	const pick = "h-9 rounded-lg border border-white/25 bg-neutral px-2 text-[13px] text-neutral-content";
+	return <>
+		<div className="sticky top-0 z-20 flex h-[52px] items-center gap-2 bg-neutral px-3 text-[13px] text-neutral-content"><span className="hidden sm:inline">Mockup</span>
+			<select aria-label="Screen" className={pick} value={view} onChange={(e) => setView(e.target.value)}><option value="settings">Settings</option><option value="device">Shop device page</option><option value="laptop">Window on the laptop</option></select>
+			<select aria-label="Situation" className={pick} value={state} onChange={(e) => setState(e.target.value)}>{Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+		{view === "laptop" ? <LaptopWindow state={state} /> : d ? <div className="flex min-h-[calc(100dvh-52px)] bg-base-200"><aside className="w-64 shrink-0 border-r border-base-300 bg-base-100 p-5 text-[17px] font-semibold">Shal Phyoke</aside><main className="min-w-0 flex-1 p-6"><h1 style={{ fontSize: 20, lineHeight: "28px" }} className="mb-4 flex items-center gap-2 font-semibold">{view === "device" && <><button type="button" onClick={() => setView("settings")} className="text-[15px] font-normal text-muted hover:text-base-content">Settings</button><span className="font-normal text-muted">/</span></>}{title}</h1>{body}</main></div>
+		: <div className="min-h-[calc(100dvh-52px)] bg-base-200"><header className="relative flex h-14 items-center justify-center border-b border-base-300 bg-base-100 text-[17px] font-semibold">{view === "device" && <button type="button" onClick={() => setView("settings")} aria-label="Back to Settings" className="press absolute left-1 grid size-12 place-items-center"><ChevronLeft className="size-6" aria-hidden /></button>}{title}</header><main className="p-4 pb-10">{body}</main></div>}
+	</>;
+};
+createRoot(document.getElementById("r")).render(<All />);

@@ -1742,3 +1742,21 @@ Damian: "Merge to develop". Done in PR 171. Nothing on production; the release s
 Damian sent a picture of the live Assign tab: the two bars look ugly, assigned items should appear inside each staff's area and be draggable out, with profile pictures. The new pages on develop had folded Assign into Items, so I proposed bringing it back as its own tab with a box per person, and made a mockup to try. Waiting for his OK.
 
 Damian approved the Assign mockup and I built it to match, on its own branch. Not merged; waiting for him to say so.
+
+Damian: "Merge to develop". The Assign tab is in, PR 172. Production is unchanged and the release waits for his go.
+
+**2026-12-30, stock-check sound.** Damian: the kitchen didn't hear the stock-check sound today, and the soundbox works. Claude checked production (read only): six sounds left the database, once each, and the laptop's sound program stayed connected all day, so the sound was lost while playing on the laptop. Two suspects: a stuck player blocking all later sounds, or Windows using another output. Asked Damian for the laptop's pm2 log and offered a fix (time limit per sound, clean reconnect).
+
+**2026-12-30, replacing the laptop.** Damian asked for better hardware: no setup, plays sound, controlled from the admin panel, does everything the laptop does. Claude compared cloud printers (SUNMI, Star) with an Android POS with printer inside (iMin), and suggested the iMin with a "Shop station" page of our own app plus the current soundbox, after a print test on the exact model.
+
+**2026-12-30, a server device.** Damian corrected: a server device, not a printer. Claude suggested an N100 mini PC that keeps the current printer and soundbox, prepared by us, and controlled from a new "Shop device" card in the admin panel; Raspberry Pi 5 as the second choice.
+
+**2026-12-30, too expensive.** Damian found the N100 mini PC too expensive. Claude suggested spending nothing: keep the laptop, fix the sound program and add admin control; a used thin client is the cheap box if still wanted.
+
+**2026-12-30, print-bridge as a desktop app.** Damian asked if it is easy. Claude: medium. Suggested an Electron tray app on the current laptop that reuses the print code, listens to a small command list through Supabase, reports its state, and updates itself when the shop is closed.
+
+**2026-12-30, Shop device mockup.** Damian said yes to a mockup. Claude drew a Shop device page in Settings and the small window on the laptop, each in five situations (all good, sound failed, printer unplugged, offline, update ready). Claude added a list of the last five sounds; speaker choice is only on the laptop.
+
+**2026-12-30, JARVIS look.** Damian sent an Iron Man helmet screen and asked to try that style for the laptop app. Claude drew it as a blue hologram window: printer and speaker as wireframes, a clock ring in the middle, orange for whatever is broken. The admin page keeps the clean look.
+
+**2026-12-30, building the Shop device.** Damian approved both mockups and said to build. Claude built the admin page, the database part and the Windows app, and tried it all on the Mac with a fake printer. Claude owned up to a mistake: the old ticket program ran on the Mac against production for about 50 seconds; no order came in then, so nothing was lost, and it can't happen the same way again. Calls made without asking: a sign-in form in the clock's place at first start; the test sound is the Bolt chime and counts in "Last sounds"; tickets wait while the printer is off; the volume works below Windows' own; updates come from a private Supabase folder; new versions install 22:00 to 9:00 and on Sunday. Nothing is live. Next: try it on the shop laptop after closing, with his go.
