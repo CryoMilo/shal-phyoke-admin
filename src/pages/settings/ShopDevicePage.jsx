@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, CircleAlert, Clock, Download, Laptop, Loader2, Printer, RotateCw, Volume2, X } from "lucide-react";
+import { Check, CircleAlert, Clock, Download, Laptop, Loader2, Printer, RotateCw, Undo2, Volume2, X } from "lucide-react";
 import { useShellHeader } from "../../components/shell/useShellHeader";
-import { useDeviceCommand, useDeviceVolume, useShopDevice } from "../../queries/shopDevice";
+import { useCancelSavedUpdate, useDeviceCommand, useDeviceVolume, useShopDevice } from "../../queries/shopDevice";
 import { Group, IconTile, Row } from "../../components/settings/parts";
-import { deviceProblem, since } from "../../components/settings/shopDevice";
+import { CODE_NOTES, deviceProblem, savedResult, since } from "../../components/settings/shopDevice";
 import { Button } from "../../components/ui/Button";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Sheet } from "../../components/ui/Sheet";
@@ -33,7 +33,7 @@ const Test = ({ command, label, busy, done, disabled }) => {
 	const go = async () => {
 		clearTimeout(timer.current);
 		setState("busy");
-		const ok = await send(command);
+		const { ok } = await send(command);
 		if (gone.current) return;
 		setState(ok ? "done" : "bad");
 		timer.current = setTimeout(() => setState("idle"), 2500);
@@ -68,23 +68,37 @@ const Volume = ({ saved, disabled }) => {
 	);
 };
 
+// The buttons that ask first.
+const ASKS = {
+	update: { title: "Update now?", yes: "Update", busy: "Updating", bad: "The update didn’t finish", wait: 300_000 },
+	restart: { title: "Restart the print programs?", yes: "Restart", busy: "Restarting", bad: "The print programs didn’t restart", wait: 60_000 },
+	update_code: { title: "Update the print programs?", yes: "Update", busy: "Updating the print programs", bad: "The update didn’t finish", wait: 240_000, code: true },
+	back_code: { title: "Go back to the version before?", yes: "Go back", busy: "Going back", bad: "Going back didn’t work", wait: 240_000, code: true },
+};
+
 const Page = ({ device: d }) => {
 	const send = useDeviceCommand();
+	const cancel = useCancelSavedUpdate();
 	const [ask, setAsk] = useState(null);
 	const [work, setWork] = useState(null);
 	const problem = deviceProblem(d);
 	const off = !d.online;
 	const dead = off || !!work;
+	const waiting = ["pending", "printing"].includes(d.saved?.status);
+	const result = savedResult(d.saved);
 	const last = d.sounds.find((s) => s.state !== "waiting");
 
 	const run = async () => {
 		const kind = ask;
 		setAsk(null);
 		setWork(kind);
-		// Finished when the app has started again after the press.
-		const ok = await send(kind, (v) => new Date(v.started_at) > new Date(v.command.created_at), kind === "update" ? 300_000 : 60_000);
+		const { code, wait, bad } = ASKS[kind];
+		// A restart is finished when the programs have started again after the press. A saved update isn't waited for.
+		const { ok, note } = await send(kind, code ? (v) => v.command?.status === "done" || v.command?.saved : (v) => new Date(v.started_at) > new Date(v.command.created_at), wait);
 		setWork(null);
-		if (!ok) showToast.error(kind === "update" ? "The update didn’t finish" : "The app didn’t restart");
+		if (!ok) showToast.error(CODE_NOTES[note] ?? bad);
+		else if (kind === "restart") showToast.success("Restarted");
+		else if (note) showToast.success(CODE_NOTES[note]);
 	};
 
 	return (
@@ -109,7 +123,7 @@ const Page = ({ device: d }) => {
 								<b className="block text-[17px] font-semibold">Shop laptop</b>
 								<span className="flex items-center gap-2 text-[15px] text-muted">
 									{work ? <Spin /> : <Dot on={!off} />}
-									{work ? (work === "update" ? "Updating" : "Restarting") : off ? "Offline" : "Online"}
+									{work ? ASKS[work].busy : off ? "Offline" : "Online"}
 								</span>
 							</span>
 						</section>
@@ -143,16 +157,60 @@ const Page = ({ device: d }) => {
 							) : (
 								<Row lead={<IconTile icon={Download} />} title={`Version ${d.version}`} sub="Up to date" />
 							)}
+						</Group>
+						<Group title="Print programs">
 							<Row
 								lead={<IconTile icon={RotateCw} />}
-								title="Restart the app"
-								sub="If something is stuck"
+								title="Restart"
+								sub="If printing or sounds stop"
 								end={
 									<Button size="sm" variant="secondary" disabled={dead} onClick={() => setAsk("restart")} className={side}>
 										Restart
 									</Button>
 								}
 							/>
+							{d.code_at && (
+								<>
+									{waiting ? (
+										<Row
+											lead={<IconTile icon={Clock} />}
+											title="Update saved"
+											sub={off ? "When the laptop turns on" : "Updating now"}
+											end={
+												d.saved.status === "pending" && (
+													<Button size="sm" variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()} className={side}>
+														Cancel
+													</Button>
+												)
+											}
+										/>
+									) : (
+										<Row
+											lead={<IconTile icon={Download} />}
+											title={`Version from ${since(d.code_at)}`}
+											sub={d.closed ? "Gets the newest one" : "After 22:00 or Sunday"}
+											end={
+												<Button size="sm" variant="secondary" disabled={!!work || !d.closed} onClick={() => setAsk("update_code")} className={side}>
+													Update
+												</Button>
+											}
+										/>
+									)}
+									{d.back_at && (
+										<Row
+											lead={<IconTile icon={Undo2} />}
+											title="Go back"
+											sub={`To ${since(d.back_at)}`}
+											end={
+												<Button size="sm" variant="secondary" disabled={dead || !d.closed || waiting} onClick={() => setAsk("back_code")} className={side}>
+													Go back
+												</Button>
+											}
+										/>
+									)}
+									{result && <p className={`border-t border-base-200 px-4 py-3 text-[15px] leading-snug ${result.bad ? "text-error-content" : "text-muted"}`}>{result.text}</p>}
+								</>
+							)}
 						</Group>
 					</div>
 					<div className="mt-4 lg:mt-0">
@@ -181,16 +239,16 @@ const Page = ({ device: d }) => {
 			<Sheet
 				open={!!ask}
 				onOpenChange={(o) => !o && setAsk(null)}
-				title={ask === "update" ? "Update now?" : "Restart the app?"}
+				title={ask === "update_code" && off ? "Update when the laptop turns on?" : ASKS[ask ?? "restart"].title}
 				footer={
 					<>
 						<Button variant="danger" onClick={() => setAsk(null)}>
 							Cancel
 						</Button>
-						<Button onClick={run}>{ask === "update" ? "Update" : "Restart"}</Button>
+						<Button onClick={run}>{ASKS[ask ?? "restart"].yes}</Button>
 					</>
 				}>
-				<p className="py-2 text-center text-[15px] leading-relaxed">Tickets and sounds wait until it’s back.</p>
+				<p className="py-2 text-center text-[15px] leading-relaxed">{ask === "update_code" ? "Tickets and sounds stop for up to a minute. If the new version doesn’t start, the old one comes back by itself." : "Tickets and sounds wait until it’s back."}</p>
 			</Sheet>
 		</>
 	);

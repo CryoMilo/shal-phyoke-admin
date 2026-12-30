@@ -18,7 +18,8 @@ const TABS = [
 	{ value: "/buying/vendors", label: "Vendors" },
 ];
 
-const tabOf = (pathname) => TABS.findLast((t) => pathname.startsWith(t.value)).value;
+// None while leaving: the address changes a moment before this page goes.
+const tabOf = (pathname) => TABS.findLast((t) => pathname.startsWith(t.value))?.value;
 const Tabs = ({ className = "" }) => {
 	const go = useNavigate();
 	const { pathname } = useLocation();

@@ -7,7 +7,12 @@ export const useShopDevice = ({ every = 5000 } = {}) => useQuery({ queryKey: key
 
 export const useDeviceVolume = () => useMutation({ mutationFn: api.setDeviceVolume });
 
-// send(command, done(view), limit): presses a button on the shop laptop and waits for its answer. False: it didn't work.
+export const useCancelSavedUpdate = () => {
+	const client = useQueryClient();
+	return useMutation({ mutationFn: api.cancelSavedUpdate, onSettled: () => client.invalidateQueries({ queryKey: key }) });
+};
+
+// send(command, done(view), limit): presses a button on the shop laptop and waits for its answer: { ok, note }.
 export const useDeviceCommand = () => {
 	const client = useQueryClient();
 	return async (command, done = (v) => v.command?.status === "done", limit = 20_000) => {
@@ -19,12 +24,12 @@ export const useDeviceCommand = () => {
 				const view = await api.getShopDevice(id).catch(() => null); // one lost check is no failure
 				if (!view) continue;
 				client.setQueryData(key, view);
-				if (view.command?.status === "failed") return false;
-				if (done(view)) return true;
+				const failed = view.command?.status === "failed";
+				if (failed || done(view)) return { ok: !failed, note: view.command?.note };
 			}
 		} catch (e) {
 			console.error("Shop device:", e);
 		}
-		return false;
+		return { ok: false };
 	};
 };

@@ -1770,3 +1770,15 @@ Damian didn't want staff to have a login step on the shop laptop. The login is o
 Damian set a firm rule: the running print-bridge's packages and logic stay as they are, and the new app is only a window on top. My first version had replaced the job handling, so it was taken back out; nothing had reached the shop. A new shape for the app was proposed to him.
 
 Damian wanted the laptop app full screen and to see it on this computer. It was rebuilt as a window on top of the running print programs, which stay untouched, and opened on the Mac with test data. The speaker picker went, because the old program always plays on the Windows speaker.
+
+Damian said to merge the matching admin changes to develop; done (PR 174). Develop no longer holds the database part of the dropped first version. The laptop window itself is still only on his Mac.
+
+Damian asked for the laptop window on print-bridge's develop, to test at the shop, with main left alone, and for everything waiting on the admin side to be released. Both done the same night (release PR 175). Print-bridge now has a develop branch for the first time.
+
+Damian asked how updates reach the laptop. The window updates itself; the print programs needed git pull by hand. He wanted the window to look only at 9:30, and an update button plus Go back for the print programs. Both built and tried on the Mac, waiting for his go to merge and release.
+
+Damian agreed to a saved update for when the laptop is off, and wanted a restart button for shop hours because the print programs stop sometimes. The restart button already existed under an unclear name; it was renamed, moved and made to restart everything in pm2. Both were tried on the Mac. Why the programs stop is not known yet; the laptop's logs would tell.
+
+Damian asked whether database logs are cleaned by a cron job. Most are; the history of the cron jobs themselves wasn't. He agreed to a nightly clean-up that keeps 7 days. It waits with the Shop device work for his release go.
+
+Damian reported a crash screen on Closing stock. The fault was in Buying, the page being left, not in Closing stock. Fixed and tested; it waits for his release go with the Shop device work and the cron clean-up.
