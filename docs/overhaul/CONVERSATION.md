@@ -1772,3 +1772,5 @@ Damian set a firm rule: the running print-bridge's packages and logic stay as th
 Damian wanted the laptop app full screen and to see it on this computer. It was rebuilt as a window on top of the running print programs, which stay untouched, and opened on the Mac with test data. The speaker picker went, because the old program always plays on the Windows speaker.
 
 Damian said to merge the matching admin changes to develop; done (PR 174). Develop no longer holds the database part of the dropped first version. The laptop window itself is still only on his Mac.
+
+Damian asked for the laptop window on print-bridge's develop, to test at the shop, with main left alone, and for everything waiting on the admin side to be released. Both done the same night (release PR 175). Print-bridge now has a develop branch for the first time.
