@@ -1,7 +1,7 @@
 -- Buying system: counts, what to buy, orders, arrivals, payments, emergency orders and what Telegram is told.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(123);
+select plan(125);
 
 insert into auth.users (id, email) select ('bd000000-0000-0000-0000-00000000000' || n)::uuid, 'b' || n || '@local.test' from unnest(array[1,2,3,9]) n;
 insert into public.employees (id, name, phone, salary, is_active) select ('be000000-0000-0000-0000-00000000000' || n)::uuid, 'Zz ' || n, n::text, 1, true from generate_series(1, 4) n;
@@ -156,6 +156,8 @@ select is(pg_temp.checker('Veg'), 'Zz 2', 'and one person has it');
 select throws_ok($$select public.buy_here(pg_temp.r('Veg'))$$, 'P0001', 'Already here', 'two admins tapping: once');
 select is(pg_temp.vendor_sounds(), 'veg', 'and one sound');
 select is((select concat(r ->> 'here_at' is not null, r ->> 'sound') from jsonb_array_elements(public.buy_board() -> 'rounds') r where r ->> 'vendor' = 'Veg'), 'tveg', 'the board has when, and what to play again');
+select is((select concat(r ? 'count_by', r ->> 'ready_at' is not null, r ->> 'ordered_at' is not null) from jsonb_array_elements(public.buy_board() -> 'rounds') r where r ->> 'vendor' = 'Veg'), 'ttt', 'and when each step was done');
+select is(public.buy_board() -> 'counts' -> pg_temp.i('egg')::text, (select l.left_parts from public.buy_lines l where l.item_id = pg_temp.i('egg') and l.counted_at is not null order by l.counted_at desc limit 1), 'and what the last count of each item said');
 select is(pg_temp.turns(), 'Zz 3,Zz 2', 'the other one is next');
 select pg_temp.tick();
 select is(pg_temp.checker('Veg'), 'Zz 2', 'and it stays with them');

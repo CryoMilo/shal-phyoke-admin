@@ -8,7 +8,7 @@ import { SkeletonRows } from "../ui/Skeleton";
 import { useShellHeader } from "../shell/useShellHeader";
 import { useT } from "../../i18n/language";
 import { amount, arrivalLines, arrivesText } from "./buyingLogic";
-import { Bar, Empty, H3, Head, ItemList, Quiet, StaffRow, card } from "./parts";
+import { Bar, Empty, H3, Head, ItemList, Quiet, StaffRow, card, column } from "./parts";
 import { useDraft } from "./useDraft";
 
 // One person checks a whole delivery, item by item, under whose items they are.
@@ -50,7 +50,7 @@ export const ArrivalForm = ({ round, lines, onDone }) => {
 	);
 
 	return (
-		<div className="mx-auto max-w-xl pb-24">
+		<div className={column}>
 			<Head title={t("tickWhatCame")} />
 			{owners.map((person) => {
 				const theirs = lines.filter((l) => l.person === person);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answered, arrivalLines, cleanNumber, countDiff, dayText, isLow, kindOf, lastText, leftText, lowText, matches, messageFor, personText, shareEvenly, staffTasks, stepsFor } from "../buyingLogic";
+import { answered, arrivalLines, cleanNumber, countDiff, dayText, isLow, kindOf, lastText, leftText, matches, messageFor, personText, shareEvenly, staffTasks, stepTimes, stepsFor, listText, orderSections, pageText, stockText } from "../buyingLogic";
 import { translator } from "../../../i18n/language";
 
 const NOW = new Date("2027-01-05T03:00:00Z"); // Tuesday 10:00 in Bangkok
@@ -54,8 +54,8 @@ describe("counting", () => {
 		expect(lastText({ ...l, left_parts: ["0"] }, en)).toBe("Out");
 		expect(lastText({ ...l, left_parts: ["1/2"] }, my)).toBe("1/2 ထုပ်");
 		expect(lastText({ ...l, left_parts: null }, my)).toBe("မစစ်ရသေးဘူး");
-		expect(lowText({ ...l, left_parts: ["1"] })).toBe("1 left, keep 3 packs");
-		expect(lowText({ ...l, kind: "words", left_parts: ["low"] })).toBe("နည်း");
+		expect(stockText({ ...l, left_parts: ["1"] })).toBe("1 pack left, keep 3");
+		expect(stockText({ ...l, kind: "words", left_parts: ["low"] })).toBe("နည်း");
 	});
 	it("one person's part", () => {
 		const p = { id: "p", items: 3, open: 2, free: 2, helpers: [], off: false, gone: false };
@@ -66,11 +66,11 @@ describe("counting", () => {
 		expect(personText({ ...p, open: 0, free: 0, off: true })).toBe("3 items");
 	});
 	it("says what is left", () => {
-		expect(leftText({ kind: "num", left_parts: ["5", "0"], parts: ["နှပ်ပြီး", "ရိုးရိုး"] })).toBe("5 left (5 နှပ်ပြီး)");
-		expect(leftText({ kind: "num", left_parts: ["0"], parts: null })).toBe("ကုန်");
-		expect(leftText({ kind: "steps", left_parts: ["1/2"], parts: null })).toBe("1/2 left");
+		expect(leftText({ unit: "kg", kind: "num", left_parts: ["5", "0"], parts: ["နှပ်ပြီး", "ရိုးရိုး"] })).toBe("5 kg left (5 နှပ်ပြီး)");
+		expect(leftText({ unit: "kg", kind: "num", left_parts: ["0"], parts: null })).toBe("ကုန်");
+		expect(leftText({ unit: "pack", kind: "steps", left_parts: ["1/2"], parts: null })).toBe("1/2 pack left");
 		expect(leftText({ kind: "words", left_parts: ["low"], parts: null })).toBe("နည်း");
-		expect(leftText({ kind: "num", left_parts: null, parts: null })).toBe("");
+		expect(leftText({ unit: "kg", kind: "num", left_parts: null, parts: null })).toBe("");
 	});
 });
 
@@ -169,5 +169,32 @@ describe("staffTasks", () => {
 	it("nothing once counted, answered and checked", () => {
 		expect(staffTasks({ emergency: { names: [], open: false }, rounds: [{ ...mine.rounds[0], lines: [line({ counted: true })] }], arrivals: [], help: [] }, en, NOW)).toEqual([]);
 		expect(staffTasks(undefined, en, NOW)).toEqual([]);
+	});
+});
+
+describe("an order's five steps", () => {
+	const now = new Date("2027-01-06T03:30:00Z"); // Wednesday 10:30 in Bangkok
+	const r = (x) => ({ vendor: "Veg", order_on: "2027-01-06", order_at: "09:00", count_by: "2027-01-05T15:00:00Z", ready_at: "2027-01-05T14:10:00Z", ordered_at: "2027-01-06T02:12:00Z", arrives_at: "2027-01-06T03:00:00Z", here_at: null, arrived_at: null, people: [], lines: [], ...x });
+	it("when each was done, and what the one now waits for", () => {
+		expect(stepTimes(r({ state: "counting" }), now)).toEqual(["By 22:00", "Today 09:00", "", "", ""]);
+		expect(stepTimes(r({ state: "counting", count_by: null, emergency: true }), now)).toEqual(["Now", "", "", "", ""]);
+		expect(stepTimes(r({ state: "ready" }), now)).toEqual(["Tue 21:10", "Now", "", "", ""]);
+		expect(stepTimes(r({ state: "ordered" }), now)).toEqual(["Tue 21:10", "Today 09:12", "Due 10:00", "", ""]);
+		expect(stepTimes(r({ state: "ordered", arrives_at: "2027-01-07T03:00:00Z" }), now)[2]).toBe("Thu 10:00");
+		expect(stepTimes(r({ state: "arrived", here_at: "2027-01-06T03:05:00Z", arrived_at: "2027-01-06T03:20:00Z" }), now)).toEqual(["Tue 21:10", "Today 09:12", "Today 10:05", "Today 10:20", "Now"]);
+		expect(stepTimes(r({ state: "ready", ready_at: undefined }), now)[0]).toBe("");
+	});
+	it("nothing to buy, an emergency, and nobody to check it", () => {
+		expect(listText(r({ state: "ready" }))).toBe("Nothing to buy");
+		expect(listText(r({ state: "ready", emergency: true, lines: [{ need: 1 }] }))).toBe("1 to buy");
+		expect(listText(r({ state: "ordered", here_at: "2027-01-06T03:05:00Z", checker: null }))).toBe("Nobody. Check it yourself");
+		expect(pageText(r({ state: "ready", emergency: true }))).toBe("Buy from Lotus, Grab or any app");
+	});
+	it("missed first and bought last, only when it is ticked off", () => {
+		const list = [{ my: "a", missed: true }, { my: "b", buy_name: "Su" }, { my: "c" }, { my: "d", done: true, buy_name: "Su" }];
+		const show = (x) => orderSections(x, list).map(([t, rows]) => `${t}: ${rows.map((l) => l.my)}`);
+		expect(show({ by_message: false })).toEqual(["Missed on the last trip: a", "Staff say buy: b", "Low, below what you keep: c", "Bought: d"]);
+		expect(show({ by_message: true })).toEqual(["Staff say buy: b,d", "Low, below what you keep: a,c"]);
+		expect(show({ emergency: true })).toEqual(["Missed on the last trip: a", "To buy: b,c", "Bought: d"]);
 	});
 });
