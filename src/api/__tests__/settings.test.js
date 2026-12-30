@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("../../services/supabase", () => ({ supabase: { from: vi.fn() } }));
 
 import { supabase } from "../../services/supabase";
-import { getStaffAccess, saveScheduled, DEFAULT_PERMISSIONS } from "../settings";
+import { getStaffAccess, saveScheduled, saveStaffAccess, DEFAULT_PERMISSIONS } from "../settings";
 import { DEFAULT_OPENING_DAYS } from "../../constants";
 
 const query = (data, error = null) => {
@@ -27,6 +27,16 @@ describe("api/settings getStaffAccess", () => {
 		const s = await getStaffAccess();
 		expect(s.openingDays).toEqual([1, 2]);
 		expect(s.permissions).toEqual(DEFAULT_PERMISSIONS);
+	});
+});
+
+describe("api/settings saveStaffAccess", () => {
+	it("keeps the rest of the row: without autoPrintKitchenTicket no order prints", async () => {
+		const q = query({ value: { autoPrintKitchenTicket: true, openingDays: [1], permissions: {} } });
+		q.upsert = (row) => ((q.saved = row), q);
+		supabase.from.mockImplementation(() => q);
+		await saveStaffAccess({ permissions: DEFAULT_PERMISSIONS, openingDays: [1, 2] });
+		expect(q.saved.value).toEqual({ autoPrintKitchenTicket: true, permissions: DEFAULT_PERMISSIONS, openingDays: [1, 2] });
 	});
 });
 

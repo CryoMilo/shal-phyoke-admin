@@ -54,7 +54,8 @@ export const getStaffAccess = async () => {
 	};
 };
 
-export const saveStaffAccess = ({ permissions, openingDays }) => saveSetting(KEY, { permissions, openingDays });
+// The row also holds the kitchen ticket switch (autoPrintKitchenTicket), which no page shows: keep what is there.
+export const saveStaffAccess = async ({ permissions, openingDays }) => saveSetting(KEY, { ...(await getSetting(KEY)), permissions, openingDays });
 
 // Settings › Dispatch message: { pickup, drop_phone, drop_nophone, call, pickupHeading, deliverHeading }; unset = default.
 export const getDispatchTexts = () => getSetting("dispatch_message");
