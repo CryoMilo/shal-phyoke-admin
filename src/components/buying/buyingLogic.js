@@ -141,12 +141,13 @@ export const hereText = (r) => `Here since ${whenText(r.here_at).replace(/^today
 export const checkerText = (r) => r.checker ?? "Nobody. Check it yourself";
 // What print-bridge can play when a delivery is here (VENDOR_SOUNDS there). A new recording needs a line in both.
 export const SOUNDS = [["makro", "Makro"], ["myanmar_zayy", "Myanmar Zayy"], ["veg", "Veg"], ["packaging", "Packaging"], ["rice_noodles", "Rice noodles"], ["any_delivery", "Any delivery"]];
-// What a closed day changes, each on its own line: an order left out before the next one, and a count on another day.
+// Each on its own line: an order left out before the next one, a count an admin cancelled, and one on another day.
 const closedLines = (v) => {
-	const moved = v.count_usual && v.count_on !== v.count_usual;
+	const moved = !v.count_closed && v.count_usual && v.count_on !== v.count_usual;
 	const dayBefore = moved && Date.parse(v.next_order) - Date.parse(v.count_usual) === 86_400_000;
 	return [
 		v.skipped && `${dayLabel(v.skipped)} skipped, the shop is closed`,
+		v.count_closed && "Its count is closed",
 		moved && `Counted ${dayLabel(v.count_on)}${v.count_on > v.count_usual ? " morning" : ""}, the shop is closed ${dayBefore ? "the day before" : `on ${dayLabel(v.count_usual)}`}`,
 	].filter(Boolean);
 };
