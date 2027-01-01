@@ -12,7 +12,7 @@ import { Aside, BAR_ROOM, BottomBar, Plain, Rows, Soft, THREE, panel } from "./a
 import { STEPS, amount, compareBill, costText, isDue, nextText, orderSections, pageText, personText, plural, priceFor, stepOf, stepTimes, stockText, toBuy, totalOf } from "./buyingLogic";
 import { PriceInput } from "./fields";
 import { Low, Tick } from "./parts";
-import { CheckAct, EmergencyAct, HereAct, LowAct, OrderAct, PayAct, StartAct } from "./RoundActs";
+import { CancelCount, CheckAct, EmergencyAct, HereAct, LowAct, OrderAct, PayAct, StartAct } from "./RoundActs";
 import { STEP } from "./stepIcons";
 import { useDraft } from "./useDraft";
 
@@ -274,7 +274,7 @@ export const Round = ({ round, checker }) => {
 				</Work>
 			);
 		return (
-			<Page {...page} right={plural(round.lines.length)} act={<LowAct round={round} />}>
+			<Page {...page} right={plural(round.lines.length)} act={<><LowAct round={round} /><CancelCount round={round} /></>}>
 				<People round={round} onCount={setPerson} />
 			</Page>
 		);

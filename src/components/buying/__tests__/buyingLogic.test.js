@@ -205,6 +205,9 @@ describe("an order's five steps", () => {
 describe("closed days on a vendor", () => {
 	const v = { next_order: "2027-01-16", order_at: "09:00", count_on: "2027-01-15", count_usual: "2027-01-15", skipped: null };
 	it("nothing extra on normal days", () => expect(nextText(v)).not.toContain("closed"));
+	it("a cancelled count: says so, not when it would be counted", () => {
+		expect(nextText({ ...v, count_closed: true, count_on: "2027-01-16" }).split("\n").slice(1)).toEqual(["Its count is closed"]);
+	});
 	it("says which order is skipped and where the count went", () => {
 		expect(nextText({ ...v, skipped: "2027-01-13" }).split("\n")[1]).toBe("Wed 13 Jan skipped, the shop is closed");
 		expect(nextText({ ...v, count_on: "2027-01-14" }).split("\n")[1]).toBe("Counted Thu 14 Jan, the shop is closed the day before");

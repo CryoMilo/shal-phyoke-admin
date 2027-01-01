@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { addDays } from "date-fns";
 import { Check, Copy, Volume2 } from "lucide-react";
-import { useAddEmergency, useEmergency, useIsHere, usePayRound, useStartCount } from "../../queries/buying";
+import { useAddEmergency, useCancelCount, useEmergency, useIsHere, usePayRound, useStartCount } from "../../queries/buying";
 import { copyText } from "../../utils/clipboard";
 import { toBangkokDateString } from "../../utils/dateUtils";
 import { askFirst } from "../../utils/askFirst";
@@ -234,17 +234,31 @@ export const LowAct = ({ round }) => {
 	);
 };
 
+// Stops a count that is still open. Starting it again begins from nothing.
+export const CancelCount = ({ round }) => {
+	const cancel = useCancelCount();
+	const onCancel = async () =>
+		(await askFirst({ title: `Stop the ${round.vendor} count?`, message: "It leaves the staff's lists, and what they counted is not used.", action: "Stop count" })) && cancel.mutate(round.id);
+	return (
+		<button type="button" disabled={cancel.isPending} onClick={onCancel} className="press mt-4 min-h-11 text-[15px] text-error-content underline underline-offset-4">
+			Cancel this count
+		</button>
+	);
+};
+
 // nobody: how many of its items have no one to count them, which keeps the count from opening by itself.
 export const StartAct = ({ vendor, nobody, disabled }) => {
 	const start = useStartCount();
 	const sub = nobody
 		? "Counting can't open by itself until every item has someone to count it. Choose them in Assign."
-		: vendor.next_order
-			? "Counting opens by itself before the next order day. You can also start it now."
-			: "It has no order day, so staff only count when you start it.";
+		: vendor.count_closed
+			? "This count won't open again by itself. You can start it again."
+			: vendor.next_order
+				? "Counting opens by itself before the next order day. You can also start it now."
+				: "It has no order day, so staff only count when you start it.";
 	return (
 		<div>
-			<Title sub={sub}>{vendor.next_order ? "Need it sooner?" : "Need something?"}</Title>
+			<Title sub={sub}>{vendor.count_closed ? "Need it after all?" : vendor.next_order ? "Need it sooner?" : "Need something?"}</Title>
 			<Button className="mt-5 w-full" loading={start.isPending} disabled={disabled} onClick={() => start.mutate(vendor.id)}>
 				Start count now
 			</Button>
