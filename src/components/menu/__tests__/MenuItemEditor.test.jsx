@@ -4,6 +4,7 @@ import { render, screen, fireEvent, cleanup, waitFor, act } from "@testing-libra
 import { useFormContext } from "react-hook-form";
 import MenuItemEditor from "../MenuItemEditor";
 import { useMenuItemEditor } from "../useMenuItemEditor";
+import { answer, useQuestion } from "../../../utils/askFirst";
 
 const { state, navigate, update, create, removeImage, saveSteps, setStock, toastError } = vi.hoisted(() => ({
 	state: { itemId: "m1", kind: undefined, outlet: null, blocker: null, menu: null },
@@ -118,14 +119,19 @@ describe("MenuItemEditor", () => {
 		expect(screen.getByLabelText("English name").value).toBe("Fish soup");
 	});
 
-	it("blocks leaving with unsaved edits, but not a hop to its own page", () => {
+	it("blocks leaving with unsaved edits, but not a hop to its own page", async () => {
 		state.outlet = <NameField />;
 		render(<MenuItemEditor />);
 		fireEvent.change(screen.getByLabelText("English name"), { target: { value: "Fish soup" } });
-		const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
 		expect(state.blocker.shouldBlockFn({ next: { pathname: "/regular-menu/m1/extras" } })).toBe(false);
-		expect(state.blocker.shouldBlockFn({ next: { pathname: "/orders" } })).toBe(true);
-		expect(confirm).toHaveBeenCalledWith("Discard changes?");
+		const leave = (yes) => {
+			const blocked = state.blocker.shouldBlockFn({ next: { pathname: "/orders" } });
+			expect(useQuestion.getState().question).toMatchObject({ title: "Discard changes?", action: "Discard" });
+			answer(yes);
+			return blocked;
+		};
+		expect(await leave(false)).toBe(true);
+		expect(await leave(true)).toBe(false);
 	});
 
 	it("saves the draft, removes a replaced photo after the save, then returns to the list", async () => {

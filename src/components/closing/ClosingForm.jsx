@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useSaveClosing } from "../../queries/closing";
 import { showToast } from "../../utils/toastUtils";
+import { askFirst } from "../../utils/askFirst";
 import { Button } from "../ui/Button";
 import { Segmented } from "../ui/Segmented";
 import { STATES, amountOf, dayLabel, draftOf, fractionOf, isPot, linesOf, missing, savedLine, withFraction } from "./closingLogic";
@@ -15,6 +16,8 @@ const CHOICES = [
 ];
 
 // onPot: opens the pot, for items counted in pots.
+const askDiscard = () => askFirst({ title: "Discard changes?", message: "What you typed in this report is not saved.", action: "Discard" });
+
 const FillRow = ({ item, line, onChange, onPot, typing, onType, rowRef }) => {
 	const pick = (state) => {
 		if (!isPot(item)) return onChange({ ...line, state });
@@ -114,7 +117,7 @@ const ClosingForm = ({ sheet, queryDay, refetch, onDone }) => {
 		if (!dirty) load(report);
 	}
 
-	useBlocker({ shouldBlockFn: () => dirty && !window.confirm("Discard changes?"), enableBeforeUnload: () => dirty });
+	useBlocker({ shouldBlockFn: () => dirty && askDiscard().then((yes) => !yes), enableBeforeUnload: () => dirty });
 
 	const open = missing(items, draft);
 	const goTo = (item, message) => {
@@ -135,8 +138,8 @@ const ClosingForm = ({ sheet, queryDay, refetch, onDone }) => {
 			if (now?.day === day && now.report?.saved_at !== base?.saved_at) load(now.report);
 		}
 	};
-	const cancel = () => {
-		if (!dirty || window.confirm("Discard changes?")) onDone();
+	const cancel = async () => {
+		if (!dirty || (await askDiscard())) onDone();
 	};
 
 	return (

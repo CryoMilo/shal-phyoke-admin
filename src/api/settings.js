@@ -1,6 +1,7 @@
 import { supabase } from "../services/supabase";
 import { run } from "./client";
 import { DEFAULT_OPENING_DAYS } from "../constants";
+import { toBangkokDateString } from "../utils/dateUtils";
 
 export const DEFAULT_PERMISSIONS = {
 	admin: [
@@ -84,3 +85,8 @@ export const saveScheduled = ({ id, bot, chat, text, date, time }) => {
 	return run(id ? supabase.from("telegram_scheduled").update(row).eq("id", id) : supabase.from("telegram_scheduled").insert(row));
 };
 export const cancelScheduled = (id) => run(supabase.from("telegram_scheduled").delete().eq("id", id));
+
+// Settings › Closed days: [{ id, from_day, to_day, why }], the ones over now left out.
+export const listClosedDays = () => run(supabase.from("closed_days").select("id, from_day, to_day, why").gte("to_day", toBangkokDateString(new Date())).order("from_day"));
+export const addClosedDays = (row) => run(supabase.from("closed_days").insert(row));
+export const removeClosedDays = (id) => run(supabase.from("closed_days").delete().eq("id", id));

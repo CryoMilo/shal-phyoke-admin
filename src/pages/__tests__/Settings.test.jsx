@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const q = vi.hoisted(() => ({ access: null, save: vi.fn(() => Promise.resolve()) }));
 vi.mock("../../queries/settings", () => ({
+	useClosedDays: () => ({ data: [] }),
 	useStaffAccess: () => ({ data: q.access, isPending: !q.access }),
 	useSaveStaffAccess: () => ({ mutateAsync: q.save, isPending: false }),
 	useTelegramSettings: () => ({ data: {} }),

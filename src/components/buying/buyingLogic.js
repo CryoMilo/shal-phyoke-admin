@@ -1,5 +1,7 @@
 import { formatBangkokTime, toBangkokDateString } from "../../utils/dateUtils";
-import { amountIn, unitIn } from "../../../supabase/functions/telegram/units.ts";
+import { DAYS_MY, MONTHS_MY, dayLabel } from "../../utils/closedDays";
+import { formatBaht } from "../../utils/money";
+import { amountIn, unitIn } from "./units";
 
 // How a count is saved ("out") and what staff read.
 export const WORDS = { out: "ကုန်", low: "နည်း", have: "ရှိ" };
@@ -91,15 +93,33 @@ export const shareEvenly = (items, people) => {
 };
 
 export const blankItem = (vendor, position) => ({
-	name_my: "", name_en: "", name_th: "", vendor_id: vendor, employee_id: null, place: "", unit: "pack", buy_unit: null, pack_size: 1, kind: "steps", target: 1, usual_qty: 1, parts: null, emergency: false, position,
+	name_my: "", name_en: "", name_th: "", price: null, vendor_id: vendor, employee_id: null, place: "", unit: "pack", buy_unit: null, pack_size: 1, kind: "steps", target: 1, usual_qty: 1, parts: null, emergency: false, position,
 });
+
+// ── Prices: for one of what is bought ──
+const cents = (n) => Math.round(n * 100) / 100;
+export const priceFor = (price, unit) => (Number(price) ? `${formatBaht(price)} for ${amountIn(1, unit, "en")}` : "No price yet");
+// What one line costs, or "" without a price.
+export const costText = (qty, price) => (Number(price) ? formatBaht(qty * price) : "");
+// lines: [{ qty, price }]. none: how many have no price, so the total is not all of it.
+export const totalOf = (lines) => {
+	const some = lines.filter((l) => l.qty > 0);
+	return { total: cents(some.reduce((sum, l) => sum + l.qty * (Number(l.price) || 0), 0)), none: some.filter((l) => !Number(l.price)).length };
+};
+// The bill against the saved prices. changed: how many prices were corrected.
+export const compareBill = (paid, { total, none }, changed = 0) => {
+	const gap = cents(Number(paid) - total);
+	const size = formatBaht(Math.abs(gap));
+	if (!Number(paid)) return { title: "Type what you paid", text: "It is compared with the prices you saved.", short: "Type the total" };
+	if (none && gap >= 0) return { title: `${size} left`, text: `For ${plural(none)} without a price.`, short: `${size} left` };
+	if (!gap) return { tone: "same", title: "It matches", text: changed ? `${plural(changed, "new price")} will be saved.` : "No price has changed.", short: "It matches" };
+	const title = `${size} ${gap > 0 ? "more" : "less"}`;
+	return { tone: gap > 0 ? "more" : "less", title, text: "Look on the bill for the price that changed.", short: title };
+};
 
 // ── Days, in Bangkok ──
 const key = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : toBangkokDateString(d));
 const inDays = (d, now) => Math.round((Date.parse(key(d)) - Date.parse(toBangkokDateString(now))) / 86_400_000);
-// Written out: browsers often have no Burmese dates and fall back to English.
-const DAYS_MY = ["တနင်္ဂနွေ", "တနင်္လာ", "အင်္ဂါ", "ဗုဒ္ဓဟူး", "ကြာသပတေး", "သောကြာ", "စနေ"];
-const MONTHS_MY = ["ဇန်နဝါရီ", "ဖေဖော်ဝါရီ", "မတ်", "ဧပြီ", "မေ", "ဇွန်", "ဇူလိုင်", "ဩဂုတ်", "စက်တင်ဘာ", "အောက်တိုဘာ", "နိုဝင်ဘာ", "ဒီဇင်ဘာ"];
 export const dayText = (d, now = new Date(), lang = "en") => {
 	const days = inDays(d, now);
 	const near = days > 0 && days < 7;
@@ -121,7 +141,16 @@ export const hereText = (r) => `Here since ${whenText(r.here_at).replace(/^today
 export const checkerText = (r) => r.checker ?? "Nobody. Check it yourself";
 // What print-bridge can play when a delivery is here (VENDOR_SOUNDS there). A new recording needs a line in both.
 export const SOUNDS = [["makro", "Makro"], ["myanmar_zayy", "Myanmar Zayy"], ["veg", "Veg"], ["packaging", "Packaging"], ["rice_noodles", "Rice noodles"], ["any_delivery", "Any delivery"]];
-export const nextText = (v) => (v.next_order ? `Next order ${dayText(v.next_order)} ${v.order_at}` : "No order day");
+// What a closed day changes, each on its own line: an order left out before the next one, and a count on another day.
+const closedLines = (v) => {
+	const moved = v.count_usual && v.count_on !== v.count_usual;
+	const dayBefore = moved && Date.parse(v.next_order) - Date.parse(v.count_usual) === 86_400_000;
+	return [
+		v.skipped && `${dayLabel(v.skipped)} skipped, the shop is closed`,
+		moved && `Counted ${dayLabel(v.count_on)}${v.count_on > v.count_usual ? " morning" : ""}, the shop is closed ${dayBefore ? "the day before" : `on ${dayLabel(v.count_usual)}`}`,
+	].filter(Boolean);
+};
+export const nextText = (v) => (v.next_order ? [`Next order ${dayText(v.next_order)} ${v.order_at}`, ...closedLines(v)].join("\n") : "No order day");
 
 
 // ── An order's five steps, for admins ──

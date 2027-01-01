@@ -4,11 +4,13 @@ import { Check, Copy, Volume2 } from "lucide-react";
 import { useAddEmergency, useEmergency, useIsHere, usePayRound, useStartCount } from "../../queries/buying";
 import { copyText } from "../../utils/clipboard";
 import { toBangkokDateString } from "../../utils/dateUtils";
+import { askFirst } from "../../utils/askFirst";
+import { formatBaht } from "../../utils/money";
 import { Button } from "../ui/Button";
 import { DatePicker } from "../ui/DatePicker";
 import { TimeField } from "../ui/PickerFields";
 import { Segmented } from "../ui/Segmented";
-import { cleanNumber, hereText, messageFor, stockText } from "./buyingLogic";
+import { cleanNumber, hereText, messageFor, plural, stockText, totalOf } from "./buyingLogic";
 import { Soft } from "./adminParts";
 import { Low } from "./parts";
 import { PickSheet } from "./PickSheet";
@@ -75,9 +77,17 @@ export const OrderAct = ({ round, list, onOrder, ordering, onClose, closing }) =
 	const done = list.filter((l) => l.done).length;
 	const rest = list.length - done;
 	const date = day === "other" ? other : addDays(new Date(), day === "tomorrow" ? 1 : 0);
+	const { total, none } = totalOf(list);
 	const ready = date && list.some((l) => l.qty > 0 && (message || l.done));
 	return (
 		<div className="space-y-6">
+			{total > 0 && (
+				<div className="text-[15px] text-muted">
+					<p>About</p>
+					<p className="text-[32px] font-semibold leading-tight tabular-nums text-base-content">{formatBaht(total)}</p>
+					<p className="mt-1">From the last prices you saved.{none > 0 && ` ${plural(none)} without a price ${none === 1 ? "is" : "are"} not in it.`}</p>
+				</div>
+			)}
 			{message ? (
 				<Message vendor={round.vendor} text={text} copied={copied} onCopied={setCopied} />
 			) : (
@@ -100,7 +110,7 @@ export const OrderAct = ({ round, list, onOrder, ordering, onClose, closing }) =
 				<button
 					type="button"
 					disabled={closing}
-					onClick={() => window.confirm(`Close ${round.vendor} without ordering? The counts are not used.`) && onClose()}
+					onClick={async () => (await askFirst({ title: `Close ${round.vendor} without ordering?`, message: "The counts are not used.", action: "Close order" })) && onClose()}
 					className="press mx-auto mt-2 flex min-h-11 items-center px-3 text-[15px] text-muted underline underline-offset-4">
 					Close without ordering
 				</button>
@@ -109,14 +119,15 @@ export const OrderAct = ({ round, list, onOrder, ordering, onClose, closing }) =
 	);
 };
 
+const TONES = { more: "bg-error/15 text-error-content", same: "bg-success/20 text-success-content" };
 const HOW = [
 	{ value: "paid", label: "Paid" },
 	{ value: "later", label: "Pay later" },
 	{ value: "drawer", label: "From drawer" },
 ];
 
-export const PayAct = ({ round }) => {
-	const [typed, setTyped] = useState("");
+// typed: the amount. bill: what the prices say about it. prices: the corrected ones. footer: places the Save button, in reach of the thumb on small screens.
+export const PayAct = ({ round, typed, setTyped, total, bill, prices, onPaid, footer = (save) => save }) => {
 	const [how, setHow] = useState("paid");
 	const [due, setDue] = useState(null);
 	const pay = usePayRound();
@@ -142,12 +153,22 @@ export const PayAct = ({ round }) => {
 			</label>
 			<Segmented value={how} onChange={setHow} options={HOW} />
 			{how === "later" && <DatePicker variant="field" label="Due date" value={due} onChange={setDue} minDate={new Date()} className="mt-4 !mb-0" />}
+			<p className="mt-4 flex items-baseline justify-between gap-3 text-base">
+				<span className="text-muted">Should be</span>
+				<b className="font-semibold tabular-nums">{formatBaht(total)}</b>
+			</p>
+			<div role="status" className={`mt-3 rounded-field px-4 py-3.5 text-[15px] ${TONES[bill.tone] ?? "bg-base-200"}`}>
+				<b className="block text-xl font-semibold leading-snug tabular-nums">{bill.title}</b>
+				{bill.text}
+			</div>
 			<p className="mt-4 text-[15px] leading-relaxed text-muted">
 				{how === "drawer" ? "Already in Daily expenses, so it isn't added to Overheads." : how === "later" ? `${place} as not paid yet.` : `${place}.`}
 			</p>
-			<Button className="mt-6 w-full" disabled={!ready} loading={pay.isPending} onClick={() => pay.mutate({ round: round.id, amount, how, due: how === "later" ? toBangkokDateString(due) : undefined })}>
-				Save
-			</Button>
+			{footer(
+				<Button className="w-full" disabled={!ready} loading={pay.isPending} onClick={() => pay.mutate({ round: round.id, amount, how, due: how === "later" ? toBangkokDateString(due) : undefined, prices }, { onSuccess: onPaid })}>
+					Save
+				</Button>,
+			)}
 		</div>
 	);
 };

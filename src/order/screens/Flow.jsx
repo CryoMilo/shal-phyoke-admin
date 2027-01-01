@@ -903,7 +903,8 @@ export function Cancelled({ t, reason, byClock, onMenu }) {
 	);
 }
 
-export function Notice({ t, kind, reopen, onBrowse, onRetry }) {
+// closed: a line for a day the shop is closed, instead of its usual hours.
+export function Notice({ t, kind, reopen, closed, onBrowse, onRetry }) {
 	const icon = { closed: "moon", paused: "hour", in_chat: "chat", expired: "clock", error: "alert" }[kind];
 	return (
 		<main className="notice" aria-live="polite">
@@ -914,7 +915,7 @@ export function Notice({ t, kind, reopen, onBrowse, onRetry }) {
 			{kind === "paused" ? (
 				<p className="mm">{reopen ? t("paused_at", { t: reopen }) : t("paused_soon")}</p>
 			) : (
-				kind !== "error" && <p className="mm">{t(`${kind}_sub`)}</p>
+				kind !== "error" && <p className="mm">{(kind === "closed" && closed) || t(`${kind}_sub`)}</p>
 			)}
 			{(kind === "closed" || kind === "paused") && (
 				<button className="ghost mm" onClick={onBrowse}>

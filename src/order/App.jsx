@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { act, listenOrder, readHistory, readMark, readMenu, readState, uploadSlip } from "../api/orderPage";
 import { useLang } from "./i18n";
 import { cartExtras, cartLine, cartOver, dropOne, oldName, opensSheet, reorderLines, reopenAt, restoresCart, soldOutMarks, watches, bkkTime, categories, isOpen, partOf, remindIn, screenFor, toPageLines, visibleItems, resendOf, withSets } from "./logic";
+import { closedNow, reopenLine } from "../utils/closedDays";
 import { Nav } from "./components/Nav";
 import { DishSheet } from "./components/DishSheet";
 import { CartBar, Category, Home } from "./screens/Menu";
@@ -459,7 +460,7 @@ export default function App({ token }) {
 
 	let body;
 	if (screen === "expired" || screen === "in_chat" || screen === "closed" || screen === "paused")
-		body = <Notice t={t} kind={screen} reopen={reopenAt(menu?.pause)} onBrowse={() => patch({ browse: true, screen: "home" })} />;
+		body = <Notice t={t} kind={screen} reopen={reopenAt(menu?.pause)} closed={closedNow(menu, now) && reopenLine(menu.closed.reopen, menu.hours, lang)} onBrowse={() => patch({ browse: true, screen: "home" })} />;
 	else if (screen === "home")
 		body = <Home t={t} lang={lang} items={items} cats={cats} picks={picks} stamps={state?.stamps} open={open} part={part} browse={local.browse && !open} home={menu?.home} onCategory={(c) => go("category", { cat: c })} onCoupons={() => go("coupons")} onAbout={() => go("about")} onPrivacy={() => go("privacy")} />;
 	else if (screen === "about") body = <AboutPillow t={t} />;

@@ -1,8 +1,8 @@
 // What each bot says (docs/overhaul/2026-12-15-telegram-alerts-design.md). Pure: no Deno or network, so vitest tests it.
 // Latte = Bolt (a delivery with a ride link), Cocoa = in-house delivery, Mint = money, Wobble = trouble.
 // The wording lives in templates.ts (editable in Settings); this file picks the message and fills its blanks.
+import { dateMy } from "../../../src/utils/closedDays.js";
 import { BOLD_LINE, type Bot, type Chat, type TelegramSettings, groupOf, isOn, render, template, textFor, unknownBlanks } from "./templates.ts";
-import { amountIn } from "./units.ts";
 
 export type { Bot };
 export type Outgoing = { bot: Bot; chat: Chat; text: string; photo?: string; button?: { text: string; url: string } };
@@ -141,7 +141,7 @@ const pick = (kind: string, o: Row, x: Row): { key: string; values: Record<strin
 			return { key: left.left ? "closing_stock" : "closing_stock_none", values: { day: dayName(x.day), by: str(x.by), ...left, ...part("out"), ...part("none") } };
 		}
 		case "buy_emergency":
-			return { key: kind, values: { items: ((x.lines ?? []) as Row[]).map((l) => `${str(l.name)} - ${amountIn(Number(l.qty), str(l.unit), "my")}`).join("\n"), by: str(x.by) } };
+			return { key: kind, values: { items: ((x.lines ?? []) as Row[]).map((l) => `${str(l.name)} - ${`${Number(l.qty)} ${str(l.unit)}`}`).join("\n"), by: str(x.by) } };
 		case "buy_ready":
 			return { key: kind, values: { vendor: str(x.vendor), people: str(x.people), items: str(x.items) } };
 		case "buy_missing": {
@@ -150,7 +150,7 @@ const pick = (kind: string, o: Row, x: Row): { key: string; values: Record<strin
 				const rows = ((x.lines ?? []) as Row[]).filter(on).map(line);
 				return rows.length ? [head, ...rows].join("\n") : "";
 			};
-			const amount = (l: Row, n: unknown) => amountIn(Number(n), str(l.unit), "my");
+			const amount = (l: Row, n: unknown) => `${Number(n)} ${str(l.unit)}`;
 			return {
 				key: kind,
 				values: {
@@ -161,6 +161,8 @@ const pick = (kind: string, o: Row, x: Row): { key: string; values: Record<strin
 				},
 			};
 		}
+		case "buy_closed":
+			return { key: kind, values: { orders: ((x.lines ?? []) as Row[]).map((l) => `${str(l.vendor)} - ${dateMy(str(l.on))}`).join("\n") } };
 		case "buy_count":
 			return { key: kind, values: { vendor: str(x.vendor), when: x.count_by ? `${clock(x.count_by)} မတိုင်ခင်` : "အခု" } };
 		case "buy_emergency_open":

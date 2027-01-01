@@ -17,6 +17,8 @@ vi.mock("@tanstack/react-router", () => ({
 	Link: ({ to, params, children, ...p }) => <a href={Object.entries(params ?? {}).reduce((s, [k, v]) => s.replace(`$${k}`, v), to)} {...p}>{children}</a>,
 	useNavigate: () => h.go, useParams: () => h.params, useLocation: () => ({ pathname: h.path }),
 }));
+import { setUnits } from "../../components/buying/units";
+import { SOME_UNITS } from "../../components/buying/__tests__/someUnits";
 import Stock from "../Stock";
 import { CountPage } from "../../components/buying/CountPage";
 import { ComingPage, StaffArrivalPage } from "../../components/buying/ArrivalPage";
@@ -25,6 +27,7 @@ import { VolunteerPage } from "../../components/buying/VolunteerPage";
 import { TaskCards } from "../../components/buying/TaskCards";
 import { useLanguage } from "../../i18n/language";
 
+setUnits(SOME_UNITS);
 const line = (x) => ({ item: x.my, en: x.my, unit: "kg", kind: "num", target: 10, parts: null, place: "Fridge", left_parts: null, counted: false, buy: false, helping: false, person: "p1", from_name: "Su Su", ...x });
 const person = (x) => ({ items: 2, open: 2, free: 2, done: false, off: false, gone: false, helpers: [], mine: false, ...x });
 const button = (name) => screen.getByRole("button", { name });
@@ -143,7 +146,7 @@ describe("On the way", () => {
 		render(<ComingPage />);
 		expect(screen.getByText("Arrives Wed 7 Jan, 10:00")).toBeTruthy();
 		expect(screen.getByText("Noodle")).toBeTruthy();
-		expect(screen.getByText("3 packs")).toBeTruthy();
+		expect(screen.getByText("3 bags")).toBeTruthy();
 		expect(screen.queryAllByRole("button")).toHaveLength(0);
 		expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
 	});
@@ -227,7 +230,7 @@ describe("My items and the line on every page", () => {
 		expect(links()).toEqual(["/stock/count/r1", "/stock/arrival/r1", "/stock/volunteer", "/stock/coming/r9"]);
 		expect(screen.getByRole("heading", { name: "Coming deliveries" })).toBeTruthy();
 		expect(screen.getByText("Arrives Wed 7 Jan, 10:00. 1 item")).toBeTruthy();
-		for (const text of ["12 kg", "Not counted yet", "1 pack", "Packaging"]) expect(screen.getByText(text)).toBeTruthy();
+		for (const text of ["12 kg", "Not counted yet", "1 bag", "Packaging"]) expect(screen.getByText(text)).toBeTruthy();
 		fireEvent.click(button("Volunteer for others"));
 		expect(h.go).toHaveBeenCalledWith({ to: "/stock/volunteer" });
 	});

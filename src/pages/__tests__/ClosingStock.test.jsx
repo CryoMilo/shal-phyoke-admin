@@ -18,6 +18,7 @@ const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock("../../utils/toastUtils", () => ({ showToast: toast }));
 import ClosingStock from "../ClosingStock";
 import { shopDay } from "../../components/closing/closingLogic";
+vi.mock("../../utils/askFirst", () => ({ askFirst: async () => true }));
 
 const items = [{ id: "a", name: "Drum", unit: "", app: 3 }, { id: "b", name: "Onion", unit: "kg", app: null }];
 const lines = [{ id: "a", state: "left", amount: "11", unit: "", app: 3 }, { id: "b", state: "out", amount: null, unit: "kg", app: null }];
@@ -234,9 +235,9 @@ describe("Closing stock for admins", () => {
 		expect(h.saveItems.mock.calls[2][0]).toEqual([{ name: "Rice", unit: "", stock_kind: null, stock_id: null, position: 3 }]);
 		await waitFor(() => expect(screen.queryByText("Add item")).toBeNull());
 
-		window.confirm = () => true;
 		fireEvent.click(screen.getByText("Onion"));
 		fireEvent.click(button("Remove"));
+		await waitFor(() => expect(h.saveItems).toHaveBeenCalledTimes(4));
 		expect(h.saveItems.mock.calls[3][0][0]).toMatchObject({ id: "b", removed_at: expect.any(String) });
 	});
 });

@@ -177,6 +177,7 @@ describe("takingOrders", () => {
 		expect(takingOrders({ pillow_on: true, hours: null }, at("21:30"))).toBe(false);
 		expect(takingOrders({ pillow_on: true, hours: null }, sunday)).toBe(false);
 	});
+	it("not on a closed day", () => expect(takingOrders({ pillow_on: true, hours: null, closed: { from: "2026-12-21", reopen: "2026-12-22" } }, at("12:00"))).toBe(false));
 	it("uses the hours saved in Settings and Pillow's switch", () => {
 		expect(takingOrders({ pillow_on: true, hours: { 1: { to: "20:00" } } }, at("20:30"))).toBe(false);
 		expect(takingOrders({ pillow_on: false, hours: null }, at("12:00"))).toBe(false);
@@ -354,6 +355,11 @@ describe("customerPlan", () => {
 	it("Thai pings admins even outside hours", () => expect(customerPlan({ enabled: true, open: false, thai: true })).toBe("thai"));
 	it("greets when on and open", () => expect(customerPlan({ enabled: true, open: true, thai: false })).toBe("greet"));
 	it("silent when off", () => expect(customerPlan({ enabled: false, open: true, thai: true })).toBe("silent"));
+	it("says closed on a closed day, whatever the hour", () => expect(customerPlan({ enabled: true, open: false, thai: false, closed: true })).toBe("closed"));
+	it("Thai pings admins on a closed day too, and off stays silent", () => {
+		expect(customerPlan({ enabled: true, open: true, thai: true, closed: true })).toBe("thai");
+		expect(customerPlan({ enabled: false, open: true, thai: false, closed: true })).toBe("silent");
+	});
 	it("silent outside hours", () => expect(customerPlan({ enabled: true, open: false, thai: false })).toBe("silent"));
 });
 

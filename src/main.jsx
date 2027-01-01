@@ -6,6 +6,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { queryClient, persistOptions } from "./queries/client";
 import { ToastContainer } from "./components/common/ToastContainer";
+import { ConfirmBox } from "./components/ui/ConfirmBox";
 import "./index.css";
 
 // Standalone Detection
@@ -58,6 +59,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
 			<AuthProvider>
 				<RouterProvider router={router} />
 				<ToastContainer />
+				<ConfirmBox />
 			</AuthProvider>
 		</PersistQueryClientProvider>
 	</React.StrictMode>

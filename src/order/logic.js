@@ -1,6 +1,7 @@
 // The order page's rules, kept out of the screens so they can be tested.
 // Prices here are for showing only: the database quote (quote_lines) is what the customer pays.
 import { waitMin } from "../utils/waitingTimeUtils";
+import { closedNow } from "../utils/closedDays.js";
 import { hoursOf, isAnswering } from "../utils/pillowHours.js";
 import { setStock } from "../utils/setStock.js";
 
@@ -81,7 +82,7 @@ export const watches = (screen, state) =>
 export const payLeft = (draft, now = new Date()) =>
 	draft?.stage_at ? Math.max(0, Math.ceil((Date.parse(draft.stage_at) + 30 * 60_000 - now.getTime()) / 60_000)) : null;
 
-export const isOpen = (menu, now = new Date()) => menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
+export const isOpen = (menu, now = new Date()) => menu.pillow_on !== false && !closedNow(menu, now) && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined }));
 
 // Bangkok is UTC+7 all year.
 export const bkkTime = (d) => new Date(new Date(d).getTime() + 7 * 3600_000).toISOString().slice(11, 16);
