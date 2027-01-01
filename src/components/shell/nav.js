@@ -23,7 +23,7 @@ export const NAV_GROUPS = [
 			{ name: "Quick notes", path: "/quick-note-settings", icon: Settings2 },
 			{ name: "Closing stock", path: "/closing-stock", icon: ClipboardList },
 			{ name: "My items", path: "/stock", icon: PackageCheck },
-			{ name: "Buying", path: "/buying", icon: Truck },
+			{ name: "Procurement", path: "/buying", icon: Truck },
 		],
 	},
 	{

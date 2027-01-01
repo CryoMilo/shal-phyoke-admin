@@ -219,8 +219,8 @@ export const GROUPS: Group[] = [
 	{ key: "printer", label: "Printer down · back", sub: "", bot: "wobble", chats: ["admin", "staff"], keys: ["printer_down", "printer_back"] },
 	{ key: "late", label: "Delivery late · nudge", sub: "", bot: "wobble", chats: ["admin", "staff"], keys: ["late", "late_nudge"] },
 	{ key: "closing_stock", label: "Closing stock report", sub: "when saved", bot: "wobble", chats: ["staff"], isNew: true, keys: ["closing_stock", "closing_stock_none"] },
-	{ key: "buying", label: "Buying: ready · emergency · missing", sub: "3 messages", bot: "mint", chats: ["admin"], isNew: true, keys: ["buy_ready", "buy_emergency", "buy_missing"] },
-	{ key: "buying_staff", label: "Buying: count due · something ran out", sub: "2 messages", bot: "wobble", chats: ["staff"], isNew: true, keys: ["buy_count", "buy_emergency_open"] },
+	{ key: "buying", label: "Procurement: ready · emergency · missing", sub: "3 messages", bot: "mint", chats: ["admin"], isNew: true, keys: ["buy_ready", "buy_emergency", "buy_missing"] },
+	{ key: "buying_staff", label: "Procurement: count due · something ran out", sub: "2 messages", bot: "wobble", chats: ["staff"], isNew: true, keys: ["buy_count", "buy_emergency_open"] },
 ];
 
 export const BOT_NAMES: Record<Bot, string> = { latte: "Latte", cocoa: "Cocoa", mint: "Mint", wobble: "Wobble" };

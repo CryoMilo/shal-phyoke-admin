@@ -12,7 +12,7 @@ import { VendorsTab } from "../components/buying/VendorsTab";
 
 const ASSIGN = "/buying/assign";
 const TABS = [
-	{ value: "/buying", label: "Buying" },
+	{ value: "/buying", label: "Procurement" },
 	{ value: "/buying/items", label: "Items" },
 	{ value: ASSIGN, label: "Assign" },
 	{ value: "/buying/vendors", label: "Vendors" },
@@ -27,7 +27,7 @@ const Tabs = ({ className = "" }) => {
 };
 const spaced = <Tabs className="mb-5 lg:mb-6" />;
 
-// Buying (approved mockup, 2026-12-30-buying-admin-redesign): the tabs, over the page the address names. Admins only.
+// Procurement (approved mockup, 2026-12-30-buying-admin-redesign; its address and code keep the name buying): the tabs, over the page the address names. Admins only.
 // data-grey: the shell's background turns grey, so the white panels stand out.
 const Buying = () => {
 	const { pathname } = useLocation();
