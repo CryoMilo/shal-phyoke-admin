@@ -1,7 +1,7 @@
 -- Buying system: when a count opens, who can volunteer, and the speaker.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(52);
 
 insert into auth.users (id, email) values ('bd000000-0000-0000-0000-000000000001', 'b1@local.test'), ('bd000000-0000-0000-0000-000000000009', 'bboss@local.test');
 insert into public.employees (id, name, phone, salary, is_active)
@@ -143,5 +143,25 @@ set local role authenticated;
 select pg_temp.who(7);
 select throws_ok($$select public.buy_save_count(pg_temp.r('Zz Shop'), pg_temp.cnt(7, '5'))$$, '42501', null, 'an item nobody has is not open to a login without an employee');
 reset role;
+-- Cancelling a count that is still open.
+delete from public.buy_rounds;
+insert into public.buy_rounds (vendor_id, order_on, count_by) select id, public.buy_next_order(id, now()), now() + interval '3 hours' from public.buy_vendors where name = 'Zz Shop';
+create function pg_temp.shut() returns text language sql security definer as $$ select v ->> 'count_closed' from jsonb_array_elements(public.buy_board() -> 'vendors') v where v ->> 'name' = 'Zz Shop' $$;
+grant execute on function pg_temp.shut() to authenticated;
+set local role authenticated;
+select pg_temp.who(1);
+select throws_ok($$select public.buy_close(pg_temp.r('Zz Shop'))$$, '42501', null, 'staff cannot cancel a count');
+select pg_temp.who(9, 'admin');
+select is(pg_temp.shut(), 'false', 'open: not closed');
+select lives_ok($$select public.buy_close(pg_temp.r('Zz Shop'))$$, 'an admin can');
+select is(pg_temp.shut(), 'true', 'the board says so');
+select lives_ok($$select public.buy_start((select id from public.buy_vendors where name = 'Zz Shop'))$$, 'and can start it again');
+reset role;
+-- On its count day, when the minute job would open it.
+delete from public.buy_rounds;
+select public.buy_tick(pg_temp.bkk('2027-01-05 07:00'));
+update public.buy_rounds set state = 'skipped';
+select public.buy_tick(pg_temp.bkk('2027-01-05 20:00'));
+select is((select string_agg(r.state, ',') from public.buy_rounds r join public.buy_vendors v on v.id = r.vendor_id where v.name = 'Zz Shop'), 'skipped', 'a cancelled count does not open again by itself');
 select * from finish();
 rollback;

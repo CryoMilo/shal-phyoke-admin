@@ -9,7 +9,7 @@ const { h, write } = vi.hoisted(() => {
 vi.mock("../../queries/buying", () => ({
 	useBoard: () => ({ data: h.board, refetch: vi.fn() }), useBuyItems: () => ({ data: h.items, refetch: vi.fn() }), useBuyVendors: () => ({ data: h.vendors, refetch: vi.fn() }),
 	useEmergency: () => ({ data: { id: null, choices: [{ item: "egg", my: "egg", en: "egg", th: "egg", who: "Su Su" }] } }), useAddEmergency: write("ask"), usePassEmergency: write("x"), useEmergencyQty: write("x"), useMine: () => ({}), useGiveBack: write("x"), useSaveCount: write("count"),
-	useStartCount: write("start"), useOrderRound: write("order"), useCloseRound: write("close"), usePayRound: write("pay"), useSaveArrival: write("arrive"),
+	useStartCount: write("start"), useOrderRound: write("order"), useCloseRound: write("close"), useCancelCount: write("close"), usePayRound: write("pay"), useSaveArrival: write("arrive"),
 	useSaveItem: write("saveItem"), useSavePrice: write("savePrice"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"), useIsHere: write("here"), useSetCheckers: write("checkers"),
 }));
 vi.mock("../../queries/employees", () => ({ usePhotoUrls: () => ({ "su.jpg": "https://x/su.jpg" }), useStaffDirectory: () => ({ data: [{ id: "p1", name: "Su Su", is_active: true, photo_path: "su.jpg" }, { id: "p2", name: "Ko Min", is_active: true }, { id: "p3", name: "Gone", is_active: false }] }) }));
@@ -256,6 +256,17 @@ describe("One vendor", () => {
 		expect(h.sure).toHaveBeenCalledWith({ title: "Close Makro without ordering?", message: "The counts are not used.", action: "Close order" });
 		await Promise.resolve();
 		expect(h.close).not.toHaveBeenCalled();
+	});
+	it("a count that is still open can be cancelled, after asking", async () => {
+		h.sure = vi.fn(async () => false);
+		show(round({ state: "counting", people: [who({ id: "p2", name: "Ko Min" })] }));
+		fireEvent.click(button("Cancel this count"));
+		expect(h.sure).toHaveBeenCalledWith({ title: "Stop the Makro count?", message: "It leaves the staff's lists, and what they counted is not used.", action: "Stop count" });
+		await Promise.resolve();
+		expect(h.close).not.toHaveBeenCalled();
+		h.sure = vi.fn(async () => true);
+		fireEvent.click(button("Cancel this count"));
+		await waitFor(() => expect(h.close).toHaveBeenCalledWith("r1"));
 	});
 	it("nothing to buy can be closed", () => {
 		show(round({ lines: [line({ en: "Rice", need: 0 })] }));
