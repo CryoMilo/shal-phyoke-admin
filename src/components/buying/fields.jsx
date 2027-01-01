@@ -1,6 +1,18 @@
+import { cleanNumber } from "./buyingLogic";
+
 // Form rows shared by the item and vendor sheets: the label on the left, the control on the right.
 const rowBox = "flex min-h-14 items-center justify-between gap-3 border-b border-base-200 last:border-0";
 const control = "h-11 rounded-field bg-base-200 px-3 text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary";
+
+// What one costs. marked: it was just changed.
+export const PriceInput = ({ label, value, onChange, marked, ...rest }) => (
+	<label className={`flex h-11 w-[104px] flex-none items-center gap-1 rounded-field border px-2.5 focus-within:border-primary-content ${marked ? "border-primary bg-primary/20" : "border-base-300 bg-base-100"}`}>
+		<span className="text-muted" aria-hidden>
+			฿
+		</span>
+		<input aria-label={label} value={value} onChange={(e) => onChange(cleanNumber(e.target.value, 7) ?? "")} inputMode="decimal" autoComplete="off" className="w-full min-w-0 bg-transparent text-right text-base tabular-nums outline-none" {...rest} />
+	</label>
+);
 
 export const Line = ({ label, sub, children }) => (
 	<label className={rowBox}>

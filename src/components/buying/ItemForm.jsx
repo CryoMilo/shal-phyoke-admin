@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useSaveItem } from "../../queries/buying";
+import { askFirst } from "../../utils/askFirst";
 import { UNITS, unitIn } from "../../../supabase/functions/telegram/units.ts";
 import { Button } from "../ui/Button";
 import { SectionHead } from "./adminParts";
-import { cleanNumber } from "./buyingLogic";
-import { Line, NumberLine, Select, TextLine } from "./fields";
+import { amount, cleanNumber } from "./buyingLogic";
+import { Line, NumberLine, PriceInput, Select, TextLine } from "./fields";
 
 const UNIT_OPTIONS = Object.keys(UNITS).map((u) => [u, unitIn(u, "en", 1)]);
 const KINDS = [
@@ -38,9 +39,9 @@ const UnitSelect = ({ label, value, onChange, first = [] }) => {
 	);
 };
 
-// One item: what it is called, how it is counted and how it is bought.
+// One item: what it is called, how it is counted and how it is bought. A price is for one unit, so a new unit needs a new price.
 export const ItemForm = ({ item, places, vendors, people, onClose }) => {
-	const [f, setF] = useState(() => ({ ...item, pack_size: String(item.pack_size), target: String(item.target), usual_qty: String(item.usual_qty), parts: (item.parts ?? []).join(", ") }));
+	const [f, setF] = useState(() => ({ ...item, pack_size: String(item.pack_size), target: String(item.target), usual_qty: String(item.usual_qty), price: item.price == null ? "" : String(item.price), parts: (item.parts ?? []).join(", ") }));
 	const save = useSaveItem();
 	const set = (x) => setF((old) => ({ ...old, ...x }));
 	const words = f.kind === "words";
@@ -53,12 +54,15 @@ export const ItemForm = ({ item, places, vendors, people, onClose }) => {
 		pack_size: packed && !words ? Number(f.pack_size) : 1,
 		target: Number(f.target),
 		usual_qty: Math.round(Number(f.usual_qty)),
+		price: f.price === "" ? null : Number(f.price),
 		parts: f.kind === "num" && parts.length ? parts : null,
 	};
 	const packOk = !packed || (row.buy_unit && row.pack_size > 0);
-	const ok = NAMES.every(([k]) => row[k]) && row.unit && row.vendor_id && row.employee_id && packOk && (words ? row.usual_qty > 0 : row.target > 0) && (!row.parts || (parts.length > 1 && parts.length < 5));
+	const ok = NAMES.every(([k]) => row[k]) && row.unit && row.vendor_id && row.employee_id && packOk && (row.price == null || row.price > 0) && (words ? row.usual_qty > 0 : row.target > 0) && (!row.parts || (parts.length > 1 && parts.length < 5));
 	const unit = unitIn(row.unit || "unit", "en");
-	const remove = () => window.confirm(`Delete ${item.name_my}? Old orders keep it.`) && save.mutate({ id: item.id, removed_at: new Date().toISOString() }, { onSuccess: onClose });
+	const remove = async () => {
+		if (await askFirst({ title: `Delete ${item.name_my}?`, message: "Old orders keep it.", action: "Delete item" })) save.mutate({ id: item.id, removed_at: new Date().toISOString() }, { onSuccess: onClose });
+	};
 
 	return (
 		<div className="space-y-6">
@@ -77,7 +81,7 @@ export const ItemForm = ({ item, places, vendors, people, onClose }) => {
 						<option key={p} value={p} />
 					))}
 				</datalist>
-				<UnitSelect label="Unit" value={f.unit} onChange={(v) => set({ unit: v })} />
+				<UnitSelect label="Unit" value={f.unit} onChange={(v) => set({ unit: v, ...(!packed && { price: "" }) })} />
 				<Select label="How it's counted" value={f.kind} onChange={(v) => set({ kind: v })} options={KINDS} />
 				{f.kind === "num" && <TextLine label="Counted apart" sub="Like raw, cooked" value={f.parts} onChange={(v) => set({ parts: v })} />}
 				{!words && <NumberLine label="Always keep" value={f.target} onChange={(v) => set({ target: cleanNumber(v) ?? "" })} unit={unit} />}
@@ -85,11 +89,14 @@ export const ItemForm = ({ item, places, vendors, people, onClose }) => {
 			<section>
 				<SectionHead>Buying</SectionHead>
 				<Select label="Vendor" value={f.vendor_id} onChange={(v) => set({ vendor_id: v })} options={vendors.map((v) => [v.id, v.name])} />
-				<UnitSelect label="Bought by" value={f.buy_unit} first={[["same", "The same unit"]]} onChange={(v) => set({ buy_unit: v, pack_size: "" })} />
+				<UnitSelect label="Bought by" value={f.buy_unit} first={[["same", "The same unit"]]} onChange={(v) => set({ buy_unit: v, pack_size: "", price: "" })} />
 				{packed && !words && (
 					<NumberLine label={`${capital(unit)} in 1 ${unitIn(row.buy_unit || "unit", "en", 1)}`} value={f.pack_size} onChange={(v) => set({ pack_size: cleanNumber(v) ?? "" })} unit={unit} />
 				)}
 				{words && <NumberLine label="Buy each time" value={f.usual_qty} onChange={(v) => set({ usual_qty: v.replace(/\D/g, "").slice(0, 3) })} unit={unitIn(row.buy_unit || row.unit, "en")} />}
+				<Line label={`Price for ${amount(1, row.buy_unit || row.unit || "unit")}`}>
+					<PriceInput label="Price" value={f.price} onChange={(v) => set({ price: v })} />
+				</Line>
 				<Line label="Can buy in an emergency">
 					<input type="checkbox" checked={f.emergency} onChange={() => set({ emergency: !f.emergency })} className="toggle toggle-primary flex-none" />
 				</Line>

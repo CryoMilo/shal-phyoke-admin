@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Check, ChevronRight, Plus } from "lucide-react";
 import { useClosingItems, useSaveClosingItems } from "../../queries/closing";
 import { useMenu } from "../../queries/menu";
+import { askFirst } from "../../utils/askFirst";
 import { moveItem } from "../settings/appHome";
 import { SortRows } from "../settings/SortRows";
 import { TopBarAction } from "../shell/TopBarAction";
@@ -85,7 +86,9 @@ const ClosingItems = ({ tabs }) => {
 
 	const put = (rows) => save.mutateAsync(rows).then(() => setEditing(null)).catch(() => {}); // the shared toast says what failed
 	const onSave = (fields) => put([editing.id ? { ...editing, ...fields } : { ...fields, position: Math.max(0, ...(data ?? []).map((i) => i.position)) + 1 }]);
-	const onRemove = () => window.confirm(`Remove ${editing.name}? Old reports keep it.`) && put([{ ...editing, removed_at: new Date().toISOString() }]);
+	const onRemove = async () => {
+		if (await askFirst({ title: `Remove ${editing.name}?`, message: "Old reports keep it.", action: "Remove item" })) put([{ ...editing, removed_at: new Date().toISOString() }]);
+	};
 	const onMove = (from, to) => save.mutate(moveItem(items, from, to).map((i, n) => ({ ...i, position: n + 1 })));
 
 	const add = (
