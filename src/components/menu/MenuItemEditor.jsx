@@ -8,6 +8,7 @@ import { useCreateMenuItem, useMenuItems, useSaveComboSteps, useSetDishStock, us
 import { stepsError } from "../../utils/comboLogic";
 import { showToast } from "../../utils/toastUtils";
 import { removeImageByUrl } from "../../api/storage";
+import { askFirst } from "../../utils/askFirst";
 import { SkeletonRows } from "../ui/Skeleton";
 import { MenuItemEditorContext } from "./useMenuItemEditor";
 import { shouldBlock, toFormValues, toPayload } from "./menuDraft";
@@ -29,7 +30,9 @@ const Editor = ({ item, itemId, combo, items }) => {
 
 	useBlocker({
 		shouldBlockFn: ({ next }) =>
-			!leaving.current && shouldBlock({ dirty, to: next.pathname, itemId }) && !window.confirm("Discard changes?"),
+			!leaving.current &&
+			shouldBlock({ dirty, to: next.pathname, itemId }) &&
+			askFirst({ title: "Discard changes?", message: `What you changed on this ${isCombo ? "combo" : "dish"} is not saved.`, action: "Discard" }).then((yes) => !yes),
 		enableBeforeUnload: () => !leaving.current && dirty,
 	});
 

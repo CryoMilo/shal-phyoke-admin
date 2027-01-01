@@ -24,7 +24,8 @@ export const orderRound = ({ round, lines, arrives }) => call("buy_order", { p_r
 // It arrived: picks who checks it and plays the vendor's sound.
 export const isHere = (round) => call("buy_here", { p_round: round });
 export const closeRound = (round) => call("buy_close", { p_round: round });
-export const payRound = ({ round, amount, how, due }) => call("buy_pay", { p_round: round, p_amount: amount, p_how: how, p_due: due ?? null });
+// prices: { item id: price }, the ones that were different on the bill.
+export const payRound = ({ round, amount, how, due, prices }) => call("buy_pay", { p_round: round, p_amount: amount, p_how: how, p_due: due ?? null, p_prices: prices });
 export const assignItems = (map) => call("buy_assign", { p: map });
 export const setCheckers = (people) => call("buy_set_checkers", { p_people: people });
 export const deleteVendor = (vendor) => call("buy_delete_vendor", { p_vendor: vendor });

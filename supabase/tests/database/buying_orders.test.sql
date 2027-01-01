@@ -1,7 +1,7 @@
 -- Buying system: counts, what to buy, orders, arrivals, payments, emergency orders and what Telegram is told.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(125);
+select plan(138);
 
 insert into auth.users (id, email) select ('bd000000-0000-0000-0000-00000000000' || n)::uuid, 'b' || n || '@local.test' from unnest(array[1,2,3,9]) n;
 insert into public.employees (id, name, phone, salary, is_active) select ('be000000-0000-0000-0000-00000000000' || n)::uuid, 'Zz ' || n, n::text, 1, true from generate_series(1, 4) n;
@@ -182,7 +182,24 @@ select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 100, 'paid')$$, '4250
 select pg_temp.who(9, 'admin');
 select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 0, 'paid')$$, 'P0001', 'Type the amount', 'an amount is needed');
 select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 100, 'later')$$, 'P0001', 'Choose a due date', 'later needs a date');
-select lives_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid')$$, 'paid');
+create function pg_temp.p(p_item text, p_price text) returns jsonb language sql as $$ select jsonb_build_object(pg_temp.i(p_item), p_price) $$;
+create function pg_temp.price(p_item text) returns numeric language sql security definer as $$ select price from public.buy_items where id = pg_temp.i(p_item) $$;
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid', null, pg_temp.p('leg', 'abc'))$$, 'P0001', 'Bad request', 'a price is a number');
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid', null, pg_temp.p('leg', '0'))$$, 'P0001', 'Bad request', 'and not zero');
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid', null, pg_temp.p('leg', null))$$, 'P0001', 'Bad request', 'nor empty');
+select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid', null, pg_temp.p('leg', '15') || pg_temp.p('noodle', '5'))$$, 'P0001', 'Bad request', 'only items on this order');
+select is(concat(pg_temp.price('leg'), pg_temp.st('Veg')), 'arrived', 'one wrong price saves nothing');
+select throws_ok($$update public.buy_items set price = 0 where id = pg_temp.i('egg')$$, '23514', null, 'an item never costs zero');
+select lives_ok($$update public.buy_items set price = 90 where id = pg_temp.i('egg')$$, 'an admin types a price');
+select is(pg_temp.bl('egg', 'price'), '90.00', 'the order knows it');
+select lives_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid', null, pg_temp.p('leg', '15.25'))$$, 'paid, with a new price from the bill');
+select is(pg_temp.price('leg'), 15.25, 'the item has the new price');
+select lives_ok($$update public.buy_items set price = 20 where id = pg_temp.i('leg')$$, 'it changes again later');
+select is((pg_temp.ln('Veg', 'leg')).price, 15.25, 'the old order keeps what it cost');
+select is((pg_temp.ln('Veg', 'egg')).price, null, 'what never came has none');
+select pg_temp.who(1);
+select is(public.buy_mine()::text ~ 'price', false, 'staff never see a price');
+select pg_temp.who(9, 'admin');
 select throws_ok($$select public.buy_pay(pg_temp.r('Veg'), 123.5, 'paid')$$, 'P0001', 'Already paid', 'not twice');
 reset role;
 select results_eq($$select l.name, l.sector, l.month, r.amount::numeric, r.paid_date, r.due_date from public.overhead_records r join public.overhead_lines l on l.id = r.line_id where r.id = (select record_id from public.buy_rounds where id = pg_temp.r('Veg'))$$,

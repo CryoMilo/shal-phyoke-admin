@@ -58,6 +58,8 @@ export const usePayRound = () =>
 		onSettled: () => Promise.all([client.invalidateQueries({ queryKey: KEY }), client.invalidateQueries({ queryKey: ["overheads2"] })]),
 	}));
 export const useSaveItem = () => useWrite(api.saveItem, "Saved");
+// One price typed in the list: the row itself says it is saved.
+export const useSavePrice = () => useWrite(api.saveItem);
 export const useSaveVendor = () => useWrite(api.saveVendor, "Saved");
 export const useSetCheckers = () => useWrite(api.setCheckers, "Saved");
 export const useDeleteVendor = () => useWrite(api.deleteVendor, "Vendor deleted");

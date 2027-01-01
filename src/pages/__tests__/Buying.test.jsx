@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const { h, write } = vi.hoisted(() => {
 	const h = { params: {}, path: "/buying", go: null, board: null, items: [], vendors: [], copy: null };
@@ -10,10 +10,11 @@ vi.mock("../../queries/buying", () => ({
 	useBoard: () => ({ data: h.board, refetch: vi.fn() }), useBuyItems: () => ({ data: h.items, refetch: vi.fn() }), useBuyVendors: () => ({ data: h.vendors, refetch: vi.fn() }),
 	useEmergency: () => ({ data: { id: null, choices: [{ item: "egg", my: "egg", en: "egg", th: "egg", who: "Su Su" }] } }), useAddEmergency: write("ask"), usePassEmergency: write("x"), useEmergencyQty: write("x"), useMine: () => ({}), useGiveBack: write("x"), useSaveCount: write("count"),
 	useStartCount: write("start"), useOrderRound: write("order"), useCloseRound: write("close"), usePayRound: write("pay"), useSaveArrival: write("arrive"),
-	useSaveItem: write("saveItem"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"), useIsHere: write("here"), useSetCheckers: write("checkers"),
+	useSaveItem: write("saveItem"), useSavePrice: write("savePrice"), useSaveVendor: write("saveVendor"), useDeleteVendor: write("deleteVendor"), useAssignItems: write("assign"), useIsHere: write("here"), useSetCheckers: write("checkers"),
 }));
 vi.mock("../../queries/employees", () => ({ usePhotoUrls: () => ({ "su.jpg": "https://x/su.jpg" }), useStaffDirectory: () => ({ data: [{ id: "p1", name: "Su Su", is_active: true, photo_path: "su.jpg" }, { id: "p2", name: "Ko Min", is_active: true }, { id: "p3", name: "Gone", is_active: false }] }) }));
 vi.mock("../../services/soundAlertService", () => ({ triggerSoundAlert: (...a) => h.play(...a) }));
+vi.mock("../../utils/askFirst", () => ({ askFirst: (q) => h.sure(q) }));
 vi.mock("../../utils/clipboard", () => ({ copyText: (t) => h.copy(t) }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ to, params, children, ...p }) => <a href={to.replace("$id", params?.id)} {...p}>{children}</a>, useNavigate: () => h.go, useParams: () => h.params, useLocation: () => ({ pathname: h.path }), Outlet: () => <h.Page /> }));
 import Buying, { BuyingAssign, BuyingItems, BuyingOrders, BuyingVendors } from "../Buying";
@@ -40,8 +41,8 @@ const vendor = (x) => ({ id: "v1", name: "Makro", days: [3, 6], order_at: "09:00
 beforeEach(() => {
 	localStorage.clear();
 	window.matchMedia = (q) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
-	window.confirm = vi.fn(() => true);
-	for (const k of ["x", "ask", "start", "count", "order", "close", "pay", "arrive", "saveItem", "saveVendor", "deleteVendor", "assign", "copy", "checkers", "here"]) h[k] = vi.fn(async () => {});
+	h.sure = vi.fn(async () => true);
+	for (const k of ["x", "ask", "start", "count", "order", "close", "pay", "arrive", "saveItem", "savePrice", "saveVendor", "deleteVendor", "assign", "copy", "checkers", "here"]) h[k] = vi.fn(async () => {});
 	h.go = vi.fn();
 	h.play = vi.fn(async () => ({ success: true }));
 	h.items = [item({ id: "egg" }), item({ id: "milk", employee_id: "p2" }), item({ id: "herb", vendor_id: null })];
@@ -127,6 +128,37 @@ describe("Paying", () => {
 		fireEvent.click(button("Save"));
 		await waitFor(() => expect(h.pay).toHaveBeenCalledWith({ round: "r1", amount: null, how: "drawer", due: undefined }));
 	});
+	const bill = () => {
+		const came = (en, came_qty, price, x) => line({ en, order_qty: 3, came_qty, price, buy_unit: "tray", ...x });
+		show({ ...paying(), lines: [came("Egg", 3, "120.00"), came("Oil", 2, "45.50"), came("Herb", 1, null), came("Rice", 0, "500.00")] });
+	};
+	const typeIn = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+	const says = () => screen.getByRole("status").textContent;
+	it("the bill against the saved prices, and correcting one closes the gap", async () => {
+		bill();
+		expect(panel().getByText("฿451")).toBeTruthy(); // 3 × 120 + 2 × 45.50; what never came costs nothing
+		expect(screen.queryByLabelText("Price of Rice")).toBeNull();
+		expect(says()).toBe("Type what you paidIt is compared with the prices you saved.");
+		typeIn("Amount", "541");
+		expect(says()).toBe("฿90 leftFor 1 item without a price.");
+		typeIn("Price of Herb", "60");
+		expect(says()).toBe("฿30 moreLook on the bill for the price that changed.");
+		typeIn("Price of Egg", "130");
+		expect(screen.getByText("3 trays, was ฿120")).toBeTruthy();
+		expect(says()).toBe("It matches2 new prices will be saved.");
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(h.pay).toHaveBeenCalledWith({ round: "r1", amount: 541, how: "paid", due: undefined, prices: { Egg: "130", Herb: "60" } }));
+	});
+	it("a gap never stops the payment, and typing survives a reload", async () => {
+		bill();
+		typeIn("Amount", "400");
+		typeIn("Price of Egg", "125");
+		cleanup();
+		bill();
+		expect(screen.getByLabelText("Price of Egg").value).toBe("125");
+		expect(says()).toMatch(/^฿66 less/);
+		expect(button("Save").disabled).toBe(false);
+	});
 	it("once paid, its vendor stays open; an old address says it is finished", () => {
 		const { rerender } = show(paying());
 		h.board = { ...h.board, rounds: [] };
@@ -138,13 +170,13 @@ describe("Paying", () => {
 		again.rerender(<Buying />);
 		expect(button("Start count now")).toBeTruthy();
 	});
-	it("on a phone the button opens it", () => {
+	it("on a phone it is all on the page, with Save and the gap in reach", () => {
 		window.matchMedia = PHONE;
 		show(paying());
 		expect(screen.queryByRole("navigation", { name: "Orders" })).toBeNull();
-		expect(screen.queryByLabelText("Amount")).toBeNull();
-		fireEvent.click(button("Pay"));
-		expect(screen.getByLabelText("Amount")).toBeTruthy();
+		typeIn("Amount", "50");
+		expect(screen.getAllByText("฿50 more")).toHaveLength(2);
+		expect(button("Save").disabled).toBe(false);
 	});
 });
 
@@ -187,6 +219,15 @@ describe("One vendor", () => {
 		expect(sent.lines).toEqual([{ item: "Oil", qty: 3, bought: true }, { item: "Salt", qty: 2, bought: false }]);
 		expect(sent.arrives).toMatch(/T10:00:00\+07:00$/);
 	});
+	it("adds up what the order should cost, and says what has no price", () => {
+		show(round({ lines: [line({ en: "Oil", need: 2, price: "45.50" }), line({ en: "Salt", need: 1, price: null })] }));
+		expect(screen.getByText("฿45.50 for 1 kg")).toBeTruthy();
+		expect(screen.getByText("No price yet")).toBeTruthy();
+		expect(panel().getByText("฿91")).toBeTruthy();
+		expect(panel().getByText("From the last prices you saved. 1 item without a price is not in it.")).toBeTruthy();
+		fireEvent.click(button("More Oil"));
+		expect(panel().getByText("฿136.50")).toBeTruthy();
+	});
 	it("message: preset text and Thai names, copied; changed after that, copy it again", async () => {
 		show(round({ by_message: true }));
 		fireEvent.click(button("Copy message"));
@@ -203,13 +244,14 @@ describe("One vendor", () => {
 		fireEvent.click(button("Copy message"));
 		expect(await screen.findByText("Couldn't copy. Hold the text to copy it")).toBeTruthy();
 	});
-	it("on a phone the message opens from the button, and closing the count asks first", () => {
+	it("on a phone the message opens from the button, and closing the count asks first", async () => {
 		window.matchMedia = PHONE;
-		window.confirm = vi.fn(() => false);
+		h.sure = vi.fn(async () => false);
 		show(round({ by_message: true }));
 		fireEvent.click(button("See message"));
 		fireEvent.click(button("Close without ordering"));
-		expect(window.confirm).toHaveBeenCalled();
+		expect(h.sure).toHaveBeenCalledWith({ title: "Close Makro without ordering?", message: "The counts are not used.", action: "Close order" });
+		await Promise.resolve();
 		expect(h.close).not.toHaveBeenCalled();
 	});
 	it("nothing to buy can be closed", () => {
@@ -300,6 +342,39 @@ describe("Items", () => {
 		await waitFor(() => expect(h.saveItem).toHaveBeenCalled());
 		expect(h.saveItem.mock.calls[0][0]).toMatchObject({ name_my: "က", name_en: "A", name_th: "ก", unit: "ချောင်း", buy_unit: null, pack_size: 1, kind: "num", target: 12, vendor_id: "v1", employee_id: "p2" });
 	});
+	it("prices: typed one after another, each saves by itself", async () => {
+		h.items = [item({ id: "egg", price: 120, buy_unit: "tray" }), item({ id: "milk" }), item({ id: "herb" })];
+		const { rerender } = tab("Items");
+		expect(screen.getAllByText("฿120 / tray").length).toBeGreaterThan(0);
+		fireEvent.click(screen.getByRole("button", { name: /^No price/ }));
+		expect(rows()).toEqual(["milk", "herb"]);
+		const box = screen.getByLabelText("Price of milk");
+		act(() => box.focus());
+		fireEvent.change(box, { target: { value: "35.5" } });
+		fireEvent.keyDown(box, { key: "Enter" });
+		expect(document.activeElement).toBe(screen.getByLabelText("Price of herb"));
+		await waitFor(() => expect(h.savePrice).toHaveBeenCalledWith({ id: "milk", price: 35.5 }));
+		h.items = h.items.map((i) => (i.id === "milk" ? { ...i, price: 35.5 } : i));
+		rerender(<Buying />);
+		expect(rows()).toEqual(["milk", "herb"]); // stays in place while you type the rest
+		expect(screen.getByLabelText("Saved")).toBeTruthy();
+		act(() => screen.getByLabelText("Price of herb").blur());
+		expect(h.savePrice).toHaveBeenCalledTimes(1); // an empty box saves nothing
+	});
+	it("an item's price is for one of what is bought, so a new unit empties it", async () => {
+		h.items = [item({ id: "egg", price: 120 })];
+		tab("Items");
+		edit("egg");
+		expect(screen.getByText("Price for 1 kg")).toBeTruthy();
+		fireEvent.change(screen.getByLabelText("Bought by"), { target: { value: "tray" } });
+		fireEvent.change(screen.getByLabelText(/in 1 tray$/), { target: { value: "30" } });
+		expect(screen.getByLabelText("Price").value).toBe("");
+		fireEvent.change(screen.getByLabelText("Price"), { target: { value: "0" } });
+		expect(button("Save").disabled).toBe(true);
+		fireEvent.change(screen.getByLabelText("Price"), { target: { value: "110" } });
+		fireEvent.click(button("Save"));
+		await waitFor(() => expect(h.saveItem.mock.calls[0][0]).toMatchObject({ id: "egg", buy_unit: "tray", price: 110 }));
+	});
 	it("the unit of an item can be changed, and bought in another one", async () => {
 		tab("Items");
 		edit("egg");
@@ -323,11 +398,12 @@ describe("Items", () => {
 		fireEvent.click(button("Save"));
 		await waitFor(() => expect(h.saveItem.mock.calls[0][0]).toMatchObject({ buy_unit: "tray", pack_size: 1, kind: "words" }));
 	});
-	it("removing asks first and keeps the old orders", () => {
+	it("removing asks first and keeps the old orders", async () => {
 		tab("Items");
 		edit("egg");
 		fireEvent.click(button("Delete"));
-		expect(window.confirm).toHaveBeenCalled();
+		expect(h.sure).toHaveBeenCalled();
+		await waitFor(() => expect(h.saveItem).toHaveBeenCalled());
 		expect(h.saveItem.mock.calls[0][0]).toMatchObject({ id: "egg", removed_at: expect.any(String) });
 	});
 });
@@ -380,17 +456,18 @@ describe("Vendors", () => {
 		fireEvent.click(button("Save"));
 		expect(h.saveVendor.mock.calls[0][0]).toMatchObject({ id: "v2", sound: "veg" });
 	});
-	it("deleting asks first; Emergency can't be opened", () => {
+	it("deleting asks first; Emergency can't be opened", async () => {
 		tab("Vendors");
 		expect(screen.queryByRole("button", { name: /^Emergency/ })).toBeNull();
 		cleanup();
 		open("/buying/vendors/v2");
-		window.confirm = vi.fn(() => false);
+		h.sure = vi.fn(async () => false);
 		fireEvent.click(button("Delete"));
+		await Promise.resolve();
 		expect(h.deleteVendor).not.toHaveBeenCalled();
-		window.confirm = vi.fn(() => true);
+		h.sure = vi.fn(async () => true);
 		fireEvent.click(button("Delete"));
-		expect(h.deleteVendor).toHaveBeenCalledWith("v2");
+		await waitFor(() => expect(h.deleteVendor).toHaveBeenCalledWith("v2"));
 	});
 	it("who checks arrivals: whose turn is next, and choosing them", () => {
 		tab("Vendors");

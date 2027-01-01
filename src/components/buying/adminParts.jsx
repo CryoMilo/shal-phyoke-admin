@@ -29,9 +29,10 @@ export const Soft = ({ children, className = "", ...rest }) => (
 	</button>
 );
 
-export const Rows = ({ title, right, children }) => (
+export const Rows = ({ title, sub, right, children }) => (
 	<section>
 		<SectionHead right={right}>{title}</SectionHead>
+		{sub && <p className="text-sm text-muted">{sub}</p>}
 		<ul>{children}</ul>
 	</section>
 );
@@ -64,10 +65,11 @@ export const NavRow = ({ on, icon, title, sub, late, right, onClick }) => (
 	</li>
 );
 
-// Below three columns: the page's main action, in reach of the thumb.
-export const BottomBar = ({ children }) => (
+// Below three columns: the page's main action, in reach of the thumb. inside: not at the end of the page, which then leaves the room for it (BAR_ROOM).
+export const BAR_ROOM = "h-20";
+export const BottomBar = ({ inside, children }) => (
 	<>
-		<div className="h-20" />
+		{!inside && <div className={BAR_ROOM} />}
 		<div className="fixed inset-x-0 bottom-0 z-20 border-t border-base-300 bg-base-100 px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] lg:left-64 [&>*]:w-full">{children}</div>
 	</>
 );

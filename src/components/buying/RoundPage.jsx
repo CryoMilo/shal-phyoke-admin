@@ -2,13 +2,15 @@ import { useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
 import { useCloseRound, useOrderRound } from "../../queries/buying";
 import { DESKTOP, useMediaQuery } from "../../hooks/useMediaQuery";
+import { formatBaht } from "../../utils/money";
 import { Button } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
 import { ArrivalForm } from "./ArrivalPage";
 import { CountForm } from "./CountPage";
 import { EmergencyPage } from "./EmergencyPage";
-import { Aside, BottomBar, Plain, Rows, Soft, THREE, panel } from "./adminParts";
-import { STEPS, amount, isDue, nextText, orderSections, pageText, personText, plural, stepOf, stepTimes, stockText, toBuy } from "./buyingLogic";
+import { Aside, BAR_ROOM, BottomBar, Plain, Rows, Soft, THREE, panel } from "./adminParts";
+import { STEPS, amount, compareBill, costText, isDue, nextText, orderSections, pageText, personText, plural, priceFor, stepOf, stepTimes, stockText, toBuy, totalOf } from "./buyingLogic";
+import { PriceInput } from "./fields";
 import { Low, Tick } from "./parts";
 import { CheckAct, EmergencyAct, HereAct, LowAct, OrderAct, PayAct, StartAct } from "./RoundActs";
 import { STEP } from "./stepIcons";
@@ -52,6 +54,7 @@ const Why = ({ line, mark }) => (
 	<span className="flex flex-wrap items-center gap-x-3 text-sm leading-relaxed text-muted">
 		{line.buy_name && <span>{line.buy_name} says buy</span>}
 		{line.added_name && <span>Added by {line.added_name}</span>}
+		<span className="tabular-nums">{priceFor(line.price, line.buy_unit)}</span>
 		{line.left_parts && (
 			<span className="flex items-center gap-x-1.5">
 				{line.low && mark && <Low />}
@@ -65,7 +68,7 @@ const step = "press grid size-11 place-items-center rounded-field bg-base-200 ho
 // The amount has − and + beside it where there is room; on phones it opens them.
 const OrderRow = ({ line, mark, tick, put }) => {
 	const [edit, setEdit] = useState(false);
-	const { my, qty, buy_unit, done } = line;
+	const { my, qty, buy_unit, done, price } = line;
 	const by = (n) => put({ qty: Math.min(999, Math.max(0, qty + n)) });
 	const stepper = (place) => (
 		<div className={`items-center gap-1 ${place}`}>
@@ -91,9 +94,13 @@ const OrderRow = ({ line, mark, tick, put }) => {
 					<Why line={line} mark={mark} />
 				</div>
 				{stepper("hidden @lg:flex")}
-				<Soft className="tabular-nums @lg:hidden" aria-expanded={edit} aria-label={`Change amount of ${my}`} onClick={() => setEdit(!edit)}>
-					{amount(qty, buy_unit)}
-				</Soft>
+				<span className="hidden w-20 flex-none text-right text-base font-semibold tabular-nums @lg:block">{costText(qty, price)}</span>
+				<span className="flex-none text-right @lg:hidden">
+					<Soft className="tabular-nums" aria-expanded={edit} aria-label={`Change amount of ${my}`} onClick={() => setEdit(!edit)}>
+						{amount(qty, buy_unit)}
+					</Soft>
+					{Number(price) > 0 && <span className="mt-1 block text-[15px] font-semibold tabular-nums">{costText(qty, price)}</span>}
+				</span>
 			</div>
 			{edit && stepper("flex justify-end pb-3 @lg:hidden")}
 		</li>
@@ -178,6 +185,72 @@ const Work = ({ text, onBack, children }) => (
 	</div>
 );
 
+// One line of the bill. typed: a price corrected here, or undefined.
+const BillRow = ({ line, typed, onPrice }) => {
+	const { my, price, buy_unit, came_qty: came, order_qty: ordered } = line;
+	const now = typed ?? (price == null ? "" : String(Number(price)));
+	const marked = Number(now) > 0 && Number(now) !== Number(price);
+	return (
+		<li className="flex min-h-[72px] flex-wrap items-center gap-x-4 gap-y-1 border-b border-base-200 py-2 last:border-0 @lg:flex-nowrap">
+			<div className="min-w-0 flex-[1_1_100%] @lg:flex-1">
+				<p className="text-[17px] font-semibold leading-[1.7]">{my}</p>
+				<p className="text-sm tabular-nums text-muted">
+					{came < ordered ? `${came} of ${amount(ordered, buy_unit)} came` : amount(came, buy_unit)}
+					{marked && price != null && `, was ${formatBaht(price)}`}
+				</p>
+			</div>
+			{came > 0 && (
+				<>
+					<span className="tabular-nums text-muted">{came} ×</span>
+					<PriceInput label={`Price of ${my}`} value={now} marked={marked} onChange={onPrice} />
+					<span className="ml-auto w-20 text-right text-base font-semibold tabular-nums @lg:ml-0">{costText(came, now)}</span>
+				</>
+			)}
+		</li>
+	);
+};
+
+// What came at the saved prices, against what was paid. Correcting the price that changed closes the gap.
+const Pay = ({ round, lines, page }) => {
+	const three = useMediaQuery(THREE);
+	const [got, put, clear] = useDraft(`buy-pay-${round.id}`);
+	const typed = got.paid?.typed ?? "";
+	const came = lines.filter((l) => l.came_qty > 0).map((l) => ({ ...l, qty: l.came_qty, was: l.price, price: got[l.item]?.price ?? l.price }));
+	const changed = came.filter((l) => Number(l.price) > 0 && Number(l.price) !== Number(l.was));
+	const sum = totalOf(came);
+	const bill = compareBill(typed, sum, changed.length);
+	const act = (footer) => (
+		<PayAct round={round} typed={typed} setTyped={(v) => put("paid", { typed: v })} total={sum.total} bill={bill} prices={changed.length ? Object.fromEntries(changed.map((l) => [l.item, l.price])) : undefined} onPaid={clear} footer={footer} />
+	);
+	return (
+		<>
+			<Page
+				{...page}
+				right={plural(lines.length)}
+				actFirst
+				act={act((save) =>
+					three ? (
+						<div className="mt-5">{save}</div>
+					) : (
+						<BottomBar inside>
+							<div className="flex items-center justify-between gap-4">
+								<b className="text-[17px] font-semibold tabular-nums">{bill.short}</b>
+								<span className="w-36">{save}</span>
+							</div>
+						</BottomBar>
+					),
+				)}>
+				<Rows title="What came" sub="Compare with the bill. Change a price here if it's different.">
+					{lines.map((l) => (
+						<BillRow key={l.item} line={l} typed={got[l.item]?.price} onPrice={(price) => put(l.item, { price })} />
+					))}
+				</Rows>
+			</Page>
+			{!three && <div className={BAR_ROOM} />}
+		</>
+	);
+};
+
 // One open order. checker: whose turn it would be to check it.
 export const Round = ({ round, checker }) => {
 	const [got, put, clear] = useDraft(`buy-order-${round.id}`);
@@ -185,6 +258,7 @@ export const Round = ({ round, checker }) => {
 	const [person, setPerson] = useState(null); // whose items the admin is counting
 	const [checking, setChecking] = useState(false);
 	const desktop = useMediaQuery(DESKTOP);
+	const three = useMediaQuery(THREE);
 	const order = useOrderRound();
 	const close = useCloseRound();
 	const at = stepOf(round);
@@ -210,6 +284,7 @@ export const Round = ({ round, checker }) => {
 		const own = !round.by_message;
 		const list = toBuy(round).map((l) => ({ ...l, qty: got[l.item]?.qty ?? l.need, done: Boolean(got[l.item]?.done) }));
 		const done = list.filter((l) => l.done).length;
+		const about = totalOf(list).total;
 		const onOrder = (arrives) =>
 			order.mutate(
 				{ round: round.id, arrives, lines: list.map((l) => ({ item: l.item, qty: l.qty, bought: own ? l.done : l.qty > 0 })) },
@@ -223,7 +298,7 @@ export const Round = ({ round, checker }) => {
 		return (
 			<Page
 				{...page}
-				right={plural(list.length)}
+				right={`${plural(list.length)}${!three && about > 0 ? `, about ${formatBaht(about)}` : ""}`}
 				actFirst
 				inSheet={list.length > 0 && { label: own ? `Ordered ${done} of ${list.length}` : "See message", disabled: own && !done }}
 				act={<OrderAct round={round} list={list} onOrder={onOrder} ordering={order.isPending} onClose={() => close.mutate(round.id)} closing={close.isPending} />}>
@@ -247,13 +322,13 @@ export const Round = ({ round, checker }) => {
 				<ArrivalForm round={round.id} lines={open} onDone={() => setChecking(false)} />
 			</Work>
 		);
+	if (at === "pay") return <Pay round={round} lines={lines} page={page} />;
 	return (
 		<Page
 			{...page}
 			right={plural(lines.length)}
 			actFirst
-			inSheet={at === "pay" && { label: "Pay" }}
-			act={at === "way" ? <HereAct round={round} checker={checker} /> : at === "check" ? <CheckAct round={round} onCheck={() => setChecking(true)} /> : <PayAct round={round} />}>
+			act={at === "way" ? <HereAct round={round} checker={checker} /> : <CheckAct round={round} onCheck={() => setChecking(true)} />}>
 			<Rows title="Ordered" right={lines.length}>
 				{lines.map((l) => (
 					<Plain key={l.item} name={l.my} right={l.came_qty != null && l.came_qty < l.order_qty ? `${l.came_qty} of ${amount(l.order_qty, l.buy_unit)}` : amount(l.order_qty, l.buy_unit)} />

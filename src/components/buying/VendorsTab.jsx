@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { Plus, Volume2 } from "lucide-react";
 import { DESKTOP, useMediaQuery } from "../../hooks/useMediaQuery";
 import { useDeleteVendor, useSaveItem, useSaveVendor, useSetCheckers } from "../../queries/buying";
+import { askFirst } from "../../utils/askFirst";
 import { Button } from "../ui/Button";
 import { TimeField } from "../ui/PickerFields";
 import { Segmented } from "../ui/Segmented";
@@ -82,7 +83,9 @@ const Vendor = ({ vendor, items, rota, onDone }) => {
 	const [play, playing] = usePlay();
 	const set = (x) => setF((old) => ({ ...old, ...x }));
 	const toggle = (d) => set({ days: (f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d]).sort((a, b) => a - b) });
-	const onDelete = () => window.confirm(`Delete ${vendor.name}? Its items stay and need a new vendor.`) && remove.mutate(vendor.id, { onSuccess: () => onDone(true) });
+	const onDelete = async () => {
+		if (await askFirst({ title: `Delete ${vendor.name}?`, message: "Its items stay and need a new vendor.", action: "Delete vendor" })) remove.mutate(vendor.id, { onSuccess: () => onDone(true) });
+	};
 	const example = <Example f={f} items={items} />;
 	const shows = f.by_message && (f.intro.trim() || items.length > 0);
 	return (
