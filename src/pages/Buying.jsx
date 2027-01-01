@@ -12,7 +12,7 @@ import { VendorsTab } from "../components/buying/VendorsTab";
 
 const ASSIGN = "/buying/assign";
 const TABS = [
-	{ value: "/buying", label: "Buying" },
+	{ value: "/buying", label: "Procurement" },
 	{ value: "/buying/items", label: "Items" },
 	{ value: ASSIGN, label: "Assign" },
 	{ value: "/buying/vendors", label: "Vendors" },
@@ -23,11 +23,11 @@ const tabOf = (pathname) => TABS.findLast((t) => pathname.startsWith(t.value))?.
 const Tabs = ({ className = "" }) => {
 	const go = useNavigate();
 	const { pathname } = useLocation();
-	return <Segmented className={`!bg-base-300/60 lg:max-w-[520px] ${className}`} options={TABS} value={tabOf(pathname)} onChange={(to) => go({ to })} />;
+	return <Segmented className={`!bg-base-300/60 max-lg:[&>button]:flex-auto lg:max-w-[520px] ${className}`} options={TABS} value={tabOf(pathname)} onChange={(to) => go({ to })} />;
 };
 const spaced = <Tabs className="mb-5 lg:mb-6" />;
 
-// Buying (approved mockup, 2026-12-30-buying-admin-redesign): the tabs, over the page the address names. Admins only.
+// Procurement (approved mockup, 2026-12-30-buying-admin-redesign; its address and code keep the name buying): the tabs, over the page the address names. Admins only.
 // data-grey: the shell's background turns grey, so the white panels stand out.
 const Buying = () => {
 	const { pathname } = useLocation();

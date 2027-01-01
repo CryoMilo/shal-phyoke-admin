@@ -61,7 +61,7 @@ export const OrdersTab = ({ board, items, vendors, people }) => {
 	const desktop = useMediaQuery(DESKTOP);
 	const [seen, setSeen] = useState(null); // the order last shown: paid or closed, its vendor stays open
 	useTop(id);
-	useShellHeader(id ? { backTo: "/buying", backLabel: "Buying", title: "" } : null);
+	useShellHeader(id ? { backTo: "/buying", backLabel: "Procurement", title: "" } : null);
 
 	const nameOf = Object.fromEntries(people.map((p) => [p.id, p.name]));
 	const itemsOf = (v) => items.filter((i) => (v.emergency ? i.emergency : i.vendor_id === v.id));

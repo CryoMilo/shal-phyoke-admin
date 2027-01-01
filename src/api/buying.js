@@ -32,6 +32,9 @@ export const deleteVendor = (vendor) => call("buy_delete_vendor", { p_vendor: ve
 
 export const listItems = () => run(supabase.from("buy_items").select("*").is("removed_at", null).order("position").order("name_my"));
 export const listVendors = () => run(supabase.from("buy_vendors").select("*").is("removed_at", null).order("position"));
+export const listUnits = () => run(supabase.from("buy_units").select("*").order("position").order("en"));
 const save = (table) => ({ id, ...row }) => run(id ? supabase.from(table).update(row).eq("id", id) : supabase.from(table).insert(row));
 export const saveItem = save("buy_items");
 export const saveVendor = save("buy_vendors");
+// A unit has its own id, so add says it is new.
+export const saveUnit = ({ add, ...row }) => (add ? run(supabase.from("buy_units").insert(row)) : save("buy_units")(row));

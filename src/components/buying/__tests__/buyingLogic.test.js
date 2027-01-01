@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { answered, arrivalLines, cleanNumber, countDiff, dayText, isLow, kindOf, lastText, leftText, matches, messageFor, personText, shareEvenly, staffTasks, stepTimes, stepsFor, listText, orderSections, pageText, stockText } from "../buyingLogic";
 import { translator } from "../../../i18n/language";
+import { setUnits } from "../units";
+import { SOME_UNITS } from "./someUnits";
 
+setUnits(SOME_UNITS);
 const NOW = new Date("2027-01-05T03:00:00Z"); // Tuesday 10:00 in Bangkok
 
 const [en, my] = ["en", "my"].map(translator);
@@ -48,13 +51,13 @@ describe("counting", () => {
 	it("the last count, and what is low", () => {
 		const l = { kind: "num", unit: "pack", target: 3, parts: null };
 		expect(lastText({ ...l, left_parts: null }, en)).toBe("Not counted yet");
-		expect(lastText({ ...l, left_parts: ["1/2"] }, en)).toBe("1/2 pack");
-		expect(lastText({ ...l, left_parts: ["2+"] }, en)).toBe("2+ packs");
-		expect(lastText({ ...l, left_parts: ["5", "7"], parts: ["a", "b"] }, en)).toBe("12 packs");
+		expect(lastText({ ...l, left_parts: ["1/2"] }, en)).toBe("1/2 bag");
+		expect(lastText({ ...l, left_parts: ["2+"] }, en)).toBe("2+ bags");
+		expect(lastText({ ...l, left_parts: ["5", "7"], parts: ["a", "b"] }, en)).toBe("12 bags");
 		expect(lastText({ ...l, left_parts: ["0"] }, en)).toBe("Out");
 		expect(lastText({ ...l, left_parts: ["1/2"] }, my)).toBe("1/2 ထုပ်");
 		expect(lastText({ ...l, left_parts: null }, my)).toBe("မစစ်ရသေးဘူး");
-		expect(stockText({ ...l, left_parts: ["1"] })).toBe("1 pack left, keep 3");
+		expect(stockText({ ...l, left_parts: ["1"] })).toBe("1 bag left, keep 3");
 		expect(stockText({ ...l, kind: "words", left_parts: ["low"] })).toBe("နည်း");
 	});
 	it("one person's part", () => {
@@ -68,7 +71,7 @@ describe("counting", () => {
 	it("says what is left", () => {
 		expect(leftText({ unit: "kg", kind: "num", left_parts: ["5", "0"], parts: ["နှပ်ပြီး", "ရိုးရိုး"] })).toBe("5 kg left (5 နှပ်ပြီး)");
 		expect(leftText({ unit: "kg", kind: "num", left_parts: ["0"], parts: null })).toBe("ကုန်");
-		expect(leftText({ unit: "pack", kind: "steps", left_parts: ["1/2"], parts: null })).toBe("1/2 pack left");
+		expect(leftText({ unit: "pack", kind: "steps", left_parts: ["1/2"], parts: null })).toBe("1/2 bag left");
 		expect(leftText({ kind: "words", left_parts: ["low"], parts: null })).toBe("နည်း");
 		expect(leftText({ unit: "kg", kind: "num", left_parts: null, parts: null })).toBe("");
 	});
@@ -82,7 +85,7 @@ describe("search and messages", () => {
 	});
 	const lines = [{ item: "a", my: "နန်းကြီးဖတ်", en: "Thick rice noodles", th: "เส้นขนมจีนใหญ่", buy_unit: "pack", qty: 10 }, { item: "b", my: "ရှမ်းဖတ်", en: "Shan noodles", th: "x", buy_unit: "pack", qty: 0 }];
 	it("preset text, a blank line, then what to buy in the vendor's language", () => {
-		expect(messageFor({ intro: "สวัสดี", lang: "th" }, lines)).toBe("สวัสดี\n\nเส้นขนมจีนใหญ่ - 10 แพ็ค");
+		expect(messageFor({ intro: "สวัสดี", lang: "th" }, lines)).toBe("สวัสดี\n\nเส้นขนมจีนใหญ่ - 10 ถุง");
 		expect(messageFor({ intro: "  ", lang: "my" }, lines)).toBe("နန်းကြီးဖတ် - 10 ထုပ်");
 	});
 	it("arrivals: ticked is what came, unticked is none", () => {

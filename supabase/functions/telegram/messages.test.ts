@@ -212,8 +212,8 @@ describe("closing stock", () => {
 
 describe("buying", () => {
 	const lines = [
-		{ name: "ဆီ", qty: 2, unit: "box" },
-		{ name: "ကြက်ဥ", qty: 5, unit: "tray" },
+		{ name: "ဆီ", qty: 2, unit: "ပုံး" },
+		{ name: "ကြက်ဥ", qty: 5, unit: "ဗန်း" },
 	];
 	it("Mint sends the settled emergency list to admins, in the mockup's words", () => {
 		const out = buildMessages({ kind: "buy_emergency", extra: { lines, by: "Ko Min, Su Su" } }, null);
@@ -226,8 +226,8 @@ describe("buying", () => {
 		);
 	});
 	it("Mint reports what is missing and what is short, and leaves out an empty part", () => {
-		const missing = { name: "နံနံပင်", ordered: 1, came: 0, unit: "kg" };
-		const short = { name: "အာလူး", ordered: 16, came: 12, unit: "kg" };
+		const missing = { name: "နံနံပင်", ordered: 1, came: 0, unit: "ကီလို" };
+		const short = { name: "အာလူး", ordered: 16, came: 12, unit: "ကီလို" };
 		const x = { vendor: "Veg", by: "Min Thu, Su Su" };
 		expect(text("buy_missing", null, { ...x, lines: [missing, short] })).toBe(
 			"<b>⚠️ Veg ပစ္စည်း မစုံဘူး ဘော့စ်</b>\n\nမရောက်တာ\nနံနံပင် - 1 ကီလို\n\nလျော့နေတာ\nအာလူး - 16 ကီလို မှာထား၊ 12 ကီလိုပဲ ရောက်\n\nစစ်သူ - Min Thu, Su Su",

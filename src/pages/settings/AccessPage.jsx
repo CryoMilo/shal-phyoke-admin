@@ -13,7 +13,7 @@ const PAGES = [
 	["Quick notes", "/quick-note-settings"],
 	["Closing stock", "/closing-stock"],
 	["My items (counts and arrivals)", "/stock", "staff"],
-	["Buying", "/buying", "admin"],
+	["Procurement", "/buying", "admin"],
 ];
 
 // Settings › Pages each role sees: one switch per page, saved straight away.

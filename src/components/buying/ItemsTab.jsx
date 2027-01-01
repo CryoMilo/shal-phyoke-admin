@@ -5,7 +5,7 @@ import { useSavePrice } from "../../queries/buying";
 import { formatBaht } from "../../utils/money";
 import { Sheet } from "../ui/Sheet";
 import { Aside, GRID, GRID_TWO, Soft, THREE, panel } from "./adminParts";
-import { unitIn } from "../../../supabase/functions/telegram/units.ts";
+import { unitIn } from "./units";
 import { amount, blankItem, leftText, matches } from "./buyingLogic";
 import { PriceInput } from "./fields";
 import { ItemForm } from "./ItemForm";

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { useT } from "../../i18n/language";
 import { WORDS, answered, cleanNumber, isLow, kindOf, stepsFor } from "./buyingLogic";
-import { unitIn } from "../../../supabase/functions/telegram/units.ts";
+import { unitIn } from "./units";
 import { Chip, listRow } from "./parts";
 
 const NumberBox = ({ label, unit, value, onChange }) => (
