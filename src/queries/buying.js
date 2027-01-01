@@ -1,16 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "../api/buying";
 import { useT } from "../i18n/language";
+import { setUnits } from "../components/buying/units";
 import { showToast } from "../utils/toastUtils";
 
 const KEY = ["buying"];
 const EMERGENCY = [...KEY, "emergency"];
 const ITEMS = [...KEY, "items"];
 const ASSIGN = [...KEY, "assign"];
+const UNITS = [...KEY, "units"];
 
-export const useMine = ({ enabled = true } = {}) => useQuery({ queryKey: [...KEY, "mine"], queryFn: api.getMine, enabled });
-export const useEmergency = () => useQuery({ queryKey: EMERGENCY, queryFn: api.getEmergency });
-export const useBoard = () => useQuery({ queryKey: [...KEY, "board"], queryFn: api.getBoard });
+const readUnits = async () => {
+	const rows = await api.listUnits();
+	setUnits(rows);
+	return rows;
+};
+export const useUnits = () => useQuery({ queryKey: UNITS, queryFn: readUnits });
+// Reads something that shows units, with their names there first. Without them it still opens, and shows their ids.
+const withUnits = (read) => async ({ client }) => {
+	const [data] = await Promise.all([read(), client.fetchQuery({ queryKey: UNITS, queryFn: readUnits, staleTime: 600_000, retry: false }).catch(() => null)]);
+	return data;
+};
+
+export const useMine = ({ enabled = true } = {}) => useQuery({ queryKey: [...KEY, "mine"], queryFn: withUnits(api.getMine), enabled });
+export const useEmergency = () => useQuery({ queryKey: EMERGENCY, queryFn: withUnits(api.getEmergency) });
+export const useBoard = () => useQuery({ queryKey: [...KEY, "board"], queryFn: withUnits(api.getBoard) });
 export const useBuyItems = () => useQuery({ queryKey: ITEMS, queryFn: api.listItems });
 export const useBuyVendors = () => useQuery({ queryKey: [...KEY, "vendors"], queryFn: api.listVendors });
 
@@ -60,6 +74,7 @@ export const usePayRound = () =>
 export const useSaveItem = () => useWrite(api.saveItem, "Saved");
 // One price typed in the list: the row itself says it is saved.
 export const useSavePrice = () => useWrite(api.saveItem);
+export const useSaveUnit = () => useWrite(api.saveUnit, "Saved");
 export const useSaveVendor = () => useWrite(api.saveVendor, "Saved");
 export const useSetCheckers = () => useWrite(api.setCheckers, "Saved");
 export const useDeleteVendor = () => useWrite(api.deleteVendor, "Vendor deleted");

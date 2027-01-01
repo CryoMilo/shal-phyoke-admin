@@ -17,8 +17,11 @@ vi.mock("../../services/soundAlertService", () => ({ triggerSoundAlert: (...a) =
 vi.mock("../../utils/askFirst", () => ({ askFirst: (q) => h.sure(q) }));
 vi.mock("../../utils/clipboard", () => ({ copyText: (t) => h.copy(t) }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ to, params, children, ...p }) => <a href={to.replace("$id", params?.id)} {...p}>{children}</a>, useNavigate: () => h.go, useParams: () => h.params, useLocation: () => ({ pathname: h.path }), Outlet: () => <h.Page /> }));
+import { setUnits } from "../../components/buying/units";
+import { SOME_UNITS } from "../../components/buying/__tests__/someUnits";
 import Buying, { BuyingAssign, BuyingItems, BuyingOrders, BuyingVendors } from "../Buying";
 
+setUnits(SOME_UNITS);
 // Opens an address, like the router: the tabs over their page.
 const open = (path) => {
 	const [, , a, b] = path.split("/");
@@ -333,14 +336,12 @@ describe("Items", () => {
 		expect(button("Save").disabled).toBe(true);
 		type("Thai", "ก");
 		expect(button("Save").disabled).toBe(false);
-		type("Unit", "other");
-		expect(button("Save").disabled).toBe(true);
-		type("Unit name", "ချောင်း");
+		type("Unit", "bottle");
 		type("How it's counted", "num");
 		type("Always keep", "12");
 		fireEvent.click(button("Save"));
 		await waitFor(() => expect(h.saveItem).toHaveBeenCalled());
-		expect(h.saveItem.mock.calls[0][0]).toMatchObject({ name_my: "က", name_en: "A", name_th: "ก", unit: "ချောင်း", buy_unit: null, pack_size: 1, kind: "num", target: 12, vendor_id: "v1", employee_id: "p2" });
+		expect(h.saveItem.mock.calls[0][0]).toMatchObject({ name_my: "က", name_en: "A", name_th: "ก", unit: "bottle", buy_unit: null, pack_size: 1, kind: "num", target: 12, vendor_id: "v1", employee_id: "p2" });
 	});
 	it("prices: typed one after another, each saves by itself", async () => {
 		h.items = [item({ id: "egg", price: 120, buy_unit: "tray" }), item({ id: "milk" }), item({ id: "herb" })];

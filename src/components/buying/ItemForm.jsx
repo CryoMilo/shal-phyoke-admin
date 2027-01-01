@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useSaveItem } from "../../queries/buying";
 import { askFirst } from "../../utils/askFirst";
-import { UNITS, unitIn } from "../../../supabase/functions/telegram/units.ts";
+import { unitIn, unitOptions } from "./units";
 import { Button } from "../ui/Button";
 import { SectionHead } from "./adminParts";
 import { amount, cleanNumber } from "./buyingLogic";
 import { Line, NumberLine, PriceInput, Select, TextLine } from "./fields";
 
-const UNIT_OPTIONS = Object.keys(UNITS).map((u) => [u, unitIn(u, "en", 1)]);
 const KINDS = [
 	["steps", "Buttons: ကုန်, 1/2, 1, 2"],
 	["num", "Type a number"],
@@ -19,25 +18,6 @@ const NAMES = [
 	["name_th", "Thai"],
 ];
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-
-// The units in the list, or one typed by hand. value null: the same unit as it is counted in.
-const UnitSelect = ({ label, value, onChange, first = [] }) => {
-	const [own, setOwn] = useState(value != null && !(value in UNITS));
-	return (
-		<>
-			<Select
-				label={label}
-				value={own ? "other" : (value ?? "same")}
-				onChange={(v) => {
-					setOwn(v === "other");
-					onChange(v === "same" ? null : v === "other" ? "" : v);
-				}}
-				options={[...first, ...UNIT_OPTIONS, ["other", "Other"]]}
-			/>
-			{own && <TextLine label={`${label} name`} value={value} onChange={onChange} maxLength={20} />}
-		</>
-	);
-};
 
 // One item: what it is called, how it is counted and how it is bought. A price is for one unit, so a new unit needs a new price.
 export const ItemForm = ({ item, places, vendors, people, onClose }) => {
@@ -81,7 +61,7 @@ export const ItemForm = ({ item, places, vendors, people, onClose }) => {
 						<option key={p} value={p} />
 					))}
 				</datalist>
-				<UnitSelect label="Unit" value={f.unit} onChange={(v) => set({ unit: v, ...(!packed && { price: "" }) })} />
+				<Select label="Unit" value={f.unit} options={unitOptions(false, f.unit)} onChange={(v) => set({ unit: v, ...(!packed && { price: "" }) })} />
 				<Select label="How it's counted" value={f.kind} onChange={(v) => set({ kind: v })} options={KINDS} />
 				{f.kind === "num" && <TextLine label="Counted apart" sub="Like raw, cooked" value={f.parts} onChange={(v) => set({ parts: v })} />}
 				{!words && <NumberLine label="Always keep" value={f.target} onChange={(v) => set({ target: cleanNumber(v) ?? "" })} unit={unit} />}
@@ -89,7 +69,7 @@ export const ItemForm = ({ item, places, vendors, people, onClose }) => {
 			<section>
 				<SectionHead>Buying</SectionHead>
 				<Select label="Vendor" value={f.vendor_id} onChange={(v) => set({ vendor_id: v })} options={vendors.map((v) => [v.id, v.name])} />
-				<UnitSelect label="Bought by" value={f.buy_unit} first={[["same", "The same unit"]]} onChange={(v) => set({ buy_unit: v, pack_size: "", price: "" })} />
+				<Select label="Bought by" value={f.buy_unit ?? "same"} options={[["same", "The same unit"], ...unitOptions(true, f.buy_unit)]} onChange={(v) => set({ buy_unit: v === "same" ? null : v, pack_size: "", price: "" })} />
 				{packed && !words && (
 					<NumberLine label={`${capital(unit)} in 1 ${unitIn(row.buy_unit || "unit", "en", 1)}`} value={f.pack_size} onChange={(v) => set({ pack_size: cleanNumber(v) ?? "" })} unit={unit} />
 				)}

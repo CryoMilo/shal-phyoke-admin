@@ -1,6 +1,6 @@
 import { formatBangkokTime, toBangkokDateString } from "../../utils/dateUtils";
 import { formatBaht } from "../../utils/money";
-import { amountIn, unitIn } from "../../../supabase/functions/telegram/units.ts";
+import { amountIn, unitIn } from "./units";
 
 // How a count is saved ("out") and what staff read.
 export const WORDS = { out: "ကုန်", low: "နည်း", have: "ရှိ" };
