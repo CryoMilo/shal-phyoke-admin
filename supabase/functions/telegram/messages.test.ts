@@ -229,6 +229,7 @@ describe("buying", () => {
 		const missing = { name: "နံနံပင်", ordered: 1, came: 0, unit: "ကီလို" };
 		const short = { name: "အာလူး", ordered: 16, came: 12, unit: "ကီလို" };
 		const x = { vendor: "Veg", by: "Min Thu, Su Su" };
+		expect(text("buy_closed", null, { lines: [{ vendor: "Makro", on: "2027-04-14" }, { vendor: "Veg", on: "2027-04-15" }] })).toContain("Makro - ဧပြီ 14 ရက်\nVeg - ဧပြီ 15 ရက်");
 		expect(text("buy_missing", null, { ...x, lines: [missing, short] })).toBe(
 			"<b>⚠️ Veg ပစ္စည်း မစုံဘူး ဘော့စ်</b>\n\nမရောက်တာ\nနံနံပင် - 1 ကီလို\n\nလျော့နေတာ\nအာလူး - 16 ကီလို မှာထား၊ 12 ကီလိုပဲ ရောက်\n\nစစ်သူ - Min Thu, Su Su",
 		);

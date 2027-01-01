@@ -1,6 +1,7 @@
 // The order page's pure parts (design: docs/overhaul/2026-12-21-order-page-design.md). index.ts wires them to the
 // database, Telegram and Messenger. Prices here are for display only: the database (quote_lines) is the authority.
 import type { Item } from "./flow.ts";
+import { closedNow } from "../../../src/utils/closedDays.js";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 
 export type PageLine = {
@@ -118,8 +119,8 @@ export const pausedNow = (menu: { pause?: { until?: string | null } | null }, no
 	!!menu.pause && (!menu.pause.until || Date.parse(menu.pause.until) > now.getTime());
 
 // A new order only while Pillow is on, within its hours and not paused: the same rule the page shows (logic.js isOpen).
-export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown; pause?: { until?: string | null } | null }, now = new Date()) =>
-	menu.pillow_on !== false && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined })) && !pausedNow(menu, now);
+export const takingOrders = (menu: { pillow_on?: boolean; hours?: unknown; closed?: { from: string; reopen: string } | null; pause?: { until?: string | null } | null }, now = new Date()) =>
+	menu.pillow_on !== false && !closedNow(menu, now) && isAnswering(now, hoursOf({ hours: menu.hours ?? undefined })) && !pausedNow(menu, now);
 
 // The 2-order cap (Damian, 2026-12-21, updated 2026-12-22): a new order waits while an earlier one is anywhere
 // before Paid, and never makes a third unfinished one. Only the cart being built is edited in place; a sent request
@@ -280,9 +281,11 @@ export function buttonPlan(sent: { at: string }[], now: Date): "first" | "second
 }
 
 // What a customer's message gets: a Thai message pings the admins only, at any hour (Damian, 2026-12-24).
-export function customerPlan(c: { enabled: boolean; open: boolean; thai: boolean }): "greet" | "thai" | "silent" {
+// closed: a day set in Settings > Closed days. A normal Sunday stays silent.
+export function customerPlan(c: { enabled: boolean; open: boolean; thai: boolean; closed?: boolean }): "greet" | "thai" | "closed" | "silent" {
 	if (!c.enabled) return "silent";
 	if (c.thai) return "thai";
+	if (c.closed) return "closed";
 	return c.open ? "greet" : "silent";
 }
 

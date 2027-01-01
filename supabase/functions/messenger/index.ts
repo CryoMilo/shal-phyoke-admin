@@ -7,6 +7,7 @@ import { cors, json, rateOk, serviceClient } from "../_shared/pin.ts";
 import { capped } from "../_shared/body.ts";
 import { sameSecret } from "../_shared/secret.ts";
 import { language } from "./shop.ts";
+import { closedMessage } from "../../../src/utils/closedDays.js";
 import { hoursOf, isAnswering } from "../../../src/utils/pillowHours.js";
 import { parseEvents, verifySignature, type BotEvent } from "./bot.ts";
 import { statusPlan, parseCallback, tapPlan, greetingPicture, followUps, addonStillOpen, isHandsFree, parseFeedback, chatFor, deliveredPlan, countApplies, type Draft, type Item, type PayWay } from "./flow.ts";
@@ -133,7 +134,8 @@ async function onCustomer(ev: BotEvent) {
 	// Pillow only greets now (Damian, 2026-12-24): no chat ordering, no silence for an admin who is chatting.
 	const { data: s } = await db.from("app_settings").select("value").eq("key", "pillow").maybeSingle();
 	const pillow = s?.value ?? {};
-	const plan = customerPlan({ enabled: pillow.enabled !== false, open: isAnswering(new Date(), hoursOf(pillow)), thai: language(ev.text ?? "") === "th" });
+	const reopen = await rpc<string | null>(db, "shop_reopens", { p_day: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10) });
+	const plan = customerPlan({ enabled: pillow.enabled !== false, closed: !!reopen, open: isAnswering(new Date(), hoursOf(pillow)), thai: language(ev.text ?? "") === "th" });
 	if (plan === "silent") return;
 	if (plan === "thai") {
 		const { data: named } = await db.from("bot_orders").select("messenger_name").eq("psid", ev.psid).not("messenger_name", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -142,6 +144,7 @@ async function onCustomer(ev: BotEvent) {
 	}
 	const { data: open } = await db.from("bot_orders").select("source, status").eq("psid", ev.psid).in("status", OPEN).maybeSingle();
 	if (open?.source === "page" && open.status !== "collecting") return; // the page is mid-order: stay quiet
+	if (reopen && plan === "closed") return closedMode(db, ev, closedMessage(pillow.closed_text, reopen, pillow.hours));
 	return pageMode(db, ev, greetingPicture(pillow), followUps(pillow));
 }
 
@@ -905,6 +908,14 @@ async function pageUrl(db: Db, psid: string) {
 	const { error } = await db.from("order_page_links").insert({ token, psid, expires_at: new Date(Date.now() + 12 * 3600_000).toISOString() });
 	if (error) throw error;
 	return `${env("ORDER_PAGE_URL") || "http://localhost:5173"}/o/${token}`;
+}
+
+// A closed day: no link, picture or follow-ups, once in 12 hours for each customer.
+async function closedMode(db: Db, ev: BotEvent, text: string) {
+	const { count } = await db.from("bot_events").select("id", { count: "exact", head: true }).eq("psid", ev.psid).eq("kind", "page_closed").gte("created_at", new Date(Date.now() - 12 * 3600_000).toISOString());
+	if (count) return;
+	await logEvent(db, ev.psid, "page_closed"); // first: a second message meanwhile must not get it again
+	await say(db, ev.psid, text);
 }
 
 async function pageMode(db: Db, ev: BotEvent, picture: string | null, more: string[]) {

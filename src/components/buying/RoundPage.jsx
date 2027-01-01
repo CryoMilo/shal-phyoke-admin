@@ -143,7 +143,7 @@ const Page = ({ title, sub, late, right, steps, act, actFirst, inSheet, sheet, s
 					<div className="flex items-start justify-between gap-4">
 						<div className="min-w-0">
 							<h2 className="text-2xl font-semibold leading-tight">{title}</h2>
-							<p className={`mt-1 text-[15px] ${late ? "font-semibold text-error" : "text-muted"}`}>{sub}</p>
+							<p className={`mt-1 whitespace-pre-line text-[15px] ${late ? "font-semibold text-error" : "text-muted"}`}>{sub}</p>
 						</div>
 						<span className="flex-none pt-1 text-[15px] tabular-nums text-muted">{right}</span>
 					</div>

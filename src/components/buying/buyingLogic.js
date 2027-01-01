@@ -1,4 +1,5 @@
 import { formatBangkokTime, toBangkokDateString } from "../../utils/dateUtils";
+import { DAYS_MY, MONTHS_MY, dayLabel } from "../../utils/closedDays";
 import { formatBaht } from "../../utils/money";
 import { amountIn, unitIn } from "./units";
 
@@ -119,9 +120,6 @@ export const compareBill = (paid, { total, none }, changed = 0) => {
 // ── Days, in Bangkok ──
 const key = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : toBangkokDateString(d));
 const inDays = (d, now) => Math.round((Date.parse(key(d)) - Date.parse(toBangkokDateString(now))) / 86_400_000);
-// Written out: browsers often have no Burmese dates and fall back to English.
-const DAYS_MY = ["တနင်္ဂနွေ", "တနင်္လာ", "အင်္ဂါ", "ဗုဒ္ဓဟူး", "ကြာသပတေး", "သောကြာ", "စနေ"];
-const MONTHS_MY = ["ဇန်နဝါရီ", "ဖေဖော်ဝါရီ", "မတ်", "ဧပြီ", "မေ", "ဇွန်", "ဇူလိုင်", "ဩဂုတ်", "စက်တင်ဘာ", "အောက်တိုဘာ", "နိုဝင်ဘာ", "ဒီဇင်ဘာ"];
 export const dayText = (d, now = new Date(), lang = "en") => {
 	const days = inDays(d, now);
 	const near = days > 0 && days < 7;
@@ -143,7 +141,16 @@ export const hereText = (r) => `Here since ${whenText(r.here_at).replace(/^today
 export const checkerText = (r) => r.checker ?? "Nobody. Check it yourself";
 // What print-bridge can play when a delivery is here (VENDOR_SOUNDS there). A new recording needs a line in both.
 export const SOUNDS = [["makro", "Makro"], ["myanmar_zayy", "Myanmar Zayy"], ["veg", "Veg"], ["packaging", "Packaging"], ["rice_noodles", "Rice noodles"], ["any_delivery", "Any delivery"]];
-export const nextText = (v) => (v.next_order ? `Next order ${dayText(v.next_order)} ${v.order_at}` : "No order day");
+// What a closed day changes, each on its own line: an order left out before the next one, and a count on another day.
+const closedLines = (v) => {
+	const moved = v.count_usual && v.count_on !== v.count_usual;
+	const dayBefore = moved && Date.parse(v.next_order) - Date.parse(v.count_usual) === 86_400_000;
+	return [
+		v.skipped && `${dayLabel(v.skipped)} skipped, the shop is closed`,
+		moved && `Counted ${dayLabel(v.count_on)}${v.count_on > v.count_usual ? " morning" : ""}, the shop is closed ${dayBefore ? "the day before" : `on ${dayLabel(v.count_usual)}`}`,
+	].filter(Boolean);
+};
+export const nextText = (v) => (v.next_order ? [`Next order ${dayText(v.next_order)} ${v.order_at}`, ...closedLines(v)].join("\n") : "No order day");
 
 
 // ── An order's five steps, for admins ──
