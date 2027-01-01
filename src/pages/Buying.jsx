@@ -23,7 +23,7 @@ const tabOf = (pathname) => TABS.findLast((t) => pathname.startsWith(t.value))?.
 const Tabs = ({ className = "" }) => {
 	const go = useNavigate();
 	const { pathname } = useLocation();
-	return <Segmented className={`!bg-base-300/60 lg:max-w-[520px] ${className}`} options={TABS} value={tabOf(pathname)} onChange={(to) => go({ to })} />;
+	return <Segmented className={`!bg-base-300/60 max-lg:[&>button]:flex-auto lg:max-w-[520px] ${className}`} options={TABS} value={tabOf(pathname)} onChange={(to) => go({ to })} />;
 };
 const spaced = <Tabs className="mb-5 lg:mb-6" />;
 
