@@ -13,6 +13,11 @@ describe("screenFor", () => {
 		expect(screenFor({}, menu(), local, SUN_NOON)).toBe("closed");
 		expect(screenFor({}, menu(), { ...local, browse: true, screen: "category" }, SUN_NOON)).toBe("category");
 	});
+	it("closed on a closed day, until the shop opens again", () => {
+		const shut = menu({ closed: { from: "2026-12-21", reopen: "2026-12-22" } });
+		expect(screenFor({}, shut, local, MON_NOON)).toBe("closed");
+		expect(screenFor({}, shut, local, new Date("2026-12-22T05:00:00Z"))).toBe("home");
+	});
 	it("an order in progress carries on even after hours", () => expect(screenFor(page("pay_wait"), menu(), local, SUN_NOON)).toBe("pay"));
 	it("an ongoing order opens even when the shop is closed", () => expect(screenFor({}, menu(), { ...local, screen: "live" }, SUN_NOON)).toBe("live"));
 	it("and while a second order waits for approval", () => expect(screenFor(page("approval_wait"), menu(), { ...local, browse: true, screen: "live" }, MON_NOON)).toBe("live"));

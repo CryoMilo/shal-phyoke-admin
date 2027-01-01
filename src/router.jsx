@@ -29,6 +29,7 @@ import CheckInPage from "./pages/settings/CheckInPage";
 import DevicesPage from "./pages/settings/DevicesPage";
 import ShopDevicePage from "./pages/settings/ShopDevicePage";
 import UnitsPage from "./pages/settings/UnitsPage";
+import ClosedDaysPage from "./pages/settings/ClosedDaysPage";
 import PillowPage from "./pages/settings/PillowPage";
 import AppHomePage from "./pages/settings/AppHomePage";
 import Cash from "./pages/Cash";
@@ -263,6 +264,7 @@ const checkInPrintRoute = adminPage(
 const settingsDevicesRoute = adminPage("/settings/devices", <DevicesPage />);
 const settingsShopDeviceRoute = adminPage("/settings/shop-device", <ShopDevicePage />);
 const settingsUnitsRoute = adminPage("/settings/units", <UnitsPage />);
+const settingsClosedDaysRoute = adminPage("/settings/closed-days", <ClosedDaysPage />);
 const settingsPillowRoute = adminPage("/settings/pillow", <PillowPage />);
 const appHomeRoute = adminPage("/order-requests/home", <AppHomePage />);
 const cashRoute = adminPage("/cash", <Cash />);
@@ -311,6 +313,7 @@ const routeTree = rootRoute.addChildren([
 	settingsDevicesRoute,
 	settingsShopDeviceRoute,
 	settingsUnitsRoute,
+	settingsClosedDaysRoute,
 	settingsPillowRoute,
 	appHomeRoute,
 	cashRoute,

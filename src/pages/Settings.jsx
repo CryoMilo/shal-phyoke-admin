@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Bell, Clock, Laptop, MessageSquare, Printer, QrCode, Ruler, ShieldCheck, Smartphone } from "lucide-react";
-import { useSaveStaffAccess, useScheduled, useStaffAccess, useTelegramSettings } from "../queries/settings";
+import { Bell, CalendarOff, Clock, Laptop, MessageSquare, Printer, QrCode, Ruler, ShieldCheck, Smartphone } from "lucide-react";
+import { useClosedDays, useSaveStaffAccess, useScheduled, useStaffAccess, useTelegramSettings } from "../queries/settings";
 import { useAccounts } from "../queries/accounts";
 import { useShopDevice } from "../queries/shopDevice";
 import { deviceLine } from "../components/settings/shopDevice";
@@ -10,6 +10,7 @@ import { TEMPLATES, isOn } from "../../supabase/functions/telegram/templates.ts"
 import { Group, IconTile, Row, Switch, Tag } from "../components/settings/parts";
 import pillowFace from "../assets/bots/pillow.png";
 import { splitScheduled, when } from "../utils/scheduled";
+import { rangeLabel } from "../utils/closedDays";
 
 // Monday first, as the shop's week reads; values are JS days (0 = Sunday).
 const DAYS = [
@@ -31,6 +32,7 @@ const Settings = () => {
 	const { data: accounts = [] } = useAccounts();
 	const { data: telegram = {} } = useTelegramSettings();
 	const { data: scheduled = [] } = useScheduled();
+	const { data: [closed] = [] } = useClosedDays(); // the next one
 	const { data: pillow } = usePillow();
 	const { data: device } = useShopDevice({ every: 30_000 });
 	const line = deviceLine(device);
@@ -71,6 +73,12 @@ const Settings = () => {
 						</button>
 					))}
 				</div>
+				<Row
+					lead={<IconTile icon={CalendarOff} />}
+					title="Closed days"
+					sub={closed ? `${rangeLabel(closed.from_day, closed.to_day)}${closed.why ? `, ${closed.why}` : ""}` : "Holidays and other days off"}
+					onClick={() => go({ to: "/settings/closed-days" })}
+				/>
 				<Row
 					lead={<IconTile icon={Printer} />}
 					title="Auto print kitchen tickets"

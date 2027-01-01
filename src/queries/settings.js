@@ -9,6 +9,7 @@ export const settingsKeys = {
 	dispatch: ["settings", "dispatch"],
 	telegram: ["settings", "telegram"],
 	scheduled: ["settings", "scheduled"],
+	closedDays: ["settings", "closedDays"],
 };
 
 // Persisted, so the sidebar knows the settings at once on open.
@@ -50,3 +51,19 @@ const useScheduledChange = (mutationFn, message) => {
 };
 export const useSaveScheduled = () => useScheduledChange(api.saveScheduled, "Scheduled");
 export const useCancelScheduled = () => useScheduledChange(api.cancelScheduled, "Message cancelled");
+
+export const useClosedDays = () => useQuery({ queryKey: settingsKeys.closedDays, queryFn: api.listClosedDays });
+// Procurement's next counts and orders move with them.
+const useClosedChange = (mutationFn, message) => {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn,
+		onSuccess: async () => {
+			client.invalidateQueries({ queryKey: ["buying"] });
+			await client.invalidateQueries({ queryKey: settingsKeys.closedDays });
+			showToast.success(message);
+		},
+	});
+};
+export const useAddClosedDays = () => useClosedChange(api.addClosedDays, "Closed");
+export const useRemoveClosedDays = () => useClosedChange(api.removeClosedDays, "Open again");

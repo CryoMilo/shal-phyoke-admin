@@ -57,7 +57,7 @@ export const NavRow = ({ on, icon, title, sub, late, right, onClick }) => (
 			{icon}
 			<span className="min-w-0 flex-1">
 				<b className="block text-base font-semibold">{title}</b>
-				<span className={`block text-sm leading-snug ${late ? "font-semibold text-error" : "text-muted"}`}>{sub}</span>
+				<span className={`block whitespace-pre-line text-sm leading-snug ${late ? "font-semibold text-error" : "text-muted"}`}>{sub}</span>
 			</span>
 			{right}
 			<ChevronRight className="size-5 flex-none text-muted lg:hidden" aria-hidden />

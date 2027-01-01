@@ -43,10 +43,10 @@ export const SettingsPage = ({ title, action, help, children }) => {
 };
 
 // bare: the content sits on the page (a preview), not in a card.
-// action: a button beside the title, which may then have a line under it (sub).
+// action: a button beside the title. sub: a line under it ("" for none). Either gives the larger title.
 export const Group = ({ title, sub, action, help, bare = false, children }) => (
 	<section className="mt-4 first:mt-1">
-		{action ? (
+		{action || sub != null ? (
 			<div className="mx-1 mb-2 flex items-center justify-between gap-4">
 				<div>
 					<h2 className="text-[15px] font-semibold">{title}</h2>

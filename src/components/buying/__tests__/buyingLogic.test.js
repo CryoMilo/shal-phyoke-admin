@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answered, arrivalLines, cleanNumber, countDiff, dayText, isLow, kindOf, lastText, leftText, matches, messageFor, personText, shareEvenly, staffTasks, stepTimes, stepsFor, listText, orderSections, pageText, stockText } from "../buyingLogic";
+import { answered, arrivalLines, cleanNumber, countDiff, dayText, isLow, kindOf, lastText, leftText, matches, messageFor, nextText, personText, shareEvenly, staffTasks, stepTimes, stepsFor, listText, orderSections, pageText, stockText } from "../buyingLogic";
 import { translator } from "../../../i18n/language";
 import { setUnits } from "../units";
 import { SOME_UNITS } from "./someUnits";
@@ -199,5 +199,15 @@ describe("an order's five steps", () => {
 		expect(show({ by_message: false })).toEqual(["Missed on the last trip: a", "Staff say buy: b", "Low, below what you keep: c", "Bought: d"]);
 		expect(show({ by_message: true })).toEqual(["Staff say buy: b,d", "Low, below what you keep: a,c"]);
 		expect(show({ emergency: true })).toEqual(["Missed on the last trip: a", "To buy: b,c", "Bought: d"]);
+	});
+});
+
+describe("closed days on a vendor", () => {
+	const v = { next_order: "2027-01-16", order_at: "09:00", count_on: "2027-01-15", count_usual: "2027-01-15", skipped: null };
+	it("nothing extra on normal days", () => expect(nextText(v)).not.toContain("closed"));
+	it("says which order is skipped and where the count went", () => {
+		expect(nextText({ ...v, skipped: "2027-01-13" }).split("\n")[1]).toBe("Wed 13 Jan skipped, the shop is closed");
+		expect(nextText({ ...v, count_on: "2027-01-14" }).split("\n")[1]).toBe("Counted Thu 14 Jan, the shop is closed the day before");
+		expect(nextText({ ...v, count_on: "2027-01-16" }).split("\n")[1]).toBe("Counted Sat 16 Jan morning, the shop is closed the day before");
 	});
 });
